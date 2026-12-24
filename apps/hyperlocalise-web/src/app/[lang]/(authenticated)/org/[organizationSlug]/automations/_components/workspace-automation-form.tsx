@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -57,6 +58,7 @@ import {
   siIntercom,
   siSanity,
   siStoryblok,
+  siZendesk,
   siWebflow,
   siGoogledrive,
 } from "simple-icons";
@@ -203,6 +205,8 @@ import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
+import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
@@ -555,7 +559,7 @@ function DeleteToolButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="text-muted-foreground hover:text-destructive"
+      tone="critical-on-hover"
     >
       <TrashIcon className="size-4" />
     </Button>
@@ -975,13 +979,7 @@ function HeaderModelSelector({
           render={
             <DropdownMenuTrigger
               disabled={disabled}
-              render={
-                <Button
-                  type="button"
-                  variant="quiet"
-                  className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
-                />
-              }
+              render={<Button type="button" variant="link" tone="muted" weight="regular" />}
             />
           }
         >
@@ -1093,13 +1091,14 @@ function HeaderProjectSelector({
         render={
           <Button
             type="button"
-            variant="quiet"
+            variant="link"
             aria-label={
               isLoading
                 ? intl.formatMessage(workspaceAutomationFormMessages.projectsMenu)
                 : undefined
             }
-            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
+            tone="muted"
+            weight="regular"
           />
         }
       >
@@ -1159,6 +1158,7 @@ function AddToolMenu({
   sanityConnected,
   webflowConnected,
   storyblokConnected,
+  zendeskConnected,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -1190,6 +1190,7 @@ function AddToolMenu({
   sanityConnected: boolean;
   webflowConnected: boolean;
   storyblokConnected: boolean;
+  zendeskConnected: boolean;
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -1213,7 +1214,8 @@ function AddToolMenu({
               disabled={disabled}
               width="full"
               align="start"
-              className="flex h-10 shrink rounded-none hover:bg-accent-muted"
+              size="lg"
+              shape="square"
             />
           }
         >
@@ -1567,6 +1569,22 @@ function AddToolMenu({
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
+              disabled={form.zendeskEnabled || !zendeskConnected}
+              onClick={() => onChange({ ...form, zendeskEnabled: true })}
+            >
+              <AutomationToolMenuIcon icon={siZendesk} />
+              <FormattedMessage {...workspaceAutomationFormMessages.syncZendeskTitle} />
+              {form.zendeskEnabled ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
+                </DropdownMenuHint>
+              ) : !zendeskConnected ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                </DropdownMenuHint>
+              ) : null}
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={
                 form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1913,7 +1931,7 @@ function AddToolMenu({
                     })
                   }
                 >
-                  <BrainIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                  <UnicornIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...workspaceAutomationFormMessages.translateWithAgent} />
                   {form.assignTranslateWithAgentEnabled ? (
                     <DropdownMenuHint>
@@ -1961,7 +1979,7 @@ function AddToolMenu({
               disabled={form.mcpEnabled || !mcpConnected}
               onClick={() => onChange({ ...form, mcpEnabled: true })}
             >
-              <FoldersIcon className="size-4" />
+              <IntegrationsIcon className="size-4" />
               <FormattedMessage {...workspaceAutomationFormMessages.mcpServer} />
               {form.mcpEnabled ? (
                 <DropdownMenuHint>
@@ -2134,11 +2152,10 @@ function ContentfulTargetLocalesPicker({
             <Button
               key={locale}
               type="button"
-              size="sm"
+              size="compact"
               variant={isSelected ? "default" : "outline"}
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
-              className="h-8 px-2.5 text-xs"
             >
               {formatLocalePill(locale)}
             </Button>
@@ -2158,6 +2175,7 @@ const SKILL_INTEGRATION_LABELS: Record<WorkspaceAutomationSkillIntegration, Mess
   sanity: workspaceAutomationFormMessages.skillIntegrationSanity,
   webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
   storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
+  zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
   google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
   braze: workspaceAutomationFormMessages.skillIntegrationBraze,
   customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
@@ -2208,6 +2226,8 @@ const SKILL_BRAND_ICONS: Partial<Record<WorkspaceAutomationSkillTool, SimpleIcon
   push_webflow_translations: siWebflow,
   import_storyblok_stories: siStoryblok,
   push_storyblok_translations: siStoryblok,
+  import_zendesk_articles: siZendesk,
+  push_zendesk_translations: siZendesk,
 };
 
 const SKILL_TOOL_ICONS: Partial<Record<WorkspaceAutomationSkillTool, Icon>> = {
@@ -2321,7 +2341,8 @@ function SkillsSettings({
                 disabled={disabled}
                 width="full"
                 align="start"
-                className="flex h-10 shrink rounded-none hover:bg-accent-muted"
+                size="lg"
+                shape="square"
               />
             }
           >
@@ -2477,7 +2498,7 @@ function SuggestionChip({
         disabled={disabled || unavailableHint !== null}
         aria-label={unavailableHint ? `${addLabel}, ${unavailableHint}` : addLabel}
         shape="pill"
-        className="gap-1.5 pe-1.5 ps-2.5"
+
         onClick={() => onAdd(suggestion)}
       >
         {suggestion.kind === "skill" ? (
@@ -2501,7 +2522,7 @@ function SuggestionChip({
           name,
         })}
         shape="pill"
-        className="me-0.5"
+
         onClick={() => onDismiss(suggestion)}
       >
         <XIcon />
@@ -2576,8 +2597,10 @@ function ToolsSettings({
   sanityConnected,
   webflowConnected,
   storyblokConnected,
+  zendeskConnected,
   webflowConnections,
   storyblokConnections,
+  zendeskConnections,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -2616,8 +2639,10 @@ function ToolsSettings({
   sanityConnected: boolean;
   webflowConnected: boolean;
   storyblokConnected: boolean;
+  zendeskConnected: boolean;
   webflowConnections: WebflowConnectionSummary[];
   storyblokConnections: StoryblokConnectionSummary[];
+  zendeskConnections: ZendeskConnectionSummary[];
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -3513,6 +3538,46 @@ function ToolsSettings({
           </EditorRow>
         ) : null}
 
+        {form.zendeskEnabled ? (
+          <EditorRow
+            icon={<AutomationToolMenuIcon icon={siZendesk} />}
+            tone="external"
+            title={
+              <>
+                <Text tagName="span" size="inherit">
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncZendeskTitle} />
+                </Text>
+                {!zendeskConnected ? (
+                  <Badge variant="secondary">
+                    <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
+                  </Badge>
+                ) : null}
+              </>
+            }
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncZendeskDescription)}
+            action={
+              <DeleteToolButton
+                disabled={disabled}
+                requiredBySkills={skillTools.get("import_zendesk_articles")}
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncZendesk)}
+                onClick={() => onChange({ ...form, zendeskEnabled: false })}
+              />
+            }
+          >
+            <WorkspaceAutomationZendeskSettings
+              organizationSlug={organizationSlug}
+              form={form}
+              errors={errors}
+              zendeskConnected={zendeskConnected}
+              connections={zendeskConnections}
+              projectSourceLocale={selectedProject?.sourceLocale}
+              projectTargetLocales={selectedProject?.targetLocales}
+              onChange={onChange}
+            />
+            <FieldError size="xsmall">{errors.zendesk}</FieldError>
+          </EditorRow>
+        ) : null}
+
         {form.brazeEnabled ? (
           <EditorRow
             icon={<BrazeToolIcon />}
@@ -3928,7 +3993,7 @@ function ToolsSettings({
 
         {form.assignTranslateWithAgentEnabled ? (
           <EditorRow
-            icon={<BrainIcon className="size-4" />}
+            icon={<UnicornIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...workspaceAutomationFormMessages.translateWithAgent} />}
             description={
@@ -3992,7 +4057,7 @@ function ToolsSettings({
 
         {form.mcpEnabled ? (
           <EditorRow
-            icon={<FoldersIcon className="size-4" />}
+            icon={<IntegrationsIcon className="size-4" />}
             tone="external"
             title={<FormattedMessage {...workspaceAutomationFormMessages.mcpServer} />}
             description={
@@ -4320,6 +4385,7 @@ function ToolsSettings({
           sanityConnected={sanityConnected}
           webflowConnected={webflowConnected}
           storyblokConnected={storyblokConnected}
+          zendeskConnected={zendeskConnected}
           brazeConnected={brazeConnected}
           customerIoConnected={customerIoConnected}
           iterableConnected={iterableConnected}
@@ -4347,16 +4413,17 @@ function ToolsSettings({
             <Text size="small" tone="subtle">
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesDescription} />
             </Text>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              render={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
-              onClick={() => setMemoriesOpen(false)}
-            >
-              <FormattedMessage {...workspaceAutomationFormMessages.openGuideline} />
-            </Button>
+            <Box paddingTop="1.5u">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                render={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
+                onClick={() => setMemoriesOpen(false)}
+              >
+                <FormattedMessage {...workspaceAutomationFormMessages.openGuideline} />
+              </Button>
+            </Box>
           </Box>
         </SheetContent>
       </Sheet>
@@ -4385,6 +4452,7 @@ export function WorkspaceAutomationEditor({
   onChange,
   organizationSlug,
   runHistory,
+  openRunId,
   runHistoryRefreshing,
   onRefreshRunHistory,
   initialEditorTab,
@@ -4421,6 +4489,8 @@ export function WorkspaceAutomationEditor({
   onRefreshRunHistory?: () => void;
   organizationSlug: string;
   runHistory?: WorkspaceAutomationRunRecord[];
+  /** The run whose details the history starts with open. */
+  openRunId?: string;
   runHistoryRefreshing?: boolean;
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
@@ -4573,6 +4643,20 @@ export function WorkspaceAutomationEditor({
     queryFn: async () => {
       const body = await goSvcClient.cms.listStoryblokConnections(organizationSlug);
       return body.storyblokConnections;
+    },
+  });
+
+  const zendeskConnectionsQuery = useQuery({
+    queryKey: ["zendesk-connections", organizationSlug],
+    queryFn: async () => {
+      const response = await api.api.orgs[":organizationSlug"]["zendesk-connections"].$get({
+        param: { organizationSlug },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load Zendesk connections");
+      }
+      const body = await response.json();
+      return body.zendeskConnections;
     },
   });
 
@@ -4795,6 +4879,8 @@ export function WorkspaceAutomationEditor({
   const webflowConnected = webflowConnections.length > 0;
   const storyblokConnections = storyblokConnectionsQuery.data ?? [];
   const storyblokConnected = storyblokConnections.length > 0;
+  const zendeskConnections = zendeskConnectionsQuery.data ?? [];
+  const zendeskConnected = zendeskConnections.length > 0;
   const mcpServerConnections = mcpServerConnectionsQuery.data ?? [];
   const semrushConnections = semrushConnectionsQuery.data ?? [];
   const zernioConnections = zernioConnectionsQuery.data ?? [];
@@ -4829,6 +4915,7 @@ export function WorkspaceAutomationEditor({
     webflowConnectionId: webflowConnections.length === 1 ? webflowConnections[0]?.id : undefined,
     storyblokConnectionId:
       storyblokConnections.length === 1 ? storyblokConnections[0]?.id : undefined,
+    zendeskConnectionId: zendeskConnections.length === 1 ? zendeskConnections[0]?.id : undefined,
   };
   const usableSemrushConnections = semrushConnections.filter(
     (connection) => connection.enabled && connection.validationStatus === "valid",
@@ -4845,6 +4932,7 @@ export function WorkspaceAutomationEditor({
     sanity: sanityPipesQuery.isSuccess ? sanityConnected : undefined,
     webflow: webflowConnectionsQuery.isSuccess ? webflowConnected : undefined,
     storyblok: storyblokConnectionsQuery.isSuccess ? storyblokConnected : undefined,
+    zendesk: zendeskConnectionsQuery.isSuccess ? zendeskConnected : undefined,
     google_drive: googleDrivePipesQuery.isSuccess ? googleDriveConnected : undefined,
     braze: brazePipesQuery.isSuccess ? brazeConnected : undefined,
     customer_io: customerIoPipesQuery.isSuccess ? customerIoConnected : undefined,
@@ -4924,6 +5012,7 @@ export function WorkspaceAutomationEditor({
     !sanityPipesQuery.isPending &&
     !webflowConnectionsQuery.isPending &&
     !storyblokConnectionsQuery.isPending &&
+    !zendeskConnectionsQuery.isPending &&
     !brazePipesQuery.isPending &&
     !customerIoPipesQuery.isPending &&
     !iterablePipesQuery.isPending &&
@@ -5148,7 +5237,9 @@ export function WorkspaceAutomationEditor({
             webflowConnected={webflowConnected}
             webflowConnections={webflowConnections}
             storyblokConnected={storyblokConnected}
+            zendeskConnected={zendeskConnected}
             storyblokConnections={storyblokConnections}
+            zendeskConnections={zendeskConnections}
             brazeConnected={brazeConnected}
             customerIoConnected={customerIoConnected}
             iterableConnected={iterableConnected}
@@ -5177,7 +5268,7 @@ export function WorkspaceAutomationEditor({
                 </Button>
               </Row>
             ) : null}
-            <RunHistoryTable runs={runHistory ?? []} />
+            <RunHistoryTable runs={runHistory ?? []} openRunId={openRunId} />
           </TabsContent>
         ) : null}
       </Tabs>

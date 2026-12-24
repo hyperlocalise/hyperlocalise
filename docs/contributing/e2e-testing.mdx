@@ -78,12 +78,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -126,12 +126,14 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
 | `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
-| `http://localhost:4062` | HubSpot mock's test controls. `/accounts/<token>/emails` lists the marketing emails of the account that a token reaches. |
+| `http://localhost:4062` | HubSpot mock's test controls. `/accounts/<token>/emails` lists the marketing emails of the account that a token reaches, `/accounts/<token>/posts` its blog posts, and `/accounts/<token>/forms` its forms. |
+| `http://localhost:4350` | Braze mock's test controls. `/accounts/<API key>` shows the templates, Content Blocks, campaigns and Canvases that a key reaches. |
 | `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received, and `/blocked` the outside hosts it blocked. Add `?host=<host>` for one host. |
 | `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. Test controls are under `/_e2e/received-emails`. |
 | `http://localhost:4090` | WorkOS emulator's test control. `POST /invitations/<id>/expire` makes an invitation expire. |
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
+| `http://localhost:4360` | Jira mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
 | `http://localhost:4130` | Webhook receiver's test controls. `/inboxes/<inbox>/requests` lists the webhooks an inbox received. |
 | `http://localhost:4140` | GitHub mock. `/_e2e/repositories/<owner>/<name>` lists a repository's branches and pull requests, and `/files?ref=<branch>` after it the files. |
@@ -147,6 +149,14 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4250` | Bitbucket mock's test controls. `/repositories/<path>` lists a repository's branches, pull requests and webhooks, and `/repositories/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4260` | Sanity mock's test controls. `/tokens/<token>/documents` lists the documents that a token reaches, with drafts. |
 | `http://localhost:4270` | Intercom mock's test controls. `/workspaces/<token>/articles` lists the articles of the workspace that a token reaches, with drafts. |
+| `http://localhost:4280` | DeepL and Google Translate mock's test controls. `/requests?contains=<text>` lists the translate requests that held a text. `POST /keys` makes a key `working`, `refused` or `used-up`. |
+| `http://localhost:4310` | Loops mock's test controls. `/teams/<key>/emails` lists the emails of the team that an API key reaches. |
+| `http://localhost:4330` | Customer.io mock's test controls. `/workspaces/<key>` lists the messages of the workspace that an App API key reaches, in each language. |
+| `http://localhost:4290` | DataForSEO mock's test controls. `/requests?text=<text>` lists the requests that held a text. |
+| `http://localhost:4300` | Website mock's test controls. `/requests?host=<host>` lists the requests a website received. |
+| `http://localhost:4320` | Iterable mock's test controls. `/projects/<key>` lists the templates and snippets of the project that an API key reaches. |
+| `http://localhost:4340` | Mailchimp mock's test controls. `/accounts/<token>` lists the campaigns and templates of the account that a token reaches. |
+| `http://localhost:4360` | Zendesk mock's test controls. `/clients/<client>` lists the categories, sections and articles that an OAuth client reaches, with each language, and what the app wrote. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -172,14 +182,31 @@ vp run test:e2e
 vp run test:e2e src/e2e/flows/public-api.e2e.ts
 ```
 
-Isolated flows run in parallel across 4 workers by default, sharing one Chromium server with a fresh browser context per file. Flows that pause Floci workers or invoke global cron jobs run afterwards, one file at a time.
+Isolated flows run in parallel across 4 workers by default, sharing one browser server with a fresh browser context per file. Flows that pause Floci workers or invoke global cron jobs run afterwards, one file at a time.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
+| `E2E_BROWSER` | `chromium` | The browser the tests run in: `chromium`, `firefox` or `webkit`. See [Other browsers](#other-browsers). |
 | `E2E_WORKERS` | `4` | Number of parallel workers for isolated flows. Set `1` to run everything serially. |
 | `E2E_RETRY` | `0` | Number of retries per failed test. |
 | `E2E_TRACE` | `1` | Records a Playwright trace per test and saves `trace.zip`, `failure.png` and `diagnostics.txt` under `apps/hyperlocalise-web/test-results/e2e/` on failure. Set `0` to turn tracing off. |
 | `E2E_LOGIN` | `cookie` | How `loginAsAdmin`, `loginWithRole` and `loginAsIdentity` sign in. `cookie` signs in with the emulator's API and puts the AuthKit session cookie in the browser, which skips the login form. `form` fills in the emulator's login page instead, as a person does. `auth.e2e.ts` always uses the form. |
+
+### Other browsers
+
+The tests run in Chromium unless `E2E_BROWSER` names another browser. WebKit is the engine of Safari, so it finds most Safari problems, but it is not Safari itself.
+
+Install the browser once, then run the main flow and the clipboard and dialog tests in it:
+
+```bash
+vp run e2e:install firefox webkit
+E2E_BROWSER=firefox vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/browser-support.e2e.ts
+E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/browser-support.e2e.ts
+```
+
+`make e2e` and `scripts/e2e.sh` read `E2E_BROWSER` too, and install that browser. Other flows are written for Chromium and may not pass elsewhere.
+
+`input-methods.e2e.ts` types Japanese and Chinese as an input method does, through Chromium's DevTools. It is skipped in other browsers.
 
 ## Emulated services
 
@@ -188,7 +215,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | WorkOS | [Official emulator](https://workos.com/docs/cli/emulate), started by `docker/workos-emulator-e2e/server.mjs` | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. Connecting a provider through Pipes works only in part: see [Pipes connections](#pipes-connections). An invitation lasts for days, so a test ends one with `expireInvitation` in `helpers/emulator-client.ts`. It refuses to invite a person who is already in the organization, which is how a test makes an invitation fail. |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
-| Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release, and runs in the `web` container with Hunspell and that release's dictionaries. Other commands run in a simulated shell without network access. |
+| Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release, and runs in the `web` container with Hunspell and that release's dictionaries. Other commands run in a simulated shell without network access. The website audit has no browser here: `src/e2e/sandbox/page-reader.cjs` reads each page as the server sends it, without running its JavaScript or measuring its layout. |
 | Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. A block or passage of a document keeps its Markdown, and **Use glossary** puts the project's terms in. Speech is refused. A translated image or video has the same picture as its source. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects, glossaries and translation memories. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, create tasks and pre-translations, and change a task's title, description, due date and assignees, and the next read shows it. A pre-translation translates only strings without a translation, approves nothing, and is finished once the app has asked for its status as often as the project's `preTranslationPolls` says. It also lists the tasks of the member whose token it is (`userId` in the loaded data), for My jobs. A person connects as they do with the real service: with a personal access token, or by signing in to the OAuth app a test loads (`user` and `oauthApp`), whose access tokens run out and are renewed. Glossaries, concepts, terms and translation memories are read-only. A glossary can be exported as TBX and a memory as TMX, and a test sets how often the app has to ask before a memory's export is ready. There are no project file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, moves tasks on as people in Crowdin do, makes Crowdin answer empty, fail, reject the token, refuse every write, or fail or refuse only its exports, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there, at `https://api.crowdin.com` and at its OAuth server `https://accounts.crowdin.com`. Any other call gets 404. |
@@ -198,11 +225,23 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Storyblok | Our mock, `docker/storyblok-mock-e2e/server.mjs`, at `https://mapi.storyblok.com` and `https://api-us.storyblok.com` through the [mock gateway](#mock-gateway) | Only the Management API calls the app makes: spaces with their languages, listing stories and folders, and exporting and importing a story's translatable text in one language. A space answers on the host of its region only. It was not compared with a real space. |
 | Bitbucket Cloud | Our mock, `docker/bitbucket-mock-e2e/server.mjs`, at `https://api.bitbucket.org` through the [mock gateway](#mock-gateway) | See [Bitbucket](#bitbucket). |
 | Intercom | Our mock, `docker/intercom-mock-e2e/server.mjs`, at `https://api.intercom.io` and its European and Australian addresses through the [mock gateway](#mock-gateway) | One Help Center, `Harbour Help`, whose region, languages, collections and articles depend on the token. It lists, searches, reads and saves articles, and keeps a draft next to a published text as the `Preview` version of Intercom's API does. A search answers two articles at a time. It was not compared with a real workspace. |
+| Customer.io | Our mock, `docker/customer-io-mock-e2e/server.mjs`, at `https://api.customer.io` and `https://api-eu.customer.io` through the [mock gateway](#mock-gateway) | One workspace for each App API key, in one region, with campaigns, broadcasts, newsletters, transactional messages and Design Studio emails. It saves a message only in a language that it already has, and refuses to save the messages of Design Studio emails. It follows Customer.io's docs and Go client, and answers recorded in October 2026. It was not compared with a real account since. |
+| Loops | Our mock, `docker/loops-mock-e2e/server.mjs`, at `https://app.loops.so` through the [mock gateway](#mock-gateway) | One team for each API key, with transactional emails, campaigns, workflows, themes and components. It makes new emails and saves their messages, and refuses what Loops' docs say Loops refuses: an old revision, an email that was sent, and LMX that is not well formed. It was not compared with a real account. |
+| Mailchimp | Our mock, `docker/mailchimp-mock-e2e/server.mjs`, at `https://login.mailchimp.com` and `https://us21.api.mailchimp.com` through the [mock gateway](#mock-gateway) | One audience, and campaigns and templates that depend on the token. It lists, reads, makes and saves them. As the real API does, it shows a template's HTML only through a campaign made from it. A test can expire the connection, or make calls fail. It was not compared with a real account. |
+| Zendesk | Our mock, `docker/zendesk-mock-e2e/server.mjs`, at `https://harbour-e2e.zendesk.com` and its brand `https://harbour-shop-e2e.zendesk.com` through the [mock gateway](#mock-gateway) | Signing in with an OAuth client, the languages, lists of categories, sections and articles, and adding or replacing a translation. An OAuth client reaches its own help center, so tests never see each other's. It was not compared with a real account. |
+| Iterable | Our mock, `docker/iterable-mock-e2e/server.mjs`, at `https://api.iterable.com` and `https://api.eu.iterable.com` through the [mock gateway](#mock-gateway) | Projects whose languages, templates and snippets depend on the API key. A key works in its own data center only. It lists, reads, makes and saves email, in-app, push and SMS templates in each language, and snippets. As the real API does, it refuses to change a drag-and-drop template, and a language that the project does not have. A test can expire the key, or make calls fail. It was not compared with a real project. |
 | Sanity | Our mock, `docker/sanity-mock-e2e/server.mjs`, at `https://api.sanity.io` and `https://harbour1.api.sanity.io` through the [mock gateway](#mock-gateway) | Projects and datasets, GROQ queries, and creating or replacing documents. Queries run through [groq-js](https://github.com/sanity-io/groq-js), Sanity's own library, with drafts or without. Every test has the project `harbour1`, whose documents depend on the token. Signing in with Sanity gives the emulator's token, which has no documents, so tests connect with an API token. It was not compared with a real project. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
-| HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). It accepts any token, and each token has its own account. An account holds one marketing email until a test loads others, and no blog posts or forms. Emails can be cloned and their drafts changed. Tests also edit or delete emails as a marketer, and make HubSpot busy, failing or signed out. Any other call gets 404. |
+| Google Search Console | The Google Drive mock, `docker/google-drive-mock-e2e/search-console.mjs` | The sites and the queries that a test gives an account, by country. The account can also fail, or have its access taken away. Connect it with `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
+| DataForSEO | Our mock, `docker/dataforseo-mock-e2e/server.mjs`, at `https://api.dataforseo.com` through the [mock gateway](#mock-gateway) | A domain has the rankings that a test gives it, by country. A search for keywords returns 25 ideas made from the word. A keyword that contains `MOCK_SEO_BUSY`, `MOCK_SEO_FAIL` or `MOCK_SEO_EMPTY` is refused, fails or finds nothing. |
+| DeepL, Google Translate | Our mock, `docker/deepl-google-mock-e2e/server.mjs`, at `https://api.deepl.com`, `https://api-free.deepl.com` and `https://translation.googleapis.com` through the [mock gateway](#mock-gateway) | Only checking a key and translating text. It is written from their documentation, and has not been compared with the real APIs. It accepts keys that start with `e2e-`, and DeepL's keys that end in `:fx` only at `api-free.deepl.com`. A translation names the engine and the language it was asked for. `MOCK_MT_BUSY_1` in a text turns the first request for it away. |
+| Vercel BotID | Our mock, `docker/botid-mock-e2e/server.mjs`, at `https://api.vercel.com` through the [mock gateway](#mock-gateway) | A request from an open page is a person's. A request without the page's proof, such as `page.request.post`, is a bot's, and so is a browser with `MOCK_BOT` in its user agent. |
+| Customers' websites | Our mock, `docker/website-mock-e2e/server.mjs`, at every name one level below `website-mock.test` | It serves the pages that a test makes, with their status, headers and redirects. See [Websites and DNS](#websites-and-dns). |
+| HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). It accepts any token, and each token has its own account. An account holds one marketing email until a test loads others, and no blog posts or forms until a test loads them. Emails can be cloned, blog posts can get a post in another language, and forms can be created and replaced. Tests also edit or delete emails, posts and forms as a marketer, and make HubSpot busy, failing or signed out. Any other call gets 404. |
+| Braze REST API | Our mock, `docker/braze-mock-e2e/server.mjs` | Reached at `https://rest.iad-03.braze.com` through the [mock gateway](#mock-gateway), so tests connect the `iad-03` cluster. It accepts any key, and each key has its own account, empty until a test loads it. Like Braze, it refuses an offset of 0, answers 200 with only a message for an unknown id, and changes translations only on a draft. Tests also edit or delete as a marketer, take a permission away, and make Braze busy, failing or signed out. Any other call gets 404. |
 | Lara Translate | Our mock, `docker/lara-mock-e2e/server.mjs`, at `https://api.laratranslate.com` through the [mock gateway](#mock-gateway) | Only signing in, the list of languages and translating text. It is written from Lara's documentation and SDKs, and has not been compared with the real API. `Sign out` in French comes back as `[Lara fr-FR] Sign out`. It has no memories, glossaries or styles, and refuses a language that is not on its short list. A text can make it fail, turn a request away, or lose placeholders: see the notes in `server.mjs`. Tests read the requests it received through `helpers/lara-fixture.ts`. |
+| Jira | Our mock, `docker/jira-mock-e2e/server.mjs`, at `https://api.atlassian.com` through the [mock gateway](#mock-gateway) | Only the calls the app makes: the sites of an account, the projects it may create issues in, a project's issue types and fields, and creating an issue. Any other call gets 404. It refuses what Jira refuses: a missing required field, a field that is not on the project's form, or a description that is not Atlassian Document Format. Sites and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Jira with `connectJira` in `helpers/jira-fixture.ts`. A test can make access expire, Jira go down, or some issues fail by their summary, and reads the issues received on `http://localhost:4360`. |
 | Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4110`. |
 | Lokalise | Our mock, `docker/lokalise-mock-e2e/server.mjs`, at `https://app.lokalise.com` and `https://api.lokalise.com` through the [mock gateway](#mock-gateway) | The OAuth sign-in, and the API v2 calls behind live projects: projects, languages, keys, translations, key comments, tasks, and files sent and downloaded as JSON. Translations and comments the app writes show in the next read. The calls on files and new tasks answer 403 when the app did not ask for their scope. A test loads an account, translates strings, finishes a task, makes Lokalise fail or take the app's access away, and reads what the account holds and the requests it received on `http://localhost:4210`. Any other call gets 404. |
 | Phrase TMS | Our mock, `docker/phrase-mock-e2e/server.mjs`, at `https://cloud.memsource.com` through the [mock gateway](#mock-gateway) | The OAuth sign-in, and reading and exporting term bases and translation memories, and the jobs of a project: upload, progress and translated files. Projects can't be listed, because the app can't do that with an OAuth connection yet. Phrase Strings has no stand-in. A test loads an account, completes a job with a translated file, makes Phrase fail or take the app's access away, and reads the requests it received on `http://localhost:4200`. Any other call gets 404. |
@@ -224,15 +263,18 @@ The AI mock works out each reply from the request:
 | Translate "Sign out" to `fr-FR`, in a job or as an editor suggestion | `[fr-FR] Sign out` |
 | Chat message "hello" | `Mock reply to: hello` |
 | Chat message with files, such as "to French in Website" | The assistant's real tools find the project, attach it and queue a job for each file. The answer names each file, or says why it was not queued. |
-| An email to the email agent, or a Slack message with an image | The target language is the one the message names, from `REQUEST_LOCALES` in the mock: "French" is `fr-FR`. Without one, the app asks for it. `MOCK_AI_UNSURE` in an email makes the agent ask for a yes first. In Slack, text after " - " is what to change in the image. |
+| An email to the email agent, or a Slack message with an image | The target language is the one the message names, from `REQUEST_LOCALES` in the mock: "French" is `fr-FR`. Without one, the app asks for it. `MOCK_AI_UNSURE` in an email makes the agent ask for a yes first. In Slack, text after " - " is what to change in the image, and a message with a "?" asks about the image instead. |
+| A Slack message with an image and a "?" | The assistant's real tool looks up each line of the image's text. The answer names each string it finds, or says that it is in no project. |
+| Slack message `raise a query about "Pay now" in French: Is it a verb?` | The assistant's real tools find the string and raise a query with the title after the colon. The answer is the query's number and link, or why it was not raised. |
 | A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
+| A message to the assistant or a public chat that contains `MOCK_AI_HOLD_<name>` | The first half of the usual reply, then nothing until the test calls `releaseHeldReply` in `helpers/ai-provider-fixture.ts`. Use it to stop a reply, or to reload the page during one. |
 | A source text that contains `MOCK_AI_KEEP` | The source text unchanged, so you can test a translation that is the same as its source |
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
 | A source text or message that contains `MOCK_AI_BUSY_2` | "Too many requests" (429) twice, then the usual reply, so you can test that the app tries again. Any number works. The mock counts by prompt, so make the text new in each test. A string in a file is counted for each language. One try of the app can be several requests, because its AI clients also try again on their own. |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
 | A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`, and a web search asks `What is new for <automation name>?`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
-| Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. The page itself does not work here yet: its bot check has no mock. |
+| Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. |
 | A message to the workflow assistant that contains `MOCK_AI_EDIT_WORKFLOW` and a JSON list | The changes in the list, in the format of the assistant's tool, are made to the workflow |
 | A question of a workflow's **Decide** step | The answer that the step's inputs, or the text of an image, give for it: `MOCK_AI_ANSWER_kind=legal@0.9` answers the question `kind` with `legal`, 90% sure. Without `@` it is 95% sure. A yes or no question takes `yes` or `no`, and a score takes the number of its level, counted from 0. A question without an answer gets an unsure one. `MOCK_AI_REFUSE` makes the model decline. |
 | A workflow's **AI Agent** step whose prompt contains `MOCK_AI_AGENT_ANSWER` | What follows it on that line |
@@ -263,9 +305,16 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.crowdin.com`, `accounts.crowdin.com`, `api.crowdin-mock.test` | Crowdin mock |
 | `ai-gateway-mock.test` | AI mock, for go-svc. Its OpenAI client sends a key over HTTPS only. |
 | `api.hubapi.com` | HubSpot mock |
-| `www.googleapis.com` | Google Drive mock |
+| `rest.iad-03.braze.com` | Braze mock |
+| `www.googleapis.com`, `searchconsole.googleapis.com` | Google Drive mock, also for Search Console |
+| `api.deepl.com`, `api-free.deepl.com` | DeepL and Google Translate mock |
+| `api.dataforseo.com` | DataForSEO mock |
+| `translation.googleapis.com` | DeepL and Google Translate mock |
+| `api.vercel.com` | Bot check mock |
+| Names one level below `website-mock.test` | Website mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
 | `api.laratranslate.com` | Lara mock |
+| `api.atlassian.com` | Jira mock |
 | `api.linear.app` | Linear mock |
 | `api.lokalise.com`, `app.lokalise.com` | Lokalise mock |
 | `cloud.memsource.com` | Phrase mock |
@@ -280,6 +329,11 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.webflow.com` | Webflow mock |
 | `mapi.storyblok.com`, `api-us.storyblok.com` | Storyblok mock, for spaces in Europe and in the United States |
 | `api.intercom.io`, `api.eu.intercom.io`, `api.au.intercom.io` | Intercom mock, one host for each region |
+| `api.customer.io`, `api-eu.customer.io` | Customer.io mock |
+| `app.loops.so` | Loops mock |
+| `login.mailchimp.com`, `us21.api.mailchimp.com` | Mailchimp mock: where the app asks for the account's data center, and that data center |
+| `harbour-e2e.zendesk.com`, `harbour-shop-e2e.zendesk.com`, `vacant-e2e.zendesk.com` | Zendesk mock: an account, another brand of it, and a subdomain that nobody uses |
+| `api.iterable.com`, `api.eu.iterable.com` | Iterable mock, one host for each data center |
 | `api.sanity.io`, `harbour1.api.sanity.io` | Sanity mock, for projects and for the one project that tests have |
 | `zernio.com` | No mock yet. The call gets 400. |
 
@@ -291,6 +345,13 @@ Limits:
 
 - The gateway speaks HTTP/1.1 only, without WebSockets.
 - AI providers do not use it. See the AI mock above.
+
+### Websites and DNS
+
+A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers/domain-fixture.ts` gives a new name below `website-mock.test`, `publishWebsite` serves its pages, and `setDnsRecords` gives it TXT records or another address. The gateway answers DNS for these names, so they need no network alias.
+
+- Use one level only, such as `shop-1a2b.website-mock.test`. The gateway's certificate does not cover deeper names.
+- The browser runs on your machine and cannot open these websites.
 
 ### Harmonia
 
@@ -336,10 +397,10 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 | Case | Here |
 | --- | --- |
 | Rows on the Integrations page that open the sign-in window themselves: HubSpot, Google Drive, Intercom, Mailchimp and Sanity | The sign-in window works. Intercom opens it in the same tab. |
-| Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** in the **Send to Linear** menu on a QA page has its own sign-in window, which works. |
+| Rows that show the WorkOS Pipes widget, such as Linear, Jira, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** and **Connect Jira** in the **Send to** menus on a QA page have their own sign-in window, which works. For Search Console, use `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
 | Connecting with an API key | Works. The emulator has no such call, and none that says whether a provider is set up, so `docker/workos-emulator-e2e/server.mjs` adds both. Every provider is set up. The key a test types is the key the provider's stand-in gets. |
 | An expired connection | A test sets the state itself, with `expireLinearConnection` in `helpers/linear-fixture.ts`. The app then asks the person to connect again. |
-| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Google Drive, HubSpot (for marketing emails) and Linear have one. The Google Drive mock answers the token of the connection a test gives it. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Braze, Google Drive, HubSpot (for marketing emails, blog posts and forms), Iterable, Jira, Linear and Mailchimp have one. The Google Drive mock answers the token of the connection a test gives it. |
 
 The emulator's version is set in two places: `docker/workos-emulator-e2e/package.json` with its lock file, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together, and rebuild `workos-emulator`. Its options are in `docker/workos-emulator-e2e/server.mjs` and in that script. Outside Docker there is no test control.
 
@@ -383,7 +444,7 @@ One Slack workspace is always there: Hyperlocalise's own, where the Slack Connec
 
 - **Permissions are checked.** A call without its scope gets `missing_scope`, and an unknown token gets `invalid_auth`.
 - **The bot starts in no channel.** Add it with `inviteSlackBot`, or it hears nothing and its messages get `not_in_channel`.
-- **Files.** `postSlackFiles` posts files with a message, and `readSlackFiles` downloads the ones in a thread. The bot posts a translated image and the message about it as two messages.
+- **Files.** `postSlackFiles` posts files with a message, and `readSlackFiles` downloads the ones in a thread. The bot posts a translated image and the message about it as two messages. A translated file, or a failure, follows once `runCron("job-change-events")` has run after the job finished, with the file and its message as two messages again.
 - **Private and shared channels.** Make a channel with `{ name, isPrivate: true }`. With an `outsider` among the people, someone from another Slack workspace, the channels are shared through Slack Connect.
 - **Slack that is busy.** `makeSlackBusy` turns the app's next messages away with 429.
 - **Repeated and forged events.** `sendSlackEvent` tells the app about a message again, or signs the event with another secret.
@@ -649,7 +710,9 @@ Start from these helpers:
 | `helpers/preview-bundle.ts` | Make a `.hlpreview.zip` of one screen, also with strings the project does not have or with its HTML changed. |
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
-| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
+| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. The tests cover strings, editor suggestions, a step of an automation, a file sent by email, Lara Think, a language Lara does not have, and strings it refuses. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
+| `helpers/translation-engine-fixture.ts` | Invent keys for DeepL and Google Translate, have them refused or used up, and read the keys a workspace saved and the requests the engines received. |
+| `helpers/jira-fixture.ts` | Connect a person's Jira account, load its sites and projects, make Jira fail, pick a project in the menu, and read the issues it received. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account or open one for an API key, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/design-plugins.ts` | Sign in from the Figma plugin or the Canva app through the consent page, use or refuse the code, and refresh or revoke the tokens. |
 | `helpers/figma-plugin.ts`, `helpers/canva-app.ts` | Upload a made-up design, translate it, read where each language stands and apply a translation, as the plugin does. |
@@ -661,12 +724,20 @@ Start from these helpers:
 | `helpers/content-sync-fixture.ts` | Set up a project's sync with GitLab or Bitbucket in the browser, run it there or through the API, wait for a run, and read its settings and runs and the project's strings. |
 | `helpers/sanity-fixture.ts` | Make a Sanity project with documents, connect it, add an automation that imports it, start an import or a push, edit, publish or delete a document as an editor, make Sanity fail, and read the documents and drafts. |
 | `helpers/intercom-fixture.ts` | Fill an Intercom workspace with articles, connect it without the sign-in window, add an automation that imports it, start an import or a push, edit, publish or delete an article as an editor, make Intercom fail, and read the articles and drafts. |
+| `helpers/customer-io-fixture.ts` | Fill a Customer.io workspace with messages, add an automation that imports them, edit a message as a marketer, make Customer.io fail, and read the messages in each language. |
+| `helpers/loops-fixture.ts` | Fill a Loops team with emails, add an automation that imports them, edit, rename or delete an email as a marketer, make Loops fail, and read the emails that a push made. |
+| `helpers/mailchimp-fixture.ts` | Fill a Mailchimp account with campaigns and templates, add an automation that imports them, edit or delete one as a marketer would, make Mailchimp fail, and read what the app wrote. `helpers/marketing-email-fixture.ts` connects the account and starts an import or a push. |
+| `helpers/zendesk-fixture.ts` | Make a Zendesk help center with sections and articles, connect it, add an automation that imports it, start an import or a push, edit, publish or delete an article as an editor, make Zendesk fail, and read the articles in each language. |
+| `helpers/iterable-fixture.ts` | Fill an Iterable project with templates and snippets, connect it with an API key, add an automation that imports them, edit or delete a template as a marketer would, make Iterable fail, and read what the app wrote. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
+| `helpers/domain-fixture.ts` | Make a website and its DNS records, link and verify a domain in the browser, seed a verified one, and give it rankings in the DataForSEO mock. |
+| `helpers/search-console-fixture.ts` | Connect a person's Search Console with sites and queries, make Google fail, or take the access away. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post messages and files as a person, and read a thread, its files or the Slack Connect channel. |
 | `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/github-review-fixture.ts` | Turn Auto-review on or off, open a pull request, add commits and comments as different people, and read or wait for what the bot writes. |
 | `helpers/string-context-fixture.ts` | Connect a repository and link it to a project, open a string's Key details, press **Find context**, change its note, and read the saved answers, note and design link. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
+| `helpers/failing-requests.ts` | Make some of a page's requests to go-svc fail, then let them through again, to test an error and its **Try again** button. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/create-job-dialog.ts` | Fill in the Create job dialog: languages, which strings, task type, people and due date, and read its file rows and what it says it will create. |
@@ -688,7 +759,9 @@ Start from these helpers:
 | `helpers/activity-log-fixture.ts` | Open the activity log, find an entry by its sentence, read or wait for the stored events of one type, and add entries with chosen times. |
 | `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
 | `helpers/marketing-email-fixture.ts` | For every marketing email service: connect with a token, add its automation and run it to import or push, read translations by their source text, approve translations, open an email in the editor, and check that a lost tag is flagged. |
+| `helpers/hubspot-content-fixture.ts` | Load the blog posts and forms of a HubSpot account, edit them as a marketer, and read their texts back. |
 | `helpers/hubspot-fixture.ts` | Load the marketing emails of a HubSpot account, edit or delete one as a marketer, make HubSpot fail, add an automation for it, and read its emails back. |
+| `helpers/braze-fixture.ts` | Load the templates, Content Blocks, campaigns and Canvases of a Braze account, connect it, edit or delete in it as a marketer, make Braze fail, add an automation for it, and read the account back. |
 | `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/workflow-editor.ts` | Build a visual workflow on the canvas: start one from a template, add, connect and set up steps, save it, and read what keeps it from being published. |
@@ -745,11 +818,17 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Storyblok call:** add it to `docker/storyblok-mock-e2e/server.mjs`, then rebuild `storyblok-mock`. Until then the mock answers 404 and logs the call.
 - **A new Sanity call:** add it to `docker/sanity-mock-e2e/server.mjs`, then rebuild `sanity-mock`. Until then the mock answers 404 and logs the call. A new GROQ query needs nothing.
 - **A new Intercom call:** add it to `docker/intercom-mock-e2e/server.mjs`, then rebuild `intercom-mock`. Until then the mock answers 404 and logs the call.
+- **A new Customer.io call:** add it to `docker/customer-io-mock-e2e/server.mjs`, then rebuild `customer-io-mock`. Until then the mock answers 404 and logs the call.
+- **A new Loops call:** add it to `docker/loops-mock-e2e/server.mjs`, then rebuild `loops-mock`. Until then the mock answers 404 and logs the call.
+- **A new Mailchimp call:** add it to `docker/mailchimp-mock-e2e/server.mjs`, then rebuild `mailchimp-mock`. Until then the mock answers 404 and logs the call.
+- **A new Zendesk call:** add it to `docker/zendesk-mock-e2e/server.mjs`, then rebuild `zendesk-mock`. Until then the mock answers 404 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new Bitbucket call:** add it to `docker/bitbucket-mock-e2e/server.mjs`, then rebuild `bitbucket-mock`. Until then the mock answers 404 and logs the call.
 - **A new Google Drive call:** add it to `docker/google-drive-mock-e2e/server.mjs`, then rebuild `google-drive-mock`. Until then the mock answers 404 and logs the call.
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
+- **A new Braze call:** add it to `docker/braze-mock-e2e/server.mjs`, then rebuild `braze-mock`. Until then the mock answers 404 and logs the call.
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.
+- **A new Jira call:** add it to `docker/jira-mock-e2e/server.mjs`, then rebuild `jira-mock`. Until then the mock answers 404 and logs the call.
 - **A new Slack method:** the emulator already has most. Add one it lacks to `docker/slack-mock-e2e/server.mjs`, then rebuild `slack-mock`.
 - **A new GitHub call:** the emulator already has most. Add one it lacks to `docker/github-mock-e2e/server.mjs`, then rebuild `github-mock`.
 - **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.

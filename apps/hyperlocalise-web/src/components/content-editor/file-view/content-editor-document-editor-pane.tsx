@@ -12,14 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Alert } from "@/components/ui/alert";
 import {
   CaretDownIcon,
-  CodeSimpleIcon,
+  CodeIcon,
   TextTIcon,
   TranslateIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { Alert } from "@/components/ui/alert";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor } from "@tiptap/core";
 import {
@@ -623,7 +623,7 @@ export function ContentEditorDocumentEditorPane({
                       size="xs"
                       variant="ghost"
                       aria-pressed={assistantOpen}
-                      className={cn(assistantOpen && "bg-muted")}
+
                       onClick={() => setAssistantOpen((open) => !open)}
                     />
                   }
@@ -646,7 +646,7 @@ export function ContentEditorDocumentEditorPane({
                 {codeMode ? (
                   <TextTIcon data-icon="inline-start" />
                 ) : (
-                  <CodeSimpleIcon data-icon="inline-start" />
+                  <CodeIcon data-icon="inline-start" />
                 )}
                 {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>

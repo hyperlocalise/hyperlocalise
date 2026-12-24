@@ -14,8 +14,10 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
+import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { contentEditorTmNeedsReviewBadgeMessages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
 import {
@@ -53,6 +55,7 @@ import {
   waitForMemoryImport,
   waitForPathId,
 } from "../helpers/library-fixture";
+import { memoryProjectRow, saveMemoryProjects } from "../helpers/memory-projects-dialog";
 import { uiText } from "../helpers/ui-text";
 import { memoryRoleSelectMessages as roleMessages } from "@/components/translation-memory/memory-role-select.messages";
 
@@ -103,6 +106,10 @@ async function importMemoryInApp(page: Page, project: NativeProjectFixture, memo
   // Nothing is written until the preview is confirmed.
   expect(await readMemoryEntries(memoryId)).toEqual([]);
 
+  // The languages step, with the locales of the file, then the review.
+  await page
+    .getByRole("button", { name: uiText(tmImportReviewMessages.preview) })
+    .click({ timeout: 60_000 });
   await page
     .getByRole("button", { name: uiText(tmImportAttemptDetailMessages.importEntries) })
     .click({ timeout: 60_000 });
@@ -272,18 +279,13 @@ describe("translation memory imports", () => {
         uiText(pageMessages.manageProjects),
       );
       const projects = page.getByRole("dialog", {
-        name: uiText(pageMessages.assignedProjectsTitle),
+        name: uiText(tmProjectsDialogMessages.title, { memoryName: switched.name }),
       });
-      // The project's row holds its name and the role picker.
-      const projectRow = projects
-        .locator("div")
-        .filter({ hasText: project.projectName })
-        .filter({ has: page.getByRole("combobox", { name: uiText(roleMessages.roleLabel) }) })
-        .last();
-      await projectRow
+      await memoryProjectRow(projects, project)
         .getByRole("combobox", { name: uiText(roleMessages.roleLabel) })
         .click({ timeout: 30_000 });
       await page.getByRole("option", { name: uiText(roleMessages.working) }).click();
+      await saveMemoryProjects(projects);
       await vi.waitFor(async () => {
         expect(await readMemoryWritable(project.projectId, switched.id)).toBe(true);
       }, SAVED);

@@ -448,8 +448,8 @@ const m = defineMessages({
   },
   gain1Body: {
     defaultMessage:
-      "Keyword research, rank tracking, Search Console and AI visibility per market, without a service order.",
-    id: "pKgmvjU3Cg",
+      "Keyword research, rank tracking and Search Console per market, without a service order.",
+    id: "yOY7eyQeiZ",
     description: "Smartling alternative page: gain card body",
   },
   gain2Title: {

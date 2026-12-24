@@ -79,7 +79,6 @@ function MarkdownToolbarButton({
               event.preventDefault();
             }}
             onClick={onClick}
-            className="min-w-7 px-2"
           />
         }
       >

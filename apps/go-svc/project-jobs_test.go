@@ -285,7 +285,7 @@ func TestProjectJobReadsShape(t *testing.T) {
 		require.NoError(t, err)
 	}
 	record := `"id":"` + jobID + `","organizationId":"` + f.scope.OrganizationID + `","projectId":"` + f.scope.ProjectID + `",
-        "createdByUserId":"` + f.scope.UserID + `","ownerUserId":"` + f.scope.UserID + `","ownerTeamId":null,"assigneeType":"user",
+        "createdByUserId":"` + f.scope.UserID + `","ownerUserId":"` + f.scope.UserID + `","ownerTeamId":null,"ownerAcceptedAt":null,"assigneeType":"user",
         "kind":"translation","type":"string","status":"failed","inputPayload":{"sourceText":"Hi","targetLocales":["fr"]},
         "outcomeKind":"error","outcomePayload":{"error":"x"},"lastError":"boom","workflowRunId":"wrun_1","interactionId":null,
         "contextSnapshot":{"k":[1,2]},"reviewCriteria":"tone","reviewTargetLocale":"fr","reviewConfig":{"strict":true},
@@ -294,7 +294,7 @@ func TestProjectJobReadsShape(t *testing.T) {
         "externalProviderKind":null,"externalJobId":null,"externalTaskId":null,"externalStatus":null,"externalTitle":null,
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
         "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
-        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,
+        "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,"urgent":false,"urgentFileCount":0,
         "generationModel":{"provider":"lara","model":"lara","credentialSource":"gateway"},
         "sourceFilename":null,"sourcePath":null`
 
@@ -589,7 +589,9 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Contains(t, detail.Job, "afterJobId")
 	require.Nil(t, detail.Job["afterJobId"])
 	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
-	require.Len(t, detail.Job, 50)
+	require.Contains(t, detail.Job, "ownerAcceptedAt")
+	require.Nil(t, detail.Job["ownerAcceptedAt"])
+	require.Len(t, detail.Job, 53)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }

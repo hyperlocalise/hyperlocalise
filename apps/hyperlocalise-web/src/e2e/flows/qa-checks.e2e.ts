@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
@@ -156,12 +157,6 @@ const CORRECT = {
   text: "Enregistrez vos modifications",
 } as const satisfies SeededString;
 
-/**
- * Checks that the pinned `hl` release also reports for a string of only spaces. The editor reports
- * it once (HL-1979), and scans do too from the next release: delete this when that one is pinned.
- */
-const ALSO_IN_SCANS_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
-
 /** A project with the default QA checks. */
 async function provisionProject(strings: readonly SeededString[], targetLocales?: string[]) {
   const page = getE2ePage();
@@ -184,13 +179,7 @@ async function readFindings(runId: string) {
     })
     .from(findings)
     .where(eq(findings.runId, runId));
-  return rows
-    .filter(
-      ({ key, checkType }) =>
-        key !== ONLY_SPACES.key || !ALSO_IN_SCANS_ON_ONLY_SPACES.includes(checkType),
-    )
-    .map(({ key, locale, ...check }) => findingLine(key, check, locale))
-    .toSorted();
+  return rows.map(({ key, locale, ...check }) => findingLine(key, check, locale)).toSorted();
 }
 
 function findingLine(
@@ -342,8 +331,7 @@ describe("QA checks", () => {
       await seedTranslations(project, "ja-JP", {
         saved: { text: "変更を保存しました。", status },
         question: { text: "続けますか？", status },
-        // Japanese also writes "：", which the check does not know yet: HL-1978.
-        label: { text: "言語を選択:", status },
+        label: { text: "言語を選択：", status },
         unfinished: { text: "プロフィールの準備ができました", status },
       });
       await seedTranslations(project, "ar", {
@@ -396,6 +384,48 @@ describe("QA checks", () => {
         findingLine("brand", SAME_AS_SOURCE),
         findingLine("placeholders", SAME_AS_SOURCE),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.custom
+  it(
+    "find the text that a project's own check forbids, in the editor and in a scan",
+    async () => {
+      const forbidden = "Compare our cloud with others";
+      const allowed = "Move your files to our cloud";
+      const { page, project, file } = await provisionProject([
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec Globex" },
+        { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
+      ]);
+      const custom: ExpectedCheck = {
+        checkType: "custom_check",
+        severity: "warning",
+        message: "No competitor names: Say “others” instead.",
+      };
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        const button = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("button", { name: uiText(message), exact: true });
+        const field = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("textbox", { name: uiText(message), exact: true });
+        await button(qaCustomChecksMessages.add).click();
+        await field(qaCustomChecksMessages.name).fill("No competitor names");
+        await field(qaCustomChecksMessages.patternText).fill("globex");
+        await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
+        await button(qaCustomChecksMessages.applyAdd).click();
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, forbidden, custom);
+      await expectEditorProblem(page, allowed, null);
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
+
+      await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

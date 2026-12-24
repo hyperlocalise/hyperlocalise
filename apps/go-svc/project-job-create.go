@@ -62,6 +62,9 @@ type jobCreateBody struct {
 	// translation is a translate task for the people in assigneeUserIds, or for nobody yet. A
 	// proofread task is always for people.
 	AssignToAgent bool `json:"assignToAgent"`
+	// SplitByWords gives each person in assigneeUserIds a part of the files' strings with about as
+	// many words, instead of whole files.
+	SplitByWords bool `json:"splitByWords"`
 }
 
 type jobCreateAssignee struct {
@@ -101,6 +104,8 @@ type jobCreateRequest struct {
 	branch         string
 	ignoreMemory   bool
 	pretranslation map[string]any
+	// splitOwners are the people the strings are split between by words, or empty.
+	splitOwners []string
 }
 
 // newJob is one job to write.
@@ -120,6 +125,10 @@ type newJob struct {
 	file    *nativejob.SourceStoredFile
 	fileIDs []string
 	needing string
+	// stringIDs are the strings of a key job when they are already chosen: a part of a split.
+	stringIDs []string
+	// excludeOwnerBefore keeps the owner of the job this one comes after from ever owning it.
+	excludeOwnerBefore bool
 	// skippedStrings is how many strings were left out because an open task already has them.
 	skippedStrings int
 	// repositorySourceFileID is the project file of a file job, once it is written.
@@ -177,7 +186,7 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	}
 	if !request.proofread {
 		if !request.translateTask {
-			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
+			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, ""); err != nil {
 				return nil, 0, err
 			}
 		}
@@ -188,6 +197,9 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 		}
 	}
 
+	if len(request.splitOwners) > 0 {
+		return api.createSplitJobs(ctx, actor, projectID, *project.SourceLocale, request, files)
+	}
 	jobs := request.plan(*project.SourceLocale, files, time.Now())
 	if err := api.insertNewJobs(ctx, actor, projectID, request, jobs); err != nil {
 		return nil, 0, err
@@ -271,6 +283,11 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 	}
 	if request.reviewStep {
 		request.reviewerID = nonBlank(strings.TrimSpace(b.ReviewerUserID))
+	}
+	if b.SplitByWords {
+		if request.splitOwners, err = b.splitOwners(request.reviewerID); err != nil {
+			return request, err
+		}
 	}
 	if request.audience != nil {
 		// The assignees are for the task for people: a proofread task, or the review after AI work.
@@ -708,8 +725,8 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	if job.audience != nil {
 		mode, strategy, claimWithinHours = job.audience.mode, job.audience.strategy, job.audience.claimWithinHours
 	}
-	// A review given to several people never goes to whoever did the work before it.
-	excludeAfterOwner := job.audience != nil && job.after != nil
+	// A review given to several people, or of a part of a split, never goes to whoever did the work before it.
+	excludeAfterOwner := (job.audience != nil || job.excludeOwnerBefore) && job.after != nil
 	payload, err := json.Marshal(job.payload)
 	if err != nil {
 		return fmt.Errorf("encode job input: %w", err)
@@ -737,13 +754,17 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 		job.id, detailsType, versionID); err != nil {
 		return fmt.Errorf("insert job details: %w", err)
 	}
-	if job.file == nil {
+	if job.stringIDs != nil {
+		if err := linkJobStrings(ctx, tx, job.id, job.stringIDs); err != nil {
+			return err
+		}
+	} else if job.file == nil {
 		if err := insertNewJobStrings(ctx, tx, actor.organizationID, projectID, request, job); err != nil {
 			return err
 		}
 	}
 	if job.person {
-		if job.file == nil {
+		if job.file == nil && job.needing != "" {
 			skipped, err := nativejob.SkipStringsInOpenTasks(ctx, tx, actor.organizationID, projectID, job.id, request.locales, stringLeftToDoSQL(job.needing))
 			if err != nil {
 				return err
@@ -813,8 +834,12 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 	if len(ids) > maxKeyJobStrings {
 		return projectFailure(http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings")
 	}
+	return linkJobStrings(ctx, tx, job.id, ids)
+}
+
+func linkJobStrings(ctx context.Context, tx pgx.Tx, jobID string, stringIDs []string) error {
 	if _, err := tx.Exec(ctx, `
-        insert into translation_job_keys (job_id, translation_key_id) select $1, unnest($2::uuid[])`, job.id, ids); err != nil {
+        insert into translation_job_keys (job_id, translation_key_id) select $1, unnest($2::uuid[])`, jobID, stringIDs); err != nil {
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
 	return nil

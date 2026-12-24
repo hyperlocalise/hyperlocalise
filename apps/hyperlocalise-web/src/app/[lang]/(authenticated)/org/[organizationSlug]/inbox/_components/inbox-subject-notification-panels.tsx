@@ -22,7 +22,12 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
-import { List } from "@/components/ui/list";
+import { FailedIcon, NeedsReviewIcon } from "@/components/ui/app-icons";
+import { Alert } from "@/components/ui/alert";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
+import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -132,25 +137,40 @@ export function InboxJobNotificationPanel({
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
-  const dueAt = notification.payload.dueAt
-    ? intl.formatDate(notification.payload.dueAt, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
+  const formatDueAt = (value: string | null | undefined) =>
+    value
+      ? intl.formatDate(value, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : null;
+  const dueAt = formatDueAt(notification.payload.dueAt);
+  const previousDueAt =
+    notification.type === "job_due_changed"
+      ? formatDueAt(notification.payload.previousDueAt)
+      : null;
   const assignment = related.find(
     (candidate) => candidate.type === "job_assigned" && candidate.actor,
   );
   const actor = notification.actor ?? assignment?.actor ?? null;
   const actorLabel =
-    notification.actor && notification.type !== "job_assigned"
-      ? intl.formatMessage(messages.jobFactTriggeredBy)
-      : intl.formatMessage(messages.jobFactAssignedBy);
+    notification.type === "job_declined"
+      ? intl.formatMessage(messages.jobFactDeclinedBy)
+      : notification.type === "job_late"
+        ? intl.formatMessage(messages.jobFactAssignedTo)
+        : (notification.type === "job_due_changed" || notification.type === "job_marked_urgent") &&
+            notification.actor
+          ? intl.formatMessage(messages.jobFactChangedBy)
+          : notification.actor && notification.type !== "job_assigned"
+            ? intl.formatMessage(messages.jobFactTriggeredBy)
+            : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
-    notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
+    (notification.type === "job_overdue" || notification.type === "job_late") && due?.isOverdue
+      ? due.label
+      : visual.typeIconLabel;
   const taskHref = notification.jobId
     ? taskNotificationPath({
         organizationSlug,
@@ -224,6 +244,21 @@ export function InboxJobNotificationPanel({
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
           ) : null}
+          {previousDueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
+              {previousDueAt}
+            </JobFact>
+          ) : null}
+          {!notification.payload.urgent && notification.payload.urgentFiles?.length ? (
+            <JobFact label={intl.formatMessage(messages.jobFactUrgentFiles)}>
+              {intl.formatList(notification.payload.urgentFiles.map((file) => file.path))}
+            </JobFact>
+          ) : null}
+          {notification.type === "job_declined" && notification.payload.declineReason ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>
+              {notification.payload.declineReason}
+            </JobFact>
+          ) : null}
           {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
         </dl>
 
@@ -276,7 +311,173 @@ export function InboxJobNotificationPanel({
   );
 }
 
-/** Someone mentioned the reader in a string comment, or replied in a thread they are in. */
+/** People proposed glossary terms, and the reader can approve or reject them. */
+export function InboxGlossaryReviewPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { glossaryId, payload } = notification;
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.glossaryPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<NeedsReviewIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(inboxBellMessages.termsWaiting, {
+            count: payload.proposalCount ?? 1,
+          })}
+        </Text>
+        {glossaryId ? (
+          <Button
+            render={<Link href={glossaryReviewPath(organizationSlug, glossaryId)} />}
+            size="sm"
+            variant="outline"
+            width="content"
+          >
+            {intl.formatMessage(messages.reviewProposals)}
+          </Button>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** Runs of a workflow or automation the reader made fail. */
+export function InboxRunFailedNotificationPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload } = notification;
+  const runHref = failedRunPath(organizationSlug, payload);
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.runFailedPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<FailedIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(
+            payload.visualWorkflowId
+              ? messages.workflowRunFailedPanel
+              : messages.automationRunFailedPanel,
+          )}
+        </Text>
+        {payload.errorMessage ? (
+          <Alert announce="static" intent="destructive" size="compact">
+            <Text size="small" breakBehavior="anywhere">
+              <bdi>{payload.errorMessage}</bdi>
+            </Text>
+          </Alert>
+        ) : null}
+        {runHref ? (
+          <Button render={<Link href={runHref} />} size="sm" variant="outline" width="content">
+            {intl.formatMessage(inboxBellMessages.openRun)}
+          </Button>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** The source text of approved strings changed, and the reader looks at their translations again. */
+export function InboxSourceChangedNotificationPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload, projectId, jobId, type } = notification;
+  const { targetLocale, sourcePaths = [], branch, translationKeyId } = payload;
+  const count = payload.stringCount ?? 1;
+  let editorHref: string;
+  if (jobId) {
+    editorHref = taskNotificationPath({ organizationSlug, projectId, jobId, type, payload });
+  } else {
+    const allFiles = buildProjectFileContentEditorAllFilesHref(
+      organizationSlug,
+      projectId,
+      targetLocale ?? null,
+      { branch, sourcePaths },
+    );
+    const segment = translationKeyId ? `&segment=${encodeURIComponent(translationKeyId)}` : "";
+    editorHref = `${allFiles}&queueFilter=source_changed${segment}`;
+  }
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.stringPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<NeedsReviewIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(messages.sourceChangedPanel, { count })}
+        </Text>
+        {sourcePaths.length > 1 ? (
+          <Rows spacing="0.5u">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
+              {intl.formatMessage(messages.sourceChangedFiles)}
+            </Title>
+            <List spacing="0.5u">
+              {sourcePaths.map((path) => (
+                <ListItem key={path}>
+                  <Text size="small" breakBehavior="anywhere">
+                    <bdi>{path}</bdi>
+                  </Text>
+                </ListItem>
+              ))}
+            </List>
+          </Rows>
+        ) : null}
+        {targetLocale ? <InboxLocaleChip locale={targetLocale} /> : null}
+        <Button render={<Link href={editorHref} />} size="sm" variant="outline" width="content">
+          {intl.formatMessage(messages.openStrings, { count })}
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/** Someone mentioned the reader in a string comment, or commented on their string or in their thread. */
 export function InboxStringCommentNotificationPanel({
   notification,
   organizationSlug,
@@ -288,16 +489,22 @@ export function InboxStringCommentNotificationPanel({
 }) {
   const intl = useIntl();
   const { targetLocale, translationKeyId, commentExcerpt } = notification.payload;
-  const editorHref = translationKeyId
-    ? (() => {
-        const href = buildProjectFileContentEditorAllFilesHref(
+  const { jobId, projectId, type } = notification;
+  const editorHref = jobId
+    ? taskNotificationPath({
+        organizationSlug,
+        projectId,
+        jobId,
+        type,
+        payload: notification.payload,
+      })
+    : translationKeyId
+      ? `${buildProjectFileContentEditorAllFilesHref(
           organizationSlug,
-          notification.projectId,
+          projectId,
           targetLocale ?? null,
-        );
-        return `${href}&segment=${encodeURIComponent(translationKeyId)}`;
-      })()
-    : null;
+        )}&segment=${encodeURIComponent(translationKeyId)}`
+      : null;
 
   return (
     <Box

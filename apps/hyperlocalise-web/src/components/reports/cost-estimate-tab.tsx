@@ -38,13 +38,8 @@ import {
 } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
 import { Stat, StatGroup } from "@/components/ui/stat";
-import {
-  costEstimateQuery,
-  isRefusedRead,
-  useReportCsv,
-  useCostEstimate,
-  type SectionInput,
-} from "./reports-queries";
+import { isRefusedRead, useReportCsv, useCostEstimate } from "./reports-queries";
+import { costEstimateQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { UnitSwitch } from "./word-counts-tab";
 

@@ -39,6 +39,10 @@ type bulkJobChanges struct {
 	ownerTeamID       *string
 	dueAtSet          bool
 	dueAt             *time.Time
+	// urgent marks the whole job as urgent or not.
+	urgent *bool
+	// urgentFile marks one file of a job on chosen strings.
+	urgentFile *jobFileUrgency
 }
 
 // changedFields names the fields an update sets, as jobUpdatedFields does: the owner is reported
@@ -50,6 +54,9 @@ func (c bulkJobChanges) changedFields() []string {
 	}
 	if c.ownerSet || c.ownerTeamID != nil {
 		fields = append(fields, "owner")
+	}
+	if c.urgent != nil || c.urgentFile != nil {
+		fields = append(fields, "urgent")
 	}
 	return fields
 }
@@ -150,7 +157,12 @@ func parseBulkJobRequest(r *http.Request) (bulkJobRequest, error) {
 			changes.dueAt = &parsed
 		}
 	}
-	if !changes.ownerSet && changes.ownerTeamID == nil && !changes.dueAtSet {
+	if raw, ok := body.Changes["urgent"]; ok {
+		if err := json.Unmarshal(raw, &changes.urgent); err != nil || changes.urgent == nil {
+			return bulkJobRequest{}, invalidBulkJobAction()
+		}
+	}
+	if len(changes.changedFields()) == 0 {
 		return bulkJobRequest{}, invalidBulkJobAction()
 	}
 	// A task goes to a person or to a vendor team, not both.
@@ -213,7 +225,7 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	return results, nil
 }
 
-// updateNativeJob changes a native job's owner, vendor team or due date in its own transaction.
+// updateNativeJob changes a native job's owner, vendor team, due date or urgency in its own transaction.
 // A finished job (done, failed or cancelled) is left as it is and fails as job_finished.
 func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, jobID string, changes bulkJobChanges) (trackedJobRow, error) {
 	tx, err := api.pool.Begin(ctx)
@@ -259,6 +271,19 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	}
 	if changes.dueAtSet {
 		set = append(set, "due_at = "+arg(changes.dueAt)+"::timestamptz")
+	}
+	if changes.urgent != nil {
+		set = append(set, "is_urgent = "+arg(*changes.urgent))
+	}
+	if changes.urgentFile != nil {
+		has, err := jobHasFile(ctx, tx, jobID, changes.urgentFile.id)
+		if err != nil {
+			return trackedJobRow{}, err
+		}
+		if !has {
+			return trackedJobRow{}, jobUpdateFailure{"file_not_in_job"}
+		}
+		set = append(set, "urgent_source_file_ids = "+changes.urgentFile.setSQL(arg(changes.urgentFile.id)))
 	}
 
 	var teamAudience *string
@@ -490,11 +515,22 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		projectID *string
 	}
 	deleted := []deletedJob{}
+	var referenceFileIDs []string
 	if len(ids) > 0 {
 		if _, err := updateJobsTracked(ctx, tx, "", `status = 'waiting_for_review', updated_at = now()`,
 			`j.after_job_id = any($1::text[]) and not (j.id = any($1::text[]))
                 and j.status = 'queued' and j.kind = 'proofread'`, ids); err != nil {
 			return nil, err
+		}
+		if err := keepReferenceFilesOfDeletedJobs(ctx, tx, ids); err != nil {
+			return nil, err
+		}
+		fileRows, err := tx.Query(ctx, `select distinct stored_file_id from job_reference_files where job_id = any($1::text[])`, ids)
+		if err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
+		}
+		if referenceFileIDs, err = pgx.CollectRows(fileRows, pgx.RowTo[string]); err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
 		}
 		rows, err := tx.Query(ctx, `delete from jobs where id = any($1::text[])
             returning id, kind::text, project_id`, ids)
@@ -537,6 +573,7 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job delete: %w", err)
 	}
+	api.removeUnusedReferenceFiles(ctx, actor.organizationID, referenceFileIDs)
 
 	for _, job := range deleted {
 		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)

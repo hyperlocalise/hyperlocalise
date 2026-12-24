@@ -30,6 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -42,6 +44,7 @@ import {
 } from "@/components/ui/select";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { projectDialogMessages } from "./project-dialog.messages";
 import { ProjectSourceLocalePicker, ProjectTargetLocalesPicker } from "./project-locale-picker";
@@ -57,6 +60,8 @@ import {
 import type { ProjectListRow } from "./project-list";
 
 const BLANK_TEMPLATE_VALUE = "__blank__";
+/** Catches a year typed one digit short. */
+const FIRST_DUE_DAY = "2000-01-01";
 
 export function ProjectDialog({
   open,
@@ -66,6 +71,7 @@ export function ProjectDialog({
   projectSource = "native",
   initialValues,
   templates = [],
+  canCopyAccess = false,
   isSaving,
   onOpenChange,
   onSubmit,
@@ -78,6 +84,8 @@ export function ProjectDialog({
   initialValues: ProjectFormValues;
   /** Templates a new project can start from. Shown in create mode when there are any. */
   templates?: readonly ProjectTemplateRecord[];
+  /** Offers to share a copy with the people its original is shared with. */
+  canCopyAccess?: boolean;
   isSaving: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: ProjectFormValues) => void;
@@ -92,6 +100,9 @@ export function ProjectDialog({
   const descriptionId = useId();
   const descriptionCountId = useId();
   const templateId = useId();
+  const copyAccessId = useId();
+  const dueDateId = useId();
+  const timeZone = displayTimeZone(intl);
 
   useEffect(() => {
     if (open) {
@@ -103,7 +114,7 @@ export function ProjectDialog({
   }, [initialValues, open]);
 
   const showLocaleFields = projectFormRequiresLocales(mode, projectSource);
-  const showTemplatePicker = mode === "create" && templates.length > 0;
+  const showTemplatePicker = mode === "create" && !values.copyFromProjectId && templates.length > 0;
   const templateItems = [
     { value: BLANK_TEMPLATE_VALUE, label: intl.formatMessage(projectDialogMessages.blankProject) },
     ...templates.map((template) => ({ value: template.id, label: template.name })),
@@ -254,16 +265,54 @@ export function ProjectDialog({
                 </>
               ) : null}
 
+              {projectSource === "native" ? (
+                <Field density="compact">
+                  <FieldLabel htmlFor={dueDateId}>
+                    <FormattedMessage {...projectDialogMessages.dueDateLabel} />
+                  </FieldLabel>
+                  <DateInput
+                    id={dueDateId}
+                    value={values.dueAt ? calendarDay(values.dueAt, timeZone) : ""}
+                    min={FIRST_DUE_DAY}
+                    disabled={isSaving}
+                    onValueChange={(day) => {
+                      setValues((current) => ({
+                        ...current,
+                        dueAt: day ? endOfCalendarDay(day, timeZone) : null,
+                      }));
+                    }}
+                  />
+                  <FieldDescription>
+                    <FormattedMessage {...projectDialogMessages.dueDateHint} />
+                  </FieldDescription>
+                </Field>
+              ) : null}
+
+              {values.copyFromProjectId && canCopyAccess ? (
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id={copyAccessId}
+                    checked={values.copyAccess ?? false}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => {
+                      setValues((current) => ({ ...current, copyAccess: checked === true }));
+                    }}
+                  />
+                  <FieldLabel htmlFor={copyAccessId}>
+                    <FormattedMessage {...projectDialogMessages.copyAccessLabel} />
+                  </FieldLabel>
+                </Field>
+              ) : null}
+
               <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
                 <CollapsibleTrigger
                   render={
                     <Button
                       type="button"
                       variant="quiet"
-                      size="sm"
+
                       width="full"
                       align="between"
-                      className="h-9 font-medium hover:bg-accent-muted"
                     >
                       <FormattedMessage {...projectDialogMessages.settings} />
                       <CaretDownIcon

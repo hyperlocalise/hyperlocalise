@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CommentIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
-  ChatCircleTextIcon,
   EraserIcon,
   ScribbleIcon,
   SelectionBackgroundIcon,
@@ -53,7 +54,7 @@ function ActionButton({
   hint,
   disabled,
   ariaLabel,
-  className,
+  width,
   onClick,
 }: {
   icon: ReactNode;
@@ -61,14 +62,15 @@ function ActionButton({
   hint?: string;
   disabled?: boolean;
   ariaLabel?: string;
-  className?: string;
+  width: "full" | "shrink";
   onClick: () => void;
 }) {
   const button = (
     <Button
       size="sm"
       variant="ghost"
-      className={cn("min-w-0 justify-start", className)}
+      width={width}
+      align="start"
       disabled={disabled}
       focusableWhenDisabled={Boolean(hint)}
       aria-label={ariaLabel}
@@ -154,7 +156,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
     >
       {onGenerate ? (
         <ActionButton
-          className={layout === "grid" ? "col-span-2 w-full" : undefined}
+          width={layout === "grid" ? "full" : "shrink"}
           icon={
             hasImage ? (
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden />
@@ -177,7 +179,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       ) : null}
       {onEditCopy ? (
         <ActionButton
-          className={layout === "grid" ? "w-full" : undefined}
+          width={layout === "grid" ? "full" : "shrink"}
           icon={<TextTIcon data-icon="inline-start" aria-hidden />}
           label={intl.formatMessage(messages.editCopy)}
           ariaLabel={intl.formatMessage(messages.editCopyAria, { language })}
@@ -187,7 +189,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       {canEdit ? (
         <>
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<ScribbleIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.markup)}
             hint={intl.formatMessage(messages.markupHint)}
@@ -195,15 +197,15 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             onClick={() => begin("markup")}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
-            icon={<ChatCircleTextIcon data-icon="inline-start" aria-hidden />}
+            width={layout === "grid" ? "full" : "shrink"}
+            icon={<CommentIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.comment)}
             hint={intl.formatMessage(messages.commentHint)}
             disabled={busy}
             onClick={() => begin("comment")}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<SelectionBackgroundIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.removeBackground)}
             hint={intl.formatMessage(messages.removeBackgroundHint)}
@@ -211,7 +213,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             onClick={() => onRemoveBackground?.()}
           />
           <ActionButton
-            className={layout === "grid" ? "w-full" : undefined}
+            width={layout === "grid" ? "full" : "shrink"}
             icon={<EraserIcon data-icon="inline-start" aria-hidden />}
             label={intl.formatMessage(messages.erase)}
             hint={intl.formatMessage(messages.eraseHint)}
@@ -249,7 +251,7 @@ const DrawingBar = observer(function DrawingBar({
         layout === "grid" ? "flex-col" : "flex-wrap items-center",
       )}
       onKeyDown={(event) => {
-        if (event.key === "Escape") store.cancel();
+        if (event.key === "Escape" && !isComposing(event)) store.cancel();
       }}
     >
       {tool === "comment" ? (
@@ -269,7 +271,7 @@ const DrawingBar = observer(function DrawingBar({
             value={store.instruction}
             onChange={(event) => store.setInstruction(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") apply();
+              if (event.key === "Enter" && !isComposing(event)) apply();
             }}
             placeholder={intl.formatMessage(
               tool === "erase"

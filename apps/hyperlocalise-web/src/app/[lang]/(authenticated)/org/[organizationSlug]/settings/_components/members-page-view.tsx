@@ -186,8 +186,9 @@ function MemberProjects({
       <Button
         type="button"
         variant="link"
-        size="xs"
-        className="text-sm font-normal text-destructive"
+        size="sm"
+        tone="critical"
+        weight="regular"
         onClick={projectAccess.onRetry}
       >
         <FormattedMessage {...membersPageContentMessages.projectsFailed} />
@@ -214,7 +215,7 @@ function MemberProjects({
       type="button"
       variant="link"
       underline="always"
-      className="text-sm font-normal underline-offset-[3px]"
+      weight="regular"
       aria-label={intl.formatMessage(membersPageContentMessages.projectCountLabel, {
         count: summary.projectCount,
         name: member.displayName,
@@ -245,7 +246,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           variant="link"
           size="xs"
           tone="muted"
-          className="text-xs font-normal"
+          weight="regular"
           aria-label={intl.formatMessage(membersPageContentMessages.showLastActiveLabel)}
           onClick={lastActive.onShow}
         >
@@ -311,19 +312,15 @@ function MemberLastActive({
       <>
         {/* The header holds the Show button; on small screens it is hidden, so each row has one. */}
         {lastActive.status === "hidden" || lastActive.status === "error" ? (
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="md:hidden"
-            onClick={lastActive.onShow}
-          >
-            {lastActive.status === "error" ? (
-              <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
-            ) : (
-              <FormattedMessage {...membersPageContentMessages.showLastActive} />
-            )}
-          </Button>
+          <Box tagName="span" hideAbove="medium">
+            <Button type="button" variant="link" size="xs" onClick={lastActive.onShow}>
+              {lastActive.status === "error" ? (
+                <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
+              ) : (
+                <FormattedMessage {...membersPageContentMessages.showLastActive} />
+              )}
+            </Button>
+          </Box>
         ) : null}
         <Box
           tagName="span"
@@ -392,7 +389,6 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -669,9 +665,11 @@ export function MembersPageView({
         minWidth="0"
       >
         {isLoading ? (
-          <Text className="py-8" size="small" tone="subtle">
-            <FormattedMessage {...membersPageContentMessages.loading} />
-          </Text>
+          <Box paddingY="4u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...membersPageContentMessages.loading} />
+            </Text>
+          </Box>
         ) : loadError ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
@@ -686,7 +684,7 @@ export function MembersPageView({
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
+            <Text maxWidth="36rem" lineHeight="loose" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </Box>

@@ -26,6 +26,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
@@ -749,25 +750,30 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.inferred)}
                   </Text>
-                  <div className="flex max-h-44 flex-col gap-1 overflow-y-auto">
-                    {layers.regions.map((region, index) => (
-                      <Button
-                        key={region.id}
-                        size="sm"
-                        variant={region.id === selected?.id ? "secondary" : "ghost"}
-                        align="start"
-                        aria-pressed={region.id === selected?.id}
-                        onClick={() => canvasProps.onSelect(region.id)}
-                      >
-                        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                          {index + 1}
-                        </Text>
-                        <Text tagName="span" lineClamp={1} size="inherit">
-                          {region.text || intl.formatMessage(messages.region, { index: index + 1 })}
-                        </Text>
-                      </Button>
-                    ))}
-                  </div>
+                  <Box flexSize="fixed">
+                    <ScrollArea maxHeight="small">
+                      <Rows spacing="0.5u">
+                        {layers.regions.map((region, index) => (
+                          <Button
+                            key={region.id}
+                            size="sm"
+                            variant={region.id === selected?.id ? "secondary" : "ghost"}
+                            align="start"
+                            aria-pressed={region.id === selected?.id}
+                            onClick={() => canvasProps.onSelect(region.id)}
+                          >
+                            <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                              {index + 1}
+                            </Text>
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {region.text ||
+                                intl.formatMessage(messages.region, { index: index + 1 })}
+                            </Text>
+                          </Button>
+                        ))}
+                      </Rows>
+                    </ScrollArea>
+                  </Box>
                   {selected ? (
                     <>
                       <label className="flex flex-col gap-2 text-xs font-medium">

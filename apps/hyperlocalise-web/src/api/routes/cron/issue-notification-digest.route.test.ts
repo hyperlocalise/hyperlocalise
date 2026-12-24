@@ -14,17 +14,27 @@ import { testClient } from "hono/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createIssueNotificationDigestRoutes } from "./issue-notification-digest.route";
 
-const { runDigestTickMock, runJobDueReminderSweepMock, runUnclaimedTaskSweepMock } = vi.hoisted(
-  () => ({
-    runDigestTickMock: vi.fn(async () => ({
-      recipientsProcessed: 2,
-      emailsEnqueued: 1,
-      notificationsQueued: 3,
-    })),
-    runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
-    runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
-  }),
-);
+const {
+  runApprovalReminderSweepMock,
+  runDigestTickMock,
+  runJobDueReminderSweepMock,
+  runFailedRunSweepMock,
+  runGlossaryProposalSweepMock,
+  runSourceChangeSweepMock,
+  runUnclaimedTaskSweepMock,
+} = vi.hoisted(() => ({
+  runApprovalReminderSweepMock: vi.fn(async () => 4),
+  runDigestTickMock: vi.fn(async () => ({
+    recipientsProcessed: 2,
+    emailsEnqueued: 1,
+    notificationsQueued: 3,
+  })),
+  runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
+  runFailedRunSweepMock: vi.fn(async () => ({ failing: 3, notified: 1 })),
+  runGlossaryProposalSweepMock: vi.fn(async () => ({ queues: 2, notified: 3 })),
+  runSourceChangeSweepMock: vi.fn(async () => ({ considered: 2, notified: 1 })),
+  runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
+}));
 
 vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
   issueNotificationEmailService: {
@@ -35,6 +45,22 @@ vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
 vi.mock("@/lib/projects/jobs/job-notifications", () => ({
   runJobDueReminderSweep: runJobDueReminderSweepMock,
   runUnclaimedTaskSweep: runUnclaimedTaskSweepMock,
+}));
+
+vi.mock("@/lib/projects/translations/source-change-notifications", () => ({
+  runSourceChangeSweep: runSourceChangeSweepMock,
+}));
+
+vi.mock("@/lib/notifications/run-failure-notifications", () => ({
+  runFailedRunSweep: runFailedRunSweepMock,
+}));
+
+vi.mock("@/lib/notifications/glossary-proposal-notifications", () => ({
+  runGlossaryProposalSweep: runGlossaryProposalSweepMock,
+}));
+
+vi.mock("@/lib/visual-workflows/human-approval-notifications", () => ({
+  runApprovalReminderSweep: runApprovalReminderSweepMock,
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -52,6 +78,7 @@ describe("issue notification digest cron route", () => {
     runDigestTickMock.mockClear();
     runJobDueReminderSweepMock.mockClear();
     runUnclaimedTaskSweepMock.mockClear();
+    runApprovalReminderSweepMock.mockClear();
   });
 
   it("runs due reminders and digest delivery when authorized", async () => {
@@ -73,6 +100,10 @@ describe("issue notification digest cron route", () => {
         notificationsQueued: 3,
         dueReminders: { considered: 5, notified: 2 },
         unclaimedReminders: { considered: 1, notified: 1 },
+        approvalReminders: 4,
+        sourceChanges: { considered: 2, notified: 1 },
+        failedRuns: { failing: 3, notified: 1 },
+        glossaryProposals: { queues: 2, notified: 3 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);

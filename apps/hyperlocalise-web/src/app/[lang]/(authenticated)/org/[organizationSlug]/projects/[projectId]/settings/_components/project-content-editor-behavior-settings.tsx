@@ -266,9 +266,11 @@ export function ProjectContentEditorBehaviorSettings({
           <label htmlFor="automatic-identical-string-grouping" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.settingLabel} />
           </label>
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.settingDescription} />
-          </TypographyP>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.settingDescription} />
+            </TypographyP>
+          </Box>
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -296,9 +298,11 @@ export function ProjectContentEditorBehaviorSettings({
           <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
           </label>
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeDescription} />
-          </TypographyP>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeDescription} />
+            </TypographyP>
+          </Box>
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -343,9 +347,11 @@ export function ProjectContentEditorBehaviorSettings({
           <label htmlFor="delivery-requirement" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryLabel} />
           </label>
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
-          </TypographyP>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
+            </TypographyP>
+          </Box>
           {delivery ? (
             <Box paddingTop="1u">
               <DeliveryNeeds requirement={delivery} />
@@ -399,11 +405,13 @@ export function ProjectContentEditorBehaviorSettings({
           <label htmlFor="source-text-editable" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceTextEditableLabel} />
           </label>
-          <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage
-              {...projectContentEditorBehaviorMessages.sourceTextEditableDescription}
-            />
-          </TypographyP>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage
+                {...projectContentEditorBehaviorMessages.sourceTextEditableDescription}
+              />
+            </TypographyP>
+          </Box>
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />

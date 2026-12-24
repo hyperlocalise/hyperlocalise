@@ -55,7 +55,7 @@ function renderPage(reports: WorkspaceQaReportRow[]) {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <QaWorkspacePageContent organizationSlug="acme" canPromoteFindings canSendToLinear />
+        <QaWorkspacePageContent organizationSlug="acme" canPromoteFindings canSendToIssueTracker />
       </QueryClientProvider>
     </IntlProvider>,
   );

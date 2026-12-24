@@ -95,7 +95,7 @@ export const ContentEditorPresenceHeaderAvatars = observer(
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 shrink-0 px-1"
+
               aria-label={intl.formatMessage(messages.inFile, { names: namesOf(people) })}
             />
           }

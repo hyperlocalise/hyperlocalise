@@ -196,7 +196,7 @@ func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatA
 	if err != nil {
 		return nil, 0, err
 	}
-	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.Pool, memoryID, []string{recordID}, actor.UserID)
+	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.Pool, memoryID, []string{recordID}, nil, actor.UserID)
 	if err != nil {
 		return nil, 0, err
 	}

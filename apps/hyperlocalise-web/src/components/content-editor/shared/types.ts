@@ -335,7 +335,16 @@ export interface ContentEditorTranslationMemoryMatch {
   id: string;
   sourceText: string;
   targetText: string;
+  /**
+   * The entry's translation as the memory has it, when `targetText` has the string's own numbers,
+   * tags or placeholders swapped in.
+   */
+  originalTargetText?: string;
   matchPercent: number;
+  /** Points taken off `matchPercent`: the project's match penalty, and the memory's for drafts. */
+  matchPenalty?: number;
+  /** The match's language when it is borrowed from the memory's fallback language. */
+  matchLocale?: string;
   matchKind?: ContentEditorTmMatchKind;
   contextLabel?: string;
   /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */
@@ -343,6 +352,16 @@ export interface ContentEditorTranslationMemoryMatch {
   canEdit?: boolean;
   canDelete?: boolean;
   segmentRef?: ContentEditorTmSegmentRef;
+}
+
+/** A memory entry whose whole source is a part of the string. */
+export interface ContentEditorTranslationMemoryFragment {
+  id: string;
+  sourceText: string;
+  targetText: string;
+  /** The memory's name. */
+  contextLabel?: string;
+  needsReview?: boolean;
 }
 
 export interface ContentEditorSegmentIntelligence {
@@ -364,6 +383,7 @@ export interface ContentEditorSegmentIntelligence {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches?: ContentEditorTranslationMemoryMatch[];
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
   aiSuggestion?: string;
   aiReasoning?: string;
   visualContext?: ContentEditorVisualContext;

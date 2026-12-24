@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpenTextIcon } from "@phosphor-icons/react";
 
 import type { GlossaryConceptRecord } from "@/lib/glossary/glossary-api.schema";
 import { LoadError } from "@/components/ui/load-error";
@@ -120,9 +120,11 @@ export function ProviderGlossaryDetail({
   }
   if (!glossary) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
 
@@ -143,7 +145,7 @@ export function ProviderGlossaryDetail({
           label: <FormattedMessage {...messages.backToList} />,
           link: <OrgNavLink href={`/org/${organizationSlug}/glossaries`} />,
         }}
-        icon={BookOpenTextIcon}
+        icon={GlossariesIcon}
         title={glossary.name}
         badge={
           <Badge variant="outline">

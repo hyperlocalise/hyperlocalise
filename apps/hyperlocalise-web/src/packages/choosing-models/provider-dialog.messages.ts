@@ -117,6 +117,12 @@ export const providerDialogMessages = defineMessages({
     id: "Dv/+0btHzg",
     description: "AI engine and job model selection · keyError",
   },
+  keyErrorNoModel: {
+    defaultMessage: "Couldn’t validate this key. Check the key, then try again.",
+    id: "jn5iXTauPC",
+    description:
+      "Shown when the provider of a translation engine refused an API key or could not be reached",
+  },
   deleteFailed: {
     defaultMessage: "Couldn’t disconnect this provider. Check your model defaults and try again.",
     id: "AC/yqcGUZz",

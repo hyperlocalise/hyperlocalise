@@ -55,14 +55,16 @@ type workspaceSettingsRecord struct {
 	LifecycleStatus      string  `json:"lifecycleStatus"`
 	ArchivedAt           *string `json:"archivedAt"`
 	IdentityProvider     string  `json:"identityProvider"`
+	// AIDisabled is the admins' switch that stops AI in the whole workspace; see internal/aipolicy.
+	AIDisabled bool `json:"aiDisabled"`
 }
 
-const workspaceSettingsColumns = `id, workos_organization_id, name, slug, lifecycle_status::text, archived_at`
+const workspaceSettingsColumns = `id, workos_organization_id, name, slug, lifecycle_status::text, archived_at, ai_disabled`
 
 func scanWorkspaceSettingsRecord(row pgx.Row) (workspaceSettingsRecord, error) {
 	var record workspaceSettingsRecord
 	var archivedAt *time.Time
-	err := row.Scan(&record.ID, &record.WorkosOrganizationID, &record.Name, &record.Slug, &record.LifecycleStatus, &archivedAt)
+	err := row.Scan(&record.ID, &record.WorkosOrganizationID, &record.Name, &record.Slug, &record.LifecycleStatus, &archivedAt, &record.AIDisabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return record, workspaceNotFound()
 	}
@@ -211,6 +213,10 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 	if update.slug != nil {
 		changedFields = append(changedFields, "slug")
 	}
+	if update.aiDisabled != nil {
+		changedFields = append(changedFields, "aiDisabled")
+		payload["aiDisabled"] = record.AIDisabled
+	}
 	payload["changedFields"] = changedFields
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorKind:      "user",
@@ -251,10 +257,10 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 
 	record, err := scanWorkspaceSettingsRecord(tx.QueryRow(ctx, `
         update organizations
-        set name=coalesce($2, name), slug=coalesce($3, slug), updated_at=now()
+        set name=coalesce($2, name), slug=coalesce($3, slug), ai_disabled=coalesce($4, ai_disabled), updated_at=now()
         where id=$1 and lifecycle_status='active'
         returning `+workspaceSettingsColumns,
-		actor.OrganizationID, update.name, update.slug))
+		actor.OrganizationID, update.name, update.slug, update.aiDisabled))
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == organizationsSlugConstraint {
@@ -300,8 +306,13 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 	if !authz.HasCapability(actor.Role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
 	}
+	tx, err := api.pool.Begin(r.Context())
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
 	var organizationID string
-	err := api.pool.QueryRow(r.Context(), `
+	err = tx.QueryRow(r.Context(), `
         update organizations
         set lifecycle_status='archived', archived_at=now(), updated_at=now()
         where id=$1 and lifecycle_status='active'
@@ -310,6 +321,18 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 		return nil, 0, workspaceNotFound()
 	}
 	if err != nil {
+		return nil, 0, err
+	}
+	// Nobody can open the workspace to stop them now. This also closes the public chat pages.
+	for _, pause := range []string{
+		`update workspace_automations set status='paused', updated_at=now() where organization_id=$1 and status='active'`,
+		`update visual_workflows set status='paused', updated_at=now() where organization_id=$1 and status='active'`,
+	} {
+		if _, err := tx.Exec(r.Context(), pause, organizationID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{

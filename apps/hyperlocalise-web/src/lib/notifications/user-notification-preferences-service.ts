@@ -18,6 +18,7 @@ import { createLogger } from "@/lib/log";
 
 import {
   DEFAULT_USER_NOTIFICATION_PREFERENCES,
+  NEW_ACCOUNT_EMAIL_PREFERENCES,
   type UserNotificationPreferences,
 } from "./user-notification-preferences";
 
@@ -50,6 +51,20 @@ export class UserNotificationPreferencesService {
     }
 
     return row;
+  }
+
+  /**
+   * Turns digest emails on for an account that is being created. Someone without saved settings
+   * gets no email, so accounts from before this stay as they were. Never replaces saved settings.
+   */
+  async startForNewAccount(
+    userId: string,
+    database: DatabaseClient = this.database,
+  ): Promise<void> {
+    await database
+      .insert(schema.userNotificationPreferences)
+      .values({ userId, ...NEW_ACCOUNT_EMAIL_PREFERENCES })
+      .onConflictDoNothing();
   }
 
   async upsertForUser(

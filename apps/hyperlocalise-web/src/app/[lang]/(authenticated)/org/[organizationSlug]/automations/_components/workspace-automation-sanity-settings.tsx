@@ -146,7 +146,7 @@ function LocaleCatalogFieldSuggestions({
           type="button"
           variant={current === option ? "secondary" : "outline"}
           size="xs"
-          className="px-2 font-mono"
+          font="mono"
           onClick={() => onPick(option)}
         >
           {option}

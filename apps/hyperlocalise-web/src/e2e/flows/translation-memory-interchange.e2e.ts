@@ -24,7 +24,9 @@ import * as XLSX from "xlsx";
 
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
 
 import {
   getE2ePage,
@@ -47,6 +49,7 @@ import {
   waitForMemoryImport,
 } from "../helpers/library-fixture";
 import {
+  alignMemoryFiles,
   asWritten,
   countAttempts,
   exportMemory,
@@ -58,6 +61,8 @@ import {
   memoryPath,
   openExportDialog,
   openMemoryPage,
+  previewImportButton,
+  previewMemoryImport,
   readAttempt,
   readDiagnostics,
   readExportedFile,
@@ -79,6 +84,21 @@ const UI_TIMEOUT_MS = 30_000;
 const CSV_HEADER = "source_locale,target_locale,source_text,target_text";
 const TMX_START = `<?xml version="1.0"?><tmx version="1.4"><header srclang="en-US"/><body>`;
 const XLIFF_START = `<?xml version="1.0"?><xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0"`;
+
+const CARE_GUIDE = `# Care guide
+
+Rinse the filter under warm water every 14 days.
+
+Do not use soap.
+
+Let it dry for 24 hours before you put it back.
+`;
+const CARE_GUIDE_FRENCH = `# Guide d'entretien
+
+Rincez le filtre à l'eau tiède tous les 14 jours.
+
+Laissez-le sécher 24 heures avant de le remettre en place.
+`;
 
 const APPROVED: SeedEntry = { sourceText: "Save changes", targetText: "Enregistrer" };
 const DRAFT: SeedEntry = {
@@ -231,7 +251,7 @@ describe("translation memory import and export", () => {
       );
       expect(await readMemoryContent(approvedCopy!.id)).toEqual(approved);
 
-      // The import dialog starts on Need review, so nothing is approved without a person's choice.
+      // The languages step starts on Need review, so nothing is approved without a person's choice.
       const all = await exportMemory(page, slug, source!.id, {
         format: "csv",
         reviewStatus: "all",
@@ -243,6 +263,59 @@ describe("translation memory import and export", () => {
           reviewStatus: unit.reviewStatus === "rejected" ? "rejected" : "pending",
         })),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.align
+  it(
+    "makes entries from an old document and its translation, after a person checks the pairs",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memories } = await signInWithMemories(page, 1);
+      const memoryId = memories[0]!.id;
+      const target = (number: number) =>
+        page.getByRole("textbox", {
+          name: uiText(tmAlignPageMessages.targetText, { number }),
+          exact: true,
+        });
+      const checkbox = (number: number) =>
+        page.getByRole("checkbox", {
+          name: uiText(tmAlignPageMessages.selectPair, { number }),
+          exact: true,
+        });
+
+      const imported = await alignMemoryFiles(page, slug, memoryId, {
+        source: memoryFile("care-en.md", CARE_GUIDE),
+        target: memoryFile("care-fr.md", CARE_GUIDE_FRENCH),
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        review: async () => {
+          // The translator left the third paragraph out.
+          expect(await target(3).inputValue()).toBe("");
+          expect(await checkbox(3).isChecked()).toBe(false);
+          await target(3).fill("N'utilisez pas de savon.");
+          expect(await checkbox(3).isChecked()).toBe(true);
+          await checkbox(1).click();
+        },
+        selected: 3,
+      });
+
+      expect(imported).toMatchObject({ status: "completed", counts: { created: 3, failed: 0 } });
+      const content = await readMemoryContent(memoryId);
+      expect(content.map((unit) => [unit.sourceText, unit.targetText, unit.reviewStatus])).toEqual([
+        ["Do not use soap.", "N'utilisez pas de savon.", "pending"],
+        [
+          "Let it dry for 24 hours before you put it back.",
+          "Laissez-le sécher 24 heures avant de le remettre en place.",
+          "pending",
+        ],
+        [
+          "Rinse the filter under warm water every 14 days.",
+          "Rincez le filtre à l'eau tiède tous les 14 jours.",
+          "pending",
+        ],
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -371,10 +444,7 @@ describe("translation memory import and export", () => {
       await seedEntries(memoryId, [APPROVED]);
       const before = await snapshotEntries(memoryId);
 
-      const attemptId = await startMemoryImport(page, slug, memoryId, memoryFile(name, body()), {
-        approved: true,
-        overwrite: true,
-      });
+      const attemptId = await startMemoryImport(page, slug, memoryId, memoryFile(name, body()));
       expect(await waitForMemoryImport(attemptId, ["failed", "preview_completed"])).toEqual({
         status: "failed",
         failureCode: "memory_interchange_failed",
@@ -388,6 +458,7 @@ describe("translation memory import and export", () => {
       await report
         .getByText(uiText(reportMessages.failedNextStep), { exact: true })
         .waitFor({ state: "visible" });
+      expect(await previewImportButton(page).count()).toBe(0);
       expect(await importEntriesButton(page).count()).toBe(0);
       expect(await snapshotEntries(memoryId)).toEqual(before);
     },
@@ -542,8 +613,7 @@ describe("translation memory import and export", () => {
         memoryId,
         memoryFile("waiting.csv", `${CSV_HEADER}\nen-US,fr-FR,Log out,Quitter`),
       );
-      await waitForMemoryImport(attemptId, ["preview_completed"]);
-      await importEntriesButton(page).waitFor({ state: "visible", timeout: 60_000 });
+      await previewMemoryImport(page, attemptId);
 
       const member = await provisionWorkspaceMember(identity, role);
       await page.context().clearCookies();
@@ -554,6 +624,8 @@ describe("translation memory import and export", () => {
       const menuItem = (name: string) => page.getByRole("menuitem", { name, exact: true });
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "visible" });
       expect(await menuItem(uiText(pageMessages.importAction)).count()).toBe(0);
+      expect(await menuItem(uiText(pageMessages.alignAction)).count()).toBe(0);
+      expect(await menuItem(uiText(pageMessages.findReplaceAction)).count()).toBe(0);
 
       await openPage(
         page,
@@ -562,6 +634,11 @@ describe("translation memory import and export", () => {
       );
       await waitForSettledPage(page);
       expect(await importEntriesButton(page).count()).toBe(0);
+      expect(
+        await page
+          .getByRole("button", { name: uiText(tmImportReviewMessages.cancel), exact: true })
+          .count(),
+      ).toBe(0);
 
       const url = goSvcOrgUrl(auth, slug, "translation-memories", memoryId, "entries", "import");
       const refusals = [
@@ -572,12 +649,13 @@ describe("translation memory import and export", () => {
           byteSize: 100,
         }),
         await callGoSvc(auth, "POST", url, { attemptId, mode: "apply" }),
+        await callGoSvc(auth, "POST", url, { attemptId, mode: "cancel" }),
         await callGoSvc(auth, "POST", url, {
           format: "csv",
           content: `${CSV_HEADER}\nen-US,fr-FR,Log out,Quitter`,
         }),
       ];
-      expect(refusals.map(({ status }) => status)).toEqual([403, 403, 403]);
+      expect(refusals.map(({ status }) => status)).toEqual([403, 403, 403, 403]);
       expect((await readAttempt(attemptId)).status).toBe("preview_completed");
       expect(await countAttempts(memoryId)).toBe(1);
       expect(await snapshotEntries(memoryId)).toEqual(before);

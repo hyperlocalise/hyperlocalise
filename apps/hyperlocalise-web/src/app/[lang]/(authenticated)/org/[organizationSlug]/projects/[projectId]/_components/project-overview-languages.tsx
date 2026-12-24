@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   Table,
   TableBody,
@@ -29,7 +30,6 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   FunnelSimpleIcon,
-  LightningIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -93,7 +93,8 @@ export type LanguageRowAction =
   | { kind: "translate"; locale: string }
   | { kind: "view-files"; locale: string };
 
-export type LanguagesMode = "edit" | "view-only" | "external";
+/** `no-ai` is `edit` where AI is switched off: people translate in the editor instead. */
+export type LanguagesMode = "edit" | "no-ai" | "view-only" | "external";
 
 /** What the trailing link on a row does. External TMS rows only open files. */
 export function languageRowAction(status: LanguageStatus, locale: string, mode: LanguagesMode) {
@@ -112,7 +113,7 @@ export function languageRowAction(status: LanguageStatus, locale: string, mode: 
       return { kind: "open-editor", locale } satisfies LanguageRowAction;
     case "not-started":
     case "words-left":
-      return mode === "view-only"
+      return mode !== "edit"
         ? ({ kind: "open-editor", locale } satisfies LanguageRowAction)
         : ({ kind: "translate", locale } satisfies LanguageRowAction);
     default:
@@ -753,7 +754,7 @@ export function ProjectOverviewLanguages({
                 disabled={selectedCount === 0}
                 onClick={selection.onConfirm}
               >
-                <LightningIcon data-icon="inline-start" />
+                <UnicornIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.translateSelected} />
               </Button>
             </>

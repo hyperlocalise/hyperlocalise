@@ -210,6 +210,7 @@ describe("agent-runtime-usage", () => {
     const result = await withAgentRuntimeUsageMetering({
       meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
+      projectId: null,
       operationKey: "workspace-automation:run_1:agent_runs",
       source: "workspace_orchestrator",
       dimensions: { surface: "automation" },
@@ -245,6 +246,7 @@ describe("agent-runtime-usage", () => {
     await withAgentRuntimeUsageMetering({
       meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
+      projectId: null,
       operationKey: "workspace-automation:run_1:agent_runs",
       source: "workspace_orchestrator",
       extractTokenUsage: extractGenerateResultTokenUsage,
@@ -270,6 +272,7 @@ describe("agent-runtime-usage", () => {
       withAgentRuntimeUsageMetering({
         meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
+        projectId: null,
         operationKey: "workspace-automation:run_1:agent_runs",
         source: "workspace_orchestrator",
         extractTokenUsage: () => null,
@@ -291,6 +294,7 @@ describe("agent-runtime-usage", () => {
       withAgentRuntimeUsageMetering({
         meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
+        projectId: null,
         operationKey: "workspace-automation:run_fail:agent_runs",
         source: "workspace_orchestrator",
         run: async () => {
@@ -314,6 +318,7 @@ describe("agent-runtime-usage", () => {
       withAgentRuntimeUsageMetering({
         meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
+        projectId: null,
         operationKey: "workspace-automation:run_tokens_fail:agent_runs",
         source: "workspace_orchestrator",
         run: async () => ({ text: "done" }),

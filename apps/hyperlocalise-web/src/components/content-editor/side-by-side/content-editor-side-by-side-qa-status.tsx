@@ -23,7 +23,7 @@ import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
-import { formatCheckStatusClass } from "@/components/content-editor/segment/content-editor-tone";
+import { formatCheckTone } from "@/components/content-editor/segment/content-editor-tone";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
@@ -33,6 +33,13 @@ import {
   presentQaIssue,
   worstActionableFormatCheckStatus,
 } from "./content-editor-side-by-side-qa";
+
+const FORMAT_CHECK_TEXT_TONES = {
+  safe: "positive",
+  watch: "warn",
+  risk: "critical",
+  info: "info",
+} as const;
 
 /** "Format & QA failed: 2 issues", or "No QA issues". */
 export function useQaStatusLabel(issues: ContentEditorFormatCheck[]) {
@@ -85,7 +92,7 @@ export function ContentEditorSideBySideQaStatus({
             type="button"
             variant="ghost"
             size={status ? "xs" : "icon-xs"}
-            className={status ? "min-w-6 px-1.5" : undefined}
+
             aria-label={label}
             data-status={status ?? "pass"}
             onClick={onActivate}
@@ -96,10 +103,10 @@ export function ContentEditorSideBySideQaStatus({
           <ContentEditorFormatCheckStatusIcon status={status ?? "pass"} className="size-3" />
           {status ? (
             <Text
+              tone={FORMAT_CHECK_TEXT_TONES[formatCheckTone(status)]}
               size="xsmall"
               weight="medium"
               tagName="span"
-              className={formatCheckStatusClass(status)}
             >
               {issues.length}
             </Text>

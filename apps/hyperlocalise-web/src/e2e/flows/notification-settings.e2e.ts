@@ -20,7 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/notification-preferences-form.messages";
-import { vendorTaskNotificationsMessages } from "@/components/app-shell/vendor-task-notifications.messages";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
@@ -121,6 +121,12 @@ async function readSettings(person: Teammate) {
   return rows[0] ?? null;
 }
 
+async function forgetSettings(person: Teammate) {
+  await db
+    .delete(schema.userNotificationPreferences)
+    .where(eq(schema.userNotificationPreferences.userId, person.userId));
+}
+
 /** Which notifications each email to a person holds, oldest email first. */
 async function readEmailed(person: Teammate) {
   const emails = await notificationEmailsTo(person.identity.email);
@@ -170,7 +176,7 @@ describe("notification settings", () => {
       await openNotificationSettings(page, project.organizationSlug);
       await expectSwitch(page, messages.availableTasksLabel, false);
       expect(await readSettings(ana)).toEqual({
-        emailEnabled: false,
+        emailEnabled: true,
         emailFormat: "digest",
         availableTasksEnabled: false,
       });
@@ -196,7 +202,7 @@ describe("notification settings", () => {
 
   // @journey home.settings.digest
   it(
-    "send no email by default, then one digest of what is unread, and never the same twice",
+    "send a new account one digest of what is unread, never the same twice, and none to an account from before",
     async () => {
       const { page, admin, project, ana, ben } = await signInWithPeople();
       const titles = { query: "In the digest", read: "Already read", fresh: "Too new" };
@@ -211,20 +217,14 @@ describe("notification settings", () => {
       await announceChanges([task]);
       await ageNotices([...(await readInbox(ana.userId)), ...(await readInbox(ben.userId))]);
 
-      // Nobody has touched the settings yet.
-      expect(await readSettings(ana)).toBeNull();
-      await sendDigests();
-      expect(await readEmailed(ana)).toEqual([]);
-      expect((await readInbox(ana.userId)).map(({ emailed }) => emailed)).toEqual([
-        false,
-        false,
-        false,
-      ]);
-
-      await switchTo(page, ana);
+      // Ben's account is from before new ones started with emails on: it has no saved settings.
+      await forgetSettings(ben);
+      await switchTo(page, ben);
       await openNotificationSettings(page, project.organizationSlug);
       await expectSwitch(page, messages.emailEnabledLabel, false);
-      await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
+
+      // Ana has not touched the settings.
+      await switchTo(page, ana);
       await openNotificationSettings(page, project.organizationSlug);
       await expectSwitch(page, messages.emailEnabledLabel, true);
       // Digest is the format until the person picks another.
@@ -283,8 +283,7 @@ describe("notification settings", () => {
       const { page, admin, project, ana, ben } = await signInWithPeople();
       await switchTo(page, ana);
       await openNotificationSettings(page, project.organizationSlug);
-      await expectSwitch(page, messages.emailEnabledLabel, false);
-      await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
+      await expectSwitch(page, messages.emailEnabledLabel, true);
       await saveSetting(page, () =>
         chooseOption(page, emailFormat(page), uiText(messages.formatImmediate)),
       );
@@ -329,8 +328,9 @@ describe("notification settings", () => {
       await ageNotices([...notices, ...(await readInbox(ben.userId))]);
       await sendDigests();
       expect((await readEmailed(ana)).toSorted()).toEqual(oneEach);
-      // Ben kept the defaults.
-      expect(await readEmailed(ben)).toEqual([]);
+      // Ben kept what a new account starts with, a digest.
+      const bens = (await readInbox(ben.userId)).map(({ id }) => id);
+      expect(await readEmailed(ben)).toEqual([bens]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -349,8 +349,7 @@ describe("notification settings", () => {
       };
       await switchTo(page, ana);
       await openNotificationSettings(page, project.organizationSlug);
-      await expectSwitch(page, messages.emailEnabledLabel, false);
-      await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
+      await expectSwitch(page, messages.emailEnabledLabel, true);
       await saveSetting(page, () =>
         chooseOption(page, emailFormat(page), uiText(messages.formatImmediate)),
       );
@@ -444,14 +443,14 @@ describe("notification settings", () => {
       await page.goto(linkIn(email!, `/org/${organizationSlug}/my-jobs#task-updates`), {
         waitUntil: "domcontentloaded",
       });
-      const toggle = page.getByRole("menuitemcheckbox", {
-        name: uiText(vendorTaskNotificationsMessages.emailMe),
+      const toggle = page.getByRole("switch", {
+        name: uiText(inboxBellMessages.emailMe),
         exact: true,
       });
       await toggle.waitFor({ state: "visible", timeout: SAVED.timeout });
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(true), SAVED);
       await saveSetting(page, () => toggle.click());
-      // The settings the menu does not show stay as they were.
+      // The settings the Inbox does not show stay as they were.
       expect(await readSettings(ana)).toEqual({
         emailEnabled: false,
         emailFormat: "immediate",
@@ -477,11 +476,11 @@ describe("notification settings", () => {
       await openNotificationSettings(page, identity.organizationSlug);
       const alert = accountPage.getByRole("alert").filter({ hasText: uiText(messages.loadError) });
       await alert.waitFor({ state: "visible", timeout: 60_000 });
-      // The defaults would say that emails are off.
+      // The form must not show settings that it did not load.
       expect(await settingSwitch(page, messages.emailEnabledLabel).count()).toBe(0);
       await page.unroute(isSettings);
       await alert.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
-      await expectSwitch(page, messages.emailEnabledLabel, false);
+      await expectSwitch(page, messages.emailEnabledLabel, true);
 
       await page.route(isSettings, (route) =>
         route.request().method() === "PUT"
@@ -490,11 +489,11 @@ describe("notification settings", () => {
       );
       await settingSwitch(page, messages.emailEnabledLabel).click();
       await expectToast(page, uiText(messages.saveError));
-      await expectSwitch(page, messages.emailEnabledLabel, false);
+      await expectSwitch(page, messages.emailEnabledLabel, true);
       await page.unroute(isSettings);
       await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
       await openNotificationSettings(page, identity.organizationSlug);
-      await expectSwitch(page, messages.emailEnabledLabel, true);
+      await expectSwitch(page, messages.emailEnabledLabel, false);
     },
     TEST_TIMEOUT_MS,
   );

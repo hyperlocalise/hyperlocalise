@@ -82,6 +82,9 @@ function createIntegrationsGetHandlers({
     http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
       HttpResponse.json({ storyblokConnections: [] }),
     ),
+    http.get("*/api/orgs/:organizationSlug/zendesk-connections", () =>
+      HttpResponse.json({ zendeskConnections: [] }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/sanity/projects", () =>
       HttpResponse.json({ projects: [] }),
     ),
@@ -245,6 +248,10 @@ export const integrationsLoadingMswHandlers = [
   http.get("*/v1/orgs/:organizationSlug/storyblok-connections", async () => {
     await delay("infinite");
     return HttpResponse.json({ storyblokConnections: [] });
+  }),
+  http.get("*/api/orgs/:organizationSlug/zendesk-connections", async () => {
+    await delay("infinite");
+    return HttpResponse.json({ zendeskConnections: [] });
   }),
   http.get("/api/orgs/:organizationSlug/canva-connections", async () => {
     await delay("infinite");

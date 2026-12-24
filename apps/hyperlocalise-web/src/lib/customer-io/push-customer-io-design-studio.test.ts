@@ -29,6 +29,7 @@ vi.mock("@/lib/file-storage/records", () => ({
 
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
   ProjectTranslationService: class {
+    getRepositorySourceFileByPath = async () => null;
     loadAsPrefilledEntries = mocks.loadAsPrefilledEntries;
   },
 }));

@@ -224,6 +224,11 @@ const calls = {
       flag,
     };
   },
+  // Ends a hold that `balances.check` made with a `lock`. The mock never takes a hold off the balance.
+  "balances.finalize": (body) => {
+    customerOf(body);
+    return { success: true };
+  },
   "balances.track": (body) => {
     const customer = customerOf(body);
     if (body.idempotency_key) {

@@ -116,6 +116,7 @@ export function createUseSemrushTool(session: WorkspaceOrchestratorSession) {
 
         const result = await withAgentRuntimeUsageMetering({
           organizationId: session.organizationId,
+          projectId: session.automation.projectId,
           operationKey: `workspace-semrush:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
           source: "workspace_semrush_agent",
           dimensions: {

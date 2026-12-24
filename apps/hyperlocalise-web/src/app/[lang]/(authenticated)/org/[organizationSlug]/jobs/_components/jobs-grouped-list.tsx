@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProblemIcon } from "@/components/ui/app-icons";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
-import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,6 +44,7 @@ import {
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
+import { JobUrgentBadge } from "./urgent-badge";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
 export type JobsListSelection = {
@@ -191,16 +194,12 @@ function JobListItemTitle({ job }: { job: JobRow }) {
 
   return (
     <Box tagName="span" minWidth="0">
-      <Text
-        tagName="span"
-        display="block"
-        lineClamp={1}
-        weight="medium"
-        tone="content"
-        size="inherit"
-      >
-        {getJobName(job, intl)}
-      </Text>
+      <Row tagName="span" spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
+        <Text tagName="span" lineClamp={1} weight="medium" tone="content" size="inherit">
+          {getJobName(job, intl)}
+        </Text>
+        <JobUrgentBadge job={job} />
+      </Row>
       <Box tagName="span" display="block" paddingTop="0.25u">
         <Text
           tagName="span"
@@ -227,7 +226,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
               <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive" />
             }
           >
-            <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
+            <ProblemIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
             <Text tagName="span" lineClamp={1} size="inherit">
               {failureSummary}
             </Text>

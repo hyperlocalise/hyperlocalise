@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
+import { defaultChoice, type ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import "dotenv/config";
 
@@ -122,7 +123,7 @@ describe("providerCredentialRoutes", () => {
       apiKey: "sk-rotated-test",
       model: "gpt-5.4-mini",
     });
-    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id })).toMatchObject({
+    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null })).toMatchObject({
       source: "gateway",
       modelId: "openai/gpt-6-luna",
     });
@@ -182,7 +183,7 @@ describe("providerCredentialRoutes", () => {
     await expect(loadSandboxByokCredential(id)).rejects.toThrow(
       "machine_translation_not_supported",
     );
-    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id })).toMatchObject({
+    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null })).toMatchObject({
       modelId: "openai/gpt-6-luna",
     });
   });
@@ -212,6 +213,68 @@ describe("providerCredentialRoutes", () => {
     expect([await offered(), await save()]).toEqual([["lara"], 403]);
     laraFlag.think = true;
     expect([await offered(), await save()]).toEqual([["lara", "lara-think-low"], 200]);
+  });
+
+  it("connects DeepL, translates with it, and keeps the key while it is in use", async () => {
+    const answers = vi.fn(async () => Response.json({ message: "Forbidden" }, { status: 403 }));
+    vi.stubGlobal("fetch", answers);
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const route = client.api.orgs[":organizationSlug"]["provider-credential"];
+    const deepl = { source: "byok", provider: "deepl", id: "deepl" } as const;
+    const connect = () =>
+      route.engines.$put(
+        { param, json: { provider: "deepl", apiKey: "deepl-key:fx" } },
+        { headers },
+      );
+    const choose = async (choice: ModelChoice) =>
+      (await route.models.$put({ param, json: { capability: "translation", choice } }, { headers }))
+        .status;
+    const read = async () => (await route.models.$get({ param }, { headers })).json();
+    const remove = async () =>
+      (await route.engines.$delete({ param, query: { provider: "deepl" } }, { headers })).status;
+
+    const refused = await connect();
+    expect(refused.status).toBe(422);
+    await expect(refused.json()).resolves.toMatchObject({ message: "key_refused" });
+    expect(await choose(deepl)).toBe(404);
+
+    answers.mockImplementation(async () =>
+      Response.json([{ lang: "EN", usable_as_source: true, usable_as_target: true }]),
+    );
+    expect((await connect()).status).toBe(204);
+    expect(await read()).toMatchObject({
+      models: {
+        engineConnections: [{ provider: "deepl", maskedApiKeySuffix: "••••y:fx" }],
+        preferences: { translation: { source: "managed", provider: "openai" } },
+      },
+    });
+    expect(await choose(deepl)).toBe(200);
+    expect(JSON.stringify(await read())).not.toContain("deepl-key");
+    const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    expect(await loadSandboxByokCredential(id)).toEqual({
+      managed: false,
+      provider: "deepl",
+      apiKey: "deepl-key:fx",
+    });
+
+    expect(await remove()).toBe(400);
+    expect(await choose(defaultChoice)).toBe(200);
+    expect(await remove()).toBe(204);
+    expect(await remove()).toBe(404);
+  });
+
+  it("does not let a member connect or remove a DeepL key", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("member");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const { engines } = client.api.orgs[":organizationSlug"]["provider-credential"];
+    const provider = "deepl" as const;
+    expect(
+      (await engines.$put({ param, json: { provider, apiKey: "key" } }, { headers })).status,
+    ).toBe(403);
+    expect((await engines.$delete({ param, query: { provider } }, { headers })).status).toBe(403);
   });
 
   it("stores an encrypted provider credential for org admins", async () => {

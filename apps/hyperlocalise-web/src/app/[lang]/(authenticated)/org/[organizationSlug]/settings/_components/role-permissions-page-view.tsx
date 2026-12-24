@@ -134,7 +134,6 @@ export function RolePermissionsPageView({ organizationSlug }: { organizationSlug
           variant="quiet"
           size="sm"
           width="content"
-          className="px-2"
         >
           <ArrowLeftIcon />
           <FormattedMessage {...messages.backToMembers} />

@@ -112,7 +112,7 @@ export function ModelPicker({
               variant="ghost"
               width="full"
               align="start"
-              className="text-primary"
+              tone="primary"
               onClick={() => {
                 setOpen(false);
                 onConnectProvider();

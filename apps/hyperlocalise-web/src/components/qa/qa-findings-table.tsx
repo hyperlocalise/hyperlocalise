@@ -27,6 +27,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -92,6 +93,7 @@ import {
   QaFindingPanel,
   useHasRoomForPanel,
 } from "./qa-finding-panel";
+import { QaSendToJiraMenu } from "./qa-send-to-jira-menu";
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-store";
 import { qaDisplayText, qaExcerpt } from "./qa-display-text";
@@ -260,7 +262,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   total,
   shownCount,
   canPromote,
-  canSendToLinear = false,
+  canSendToIssueTracker = false,
   promoteScope,
   projectId,
   lastCompletedByProject,
@@ -276,8 +278,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   total: number;
   shownCount: number;
   canPromote: boolean;
-  /** Filing findings in Linear needs a role that approves translations. */
-  canSendToLinear?: boolean;
+  /** Filing findings in Linear or Jira needs a role that approves translations. */
+  canSendToIssueTracker?: boolean;
   promoteScope: "workspace" | "project";
   projectId?: string;
   lastCompletedByProject?: Record<string, string | null>;
@@ -306,7 +308,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     if (!showsOpenOnly || !byPointerRef.current) return () => {};
     return foldAway(ids.map((id) => rowElement(listRef.current, id)));
   };
-  const { eligible, selected, promotable } = selectQaFindings(findings, store.selectedIds);
+  const { eligible, selected, promotable, sendableToLinear, sendableToJira } = selectQaFindings(
+    findings,
+    store.selectedIds,
+  );
   async function refresh() {
     await Promise.all(
       [
@@ -724,6 +729,22 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   {intl.formatMessage(m.linkedIssue, { identifier: finding.issueIdentifier })}
                 </Badge>
               ) : null}
+              {finding.linearIssue ? (
+                <Badge variant="outline">
+                  <IssueTrackerIcon tracker="linear" size="small" />
+                  {intl.formatMessage(originalMessages.linearIssueBadge, {
+                    identifier: finding.linearIssue.identifier,
+                  })}
+                </Badge>
+              ) : null}
+              {finding.jiraIssue ? (
+                <Badge variant="outline">
+                  <IssueTrackerIcon tracker="jira" size="small" />
+                  {intl.formatMessage(originalMessages.jiraIssueBadge, {
+                    identifier: finding.jiraIssue.identifier,
+                  })}
+                </Badge>
+              ) : null}
             </Row>
           </div>
         </Box>
@@ -983,6 +1004,30 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 .join(" · ")}
             </DescriptionItem>
           ) : null}
+          {finding.linearIssue ? (
+            <DescriptionItem label={intl.formatMessage(originalMessages.linearIssue)}>
+              <a
+                href={finding.linearIssue.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                {finding.linearIssue.identifier}
+              </a>
+            </DescriptionItem>
+          ) : null}
+          {finding.jiraIssue ? (
+            <DescriptionItem label={intl.formatMessage(originalMessages.jiraIssue)}>
+              <a
+                href={finding.jiraIssue.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                {finding.jiraIssue.identifier}
+              </a>
+            </DescriptionItem>
+          ) : null}
           {finding.ignoreReason ? (
             <DescriptionItem label={intl.formatMessage(m.ignored)}>
               {finding.ignoreReason}
@@ -1075,12 +1120,26 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     {intl.formatMessage(m.createSelected, { count: promotable.length })}
                   </Button>
                 ) : null}
-                {canSendToLinear ? (
+                {canSendToIssueTracker && sendableToLinear.length ? (
                   <QaSendToLinearMenu
                     organizationSlug={organizationSlug}
-                    findingIds={selected.map((f) => f.id)}
+                    findingIds={sendableToLinear.map((f) => f.id)}
                     disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => store.setManySelected(findingIds, false)}
+                    onSent={(findingIds) => {
+                      store.setManySelected(findingIds, false);
+                      void refresh();
+                    }}
+                  />
+                ) : null}
+                {canSendToIssueTracker && sendableToJira.length ? (
+                  <QaSendToJiraMenu
+                    organizationSlug={organizationSlug}
+                    findingIds={sendableToJira.map((f) => f.id)}
+                    disabled={bulkRun.isRunning}
+                    onSent={(findingIds) => {
+                      store.setManySelected(findingIds, false);
+                      void refresh();
+                    }}
                   />
                 ) : null}
                 <QaIgnoreMenu

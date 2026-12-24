@@ -194,12 +194,11 @@ function SideBySideFileToolbar({
         </Badge>
       ) : null}
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-        <ContentEditorRowSizeMenu className="me-1" />
+        <ContentEditorRowSizeMenu />
         <Button
           type="button"
           variant="outline"
           size="icon-compact"
-
           disabled={!onPrevious}
           onClick={onPrevious}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
@@ -218,7 +217,6 @@ function SideBySideFileToolbar({
           type="button"
           variant="outline"
           size="icon-compact"
-
           disabled={!onNext}
           onClick={onNext}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
@@ -548,7 +546,6 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             <Button
               variant="ghost"
               size="compact"
-              className="px-2"
               onClick={onLoadMoreQueue}
               pending={isFetchingPage}
             >

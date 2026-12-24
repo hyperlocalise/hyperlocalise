@@ -13,18 +13,21 @@
  * Version 2.0 or later.
  */
 import {
+  ActivityIcon,
+  IntegrationsIcon,
+  MembersIcon,
+  ProjectsIcon,
+  WorkspaceIcon,
+} from "@/components/ui/app-icons";
+import {
   ArticleIcon,
-  ClockIcon,
   CreditCardIcon,
   FlaskIcon,
-  FolderIcon,
   GlobeIcon,
   KeyIcon,
-  PlugIcon,
   ShareNetworkIcon,
   SlidersHorizontalIcon,
   UserIcon,
-  UsersIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
@@ -42,13 +45,13 @@ export const settingsGroupMessages = {
 export const settingsItemIcons = {
   account: UserIcon,
   preferences: SlidersHorizontalIcon,
-  general: ClockIcon,
-  members: UsersIcon,
-  "project-templates": FolderIcon,
+  general: WorkspaceIcon,
+  members: MembersIcon,
+  "project-templates": ProjectsIcon,
   "job-templates": ArticleIcon,
   billing: CreditCardIcon,
-  "activity-logs": ClockIcon,
-  integrations: PlugIcon,
+  "activity-logs": ActivityIcon,
+  integrations: IntegrationsIcon,
   "ai-engine": UnicornIcon,
   domains: GlobeIcon,
   hyperlab: FlaskIcon,

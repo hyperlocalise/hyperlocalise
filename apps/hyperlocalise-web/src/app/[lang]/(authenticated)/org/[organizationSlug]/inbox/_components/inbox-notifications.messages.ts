@@ -136,6 +136,64 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
   },
+  glossaryProposalsWaitingType: {
+    defaultMessage: "Terms to review",
+    id: "EzwZ59muT/",
+    description:
+      "Short label for the notification type about proposed glossary terms that wait for the reader's review",
+  },
+  reviewProposals: {
+    defaultMessage: "Review proposals",
+    id: "w9aEIpRDfP",
+    description:
+      "Inbox panel for proposed glossary terms: button that opens the glossary's review queue",
+  },
+  runFailedType: {
+    defaultMessage: "Run failed",
+    id: "ccsZ4Se9/y",
+    description: "Short label for the notification type about a failed workflow or automation run",
+  },
+  runFailedPanelLabel: {
+    defaultMessage: "Failed run",
+    id: "fApZ/BlSdU",
+    description: "Accessible name of the Inbox panel about a failed workflow or automation run",
+  },
+  workflowRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this workflow failed. You won't hear of more failures until a run works again.",
+    id: "AVPAMihauN",
+    description: "Inbox panel for a failed run of a visual workflow",
+  },
+  automationRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this automation failed. You won't hear of more failures until a run works again.",
+    id: "ql1o01JWdC",
+    description: "Inbox panel for a failed run of an automation",
+  },
+  sourceChangedType: {
+    defaultMessage: "Source text changed",
+    id: "+DrTKx64O6",
+    description:
+      "Short label for the notification type where the source text of approved strings changed, in the inbox list",
+  },
+  sourceChangedPanel: {
+    defaultMessage:
+      "{count, plural, one {The source text of # approved string changed, so its translation is in review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations are in review again. Check that they still fit.}}",
+    id: "9lqA2wJ/6d",
+    description: "Inbox panel for changed source text: what happened and what the reader does next",
+  },
+  sourceChangedFiles: {
+    defaultMessage: "Files",
+    id: "cgtqy2pLzZ",
+    description:
+      "Inbox panel for changed source text: heading above the paths of the changed files",
+  },
+  openStrings: {
+    defaultMessage: "{count, plural, one {Open the string} other {Open # strings}}",
+    id: "oTc8Bgkmoc",
+    description:
+      "Inbox panel for changed source text: button that opens the changed strings in the editor",
+  },
   stringSentBack: {
     defaultMessage: "{actor} sent string {key} back to you",
     id: "ZkMc6q/dYG",
@@ -256,6 +314,33 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox notification preview for the task's creator when a task given to a group is still unclaimed",
   },
+  jobDeclined: {
+    defaultMessage: "{actor} declined this task. Give it to someone else",
+    id: "B6JylSYRkD",
+    description:
+      "Inbox notification preview for the managers of a task when the person it was given to declined it and nobody is left to do it",
+  },
+  jobDeclinedWithReason: {
+    defaultMessage: "{actor} declined this task: {reason}",
+    id: "dUpqXCUzm9",
+    description:
+      "Inbox notification preview when someone declined a task and wrote why; reason is their own words",
+  },
+  jobDeclinedType: {
+    defaultMessage: "Declined task",
+    id: "l9QkxKEkAf",
+    description: "Inbox filter and badge label for notifications that someone declined a task",
+  },
+  jobFactDeclinedBy: {
+    defaultMessage: "Declined by",
+    id: "6tbtevEpWV",
+    description: "Label in the inbox task notification panel for the person who declined the task",
+  },
+  jobFactDeclineReason: {
+    defaultMessage: "Reason",
+    id: "9SXGAqSrjC",
+    description: "Label in the inbox task notification panel for why someone declined the task",
+  },
   jobAvailableType: {
     defaultMessage: "Task to claim",
     id: "ISsl4SNNMt",
@@ -310,10 +395,10 @@ export const inboxNotificationsMessages = defineMessages({
       "Inbox notification preview for a mention in a string comment. {key} is the string key",
   },
   stringComment: {
-    defaultMessage: "{actor} replied on string {key}",
-    id: "DFttZyW/g2",
+    defaultMessage: "{actor} commented on string {key}",
+    id: "grVkhGorqO",
     description:
-      "Inbox notification preview for a reply in a string comment thread the reader is in",
+      "Inbox notification preview for a comment on a string the reader translated or has a task on, or a reply in a thread they are in",
   },
   jobPanelLabel: {
     defaultMessage: "Task notification",
@@ -454,5 +539,80 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Open concept",
     id: "k5JJB8C2zX",
     description: "Button in the inbox panel that opens the concept of an approved glossary term",
+  },
+  jobLate: {
+    defaultMessage: "{actor} has not finished this task. It was due {dueAt}",
+    id: "r8COvBM0K8",
+    description:
+      "Inbox notification preview for whoever made a task that is past its due date. {actor} is the person who has the task, {dueAt} a date and time",
+  },
+  jobFailed: {
+    defaultMessage: "This job failed. Open it to see why and try again",
+    id: "GkVMLlaaf4",
+    description: "Inbox notification preview for whoever started a job that ended with an error",
+  },
+  jobDueChangedType: {
+    defaultMessage: "New due date",
+    id: "7EfgbZQn3C",
+    description: "Inbox badge label for notifications that a task's due date changed",
+  },
+  jobUrgentType: {
+    defaultMessage: "Urgent",
+    id: "StWOPSZoVx",
+    description: "Inbox badge label for notifications that a manager marked a task as urgent",
+  },
+  jobFactUrgentFiles: {
+    defaultMessage: "Urgent files",
+    id: "IIPO/dGGM3",
+    description: "Label in the inbox task notification panel for the files marked as urgent",
+  },
+  jobLateType: {
+    defaultMessage: "Late task",
+    id: "39xDeh6zO8",
+    description:
+      "Inbox badge label for notifications that someone is late with a task the reader made",
+  },
+  jobFailedType: {
+    defaultMessage: "Job failed",
+    id: "w+xuIsV+m+",
+    description: "Inbox badge label for notifications that a job the reader started failed",
+  },
+  jobFactPreviousDue: {
+    defaultMessage: "Was due",
+    id: "kyhdtgKSsk",
+    description:
+      "Label in the inbox task notification panel for the due date a task had before it changed",
+  },
+  jobFactAssignedTo: {
+    defaultMessage: "Assigned to",
+    id: "XTHsJU/gfu",
+    description: "Label in the inbox task notification panel for the person who has the task",
+  },
+  jobFactChangedBy: {
+    defaultMessage: "Changed by",
+    id: "iaFK82Kn72",
+    description:
+      "Label in the inbox task notification panel for the person who changed the due date",
+  },
+  approvalRequestedType: {
+    defaultMessage: "Approval request",
+    id: "xpUyFZd4ET",
+    description: "Inbox badge label for a workflow that waits for the reader to approve it",
+  },
+  approvalDueSoonType: {
+    defaultMessage: "Approval expires soon",
+    id: "c65P0bDzY0",
+    description: "Inbox badge label for an approval request that expires soon",
+  },
+  approvalWaiting: {
+    defaultMessage: "Waits for your approval until {dueAt}",
+    id: "5DKyTQBPmA",
+    description:
+      "Inbox list preview of an approval request. {dueAt} is the date and time the request expires",
+  },
+  approvalPanelLabel: {
+    defaultMessage: "Approval request",
+    id: "4IVlWiHbF7",
+    description: "Accessible name of the inbox panel that shows an approval request",
   },
 });

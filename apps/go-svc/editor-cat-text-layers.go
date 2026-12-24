@@ -178,7 +178,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 	existing := readEditorCatImageTextLayers(file.Metadata, file.SHA256)

@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  BranchesIcon,
+  ContentEditorIcon,
+  ProjectFilesIcon,
+  SettingsIcon,
+} from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -20,10 +26,7 @@ import {
   CheckIcon,
   DatabaseIcon,
   EyeIcon,
-  FileTextIcon,
-  GearSixIcon,
   GitBranchIcon,
-  NotePencilIcon,
   PlusCircleIcon,
   PlusIcon,
   SidebarSimpleIcon,
@@ -60,6 +63,7 @@ import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/t
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
+import { ProjectDueDateButton, ProjectDueDateText } from "../../_components/project-due-date";
 import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -167,27 +171,22 @@ function BranchSwitcher({
                       {branch.title ?? branch.name}
                     </Text>
                     {isCurrent ? (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1"
-                      >
-                        <FormattedMessage {...messages.currentBranch} />
-                        <CheckIcon className="size-3.5" />
+                      <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                          <FormattedMessage {...messages.currentBranch} />
+                          <CheckIcon className="size-3.5" />
+                        </Row>
                       </Text>
                     ) : (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      >
-                        <FormattedMessage {...messages.switchBranch} />
-                        <ArrowRightIcon className="size-3" />
-                      </Text>
+                      // oxlint-disable-next-line hyperlocalise/no-raw-html -- shows on the row under the pointer
+                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                            <FormattedMessage {...messages.switchBranch} />
+                            <ArrowRightIcon className="size-3" />
+                          </Row>
+                        </Text>
+                      </span>
                     )}
                   </button>
                 </Box>
@@ -240,6 +239,9 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Saves when the whole project is due. Left out for people who can't change the project. */
+  onDueDateChange?: (dueAt: string | null) => void;
+  isSavingDueDate?: boolean;
 };
 
 export function ProjectOverviewHeader({
@@ -257,6 +259,8 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  onDueDateChange,
+  isSavingDueDate = false,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -287,11 +291,14 @@ export function ProjectOverviewHeader({
   const showBranch = !isTms && currentBranch !== null && branches.length > 0;
 
   const meta = project ? (
-    <Text
-      tagName="div"
-      size="small"
-      tone="subtle"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+    <Row
+      spacing="1u"
+      spacingY="0.5u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
     >
       {isTms ? (
         <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
@@ -340,7 +347,21 @@ export function ProjectOverviewHeader({
           ) : null}
         </>
       )}
-    </Text>
+      {!isTms && (onDueDateChange || project.dueAt) ? (
+        <>
+          <Dot />
+          {onDueDateChange ? (
+            <ProjectDueDateButton
+              project={project}
+              disabled={isSavingDueDate}
+              onChange={onDueDateChange}
+            />
+          ) : (
+            <ProjectDueDateText project={project} />
+          )}
+        </>
+      ) : null}
+    </Row>
   ) : null;
 
   const desktopActions = project ? (
@@ -354,7 +375,7 @@ export function ProjectOverviewHeader({
     >
       {mode === "setup" ? (
         <Button render={<Link href={settingsHref} />} variant="outline">
-          <GearSixIcon data-icon="inline-start" />
+          <SettingsIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
@@ -427,9 +448,11 @@ export function ProjectOverviewHeader({
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
             >
-              <Text weight="bold" className="px-3 pt-2 pb-1">
-                <FormattedMessage {...messages.projectActions} />
-              </Text>
+              <Box paddingX="1.5u" paddingTop="1u" paddingBottom="0.5u">
+                <Text weight="bold">
+                  <FormattedMessage {...messages.projectActions} />
+                </Text>
+              </Box>
               {canCreateJob ? (
                 <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />
@@ -438,14 +461,14 @@ export function ProjectOverviewHeader({
               ) : null}
               {showOpenEditor && !isTms ? (
                 <DropdownMenuItem render={<Link href={editorHref} />}>
-                  <NotePencilIcon />
+                  <ContentEditorIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={filesHref} />}>
-                <FileTextIcon />
+                <ProjectFilesIcon />
                 <FormattedMessage {...messages.viewFiles} />
               </DropdownMenuItem>
               {showBranch ? (
@@ -455,12 +478,12 @@ export function ProjectOverviewHeader({
                     window.setTimeout(() => void branchController.open(), 0);
                   }}
                 >
-                  <GitBranchIcon />
+                  <BranchesIcon />
                   <FormattedMessage {...messages.switchBranchItem} />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={settingsHref} />}>
-                <GearSixIcon />
+                <SettingsIcon />
                 <FormattedMessage {...messages.projectSettings} />
               </DropdownMenuItem>
             </DropdownMenuContent>

@@ -35,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { UrgentIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -47,6 +48,12 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -67,7 +74,10 @@ const JOBS_PER_REQUEST = 10;
 const DELETED_JOBS_PER_REQUEST = 100;
 
 type BulkAction =
-  | { action: "update"; changes: { ownerWorkosUserId?: string | null; dueAt?: string | null } }
+  | {
+      action: "update";
+      changes: { ownerWorkosUserId?: string | null; dueAt?: string | null; urgent?: boolean };
+    }
   | { action: "cancel"; cascade?: boolean }
   | { action: "delete" };
 
@@ -250,6 +260,9 @@ export function JobsBulkActionBar({
     void runBulkAction({ action: "update", changes: { dueAt } });
   };
 
+  const setUrgent = (urgent: boolean) =>
+    void runBulkAction({ action: "update", changes: { urgent } });
+
   if (count === 0 && !isPending) {
     return null;
   }
@@ -386,6 +399,23 @@ export function JobsBulkActionBar({
               </Row>
             </PopoverContent>
           </Popover>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button type="button" variant="outline" size="sm" disabled={isPending} />}
+            >
+              <UrgentIcon />
+              <FormattedMessage {...messages.urgent} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setUrgent(true)}>
+                <FormattedMessage {...messages.markUrgent} />
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setUrgent(false)}>
+                <FormattedMessage {...messages.markNotUrgent} />
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Button
             type="button"

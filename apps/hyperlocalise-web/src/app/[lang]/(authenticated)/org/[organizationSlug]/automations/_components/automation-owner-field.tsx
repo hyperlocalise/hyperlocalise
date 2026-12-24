@@ -125,9 +125,10 @@ export function AutomationOwnerField({
         render={
           <Button
             type="button"
-            variant="quiet"
+            variant="link"
             disabled={disabled || saveOwner.isPending}
-            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
+            tone="muted"
+            weight="regular"
           />
         }
       >

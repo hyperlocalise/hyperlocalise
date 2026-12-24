@@ -592,6 +592,32 @@ const storyblokToolConfigSchema = z
     runQa: true,
   });
 
+const zendeskToolConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    connectionId: z.string().uuid().optional(),
+    // Sections to import, with the sections inside them. Empty means the whole help center.
+    sectionIds: z.array(z.string().trim().min(1).max(64)).max(100).default([]),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
+    includeDrafts: z.boolean().default(false),
+    existingTranslationPolicy: z
+      .enum(["seed_empty", "refresh_imported", "overwrite_all"])
+      .default("seed_empty"),
+    // When false, pushed translations are saved as drafts and published ones stay as they are.
+    publishTranslations: z.boolean().default(false),
+    // When true, a push replaces text that somebody changed in Zendesk since.
+    overwriteRemoteChanges: z.boolean().default(false),
+  })
+  .default({
+    enabled: false,
+    sectionIds: [],
+    targetLocales: [],
+    includeDrafts: false,
+    existingTranslationPolicy: "seed_empty",
+    publishTranslations: false,
+    overwriteRemoteChanges: false,
+  });
+
 const sanityToolConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
@@ -763,6 +789,7 @@ const toolConfigObjectSchema = z
     sanity: sanityToolConfigSchema.optional(),
     webflow: webflowToolConfigSchema.optional(),
     storyblok: storyblokToolConfigSchema.optional(),
+    zendesk: zendeskToolConfigSchema.optional(),
     braze: brazeToolConfigSchema.optional(),
     brazeCampaigns: brazeCampaignsToolConfigSchema.optional(),
     customerIo: customerIoToolConfigSchema.optional(),
@@ -835,6 +862,7 @@ export type WorkspaceAutomationGoogleDriveToolConfig = z.infer<typeof googleDriv
 export type WorkspaceAutomationSanityToolConfig = z.infer<typeof sanityToolConfigSchema>;
 export type WorkspaceAutomationWebflowToolConfig = z.infer<typeof webflowToolConfigSchema>;
 export type WorkspaceAutomationStoryblokToolConfig = z.infer<typeof storyblokToolConfigSchema>;
+export type WorkspaceAutomationZendeskToolConfig = z.infer<typeof zendeskToolConfigSchema>;
 export type WorkspaceAutomationBrazeToolConfig = z.infer<typeof brazeToolConfigSchema>;
 export type WorkspaceAutomationBrazeCampaignsToolConfig = z.infer<
   typeof brazeCampaignsToolConfigSchema
@@ -1012,6 +1040,14 @@ export type WorkspaceAutomationConfigValidationError =
   | {
       code: "storyblok_connection_required";
       message: "Choose a Storyblok connection.";
+    }
+  | {
+      code: "zendesk_not_connected";
+      message: string;
+    }
+  | {
+      code: "zendesk_connection_required";
+      message: "Choose a Zendesk connection.";
     }
   | {
       code: "braze_not_connected";
@@ -1372,6 +1408,10 @@ export function hasWorkspaceAutomationWebflowTool(toolConfig: WorkspaceAutomatio
 
 export function hasWorkspaceAutomationStoryblokTool(toolConfig: WorkspaceAutomationToolConfig) {
   return Boolean(toolConfig.storyblok?.enabled);
+}
+
+export function hasWorkspaceAutomationZendeskTool(toolConfig: WorkspaceAutomationToolConfig) {
+  return Boolean(toolConfig.zendesk?.enabled);
 }
 
 export function hasWorkspaceAutomationGoogleDriveTool(toolConfig: WorkspaceAutomationToolConfig) {

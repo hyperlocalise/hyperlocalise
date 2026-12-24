@@ -12,6 +12,7 @@
  */
 import { externalTmsProviderKinds } from "@/lib/providers/contracts/external-tms-provider-kind";
 import { canonicalizeLocale, COMMON_LOCALES } from "@/lib/i18n/locales";
+import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
@@ -38,6 +39,7 @@ export type TmEntryListUrlState = {
   origin?: string;
   provider?: string;
   createdByUserId?: string;
+  /** A day, or a period such as `last_7_days` that keeps up with today. */
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
@@ -64,19 +66,6 @@ export type TmEntryListApiQuery = {
   sort?: TmEntrySort;
   sortDir?: TmEntrySortDir;
 };
-
-export type TmEntryFilterChip =
-  | { key: "search"; value: string }
-  | { key: "sourceLocale"; value: string }
-  | { key: "targetLocale"; value: string }
-  | { key: "reviewStatus"; value: TmEntryReviewStatus }
-  | { key: "sameAsSource"; value: "true" }
-  | { key: "origin"; value: string }
-  | { key: "provider"; value: string }
-  | { key: "createdByUserId"; value: string }
-  | { key: "modifiedFrom"; value: string }
-  | { key: "modifiedTo"; value: string }
-  | { key: "importBatchId"; value: string };
 
 const DEFAULT_STATE: TmEntryListUrlState = {
   search: "",
@@ -143,11 +132,17 @@ export function parseModifiedDateParam(value: string | null | undefined): string
   return new Date(parsed).toISOString().slice(0, 10);
 }
 
+function parseModifiedFromParam(value: string | null): string | undefined {
+  return isDatePeriod(value) ? value : parseModifiedDateParam(value);
+}
+
+/** The moment a day starts or ends for the person, as the menu's days are theirs. */
 export function modifiedDateToApiDateTime(date: string, bound: "start" | "end"): string {
   if (date.includes("T")) {
     return date;
   }
-  return bound === "start" ? `${date}T00:00:00.000Z` : `${date}T23:59:59.999Z`;
+  // Without a zone, a date with a time is read in the person's own.
+  return new Date(`${date}T${bound === "start" ? "00:00:00.000" : "23:59:59.999"}`).toISOString();
 }
 
 export function parseCanonicalLocaleParam(value: string | null | undefined): string | undefined {
@@ -175,7 +170,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     origin,
     provider,
     createdByUserId: readUuidParam(searchParams, "createdByUserId"),
-    modifiedFrom: parseModifiedDateParam(searchParams.get("modifiedFrom")),
+    modifiedFrom: parseModifiedFromParam(searchParams.get("modifiedFrom")),
     modifiedTo: parseModifiedDateParam(searchParams.get("modifiedTo")),
     importBatchId: readUuidParam(searchParams, "importBatchId"),
     sort,
@@ -267,44 +262,6 @@ export function clearTmEntryListFilters(state: TmEntryListUrlState): TmEntryList
   };
 }
 
-export function getActiveTmEntryFilterChips(state: TmEntryListUrlState): TmEntryFilterChip[] {
-  const chips: TmEntryFilterChip[] = [];
-  if (state.search.trim()) {
-    chips.push({ key: "search", value: state.search.trim() });
-  }
-  if (state.sourceLocale) {
-    chips.push({ key: "sourceLocale", value: state.sourceLocale });
-  }
-  if (state.targetLocale) {
-    chips.push({ key: "targetLocale", value: state.targetLocale });
-  }
-  if (state.reviewStatus) {
-    chips.push({ key: "reviewStatus", value: state.reviewStatus });
-  }
-  if (state.sameAsSource) {
-    chips.push({ key: "sameAsSource", value: "true" });
-  }
-  if (state.origin) {
-    chips.push({ key: "origin", value: state.origin });
-  }
-  if (state.provider) {
-    chips.push({ key: "provider", value: state.provider });
-  }
-  if (state.createdByUserId) {
-    chips.push({ key: "createdByUserId", value: state.createdByUserId });
-  }
-  if (state.modifiedFrom) {
-    chips.push({ key: "modifiedFrom", value: state.modifiedFrom });
-  }
-  if (state.modifiedTo) {
-    chips.push({ key: "modifiedTo", value: state.modifiedTo });
-  }
-  if (state.importBatchId) {
-    chips.push({ key: "importBatchId", value: state.importBatchId });
-  }
-  return chips;
-}
-
 export function tmEntryListStateToApiQuery(
   state: TmEntryListUrlState,
   options?: { limit?: number; cursor?: string | null },
@@ -341,7 +298,7 @@ export function tmEntryListStateToApiQuery(
     query.createdByUserId = state.createdByUserId;
   }
   if (state.modifiedFrom) {
-    query.modifiedFrom = modifiedDateToApiDateTime(state.modifiedFrom, "start");
+    query.modifiedFrom = modifiedDateToApiDateTime(firstDayOf(state.modifiedFrom), "start");
   }
   if (state.modifiedTo) {
     query.modifiedTo = modifiedDateToApiDateTime(state.modifiedTo, "end");
@@ -374,6 +331,11 @@ export function tmEntryListStateToBulkFilters(state: TmEntryListUrlState): TmEnt
     ...filters
   } = tmEntryListStateToApiQuery(state, { cursor: null });
   return filters;
+}
+
+/** Whether a search, a review view or a filter narrows the list. */
+export function hasTmEntryListFilters(state: TmEntryListUrlState): boolean {
+  return Object.keys(tmEntryListStateToBulkFilters(state)).length > 0;
 }
 
 /** A stable key for the list's filters, ignoring sort, page and open entry. */

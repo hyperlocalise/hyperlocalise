@@ -12,14 +12,21 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
+  approvalConversationFixture,
+  approvalNotificationFixture,
+  approvalRequestFixture,
   conversationsFixture,
   createConversation,
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  glossaryProposalsWaitingFixture,
+  runFailedNotificationFixture,
+  sourceChangedNotificationFixture,
   taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
@@ -150,7 +157,6 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("button", { name: "Mark all as read" }),
     ).toBeInTheDocument();
@@ -162,6 +168,8 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByRole("link", { name: /Otto Klein assigned you/i }),
     ).toHaveAttribute("href", `/org/acme/inbox/notifications/${issueNotificationsFixture[0].id}`);
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
+    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
   },
 };
 
@@ -333,6 +341,68 @@ export const TaskNotificationSelected: Story = {
   },
 };
 
+export const GlossaryProposalsWaitingSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [glossaryProposalsWaitingFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: glossaryProposalsWaitingFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: glossaryProposalsWaitingFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Review proposals" })).toHaveAttribute(
+      "href",
+      "/org/acme/glossaries/glossary_product?tab=proposals",
+    );
+  },
+};
+
+export const RunFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [runFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: runFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: runFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const { visualWorkflowId, runId } = runFailedNotificationFixture.payload;
+    await expect(await canvas.findByText(/the access token has expired/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open run" })).toHaveAttribute(
+      "href",
+      `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
+    );
+  },
+};
+
+export const SourceChangedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [sourceChangedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: sourceChangedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: sourceChangedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const href = (await canvas.findByRole("link", { name: "Open 12 strings" })).getAttribute(
+      "href",
+    )!;
+    const { pathname, searchParams } = new URL(href, "https://app.example.com");
+    await expect(pathname).toBe("/org/acme/projects/project_website/files/content-editor");
+    await expect(searchParams.get("queueFilter")).toBe("source_changed");
+    await expect(searchParams.get("locale")).toBe("fr-FR");
+  },
+};
+
 export const IssueNotificationLoading: Story = {
   args: {
     conversations: [],
@@ -372,5 +442,42 @@ export const LongTranscript: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(longTranscriptFixture[0]!.text)).toBeInTheDocument();
+  },
+};
+
+/** A workflow waits for the reader. The request is a conversation too, and is listed once. */
+export const ApprovalRequestSelected: Story = {
+  args: {
+    conversations: [approvalConversationFixture, ...conversationsFixture],
+    notifications: [
+      approvalNotificationFixture,
+      ...taskNotificationsFixture,
+      ...issueNotificationsFixture,
+    ],
+    unreadNotificationCount: 6,
+    selection: { kind: "notification", id: approvalNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: approvalNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/api/orgs/:slug/workflow-approvals/interaction/:id", () =>
+          HttpResponse.json({ approval: approvalRequestFixture }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("region", { name: "Approval request" }));
+    await expect(
+      panel.getByRole("heading", { name: "Publish the spring campaign" }),
+    ).toBeInTheDocument();
+    await expect(await panel.findByRole("button", { name: "Approve" })).toBeInTheDocument();
+    await expect(canvas.getByText(/^Waits for your approval until /)).toBeInTheDocument();
+    await expect(canvas.queryByText("Workflow approval required")).not.toBeInTheDocument();
   },
 };

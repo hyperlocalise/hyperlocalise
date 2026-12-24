@@ -75,7 +75,7 @@ export function DateRangeFilter({
             type="button"
             size="sm"
             variant="ghost"
-            className="justify-self-start"
+            width="content"
             onClick={() => onChange(EMPTY_DATE_RANGE)}
           >
             <FormattedMessage {...messages.dateClear} />

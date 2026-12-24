@@ -82,12 +82,15 @@ export type GenerationProvenance = z.infer<typeof generationProvenanceSchema>;
 export const NO_GUIDELINES_USED: GuidelinesUsed = { documents: [] };
 
 /**
- * What a Lara job used, with its engine's `laraModelId`. Lara is sent the string alone: no
- * guidelines, terms, matches or instructions.
+ * What a job on a machine translation engine used, with its engine's `machineTranslationModelId`.
+ * An engine is sent the string alone: no guidelines, terms, matches or instructions.
  */
-export function laraGenerationProvenance(modelId: string): GenerationProvenance {
+export function machineTranslationProvenance(
+  modelId: string,
+  credentialSource: GenerationModel["credentialSource"],
+): GenerationProvenance {
   return {
-    model: generationModelFromGatewayId(modelId, "gateway"),
+    model: generationModelFromGatewayId(modelId, credentialSource),
     guidelines: NO_GUIDELINES_USED,
     glossaries: [],
     translationMemories: [],

@@ -272,16 +272,12 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
             avatarLabel={item.avatarLabel}
             createdAt={item.createdAt}
           >
-            <TypographyP
-              className="whitespace-pre-wrap leading-6"
-              tone="inherit"
-              wrapStyle="pretty"
-            >
+            <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
               {item.userMessage}
             </TypographyP>
           </ConversationThreadMessage>
           <ConversationThreadMessage role="assistant" createdAt={item.createdAt}>
-            <TypographyP className="whitespace-pre-wrap leading-6">
+            <TypographyP preserveWhitespace lineHeight="relaxed">
               {item.assistantMessage}
             </TypographyP>
           </ConversationThreadMessage>
@@ -348,9 +344,9 @@ function IssueDetailMock({
                     {timestamp}
                   </Text>
                 </div>
-                <TypographyP size="small" className="mt-0.5">
-                  {commentBody}
-                </TypographyP>
+                <Box paddingTop="0.25u">
+                  <TypographyP size="small">{commentBody}</TypographyP>
+                </Box>
               </Column>
             </Row>
           </section>

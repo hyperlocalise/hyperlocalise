@@ -91,7 +91,7 @@ export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; de
       {detail ? (
         <>
           {" "}
-          <Text tagName="span" tone="subtle" className="text-[length:inherit] leading-[inherit]">
+          <Text size="inherit" tagName="span" tone="subtle">
             {detail}
           </Text>
         </>
@@ -103,13 +103,7 @@ export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; de
 /** A small uppercase label over a group in a step, such as "What we set up". */
 export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode }) {
   return (
-    <Title
-      tagName="h2"
-      typographyRole="group-title"
-      tone="subtlest"
-      capitalization="uppercase"
-      className="text-xs tracking-wider"
-    >
+    <Title tagName="h2" typographyRole="label-title" tone="subtlest" capitalization="label">
       {children}
     </Title>
   );
@@ -201,14 +195,11 @@ export function WorkspaceSetupLayout({
           className="absolute inset-0 opacity-90 mix-blend-overlay"
           style={{ backgroundImage: `url(${GRAIN_TEXTURE})`, backgroundSize: "512px" }}
         />
-        <Text
-          size="small"
-          weight="medium"
-          tone="inherit"
-          className="absolute top-7 start-8 text-white"
-        >
-          <FormattedMessage {...messages.sceneCaption} />
-        </Text>
+        <div className="absolute start-8 top-7 text-white">
+          <Text size="small" weight="medium" tone="inherit">
+            <FormattedMessage {...messages.sceneCaption} />
+          </Text>
+        </div>
         {preview}
       </div>
     </main>

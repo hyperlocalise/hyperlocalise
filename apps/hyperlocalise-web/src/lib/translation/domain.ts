@@ -221,6 +221,7 @@ export type ContentEditorAiRecommendationError = {
     | "machine_translation_not_supported"
     | "translation_context_assembly_failed"
     | "ai_recommendation_failed"
+    | "ai_disabled"
     | "ai_features_required"
     | "ai_features_check_failed"
     | "ai_credit_exhausted";

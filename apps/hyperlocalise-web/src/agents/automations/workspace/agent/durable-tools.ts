@@ -140,6 +140,7 @@ export async function startDurableRepositoryAgent(
 
     await beginAgentRuntimeUsage({
       organizationId: input.organizationId,
+      projectId: session.automation.projectId,
       operationKey: start.usage.operationKey,
       source: start.usage.source,
       dimensions: start.usage.dimensions,

@@ -30,7 +30,6 @@ import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 
 import { slackChannelFieldMessages as messages } from "./slack-channel-field.messages";
 import {
@@ -118,7 +117,7 @@ export function SlackChannelField({
             type="button"
             variant="link"
             size="xs"
-            className="justify-self-start"
+            width="content"
             onClick={() => setMode("list")}
           >
             <FormattedMessage {...messages.pickInstead} />
@@ -154,16 +153,14 @@ export function SlackChannelField({
             <Button
               id={id}
               type="button"
-              variant="outline"
+              variant="field"
               role="combobox"
               aria-expanded={open}
               aria-controls={open ? listId : undefined}
               aria-labelledby={labelId}
               aria-invalid={invalid || undefined}
-              className={cn(
-                "w-full justify-between font-normal",
-                !selected && "text-muted-foreground",
-              )}
+              width="full"
+              tone={selected ? undefined : "muted"}
             />
           }
         >
@@ -220,7 +217,7 @@ export function SlackChannelField({
         type="button"
         variant="link"
         size="xs"
-        className="justify-self-start"
+        width="content"
         onClick={() => setMode("typed")}
       >
         <FormattedMessage {...messages.typeInstead} />

@@ -20,7 +20,6 @@ import { toast } from "sonner";
 import { CrowdinUserPatConnectDialog } from "@/components/app-shell/crowdin-user-pat-connect-dialog";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
-import { cn } from "@/lib/primitives/cn";
 import {
   formatTmsUserConnectProviderLabel,
   type TmsUserConnectProviderKind,
@@ -65,13 +64,11 @@ export function TmsUserConnectButton({
   providerKind,
   providerDisplayName,
   connectMethod = "oauth",
-  className,
 }: {
   organizationSlug: string;
   providerKind: TmsUserConnectProviderKind;
   providerDisplayName?: string;
   connectMethod?: "oauth" | "pat";
-  className?: string;
 }) {
   const intl = useIntl();
   const label = providerDisplayName ?? formatTmsUserConnectProviderLabel(providerKind);
@@ -117,7 +114,6 @@ export function TmsUserConnectButton({
         type="button"
         size="sm"
         variant="outline"
-        className={cn("hidden sm:inline-flex", className)}
         pending={isPending}
         pendingLabel={<FormattedMessage {...tmsUserConnectButtonMessages.connecting} />}
         onClick={handleClick}

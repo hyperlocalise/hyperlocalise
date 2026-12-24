@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Text } from "@/components/ui/typography";
 import {
   Table,
@@ -37,12 +38,9 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
-import {
-  contributorsQuery,
-  useContributors,
-  useReportCsv,
-  type SectionInput,
-} from "./reports-queries";
+import { useContributors, useReportCsv } from "./reports-queries";
+import { useReportPeople } from "./use-reports-filters";
+import { contributorsQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { UnitSwitch } from "./word-counts-tab";
 
@@ -91,6 +89,7 @@ export function ContributorsTab({
   const csv = useReportCsv(input.organizationSlug);
   const contributors = useContributors(input);
   const data = contributors.data;
+  const people = useReportPeople(input.organizationSlug, Boolean(data?.financial));
   return (
     <Rows spacing="3u">
       {contributors.isPending && !data ? (
@@ -169,7 +168,17 @@ export function ContributorsTab({
                   {report.rows.map((row) => (
                     <TableRow key={row.userId}>
                       <TableCell>
-                        {row.person ?? intl.formatMessage(messages.removedMember)}
+                        <Row spacing="1u" alignY="center">
+                          <PersonAvatar
+                            userId={row.userId}
+                            name={row.person ?? intl.formatMessage(messages.removedMember)}
+                            avatarUrl={
+                              people.data?.members.find(({ userId }) => userId === row.userId)
+                                ?.avatarUrl
+                            }
+                          />
+                          {row.person ?? intl.formatMessage(messages.removedMember)}
+                        </Row>
                       </TableCell>
                       <TableCell>{row.languages.join(", ")}</TableCell>
                       <TableCell numeric>{formatCount(intl, row.finished)}</TableCell>

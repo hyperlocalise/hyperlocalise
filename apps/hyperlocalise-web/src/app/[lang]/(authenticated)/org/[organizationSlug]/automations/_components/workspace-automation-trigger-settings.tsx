@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChatIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
+import { isComposing } from "@ui-sdk/core";
 import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
-  ChatTextIcon,
   CheckIcon,
   ClockIcon,
   GitBranchIcon,
@@ -133,8 +134,6 @@ function Prose({ children }: { children: ReactNode }) {
   );
 }
 
-const pillClassName = "h-8 max-w-xs rounded-lg";
-
 /** A select styled like the other inline controls, caret included. */
 function PillSelectTrigger({ children, ...props }: React.ComponentProps<typeof SelectTrigger>) {
   return (
@@ -240,12 +239,10 @@ function BranchPatternSelector({
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="field"
             aria-label={`${intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}: ${formatBranchPatternLabel(intl, branches)}`}
-            className={cn(
-              pillClassName,
-              "justify-between gap-2 border-input bg-input/30 px-3 text-sm font-normal text-foreground hover:bg-input/50",
-            )}
+            size="sm"
+            width="shrink"
           />
         }
       >
@@ -295,7 +292,7 @@ function BranchPatternSelector({
                 setInputError(undefined);
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !isComposing(event)) {
                   event.preventDefault();
                   handleAdd();
                 }
@@ -477,7 +474,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
             )}
             value={form.scheduledTimezone}
             disabled={disabled}
-            className={cn(pillClassName, "min-w-0")}
+            width="shrink"
             onValueChange={(value) => onChange({ ...form, scheduledTimezone: value })}
           />
         </>
@@ -793,7 +790,7 @@ const TRIGGER_OPTIONS: TriggerOption[] = [
   },
   {
     id: "web_chat",
-    icon: ChatTextIcon,
+    icon: ChatIcon,
     label: workspaceAutomationTriggerMessages.webChat,
     matches: (form) => form.triggerMode === "web_chat",
     select: (form) => ({ ...form, triggerMode: "web_chat" }),
@@ -918,10 +915,10 @@ function TriggerMenu({
         render={
           <Button
             type="button"
-            variant="outline"
-            align="between"
+            variant="field"
+
             size="sm"
-            className="max-w-full gap-2 border-input bg-input/30 font-medium text-foreground hover:bg-input/50"
+            width="shrink"
           />
         }
       >

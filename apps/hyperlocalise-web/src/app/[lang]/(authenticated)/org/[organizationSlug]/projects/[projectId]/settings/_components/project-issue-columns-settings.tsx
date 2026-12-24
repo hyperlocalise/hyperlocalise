@@ -475,9 +475,11 @@ export function ProjectIssueColumnsSettings({
               <FormattedMessage {...messages.customTitle} />
             </TypographyP>
             {customColumns.length === 0 ? (
-              <TypographyP className="mt-2" size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyCustom} />
-              </TypographyP>
+              <Box paddingTop="1u">
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage {...messages.emptyCustom} />
+                </TypographyP>
+              </Box>
             ) : (
               <Box paddingTop="0.5u">
                 <Rows tagName="ul" role="list" spacing="0" dividers>

@@ -30,7 +30,13 @@ export type ConceptTermType = "" | GlossaryTermType;
 export type ConceptGender = "" | GlossaryGender;
 export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
 
-export const GLOSSARY_DETAIL_TABS = ["concepts", "proposals", "activity", "settings"] as const;
+export const GLOSSARY_DETAIL_TABS = [
+  "concepts",
+  "find",
+  "proposals",
+  "activity",
+  "settings",
+] as const;
 export type GlossaryDetailTab = (typeof GLOSSARY_DETAIL_TABS)[number];
 
 /** The tab a page address asks for, such as `?tab=proposals`. */
@@ -41,7 +47,7 @@ export function parseGlossaryDetailTab(value: string | null): GlossaryDetailTab 
 /** Target languages shown as table columns before someone picks their own. */
 export const DEFAULT_VISIBLE_TARGET_LOCALES = 3;
 
-export type ConceptFilterDraft = {
+export type ConceptFilters = {
   locale: string;
   modified: ConceptModifiedPreset;
   linguisticStatus: ConceptLinguisticStatus;
@@ -50,6 +56,8 @@ export type ConceptFilterDraft = {
   gender: ConceptGender;
   author: string;
 };
+
+export type ConceptFilterField = keyof ConceptFilters;
 
 export type GlossaryFilteredExportInput = {
   format: GlossaryExportFormat;
@@ -64,7 +72,7 @@ export type GlossaryFilteredExportInput = {
   createdByUserId?: string;
 };
 
-export const EMPTY_CONCEPT_FILTER_DRAFT: ConceptFilterDraft = {
+export const EMPTY_CONCEPT_FILTERS: ConceptFilters = {
   locale: "",
   modified: "",
   linguisticStatus: "",
@@ -84,23 +92,13 @@ export function modifiedFromIso(
   return new Date(now - modifiedPresetHours[preset] * 3_600_000).toISOString();
 }
 
-function emptyConceptFilterDraft(): ConceptFilterDraft {
-  return { ...EMPTY_CONCEPT_FILTER_DRAFT };
-}
-
 export class GlossaryDetailPageStore {
   readonly organizationSlug: string;
   readonly glossaryId: string;
 
   conceptSort: ConceptSortDir = "asc";
   conceptSearch = "";
-  conceptLocale = "";
-  conceptModified: ConceptModifiedPreset = "";
-  conceptLinguisticStatus: ConceptLinguisticStatus = "";
-  conceptPartOfSpeech: ConceptPartOfSpeech = "";
-  conceptTermType: ConceptTermType = "";
-  conceptGender: ConceptGender = "";
-  conceptAuthor = "";
+  conceptFilters: ConceptFilters = EMPTY_CONCEPT_FILTERS;
   conceptUsageStatus: ConceptUsageStatus = "";
   /** Target locales picked as table columns; null shows the first few. */
   pickedTargetLocales: string[] | null = null;
@@ -114,8 +112,6 @@ export class GlossaryDetailPageStore {
   skipNameBlurSave = false;
   deleteGlossaryDialogOpen = false;
   exportDialogOpen = false;
-  filterDialogOpen = false;
-  filterDraft: ConceptFilterDraft = emptyConceptFilterDraft();
   exportFormat: GlossaryExportFormat = "tbx";
   exportScope: GlossaryExportScope = "complete";
 
@@ -145,23 +141,16 @@ export class GlossaryDetailPageStore {
     return `${this.glossaryHref}/concepts/${conceptId}`;
   }
 
-  get activeDropdownFilterCount() {
-    return [
-      this.conceptLocale,
-      this.conceptModified,
-      this.conceptLinguisticStatus,
-      this.conceptPartOfSpeech,
-      this.conceptTermType,
-      this.conceptGender,
-      this.conceptAuthor,
-    ].filter(Boolean).length;
+  /** How many fields of the Filter menu are on, which leaves out the search and term status. */
+  get activeMenuFilterCount() {
+    return Object.values(this.conceptFilters).filter(Boolean).length;
   }
 
   get activeFilterCount() {
     return (
       (this.conceptSearch.trim() ? 1 : 0) +
       (this.conceptUsageStatus ? 1 : 0) +
-      this.activeDropdownFilterCount
+      this.activeMenuFilterCount
     );
   }
 
@@ -221,17 +210,13 @@ export class GlossaryDetailPageStore {
     this.bulkDeleteDialogOpen = open;
   }
 
-  /** Filtered export takes the search and the Filters dialog, not the term status chips. */
+  /** Filtered export takes the search and the Filter menu, not the term status chips. */
   get canExportFiltered() {
-    return Boolean(this.conceptSearch.trim()) || this.activeDropdownFilterCount > 0;
+    return Boolean(this.conceptSearch.trim()) || this.activeMenuFilterCount > 0;
   }
 
   get filteredExportLocales() {
-    return this.conceptLocale ? [this.conceptLocale] : [];
-  }
-
-  get filterDraftIsEmpty() {
-    return Object.values(this.filterDraft).every((value) => !value);
+    return this.conceptFilters.locale ? [this.conceptFilters.locale] : [];
   }
 
   syncNameDraft(name: string) {
@@ -296,45 +281,22 @@ export class GlossaryDetailPageStore {
     return this.conceptCursorStack.length;
   }
 
-  openFilterDialog() {
-    this.filterDraft = {
-      locale: this.conceptLocale,
-      modified: this.conceptModified,
-      linguisticStatus: this.conceptLinguisticStatus,
-      partOfSpeech: this.conceptPartOfSpeech,
-      termType: this.conceptTermType,
-      gender: this.conceptGender,
-      author: this.conceptAuthor,
-    };
-    this.filterDialogOpen = true;
+  /** Picks a value of a field; picking the one that is on takes it off. */
+  toggleConceptFilter(field: ConceptFilterField, value: string) {
+    this.setConceptFilter(field, this.conceptFilters[field] === value ? "" : value);
   }
 
-  setFilterDialogOpen(open: boolean) {
-    this.filterDialogOpen = open;
+  clearConceptFilter(field: ConceptFilterField) {
+    this.setConceptFilter(field, "");
   }
 
-  updateFilterDraft(key: keyof ConceptFilterDraft, value: string) {
-    this.filterDraft = {
-      ...this.filterDraft,
-      [key]: value === "all" ? "" : value,
-    };
-  }
-
-  clearFilterDraft() {
-    this.filterDraft = emptyConceptFilterDraft();
-  }
-
-  applyConceptFilters(now = Date.now()) {
+  private setConceptFilter(field: ConceptFilterField, value: string) {
     this.resetConceptCursor();
-    this.conceptModifiedFrom = modifiedFromIso(this.filterDraft.modified, now);
-    this.conceptLocale = this.filterDraft.locale;
-    this.conceptModified = this.filterDraft.modified;
-    this.conceptLinguisticStatus = this.filterDraft.linguisticStatus;
-    this.conceptPartOfSpeech = this.filterDraft.partOfSpeech;
-    this.conceptTermType = this.filterDraft.termType;
-    this.conceptGender = this.filterDraft.gender;
-    this.conceptAuthor = this.filterDraft.author;
-    this.filterDialogOpen = false;
+    this.conceptFilters = { ...this.conceptFilters, [field]: value };
+    if (field === "modified") {
+      // Fixed when picked, so that paging and export cover the same moment.
+      this.conceptModifiedFrom = modifiedFromIso(this.conceptFilters.modified);
+    }
   }
 
   clearAllConceptFilters() {
@@ -342,13 +304,7 @@ export class GlossaryDetailPageStore {
     this.conceptModifiedFrom = undefined;
     this.conceptSearch = "";
     this.conceptUsageStatus = "";
-    this.conceptLocale = "";
-    this.conceptModified = "";
-    this.conceptLinguisticStatus = "";
-    this.conceptPartOfSpeech = "";
-    this.conceptTermType = "";
-    this.conceptGender = "";
-    this.conceptAuthor = "";
+    this.conceptFilters = EMPTY_CONCEPT_FILTERS;
   }
 
   setDeleteGlossaryDialogOpen(open: boolean) {
@@ -383,11 +339,11 @@ export class GlossaryDetailPageStore {
       locales: this.filteredExportLocales,
       search: this.conceptSearch.trim() || undefined,
       modifiedFrom: this.conceptModifiedFrom,
-      linguisticStatus: this.conceptLinguisticStatus || undefined,
-      partOfSpeech: this.conceptPartOfSpeech || undefined,
-      termType: this.conceptTermType || undefined,
-      gender: this.conceptGender || undefined,
-      createdByUserId: this.conceptAuthor || undefined,
+      linguisticStatus: this.conceptFilters.linguisticStatus || undefined,
+      partOfSpeech: this.conceptFilters.partOfSpeech || undefined,
+      termType: this.conceptFilters.termType || undefined,
+      gender: this.conceptFilters.gender || undefined,
+      createdByUserId: this.conceptFilters.author || undefined,
     };
   }
 }

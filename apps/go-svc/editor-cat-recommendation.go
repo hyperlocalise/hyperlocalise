@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
@@ -225,15 +226,16 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
-// translatesWithLara reports whether the workspace chose Lara, or Lara Think, for translation.
-func (api *editorCatAPI) translatesWithLara(ctx context.Context, organizationID string) (bool, error) {
-	var onLara bool
+// usesMachineTranslation reports whether the workspace translates with a machine translation
+// engine: Lara on our account, or DeepL or Google Translate on its own key.
+func (api *editorCatAPI) usesMachineTranslation(ctx context.Context, organizationID string) (bool, error) {
+	var onEngine bool
 	err := api.Pool.QueryRow(ctx, `select exists (
         select 1 from organization_model_preferences
          where organization_id = $1
-           and preferences -> 'translation' ->> 'source' = 'managed'
-           and preferences -> 'translation' ->> 'provider' = 'lara')`, organizationID).Scan(&onLara)
-	return onLara, err
+           and (preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
+               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate')))`, organizationID).Scan(&onEngine)
+	return onEngine, err
 }
 
 // recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
@@ -309,11 +311,16 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	onLara, err := api.translatesWithLara(r.Context(), actor.OrganizationID)
+	if disabledBy, err := aipolicy.Read(r.Context(), api.Pool, actor.OrganizationID, project.ID); err != nil {
+		return nil, 0, err
+	} else if disabledBy != aipolicy.On {
+		return nil, 0, editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	onEngine, err := api.usesMachineTranslation(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if onLara {
+	if onEngine {
 		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
 			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
 			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,
@@ -328,7 +335,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 

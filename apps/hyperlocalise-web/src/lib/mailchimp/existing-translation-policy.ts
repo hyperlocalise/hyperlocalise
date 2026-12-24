@@ -13,8 +13,6 @@
 
 export {
   DEFAULT_BRAZE_EXISTING_TRANSLATION_POLICY as DEFAULT_MAILCHIMP_EXISTING_TRANSLATION_POLICY,
-  decideBrazeExistingTranslationAction as decideMailchimpExistingTranslationAction,
-  brazeTranslationPresence as mailchimpTranslationPresence,
   isBrazeExistingTranslationPolicy as isMailchimpExistingTranslationPolicy,
   type BrazeExistingTranslationPolicy as MailchimpExistingTranslationPolicy,
 } from "@/lib/braze/existing-translation-policy";
@@ -43,6 +41,7 @@ export function shouldSkipUnchangedMailchimpPush(
 }
 
 export type MailchimpCopySuccessState = {
+  importedTranslationHashes: Record<string, string> | null;
   localeCopyIds: Record<string, string> | null;
   localeCopyNames: Record<string, string> | null;
   lastPushContentHash: Record<string, string> | null;
@@ -60,11 +59,13 @@ export function rememberMailchimpCopy<T extends MailchimpCopySuccessState>(
   copyId: string,
   copyName: string,
   contentHash: string,
+  textHash: string,
   pushedAt = new Date(),
 ): T {
   mapping.localeCopyIds = { ...mapping.localeCopyIds, [locale]: copyId };
   mapping.localeCopyNames = { ...mapping.localeCopyNames, [locale]: copyName };
   mapping.lastPushContentHash = { ...mapping.lastPushContentHash, [locale]: contentHash };
+  mapping.importedTranslationHashes = { ...mapping.importedTranslationHashes, [locale]: textHash };
   mapping.lastPushedAt = pushedAt;
   return mapping;
 }

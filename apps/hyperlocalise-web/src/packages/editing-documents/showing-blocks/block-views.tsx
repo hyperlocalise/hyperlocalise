@@ -17,7 +17,7 @@ import {
   InfoIcon,
   LightbulbIcon,
   LockSimpleIcon,
-  MegaphoneSimpleIcon,
+  MegaphoneIcon,
   PencilSimpleIcon,
   WarningIcon,
   WarningOctagonIcon,
@@ -70,7 +70,7 @@ const CALLOUT_STYLES: Record<
     iconClassName: "text-success",
   },
   important: {
-    icon: MegaphoneSimpleIcon,
+    icon: MegaphoneIcon,
     label: messages.calloutImportant,
     className: "border-category-2-border bg-category-2-muted",
     iconClassName: "text-category-2",
@@ -132,9 +132,8 @@ function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-2xs"
                   aria-label={intl.formatMessage(style.label)}
-                  className="size-5 rounded-md hover:bg-foreground/5"
                 />
               }
             >

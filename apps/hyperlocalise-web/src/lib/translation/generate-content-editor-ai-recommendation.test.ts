@@ -17,6 +17,12 @@ const loadContentEditorSuggestionModelMock = vi.fn();
 const assembleStringTranslationContextSnapshotMock = vi.fn();
 const trackAiCallTokenUsageMock = vi.fn();
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
   return {

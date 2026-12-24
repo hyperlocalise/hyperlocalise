@@ -259,6 +259,7 @@ export async function runIrisProjectAction(
 const SUGGESTION_FAILURE_STATUS: Partial<
   Record<ContentEditorAiRecommendationError["code"], number>
 > = {
+  ai_disabled: 403,
   ai_features_check_failed: 503,
   ai_features_required: 403,
   ai_credit_exhausted: 402,

@@ -92,6 +92,40 @@ func OwnedTaskKeysSQL() string {
             and coalesce(j.input_payload->>'sourceFileId', '') <> ''`
 }
 
+// OpenTaskOwnersSQL lists who has an open task on a string or a whole file, oldest task first: the
+// owner, the task, and whether the task is on a file, which its owner can open without the project.
+// It takes the organization ($1), the project ($2), the language ($3), the string's id or an empty
+// text for a whole file ($4), and the file's id ($5). Which strings a task covers is the rule of
+// OwnedTaskKeysSQL.
+func OpenTaskOwnersSQL() string {
+	return `with open_task as (
+            select j.id from jobs j
+            where j.organization_id = $1 and j.project_id = $2 and j.owner_user_id is not null
+                and ` + FileTaskStepSQL(false) + `
+                and (j.assignee_type is null or j.assignee_type <> 'agent')
+                and not exists (select 1 from external_job_details x where x.job_id = j.id)
+                and exists (
+                    select 1 from jsonb_array_elements_text(coalesce(j.input_payload->'targetLocales', '[]'::jsonb)) tl(locale)
+                    where lower(replace(btrim(tl.locale), '_', '-')) = lower(replace(btrim($3::text), '_', '-')))
+        ), covering_task as (
+            select jk.job_id as id
+            from translation_job_keys jk
+            join open_task on open_task.id = jk.job_id
+            where jk.translation_key_id = nullif($4::text, '')::uuid
+            union
+            select j.id
+            from open_task
+            join jobs j on j.id = open_task.id
+            ` + FileJoinSQL + `
+            where sf.id = nullif($5::text, '')::uuid
+                and coalesce(j.input_payload->>'sourceFileId', '') <> ''
+        )
+        select j.owner_user_id::text, j.id::text, coalesce(j.input_payload->>'sourceFileId', '') <> ''
+        from covering_task
+        join jobs j on j.id = covering_task.id
+        order by j.created_at, j.id`
+}
+
 // OwnedFileTaskOfKeySQL selects the id of an open task on a file, owned by the user ($3), through
 // which they open the string ($5) in the language ($4), in the organization ($1) and project ($2).
 // Keep in step with findOwnedFileTaskOfString in the web app's task-access.ts.
@@ -212,12 +246,32 @@ func TaskSQL() string {
                 and not exists (select 1 from external_job_details tsx where tsx.job_id = j.id)))`
 }
 
+// DeclinedSQLFor is true when the user expression declined the task (aliased j) when it was given
+// or offered to them (job_task_answers). They are not offered it again until its audience changes,
+// but a manager may still give it to them. The same rule as declinedTaskSql in task-audience.ts.
+func DeclinedSQLFor(userExpr string) string {
+	return `exists (select 1 from job_task_answers jta
+                where jta.job_id = j.id and jta.user_id = ` + userExpr + ` and jta.answer = 'declined')`
+}
+
+// AcceptTaskSQL records that the person in $2 accepted the job in $1. It keeps the time of an
+// earlier acceptance. Claiming a task accepts it.
+const AcceptTaskSQL = `insert into job_task_answers (job_id, user_id, organization_id, answer)
+        select j.id, $2::uuid, j.organization_id, 'accepted' from jobs j where j.id = $1
+        on conflict (job_id, user_id) do update set answer = 'accepted', reason = null, answered_at = now()
+            where job_task_answers.answer <> 'accepted'`
+
+// ForgetAnswerSQL drops the answer of the person in $2 to the job in $1: they gave the task back,
+// so being given it again is a new offer.
+const ForgetAnswerSQL = `delete from job_task_answers where job_id = $1 and user_id = $2::uuid`
+
 // AvailableTaskSQL matches an open or waiting task with an audience that nobody owns yet and
-// that the person may claim: their Available list. An `auto` task nobody could be given to has
-// become a `claim` task by then.
+// that the person may claim and has not declined: their Available list. An `auto` task nobody could
+// be given to has become a `claim` task by then.
 func AvailableTaskSQL(organizationArg, userArg int) string {
 	return fmt.Sprintf(`(j.organization_id = $%d and j.assignment_mode = 'claim' and j.owner_user_id is null
-            and %s and %s)`, organizationArg, TaskSQL(), EligibleOwnerSQL(userArg))
+            and %s and %s and not %s)`, organizationArg, TaskSQL(), EligibleOwnerSQL(userArg),
+		DeclinedSQLFor(fmt.Sprintf("$%d::uuid", userArg)))
 }
 
 // VendorTeamSQL is the vendor team a task (aliased j) was given to: the first vendor team in its

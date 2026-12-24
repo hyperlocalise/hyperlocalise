@@ -13,6 +13,7 @@
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { env } from "@/lib/env";
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
@@ -35,7 +36,11 @@ import {
   type TranslationQaRunSource,
   type TranslationQaScanScope,
 } from "./types";
-import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
+import {
+  QA_CHECK_VERSION,
+  runCustomQaChecks,
+  validateScanSegment,
+} from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   acceptedSpellcheckWordsByLocale,
@@ -792,6 +797,11 @@ async function scanTranslationQaPageOnce(input: {
       },
     });
 
+    // Each rule runs whatever the locale's level: `insertFindings` drops what a locale turns off.
+    const customResults = policy.custom_check.enabled
+      ? await runCustomQaChecks(projectPolicy.custom_check.rules ?? [], segments)
+      : [];
+
     const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
     const skippedChecksByLocale: Record<string, string[]> = {};
     const uncheckedKeyIds = new Set<string>();
@@ -807,7 +817,7 @@ async function scanTranslationQaPageOnce(input: {
       }
       const { checks, skippedChecks = [] } = result ?? { checks: [], skippedChecks: [] };
       if (skippedChecks.length) skippedChecksByLocale[targetLocale] = skippedChecks;
-      for (const check of checks) {
+      for (const check of [...checks, ...(customResults[index] ?? [])]) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
           throw new Error("QA CLI returned an unknown check type");
         }
@@ -1078,6 +1088,8 @@ export async function estimateTranslationQaQualityPage(input: {
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
   if (!setting.enabled) return commitEstimatePage(input, { done: true });
+  // Estimates come from a model, the rest of the scan does not: without AI it finishes without them.
+  if (await readAiDisabledBy(input)) return commitEstimatePage(input, { done: true });
 
   const project = await loadNativeQaProject(input);
   if (!project.ok) {
@@ -1192,6 +1204,7 @@ export async function estimateTranslationQaQualityPage(input: {
     !input.generate && misses.length
       ? await resolveHyperlocaliseAgentLanguageModel({
           organizationId: input.organizationId,
+          projectId: input.projectId,
           capability: "proofreading",
         })
       : null;

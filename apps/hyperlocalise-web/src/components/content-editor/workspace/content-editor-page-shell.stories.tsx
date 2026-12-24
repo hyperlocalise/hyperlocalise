@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { http, HttpResponse } from "msw";
 import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
@@ -354,6 +355,87 @@ export const Docked: Story = {
     );
     await expect(canvas.getByRole("tab", { name: "TM, 3" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
+  },
+};
+
+function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellStoryView>) {
+  const [filter, setFilter] = useState(props.queueFilter);
+  const [qualifier, setQualifier] = useState(props.queueFilterQualifier);
+  const [advanced, setAdvanced] = useState(props.queueAdvanced);
+  return (
+    <ContentEditorPageShellStoryView
+      {...props}
+      queueFilter={filter}
+      onQueueFilterChange={setFilter}
+      queueFilterQualifier={qualifier}
+      onQueueFilterQualifierChange={setQualifier}
+      queueAdvanced={advanced}
+      onQueueAdvancedChange={setAdvanced}
+    />
+  );
+}
+
+/**
+ * Every filter is in the one Filter menu, and those that are on stay in a row above the
+ * strings. The project's server narrows the list, so here the strings stay the same.
+ */
+export const FilteredQueue: Story = {
+  decorators: Docked.decorators,
+  parameters: {
+    msw: {
+      handlers: [
+        // Who "Translated by" lists.
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              { userId: "user-linh", displayName: "Linh Tran", status: "active" },
+              { userId: "user-sam", displayName: "Sam Keller", status: "active" },
+            ],
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/jobs", () =>
+          HttpResponse.json({
+            jobs: [{ id: "job-1", inputPayload: { metadata: { title: "Dashboard to French" } } }],
+          }),
+        ),
+      ],
+    },
+  },
+  render: (args) => <StoryFilteredQueue {...args} />,
+  args: {
+    ...Docked.args,
+    queueFilter: "needs_review",
+    queueAdvanced: {
+      translatedBy: "user:user-linh",
+      excludeLabelMode: "exclude_any",
+      excludeLabelIds: ["high-impact"],
+    },
+    queuePagination: {
+      offset: 0,
+      limit: 50,
+      returnedCount: 24,
+      totalCount: 24,
+      hasMore: false,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter queue 3" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
+
+    // It joins the filters that are on: nothing is replaced and there is no Apply button.
+    await expect(canvas.getByRole("button", { name: "Filter queue 4" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}{Escape}");
+    for (const name of [
+      "Status: Not approved. Change",
+      "Translated by: Linh Tran. Change",
+      "Excluded labels: high-impact. Change",
+    ]) {
+      await expect(await canvas.findByRole("button", { name })).toBeInTheDocument();
+    }
   },
 };
 

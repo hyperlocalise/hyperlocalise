@@ -28,6 +28,12 @@ export type ProjectFormValues = {
   targetLocales: string[];
   /** The project template a new project starts from. Create only. */
   templateId?: string;
+  /** The project a new project copies its settings from. Create only. */
+  copyFromProjectId?: string;
+  /** Also share the copy with the teams and people that project is shared with. */
+  copyAccess?: boolean;
+  /** When the whole project is due, as ISO; null for no date. The projects page only. */
+  dueAt?: string | null;
 };
 
 export type ProjectFormErrors = Partial<Record<keyof ProjectFormValues, string>> & {
@@ -74,6 +80,23 @@ export function createProjectFormFromRow(project: ProjectListRow): ProjectFormVa
       project.targetLocales?.length > 0
         ? project.targetLocales
         : [...defaultNativeProjectTargetLocales],
+    dueAt: project.dueAt ?? null,
+  };
+}
+
+/** The form for a copy of a project: its languages and texts, under a name of its own. */
+export function createProjectCopyForm(
+  project: ProjectListRow,
+  options: { name: string; copyAccess: boolean },
+): ProjectFormValues {
+  return {
+    ...createProjectFormFromRow(project),
+    name: options.name.slice(0, 200),
+    identifier: "",
+    // The copy is other work, with a date of its own.
+    dueAt: null,
+    copyFromProjectId: project.id,
+    copyAccess: options.copyAccess,
   };
 }
 
@@ -143,6 +166,9 @@ export type ProjectCreatePayload = ProjectMetadataPayload & {
   sourceLocale: string;
   targetLocales: string[];
   templateId?: string;
+  copyFromProjectId?: string;
+  copyAccess?: boolean;
+  dueAt?: string;
 };
 
 /**
@@ -175,6 +201,7 @@ export type ProjectUpdatePayload = Partial<ProjectMetadataPayload> & {
   identifier?: string;
   sourceLocale?: string;
   targetLocales?: string[];
+  dueAt?: string | null;
 };
 
 function buildMetadataPayload(values: ProjectFormValues): ProjectMetadataPayload {
@@ -207,11 +234,21 @@ export function toProjectPayload(
 ): ProjectCreatePayload;
 export function toProjectPayload(
   values: ProjectFormValues,
-  options: { mode: "edit"; includeLocales?: boolean; includeMetadata?: boolean },
+  options: {
+    mode: "edit";
+    includeLocales?: boolean;
+    includeMetadata?: boolean;
+    includeDueAt?: boolean;
+  },
 ): ProjectUpdatePayload;
 export function toProjectPayload(
   values: ProjectFormValues,
-  options: { mode: "create" | "edit"; includeLocales?: boolean; includeMetadata?: boolean },
+  options: {
+    mode: "create" | "edit";
+    includeLocales?: boolean;
+    includeMetadata?: boolean;
+    includeDueAt?: boolean;
+  },
 ): ProjectCreatePayload | ProjectUpdatePayload {
   const payload = buildMetadataPayload(values);
   const includeLocales = options.includeLocales ?? options.mode === "create";
@@ -222,6 +259,7 @@ export function toProjectPayload(
     const editPayload: ProjectUpdatePayload = {
       ...(includeMetadata ? payload : {}),
       ...(identifier ? { identifier } : {}),
+      ...(options.includeDueAt ? { dueAt: values.dueAt ?? null } : {}),
     };
     if (!includeLocales) {
       return editPayload;
@@ -240,6 +278,10 @@ export function toProjectPayload(
     ...payload,
     ...buildLocalePayload(values),
     ...(values.templateId ? { templateId: values.templateId } : {}),
+    ...(values.dueAt ? { dueAt: values.dueAt } : {}),
+    ...(values.copyFromProjectId
+      ? { copyFromProjectId: values.copyFromProjectId, copyAccess: values.copyAccess ?? false }
+      : {}),
   };
 }
 
@@ -277,6 +319,8 @@ const PROJECT_FORM_FIELDS = [
   "sourceLocale",
   "targetLocales",
   "templateId",
+  "copyAccess",
+  "dueAt",
 ] as const satisfies readonly (keyof ProjectFormValues)[];
 
 function projectFormFieldIsDirty(
@@ -288,6 +332,10 @@ function projectFormFieldIsDirty(
     return !projectFormLocalesEqual(values.targetLocales, baseline.targetLocales);
   }
 
+  if (field === "copyAccess") {
+    return (values.copyAccess ?? false) !== (baseline.copyAccess ?? false);
+  }
+
   if (field === "sourceLocale") {
     const left = canonicalizeLocale(values.sourceLocale) ?? values.sourceLocale.trim();
     const right = canonicalizeLocale(baseline.sourceLocale) ?? baseline.sourceLocale.trim();
@@ -296,6 +344,10 @@ function projectFormFieldIsDirty(
 
   if (field === "identifier") {
     return normalizedIdentifier(values.identifier) !== normalizedIdentifier(baseline.identifier);
+  }
+
+  if (field === "dueAt") {
+    return (values.dueAt ?? null) !== (baseline.dueAt ?? null);
   }
 
   return normalizedText(values[field]) !== normalizedText(baseline[field]);

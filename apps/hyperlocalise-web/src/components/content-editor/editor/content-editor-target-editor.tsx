@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
@@ -64,7 +64,6 @@ import {
   type ContentEditorMessageToken,
 } from "@/components/content-editor/message-format/content-editor-message-format";
 import {
-  contentEditorMessageTokenMissingClass,
   contentEditorMessageTokenToneClass,
   type ContentEditorMessageTokenVisualKind,
 } from "@/components/content-editor/message-format/content-editor-message-token-styles";
@@ -75,6 +74,12 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { createWordCompletionExtension } from "@/components/content-editor/editor/word-completion/word-completion-extension";
+import { WordCompletionList } from "@/components/content-editor/editor/word-completion/word-completion-list";
+import {
+  useWordVocabulary,
+  type WordCompletionSource,
+} from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -360,8 +365,22 @@ const approveShortcutKeyboardExtension = Extension.create({
 const officeRunKeyboardRef = { current: () => false };
 
 const contentEditorTargetEditorExtensions = [
+  // Only text and links are saved. Any other formatting would swallow the characters that make it
+  // while people type, such as the asterisks of `*|FNAME|*` or the dash of "- item".
   StarterKit.configure({
+    blockquote: false,
+    bold: false,
+    bulletList: false,
+    code: false,
+    codeBlock: false,
     heading: false,
+    horizontalRule: false,
+    italic: false,
+    listItem: false,
+    listKeymap: false,
+    orderedList: false,
+    strike: false,
+    underline: false,
     link: {
       openOnClick: false,
       HTMLAttributes: { class: "text-primary underline", target: null },
@@ -787,6 +806,7 @@ export function ContentEditorTargetEditor({
   highlightWholeTerm = false,
   messageFormat,
   placeholderPatterns,
+  completion,
   onChange,
 }: {
   sourceText: string;
@@ -809,6 +829,8 @@ export function ContentEditorTargetEditor({
   highlightTokens?: string[];
   highlightStatus?: "warn" | "fail";
   highlightWholeTerm?: boolean;
+  /** Offers words that finish the one being typed. */
+  completion?: WordCompletionSource;
   onChange: (value: string) => void;
 }) {
   const intl = useIntl();
@@ -925,9 +947,13 @@ export function ContentEditorTargetEditor({
     );
   }
 
+  const completionListId = useId();
+  const getVocabulary = useWordVocabulary(completion, sourceTokens);
+
   const editor = useEditor({
     extensions: [
       ...contentEditorTargetEditorExtensions,
+      createWordCompletionExtension({ listId: completionListId, getVocabulary }),
       createCatMessageFormatExtension(() => placeholderPatternsRef.current),
       createQaHighlightExtension(() => highlightRef.current),
     ],
@@ -1082,7 +1108,12 @@ export function ContentEditorTargetEditor({
         aria-invalid={parityIssues.length > 0 || isOverMaxLength}
       >
         {editor ? (
-          <EditorContent editor={editor} />
+          <>
+            <EditorContent editor={editor} />
+            {completion && !disabled ? (
+              <WordCompletionList editor={editor} listId={completionListId} />
+            ) : null}
+          </>
         ) : (
           <div
             className={cn(
@@ -1137,11 +1168,9 @@ export function ContentEditorTargetEditor({
                 size="xs"
                 onClick={() => insertToken(token)}
                 disabled={disabled}
-                className={cn(
-                  "rounded-full font-mono",
-                  isMissing && contentEditorMessageTokenMissingClass,
-                  isPresent && !isMissing && "text-muted-foreground",
-                )}
+                shape="pill"
+                font="mono"
+                tone={isMissing ? "warning" : isPresent ? "muted" : undefined}
               >
                 {tokenLabel(token)}
               </Button>

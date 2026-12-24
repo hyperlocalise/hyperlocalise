@@ -126,4 +126,74 @@ export const viewToolbarMessages = defineMessages({
     description:
       "Accessible label for returning from submenu to filter categories on narrow screens",
   },
+  filterBy: {
+    defaultMessage: "Filter by…",
+    id: "Htjvqn7cLX",
+    description: "Search box at the top of a filter menu. It finds fields and values",
+  },
+  noMatchingFilters: {
+    defaultMessage: "No matching filters",
+    id: "oR2QVE95nZ",
+    description: "Shown when the search in a filter menu finds no field and no value",
+  },
+  addFilter: {
+    defaultMessage: "Filter",
+    id: "2jZO0heriw",
+    description: "Button after the active filters that adds another one",
+  },
+  is: {
+    defaultMessage: "is",
+    id: "5Gt40j2Zfl",
+    description: "Between a filter's field and its one value, as in: Status is Approved",
+  },
+  isAnyOf: {
+    defaultMessage: "any of",
+    id: "gCIRF6cWsu",
+    description: "Between a filter's field and several values, as in: Status any of New, Done",
+  },
+  changeMatch: {
+    defaultMessage: "{field}: {match}. Change how it matches",
+    id: "XFOqsQTKrI",
+    description: "Accessible label for the button that changes any of to all of or none of",
+  },
+  changeFilter: {
+    defaultMessage: "{field}: {value}. Change",
+    id: "dGGcsvyVot",
+    description: "Accessible label for the button that changes the values of an active filter",
+  },
+  today: {
+    defaultMessage: "Today",
+    id: "ewSFTyQEKx",
+    description: "Period of a date filter",
+  },
+  last7Days: {
+    defaultMessage: "Last 7 days",
+    id: "Xsq7F3Rib/",
+    description: "Period of a date filter",
+  },
+  last30Days: {
+    defaultMessage: "Last 30 days",
+    id: "p3xjtqklYC",
+    description: "Period of a date filter",
+  },
+  sinceDate: {
+    defaultMessage: "Since {date}",
+    id: "YTHen+BFSu",
+    description: "Active date filter with a start and no end",
+  },
+  untilDate: {
+    defaultMessage: "Until {date}",
+    id: "fuK+C+AS3q",
+    description: "Active date filter with an end and no start",
+  },
+  dateFrom: {
+    defaultMessage: "From",
+    id: "u6TwHEG8qv",
+    description: "Label of the first day of a date filter",
+  },
+  dateTo: {
+    defaultMessage: "To",
+    id: "EQPRD5VpNO",
+    description: "Label of the last day of a date filter",
+  },
 });

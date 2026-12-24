@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, BookOpenIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, LinkIcon } from "@phosphor-icons/react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ComponentProps } from "react";
 import { FormattedMessage } from "react-intl";
@@ -65,7 +65,7 @@ export const Source = ({ href, title, children, ...props }: SourceProps) => (
   >
     {children ?? (
       <>
-        <BookOpenIcon className="h-4 w-4" />
+        <LinkIcon className="h-4 w-4" />
         <Text tagName="span" display="block" weight="medium" size="inherit">
           {title}
         </Text>

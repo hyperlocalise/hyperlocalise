@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
-import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
@@ -163,7 +163,6 @@ export function IssueCommentComposer({
               type="button"
               variant="ghost"
               size="compact"
-              className="px-2"
               onClick={onCancel}
               disabled={isSubmitting}
             >
@@ -176,12 +175,12 @@ export function IssueCommentComposer({
             size="icon-compact"
             shape="pill"
             tone="muted"
-            className="disabled:opacity-40"
+
             disabled={!canSubmit}
             aria-label={intl.formatMessage(messages.send)}
             onClick={() => void handleSubmit()}
           >
-            <PaperPlaneTiltIcon className="size-3.5" />
+            <PaperPlaneRightIcon className="size-3.5" />
           </Button>
         </Box>
       </div>
@@ -221,7 +220,7 @@ export function IssueCommentComposer({
             type="button"
             variant="ghost"
             size="compact"
-            className="me-auto px-2"
+            selfAlign="start"
             onClick={onCancel}
             disabled={isSubmitting}
           >
@@ -234,12 +233,12 @@ export function IssueCommentComposer({
           size="icon-compact"
           shape="pill"
           tone="muted"
-          className="disabled:opacity-40"
+
           disabled={!canSubmit}
           aria-label={intl.formatMessage(messages.send)}
           onClick={() => void handleSubmit()}
         >
-          <PaperPlaneTiltIcon className="size-3.5" />
+          <PaperPlaneRightIcon className="size-3.5" />
         </Button>
       </Box>
     </div>

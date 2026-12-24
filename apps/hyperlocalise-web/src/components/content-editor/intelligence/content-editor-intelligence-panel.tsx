@@ -61,7 +61,6 @@ export type ContentEditorIntelligencePanelProps = ContentEditorDetailsSectionPro
   canTriggerFindContext?: boolean;
   /** Renders the Find context button in the panel header when provided. */
   onFindContext?: () => void;
-  onInsertCharacter?: (character: string) => void;
   /** Which sections to stack, in order. Defaults to every section. */
   sections?: readonly ContentEditorDetailsSectionId[];
 };
@@ -199,7 +198,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           <ContentEditorFindContextButton
             {...findContextButtonProps}
             onFindContext={onFindContext}
-            className="w-full justify-center"
+            width="full"
           />
         ) : null}
       </div>

@@ -25,6 +25,7 @@ import type {
   ViewToolbarToggleOption,
   ViewToolbarViewItem,
 } from "./view-toolbar";
+import { activeFiltersOf } from "./view-toolbar-filter-values";
 
 /** Extensions without an `order` sort after ordered ones, in registration order. */
 const DEFAULT_EXTENSION_ORDER = 1000;
@@ -78,6 +79,8 @@ export type ViewToolbarExtension = {
   onToggleFilterValue?: (field: string, value: string) => void;
   /** Clears one field. Without it, the store toggles each selected value off. */
   onClearFilterField?: (field: string) => void;
+  /** Clears all of this extension's fields in one change. Without it, the store clears each field. */
+  onClearAllFilters?: () => void;
   quickFilters?: () => readonly ViewToolbarQuickFilter[];
   /** Names the active filter on the trigger pill instead of a count. */
   activeFilterLabel?: () => string | null;
@@ -235,24 +238,7 @@ export class ViewToolbarStore {
 
   /** One chip per field with a selection, for `ViewToolbarActiveFilters`. */
   get activeFilters(): readonly ViewToolbarActiveFilter[] {
-    const selected = this.selectedFilterValues;
-    return this.filterCategories.flatMap((category) => {
-      const values = selected[category.id];
-      if (!values || values.length === 0) {
-        return [];
-      }
-      const labels = values.map(
-        (value) => category.options.find((option) => option.value === value)?.label ?? value,
-      );
-      return [
-        {
-          id: category.id,
-          field: category.id,
-          fieldLabel: category.label,
-          valueLabel: labels.join(", "),
-        },
-      ];
-    });
+    return activeFiltersOf(this.filterCategories, this.selectedFilterValues);
   }
 
   private filterOwner(field: string) {
@@ -280,8 +266,13 @@ export class ViewToolbarStore {
   }
 
   clearAllFilters() {
-    for (const field of Object.keys(this.selectedFilterValues)) {
-      this.clearFilterField(field);
+    const fields = Object.keys(this.selectedFilterValues);
+    const owners = new Set(fields.map((field) => this.filterOwner(field)));
+    for (const owner of owners) {
+      owner?.onClearAllFilters?.();
+    }
+    for (const field of fields) {
+      if (!this.filterOwner(field)?.onClearAllFilters) this.clearFilterField(field);
     }
   }
 

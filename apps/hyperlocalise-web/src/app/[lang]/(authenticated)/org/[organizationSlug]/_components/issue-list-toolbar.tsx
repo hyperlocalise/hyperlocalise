@@ -12,17 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Separator } from "@/components/ui/separator";
-import { type ReactNode } from "react";
 import {
   CircleDashedIcon,
   FlagIcon,
   FolderSimpleIcon,
-  GlobeHemisphereWestIcon,
+  GlobeIcon,
   TagIcon,
   UserIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { Separator } from "@/components/ui/separator";
+import { type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -221,7 +221,7 @@ export function IssueListToolbar({
           {
             id: "locale" as const,
             label: intl.formatMessage(messages.localeLabel),
-            icon: <GlobeHemisphereWestIcon className="size-3.5" aria-hidden />,
+            icon: <GlobeIcon className="size-3.5" aria-hidden />,
             options: localeOptions.map((value) => ({
               value,
               label: formatLocaleOptionLabel(intl, value),

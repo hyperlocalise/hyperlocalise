@@ -61,6 +61,7 @@ import { FigmaConnectionPanel } from "./figma-connection-panel";
 import { SanityConnectionPanel } from "./sanity-connection-panel";
 import { WebflowConnectionPanel } from "./webflow-connection-panel";
 import { StoryblokConnectionPanel } from "./storyblok-connection-panel";
+import { ZendeskConnectionPanel } from "./zendesk-connection-panel";
 import {
   ContentfulConnectionPanel,
   type ContentfulConnectionForm,
@@ -842,7 +843,7 @@ export function IntegrationsPageContent({
                 organizationSlug={organizationSlug}
                 userCanManage={userCanManageAgents}
                 userIsAdmin={userIsAdmin}
-                userCanConnectLinear={hasCapability(membershipRole, "reviews:approve")}
+                userCanConnectIssueTrackers={hasCapability(membershipRole, "reviews:approve")}
               />
             </IntegrationCategorySection>
           ) : null}
@@ -1053,6 +1054,10 @@ export function IntegrationsPageContent({
               <SanityConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
               <WebflowConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
               <StoryblokConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+              <ZendeskConnectionPanel
                 organizationSlug={organizationSlug}
                 disabled={!userIsAdmin}
                 isLast={workspacePipesCmsSlugs.length === 0}

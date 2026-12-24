@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -20,13 +22,9 @@ import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
   DownloadSimpleIcon,
+  TranslateIcon,
   FileTextIcon,
   GitBranchIcon,
-  InfoIcon,
-  LightningIcon,
-  NotePencilIcon,
-  SealCheckIcon,
-  TextAaIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -48,6 +46,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -212,10 +211,10 @@ function ActionsRow({ children }: { children: ReactNode }) {
 }
 
 const ATTENTION_ICON = {
-  failed: { Icon: InfoIcon, tone: "destructive" },
-  "retry-queued": { Icon: LightningIcon, tone: "primary" },
-  review: { Icon: NotePencilIcon, tone: "primary" },
-  qa: { Icon: SealCheckIcon, tone: "warning" },
+  failed: { Icon: FailedIcon, tone: "destructive" },
+  "retry-queued": { Icon: QueuedIcon, tone: "primary" },
+  review: { Icon: NeedsReviewIcon, tone: "primary" },
+  qa: { Icon: QaIcon, tone: "warning" },
 } as const;
 
 export type AttentionAction =
@@ -450,7 +449,7 @@ export type ProjectOverviewFocusPanelProps = {
   /** Files that still have words to translate, from file progress. */
   changedFiles: readonly FileChip[];
   agentProgress: JobProgressSummary | null;
-  aiAccess: "allowed" | "denied" | "loading";
+  aiAccess: AiFeaturesAccessStatus;
   selectingLanguages: boolean;
   upgradeAction: ReactNode;
   onAttentionAction: (action: AttentionAction) => void;
@@ -519,22 +518,22 @@ function WorkActions({
   openLabel: ReactNode;
 }) {
   if (viewOnly) return null;
-  const agentOffered = canTranslate && aiAccess !== "denied";
+  const agentOffered = canTranslate && (aiAccess === "allowed" || aiAccess === "loading");
   return (
     <ActionsRow>
       {!agentOffered ? (
-        canTranslate ? (
+        canTranslate && aiAccess === "denied" ? (
           upgradeAction
         ) : null
       ) : selectingLanguages ? (
         <Button type="button" variant="outline" onClick={onTranslateAll}>
-          <LightningIcon data-icon="inline-start" />
+          <UnicornIcon data-icon="inline-start" />
           <FormattedMessage {...messages.translateAllLanguages} values={{ count: languageCount }} />
         </Button>
       ) : (
         <>
           <Button type="button" onClick={onTranslateAll} disabled={aiAccess === "loading"}>
-            <LightningIcon data-icon="inline-start" />
+            <UnicornIcon data-icon="inline-start" />
             <FormattedMessage {...messages.translateChanges} />
           </Button>
           {canChooseLanguages ? (
@@ -727,7 +726,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
 
     case "source-updated": {
       const { changes } = focus;
-      const denied = props.aiAccess === "denied";
+      const denied = props.aiAccess === "denied" || props.aiAccess === "switched_off";
       const untranslated = changes.locales.filter((row) => row.untranslatedStrings > 0);
       return (
         <FocusSection>
@@ -782,7 +781,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           />
           <Description>
             <FormattedMessage
-              {...(props.aiAccess === "denied"
+              {...(props.aiAccess === "denied" || props.aiAccess === "switched_off"
                 ? messages.workDescriptionNoAgent
                 : messages.workDescription)}
               values={{
@@ -1094,7 +1093,7 @@ export function ProjectOverviewSetup({
           />
           <SetupStep
             done={steps[1]!}
-            icon={<TextAaIcon />}
+            icon={<TranslateIcon />}
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={

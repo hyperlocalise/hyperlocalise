@@ -677,6 +677,10 @@ export class IssueNotificationService extends ProjectServiceBase {
       | "job_cancelled"
       | "job_due_soon"
       | "job_overdue"
+      | "job_due_changed"
+      | "job_marked_urgent"
+      | "job_late"
+      | "job_failed"
     >;
     dedupeKeyFor: (recipientUserId: string) => string;
     payload: IssueNotificationPayload;
@@ -720,6 +724,38 @@ export class IssueNotificationService extends ProjectServiceBase {
       await issueNotificationEmailService.scheduleImmediateDelivery(notificationIds);
     }
     return notificationIds;
+  }
+
+  /**
+   * Tells one person that approved strings are in review again because their source text changed.
+   * `jobId` is the task they reach the strings through, null for someone who can open the project.
+   */
+  async notifySourceChanged(input: {
+    organizationId: string;
+    projectId: string;
+    jobId: string | null;
+    recipientUserId: string;
+    dedupeKey: string;
+    payload: IssueNotificationPayload;
+    database?: DatabaseClient;
+  }): Promise<string[]> {
+    const { payload, dedupeKey, organizationId, projectId, jobId, recipientUserId } = input;
+    const inserted = await (input.database ?? this.database)
+      .insert(schema.issueNotifications)
+      .values({
+        organizationId,
+        projectId,
+        jobId,
+        recipientUserId,
+        type: "source_changed",
+        dedupeKey,
+        payload,
+      })
+      .onConflictDoNothing({
+        target: [schema.issueNotifications.recipientUserId, schema.issueNotifications.dedupeKey],
+      })
+      .returning({ id: schema.issueNotifications.id });
+    return inserted.map((row) => row.id);
   }
 
   /** Callers must pass only recipients who can access the project. */

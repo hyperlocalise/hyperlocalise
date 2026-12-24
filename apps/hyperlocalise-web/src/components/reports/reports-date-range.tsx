@@ -28,7 +28,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { REPORT_PRESET_DAYS } from "@/lib/reporting/report-period";
 
 import { reportsPageMessages as messages } from "./reports-page.messages";
-import { reportDates, type ReportSettings } from "./reports-queries";
+import { type ReportSettings } from "./reports-queries";
+import { reportDates } from "./reports-section-queries";
 import type { ReportsPreset, ReportsUrlState } from "./reports-url-state";
 
 type Intl = ReturnType<typeof useIntl>;
@@ -121,7 +122,7 @@ export function ReportsDateRange({
               variant="pill"
               size="compact"
               aria-labelledby={`${labelId} ${valueId}`}
-              className="max-w-full min-w-0 shrink gap-1.5 text-sm [&_svg]:size-3.5"
+              width="shrink"
             />
           }
         >
@@ -157,7 +158,7 @@ export function ReportsDateRange({
                     aria-pressed={state.range === preset}
                     width="full"
                     align="start"
-                    className="font-normal aria-pressed:bg-muted aria-pressed:font-medium"
+                    weight="regular"
                     onClick={() => {
                       onChange({ range: preset });
                       setOpen(false);

@@ -44,6 +44,7 @@ type SlackImageIntentMessage = {
 };
 
 const slackImageRequestIntentSchema = z.object({
+  request: z.enum(["localize", "question"]),
   targetLocale: z.string().trim().nullable(),
   instructions: z.string().trim().nullable(),
   confidence: z.number().min(0).max(1),
@@ -70,6 +71,7 @@ type InterpretSlackImageRequestOptions = {
 };
 
 const unreadSlackImageRequestIntent: SlackImageRequestIntent = {
+  request: "localize",
   targetLocale: null,
   instructions: null,
   confidence: 0,
@@ -110,6 +112,7 @@ function normalizeSlackImageRequestIntent(
   }
 
   return {
+    request: intent.request,
     targetLocale,
     instructions: normalizeInstructions(intent.instructions),
     confidence: intent.confidence,
@@ -125,6 +128,8 @@ function buildSlackImageRequestPrompt(input: InterpretSlackImageRequestInput) {
 
   return [
     "Extract the target locale and actionable localization instructions from this Slack image request.",
+    'Set request to "question" when the person asks something about the image or a text in it, such as what a text means, where a string comes from or why it is translated that way, or asks for something other than a localized image, such as raising a query. The image is then a screenshot that shows what they mean.',
+    'Set request to "localize" when they want a version of the image in another language, only name a language, or send the image with no request.',
     "Return the target locale as a BCP 47 locale tag when present.",
     "Infer common language names and regions, such as Japanese to ja, Vietnamese to vi, Brazilian Portuguese to pt-BR, French Canada to fr-CA, and Simplified Chinese to zh-CN.",
     "If the user mentions exactly one language in an image-localization request, treat it as the target locale unless they explicitly say it is the source.",
@@ -230,7 +235,21 @@ export type HandleSlackImageAttachmentsOptions = {
   conversationMessages?: SlackImageIntentMessage[];
   threadState?: SlackBotThreadState | null;
   storage?: SlackImageStorageContext;
+  /** Runs once the image is known to be one to localize, before anything is posted. */
+  beforeLocalize?: () => Promise<void> | void;
   beforePostGeneratedImage?: () => Promise<void> | void;
+};
+
+type SlackImageSource = { sourceFileId: string; filename: string; contentType: string };
+
+type SlackImageAttachmentsResult = {
+  /** False when the image was not localized: there is none, or it comes with a question. */
+  handled: boolean;
+  localizedCount: number;
+  missingTargetLocale?: boolean;
+  targetLocale?: string;
+  /** The screenshots a question is about. */
+  questionImages?: SlackImageSource[];
 };
 
 type LocalizeSlackImageSourceInput = {
@@ -260,6 +279,7 @@ async function localizeSlackImageSource(input: LocalizeSlackImageSourceInput) {
     contextLines: [input.message.text ? `Slack request: ${input.message.text}` : null],
     billing: {
       organizationId: input.storage.organizationId,
+      projectId: input.storage.projectId ?? null,
       operationKey: `image-localization:slack:${input.source.sourceFileId}:${input.targetLocale}`,
       source: "slack_image_localization",
       interactionId: input.storage.interactionId,
@@ -366,7 +386,7 @@ export async function handleSlackImageAttachments(
   thread: SlackImageThread,
   message: Message,
   options: HandleSlackImageAttachmentsOptions,
-) {
+): Promise<SlackImageAttachmentsResult> {
   const imageAttachments = options.imageAttachments ?? getSlackImageAttachments(message);
   const conversationMessages = options.conversationMessages ?? [];
   if (imageAttachments.length === 0) {
@@ -399,6 +419,14 @@ export async function handleSlackImageAttachments(
         filename: imageAttachment.name ?? `slack-image-${index + 1}.png`,
         contentType: imageAttachment.mimeType ?? "image/png",
       }));
+
+  if (intent.request === "question" && storage) {
+    // Kept, so the person can still ask for a localized version later in the thread.
+    await updateSlackImageThreadState(thread, threadState, { newSources: storedSources });
+    return { handled: false, localizedCount: 0, questionImages: storedSources };
+  }
+
+  await options.beforeLocalize?.();
 
   if (!targetLocale) {
     if (storage) {
@@ -495,7 +523,7 @@ export async function handleSlackImageFollowUp(
     { languageModel: options.languageModel, billing: options.storage },
   );
 
-  if (!intent.targetLocale) {
+  if (intent.request === "question" || !intent.targetLocale) {
     return { handled: false, localizedCount: 0 };
   }
 

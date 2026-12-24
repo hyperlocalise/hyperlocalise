@@ -15,7 +15,13 @@ import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import type { MyJobsTab } from "./jobs-list-url-state";
-import { compareDueSoonestFirst, compareRecentFirst, jobDueDate } from "./jobs-view-helpers";
+import {
+  compareDueSoonestFirst,
+  compareRecentFirst,
+  compareUrgentFirst,
+  isUrgentJob,
+  jobDueDate,
+} from "./jobs-view-helpers";
 
 /** What a job asks of the person looking at My Jobs, in the order the page shows it. */
 export const MY_JOBS_INTENTS = ["attention", "in_progress", "stale", "completed"] as const;
@@ -92,6 +98,7 @@ function relatedJobsKey(job: JobRow) {
     taskStepOfJob(job) ?? "",
     job.status,
     job.ownerUserId ?? "",
+    isUrgentJob(job) ? "urgent" : "",
     sourceFileId,
     stripDefaultTitleTimestamp(getJobName(job)),
   ].join("|");
@@ -141,14 +148,17 @@ export function groupRelatedJobs(jobs: JobRow[]): MyJobsItem[] {
 
 function sortForIntent(intent: MyJobsIntent, jobs: JobRow[]) {
   if (intent === "attention") {
-    // Failures first: they block delivery and nothing else will move them.
+    // What a manager marked as urgent, then failures: they block delivery and nothing else will
+    // move them.
     return jobs.toSorted((a, b) => {
       const aFailed = a.status === "failed" ? 0 : 1;
       const bFailed = b.status === "failed" ? 0 : 1;
-      return aFailed - bFailed || compareDueSoonestFirst(a, b);
+      return compareUrgentFirst(a, b) || aFailed - bFailed || compareDueSoonestFirst(a, b);
     });
   }
-  if (intent === "in_progress") return jobs.toSorted(compareDueSoonestFirst);
+  if (intent === "in_progress") {
+    return jobs.toSorted((a, b) => compareUrgentFirst(a, b) || compareDueSoonestFirst(a, b));
+  }
   return jobs.toSorted(compareRecentFirst);
 }
 

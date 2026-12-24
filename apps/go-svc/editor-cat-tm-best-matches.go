@@ -75,8 +75,8 @@ func (body *editorCatTmBestMatchesBody) validate() error {
 // loadTmBestMatches returns the best translation memory match score for each string on a page of
 // the editor grid, scored the way the concordance scores the top match for one string
 // (memoryinterchange.MatchScore against each candidate entry, 101 when the entry was translated
-// under the string's own key and context note). Strings with no match in the lowest band or
-// above, or with blank source text, are left out.
+// under the string's own key and context note, less the memory's match penalty). Strings with no
+// match at their memory's minimum score or above, or with blank source text, are left out.
 func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -103,17 +103,17 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 	if len(segments) == 0 {
 		return map[string]any{"matches": matches}, http.StatusOK, nil
 	}
-	memoryIDs, err := loadEditorCatMemoryIDs(r.Context(), api.Pool, actor.OrganizationID, project.ID)
+	memories, err := loadEditorCatMemories(r.Context(), api.Pool, actor.OrganizationID, project.ID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if len(memoryIDs) == 0 {
+	if len(memories.ids) == 0 {
 		return map[string]any{"matches": matches}, http.StatusOK, nil
 	}
 	if err := api.loadTmBestMatchContextKeys(r.Context(), actor, project, segments); err != nil {
 		return nil, 0, err
 	}
-	if err := api.scoreTmExactMatches(r.Context(), memoryIDs, body.SourceLocale, body.TargetLocale, segments); err != nil {
+	if err := api.scoreTmExactMatches(r.Context(), memories, body.SourceLocale, body.TargetLocale, segments); err != nil {
 		return nil, 0, err
 	}
 	// No fuzzy match scores above bestFuzzyMatchScore, so the word search, which reads thousands
@@ -124,11 +124,11 @@ func (api *editorCatAPI) loadTmBestMatches(r *http.Request, actor editorCatActor
 			fuzzy = append(fuzzy, segment)
 		}
 	}
-	if err := api.scoreTmFuzzyMatches(r.Context(), memoryIDs, body.SourceLocale, body.TargetLocale, fuzzy); err != nil {
+	if err := api.scoreTmFuzzyMatches(r.Context(), memories, body.SourceLocale, body.TargetLocale, fuzzy); err != nil {
 		return nil, 0, err
 	}
 	for _, segment := range segments {
-		if segment.best >= memoryinterchange.LowestBandScore {
+		if segment.best > 0 {
 			matches = append(matches, editorCatTmBestMatch{ExternalStringID: segment.id, MatchPercent: segment.best})
 		}
 	}
@@ -172,8 +172,9 @@ func (api *editorCatAPI) loadTmBestMatchContextKeys(ctx context.Context, actor e
 
 // scoreTmExactMatches scores each segment against the entry with its normalized source that
 // scores highest: the identical source in the segment's context, then the identical source, then
-// one that differs only in spacing or character form.
-func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, memoryIDs []string, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
+// one that differs only in spacing or character form. The entry is picked after its memory's
+// match penalty, from the memories that suggest a match with that score if there are any.
+func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, memories editorCatMemories, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
 	positions := make([]int32, len(segments))
 	sources := make([]string, len(segments))
 	normalized := make([]string, len(segments))
@@ -184,24 +185,27 @@ func (api *editorCatAPI) scoreTmExactMatches(ctx context.Context, memoryIDs []st
 		normalized[i] = segment.normalized
 		contextKeys[i] = segment.contextKey
 	}
-	return api.scoreTmCandidates(ctx, segments, `
+	// The points an entry loses from 100: its memory's penalty, and one when only its form differs.
+	const points = `($8::int[])[array_position($1::uuid[], e.memory_id)] + (e.source_text <> r.source)::int`
+	return api.scoreTmCandidates(ctx, memories, segments, `
         with requested as (
             select * from unnest($4::int[], $5::text[], $6::text[], $7::text[]) as r(position, source, normalized, context_key)
         )
-        select r.position, candidate.source_text, candidate.context_key
+        select r.position, candidate.memory_id::text, candidate.source_text, candidate.context_key
         from requested r
         cross join lateral (
-            select e.source_text, e.context_key
+            select e.memory_id, e.source_text, e.context_key
             `+editorCatTmBestMatchEntriesSQL+`
               and e.normalized_source_text = r.normalized
-            order by (e.source_text = r.source) desc, (e.context_key = r.context_key) desc
+            order by `+points+` + ($9::int[])[array_position($1::uuid[], e.memory_id)] > 100, `+points+`,
+                (e.source_text = r.source) desc, (e.context_key = r.context_key) desc
             limit 1
-        ) candidate`, memoryIDs, sourceLocale, targetLocale,
-		positions, sources, normalized, contextKeys)
+        ) candidate`, memories.ids, sourceLocale, targetLocale,
+		positions, sources, normalized, contextKeys, memories.penalties, memories.minScores)
 }
 
 // scoreTmFuzzyMatches scores each segment against the entries sharing the most words with it.
-func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memoryIDs []string, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
+func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memories editorCatMemories, sourceLocale, targetLocale string, segments []*editorCatTmBestMatchQuery) error {
 	if len(segments) == 0 {
 		return nil
 	}
@@ -217,26 +221,26 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memoryIDs []st
 	if err != nil {
 		return err
 	}
-	return api.scoreTmCandidates(ctx, segments, `
+	return api.scoreTmCandidates(ctx, memories, segments, `
         with requested as (
             select r.position, r.search::tsquery, r.rank::tsquery, r.length
             from unnest($4::int[], $5::text[], $6::text[], $7::int[]) as r(position, search, rank, length)
         )
-        select r.position, candidate.source_text, candidate.context_key
+        select r.position, candidate.memory_id::text, candidate.source_text, candidate.context_key
         from requested r
         cross join lateral (
-            select e.source_text, e.context_key
+            select e.memory_id, e.source_text, e.context_key
             `+editorCatTmBestMatchEntriesSQL+`
               and `+editorCatMemoryFuzzyCandidateSQL("r.search", "r.length")+`
             order by ts_rank(e.search_vector, r.rank) desc, e.updated_at desc, e.id
             limit $8
-        ) candidate`, memoryIDs, sourceLocale, targetLocale,
+        ) candidate`, memories.ids, sourceLocale, targetLocale,
 		positions, queries.search, queries.rank, lengths, editorCatTmBestMatchCandidateLimit)
 }
 
-// scoreTmCandidates runs a query returning candidate entries as (index into segments, source
-// text, context key), and raises each segment's best score to its highest-scoring candidate.
-func (api *editorCatAPI) scoreTmCandidates(ctx context.Context, segments []*editorCatTmBestMatchQuery, query string, args ...any) error {
+// scoreTmCandidates runs a query returning candidate entries as (index into segments, memory
+// id, source text, context key), and raises each segment's best score to its highest-scoring candidate.
+func (api *editorCatAPI) scoreTmCandidates(ctx context.Context, memories editorCatMemories, segments []*editorCatTmBestMatchQuery, query string, args ...any) error {
 	rows, err := api.Pool.Query(ctx, query, args...)
 	if err != nil {
 		return err
@@ -244,12 +248,16 @@ func (api *editorCatAPI) scoreTmCandidates(ctx context.Context, segments []*edit
 	defer rows.Close()
 	for rows.Next() {
 		var position int32
-		var entrySource, entryContextKey string
-		if err := rows.Scan(&position, &entrySource, &entryContextKey); err != nil {
+		var memoryID, entrySource, entryContextKey string
+		if err := rows.Scan(&position, &memoryID, &entrySource, &entryContextKey); err != nil {
 			return err
 		}
 		segment := segments[position]
-		segment.best = max(segment.best, memoryinterchange.MatchScoreInContext(segment.source, entrySource, segment.contextKey, entryContextKey))
+		score := memoryinterchange.MatchScoreInContext(segment.source, entrySource, segment.contextKey, entryContextKey)
+		settings := memories.settings(memoryID)
+		if score = memoryinterchange.PenalizedMatchScore(score, settings.penalty); score >= settings.minScore {
+			segment.best = max(segment.best, score)
+		}
 	}
 	return rows.Err()
 }

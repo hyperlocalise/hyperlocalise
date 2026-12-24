@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon } from "@/components/ui/app-icons";
 import { useId, useState } from "react";
-import { ChatCircleDotsIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -152,7 +153,7 @@ function StringQuestions({
         ) : (
           <Row spacing="0">
             <Button variant="outline" size="xs" onClick={() => setIsAsking(true)}>
-              <ChatCircleDotsIcon />
+              <QueriesIcon />
               <FormattedMessage {...messages.ask} />
             </Button>
           </Row>
@@ -318,6 +319,7 @@ function QuestionForm({
           onKeyDown={(event) => {
             // Keep the editor's own shortcuts from acting on this field's keys.
             event.stopPropagation();
+            if (isComposing(event)) return;
             if (event.key === "Escape" && !isPending) {
               event.preventDefault();
               onCancel();

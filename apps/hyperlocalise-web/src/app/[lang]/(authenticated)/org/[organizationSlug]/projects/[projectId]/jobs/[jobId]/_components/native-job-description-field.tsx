@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
 import { apiClient } from "@/lib/api-client-instance";
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 
 import { providerJobDescriptionFieldMessages } from "../../../../../jobs/_components/provider-job-description-field.messages";
 
@@ -90,6 +91,7 @@ export function NativeJobDescriptionField({
       initialIsEditing={startEditing}
       onCancel={onCancel}
       isSaving={saveMutation.isPending}
+      maxLength={JOB_DESCRIPTION_MAX_LENGTH}
       onSaveDescription={(nextDescription) => saveMutation.mutateAsync(nextDescription)}
       onSaveError={(error) => {
         toast.error(

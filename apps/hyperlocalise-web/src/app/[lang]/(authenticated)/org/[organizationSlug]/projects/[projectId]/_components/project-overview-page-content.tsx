@@ -24,7 +24,11 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
+import {
+  type AiFeaturesAccessStatus,
+  useAiFeaturesAccess,
+} from "@/lib/billing/use-ai-features-access";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
@@ -110,6 +114,7 @@ import {
   useProjectOverviewJobsQuery,
   useProjectOverviewOpenJobsQuery,
 } from "./use-project-overview-jobs";
+import { useSaveProjectDueDate } from "./use-save-project-due-date";
 
 export type LanguageSelection = {
   active: boolean;
@@ -144,7 +149,7 @@ export type ProjectOverviewPageContentViewProps = {
   onSelectedBranchChange?: (branch: string | null) => void;
   qa?: QaAttention | null;
   agentProgress?: JobProgressSummary | null;
-  aiAccess?: "allowed" | "denied" | "loading";
+  aiAccess?: AiFeaturesAccessStatus;
   /** The TMS asks this person to sign in again. */
   needsTmsReconnect?: boolean;
   tmsProviderLabel?: string | null;
@@ -154,6 +159,8 @@ export type ProjectOverviewPageContentViewProps = {
   selection?: LanguageSelection;
   onSelectionChange?: (selection: LanguageSelection) => void;
   onCreateJob?: () => void;
+  onDueDateChange?: (dueAt: string | null) => void;
+  isSavingDueDate?: boolean;
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
@@ -192,9 +199,14 @@ function headerMode(input: {
   return input.focus?.kind === "setup" ? "setup" : "edit";
 }
 
-function languagesMode(project: ProjectListRow, canEdit: boolean): LanguagesMode {
+function languagesMode(
+  project: ProjectListRow,
+  canEdit: boolean,
+  aiAccess: AiFeaturesAccessStatus,
+): LanguagesMode {
   if (project.source === "external_tms") return "external";
-  return canEdit ? "edit" : "view-only";
+  if (!canEdit) return "view-only";
+  return aiAccess === "switched_off" ? "no-ai" : "edit";
 }
 
 function wordProgressState(input: {
@@ -270,6 +282,8 @@ export function ProjectOverviewPageContentView({
   selection = NO_SELECTION,
   onSelectionChange = noop,
   onCreateJob = noop,
+  onDueDateChange = noop,
+  isSavingDueDate = false,
   onAttentionAction = noop,
   onLanguageAction = noop,
   onOpenLanguage = noop,
@@ -381,6 +395,8 @@ export function ProjectOverviewPageContentView({
       linkBranch={linkBranch}
       onBranchChange={onSelectedBranchChange}
       onCreateJob={onCreateJob}
+      onDueDateChange={canEdit ? onDueDateChange : undefined}
+      isSavingDueDate={isSavingDueDate}
     />
   );
 
@@ -481,7 +497,7 @@ export function ProjectOverviewPageContentView({
                 <ProjectOverviewLanguages
                   locales={locales}
                   jobs={openJobs}
-                  mode={languagesMode(project, canEdit)}
+                  mode={languagesMode(project, canEdit, aiAccess)}
                   expectedLocaleCount={project.targetLocales.length}
                   isLoading={isLocaleProgressLoading}
                   isError={isLocaleProgressError}
@@ -573,6 +589,7 @@ export function ProjectOverviewPageContent({
 
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data ?? null;
+  const saveDueDate = useSaveProjectDueDate(organizationSlug, projectId);
   const isTms = project?.source === "external_tms";
   const isNative = project?.source === "native";
   const jobsQuery = useProjectOverviewJobsQuery(organizationSlug, projectId, {
@@ -590,7 +607,9 @@ export function ProjectOverviewPageContent({
   const tmsCtaQuery = useTmsUserConnectCta(organizationSlug, { enabled: isTms });
   const tmsCta = isTms ? tmsCtaQuery.data : undefined;
   const qa = useProjectQaAttention(organizationSlug, projectId, { enabled: isNative });
-  const { status: aiAccess } = useAiFeaturesAccess();
+  const { status: aiAccess } = useAiFeaturesAccess(
+    useProjectAiDisabledBy({ organizationSlug, projectId, enabled: isNative }),
+  );
   const creditMeter = useAiCreditMeter();
 
   const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
@@ -661,7 +680,7 @@ export function ProjectOverviewPageContent({
   const localeHref = (locale: string, queueFilter: "untranslated" | "needs_review") =>
     stringsHref ? buildLocaleEditorHref({ stringsHref, locale, queueFilter }) : null;
   const jobHref = (job: ApiJob) => `${jobsHref}/${encodeURIComponent(job.id)}`;
-  const mode: LanguagesMode = project ? languagesMode(project, canEdit) : "edit";
+  const mode: LanguagesMode = project ? languagesMode(project, canEdit, aiAccess) : "edit";
 
   const requestTranslation = (
     targets: TranslateTarget[],
@@ -762,6 +781,8 @@ export function ProjectOverviewPageContent({
         selection={selection}
         onSelectionChange={setSelection}
         onCreateJob={() => setCreateJobOpen(true)}
+        onDueDateChange={(dueAt) => saveDueDate.mutate(dueAt)}
+        isSavingDueDate={saveDueDate.isPending}
         onAttentionAction={handleAttentionAction}
         onLanguageAction={handleLanguageAction}
         onOpenLanguage={setLanguageRow}
@@ -878,6 +899,7 @@ export function ProjectOverviewPageContent({
           projectId={projectId}
           sourcePaths={sourcePaths}
           initialSourcePath={sourcePaths[0]!}
+          sourceLocale={sourceLocale}
           targetLocales={targetLocales}
           branch={selectedBranch}
           deliveryRequirement={deliveryRequirement}
@@ -892,6 +914,7 @@ export function ProjectOverviewPageContent({
         targetLocales={targetLocales}
         branch={isNative ? linkBranch : null}
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
+        projectDueAt={project?.dueAt ?? null}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
           await Promise.all([jobsQuery.refetch(), isTms ? null : openJobsQuery.refetch()]);

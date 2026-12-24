@@ -498,7 +498,14 @@ async function readTable(table: Locator): Promise<Record<string, string>[]> {
     [...element.querySelectorAll("tr")]
       // Only the row of totals has a cell across columns.
       .filter((row) => !row.querySelector("td[colspan]:not([colspan='1'])"))
-      .map((row) => [...row.children].map((cell) => cell.textContent ?? "")),
+      .map((row) =>
+        [...row.children].map((cell) => {
+          // Without the initials of an avatar, which a person's name follows.
+          const shown = cell.cloneNode(true) as Element;
+          for (const hidden of shown.querySelectorAll("[aria-hidden=true]")) hidden.remove();
+          return shown.textContent ?? "";
+        }),
+      ),
   );
   return rows.map((row) => Object.fromEntries(head.map((name, index) => [name, row[index] ?? ""])));
 }

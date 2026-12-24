@@ -170,7 +170,7 @@ export function ContentEditorPushRefreshButton({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="ms-auto"
+            selfAlign="end"
             pending={fetching}
             disabled={disabled}
             onClick={onRefresh}

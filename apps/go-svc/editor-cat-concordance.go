@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 )
 
@@ -28,10 +29,16 @@ type editorCatTmSegmentRef struct {
 }
 
 type editorCatMemoryMatch struct {
-	ID           string `json:"id"`
-	SourceText   string `json:"sourceText"`
-	TargetText   string `json:"targetText"`
-	MatchPercent int    `json:"matchPercent"`
+	ID         string `json:"id"`
+	SourceText string `json:"sourceText"`
+	TargetText string `json:"targetText"`
+	// OriginalTargetText is the entry's translation as the memory has it, when TargetText has the
+	// string's own numbers, tags or placeholders swapped in.
+	OriginalTargetText string `json:"originalTargetText,omitempty"`
+	MatchPercent       int    `json:"matchPercent"`
+	// MatchPenalty is how much was taken off MatchPercent: the project's match penalty for the
+	// memory, and for an entry that needs review the memory's penalty for drafts.
+	MatchPenalty int    `json:"matchPenalty,omitempty"`
 	ContextLabel string `json:"contextLabel,omitempty"`
 	// NeedsReview marks a match from a pending (not yet approved) memory entry. The editor shows
 	// it so a translator can reuse imported memory, but pre-translation never uses it.
@@ -72,6 +79,11 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 		memoryinterchange.ContextKey(body.Key, body.Context), true)
 	if err != nil {
 		return nil, 0, err
+	}
+	for i, match := range memoryMatches {
+		if adapted, ok := memoryadapt.Adapt(sourceText, match.SourceText, match.TargetText); ok {
+			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
+		}
 	}
 	return map[string]any{"concordance": map[string]any{
 		"glossaryTerms":            glossaryTerms,
@@ -150,19 +162,20 @@ const editorCatMatchableReviewStatusSQL = `e.review_status in ('approved', 'pend
 // searchConcordanceMemory returns the project's approved and pending memory entries closest to the source
 // text, best first. Each is scored against the string the way pre-translation and Reports score
 // it (memoryinterchange.MatchScore): 100 only for the identical source, 101 when that unit was
-// also translated in the string's context (contextKey), and entries under the lowest band are
-// left out.
+// also translated in the string's context (contextKey), less the memory's match penalty in this
+// project. Entries under the lowest band are left out.
 //
-// includePending also offers entries pending review, flagged NeedsReview: the editor's match list
-// sets it so a translator can reuse imported memory, while the AI recommendation keeps to approved
-// entries.
-func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText, contextKey string, includePending bool) ([]editorCatMemoryMatch, error) {
+// forEditor also offers entries pending review, flagged NeedsReview, less the memory's penalty for
+// drafts, and leaves out matches under the memory's minimum score. The editor's match list sets it
+// so a translator can reuse imported memory; the AI recommendation keeps to approved entries. The
+// web editor also borrows from a memory's fallback languages (TranslationMemoryConcordancePipeline).
+func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText, contextKey string, forEditor bool) ([]editorCatMemoryMatch, error) {
 	reviewStatusSQL := `e.review_status = 'approved'`
-	if includePending {
+	if forEditor {
 		reviewStatusSQL = editorCatMatchableReviewStatusSQL
 	}
-	memoryIDs, err := loadEditorCatMemoryIDs(r.Context(), api.Pool, actor.OrganizationID, project.ID)
-	if err != nil || len(memoryIDs) == 0 {
+	memories, err := loadEditorCatMemories(r.Context(), api.Pool, actor.OrganizationID, project.ID)
+	if err != nil || len(memories.ids) == 0 {
 		return []editorCatMemoryMatch{}, err
 	}
 	queries, err := loadEditorCatMemoryQueries(r.Context(), api.Pool, []string{sourceText})
@@ -182,7 +195,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
           and (e.normalized_source_text = $4 or `+editorCatMemoryFuzzyCandidateSQL("$5::text::tsquery", "$7::int")+`)
         order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
             (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, memoryIDs, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
+        limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
 		queries.search[0], queries.rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
@@ -195,8 +208,18 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if err := rows.Scan(&match.ID, &memoryID, &match.SourceText, &match.TargetText, &entryContextKey, &match.ContextLabel, &match.NeedsReview); err != nil {
 			return nil, err
 		}
-		match.MatchPercent = memoryinterchange.MatchScoreInContext(sourceText, match.SourceText, contextKey, entryContextKey)
-		if match.MatchPercent < memoryinterchange.LowestBandScore {
+		settings := memories.settings(memoryID)
+		match.MatchPenalty = settings.penalty
+		if match.NeedsReview {
+			match.MatchPenalty += settings.draftPenalty
+		}
+		match.MatchPercent = memoryinterchange.PenalizedMatchScore(
+			memoryinterchange.MatchScoreInContext(sourceText, match.SourceText, contextKey, entryContextKey), match.MatchPenalty)
+		minScore := memoryinterchange.LowestBandScore
+		if forEditor {
+			minScore = settings.minScore
+		}
+		if match.MatchPercent < minScore {
 			continue
 		}
 		match.CanEdit = actor.CanWriteMemories()
@@ -207,8 +230,9 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	// Equal scores put approved entries before pending ones; past that, stable keeps the query's
-	// order: the entry sharing the most words, then the most recently updated.
+	// Equal scores put approved entries before pending ones, then the memory that comes first in the
+	// project's order, as pre-translation picks. Past that, stable keeps the query's order: the entry
+	// sharing the most words, then the most recently updated.
 	slices.SortStableFunc(matches, func(left, right editorCatMemoryMatch) int {
 		if left.MatchPercent != right.MatchPercent {
 			return right.MatchPercent - left.MatchPercent
@@ -219,7 +243,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 			}
 			return -1
 		}
-		return 0
+		return slices.Index(memories.ids, left.SegmentRef.MemoryID) - slices.Index(memories.ids, right.SegmentRef.MemoryID)
 	})
 	if len(matches) > editorCatConcordanceMemoryLimit {
 		matches = matches[:editorCatConcordanceMemoryLimit]

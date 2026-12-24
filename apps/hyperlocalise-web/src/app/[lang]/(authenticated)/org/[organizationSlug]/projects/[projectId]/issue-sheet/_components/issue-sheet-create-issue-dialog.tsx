@@ -21,6 +21,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
@@ -700,7 +701,7 @@ export function IssueSheetCreateIssueDialog({
   }
 
   function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !isComposing(event)) {
       event.preventDefault();
       if (canSubmit) {
         createIssue.mutate();
@@ -923,11 +924,10 @@ export function IssueSheetCreateIssueDialog({
                     render={
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-sm"
+                        variant="quiet"
+                        size="icon-compact"
                         aria-label={intl.formatMessage(messages.moreProperties)}
                         disabled={createIssue.isPending}
-                        className={propertyTriggerClassName}
                       />
                     }
                   >

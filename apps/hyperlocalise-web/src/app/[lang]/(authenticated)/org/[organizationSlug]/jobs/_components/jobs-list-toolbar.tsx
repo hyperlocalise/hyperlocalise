@@ -12,53 +12,70 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { XIcon, FunnelIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { CircleDashedIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { createElement, type ReactNode } from "react";
+import { useIntl, type IntlShape } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Text } from "@/components/ui/typography";
-import { Rows } from "@/components/ui/layout/rows";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
-
-import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
-import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import {
-  getActiveJobsFilterChips,
-  JOBS_LIST_STATUS_FILTERS,
-  type JobsListFilterChip,
-  type JobsListStatusFilter,
-} from "./jobs-list-url-state";
-import { jobsListToolbarMessages as messages } from "./jobs-list-toolbar.messages";
+  ViewToolbarActiveFilters,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
+import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
+import { cn } from "@/lib/primitives/cn";
 
-function formatJobsFilterChipLabel(
-  intl: ReturnType<typeof useIntl>,
-  chip: JobsListFilterChip,
-): string {
-  if (chip.key === "available") {
-    return intl.formatMessage(messages.availableToMe);
-  }
-  if (chip.key === "status") {
-    return intl.formatMessage(messages.chipStatus, {
-      value: intl.formatMessage(getJobsStatusFilterMessage(chip.value)),
-    });
-  }
-  return intl.formatMessage(messages.chipSearch, { value: chip.value });
+import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
+import { columnStyles } from "./jobs-kanban-board";
+import { jobsListToolbarMessages as messages } from "./jobs-list-toolbar.messages";
+import type { JobsListStatusFilter } from "./jobs-list-url-state";
+import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+
+type JobsFilterField = "status" | "availability";
+
+const AVAILABLE_TO_ME = "me";
+
+/** The jobs list's filters. A status has the icon and color it has on the board. */
+function filterCategories(
+  intl: IntlShape,
+  offersAvailability: boolean,
+): ViewToolbarFilterCategory<JobsFilterField>[] {
+  return [
+    {
+      id: "status",
+      label: intl.formatMessage(messages.statusLabel),
+      icon: <CircleDashedIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: JOB_STATUS_FILTERS.map((status) => ({
+        value: status,
+        label: intl.formatMessage(getJobsStatusFilterMessage(status)),
+        icon: createElement(columnStyles[status].icon, {
+          "aria-hidden": true,
+          weight: columnStyles[status].iconWeight,
+          className: cn("size-4", columnStyles[status].iconClassName),
+        }),
+      })),
+    },
+    ...(offersAvailability
+      ? [
+          {
+            id: "availability" as const,
+            label: intl.formatMessage(messages.availabilityLabel),
+            icon: <UserPlusIcon className="size-4" aria-hidden />,
+            choice: "one" as const,
+            operator: "none" as const,
+            options: [
+              { value: AVAILABLE_TO_ME, label: intl.formatMessage(messages.availableToMe) },
+            ],
+          },
+        ]
+      : []),
+  ];
 }
 
+/** The search and filters above a list of jobs. */
 export function JobsListToolbar({
   searchDraft,
   onSearchDraftChange,
@@ -66,7 +83,7 @@ export function JobsListToolbar({
   onStatusFilterChange,
   onClearFilters,
   showStatusFilter = true,
-  availableOnly,
+  availableOnly = false,
   onAvailableOnlyChange,
   trailing,
 }: {
@@ -82,16 +99,19 @@ export function JobsListToolbar({
   trailing?: ReactNode;
 }) {
   const intl = useIntl();
-  const chips = getActiveJobsFilterChips({
-    search: searchDraft,
-    status: showStatusFilter ? statusFilter : "all",
-    availableOnly: Boolean(onAvailableOnlyChange && availableOnly),
-  });
-  const hasActiveFilters = chips.length > 0;
-  const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
+  const categories = filterCategories(intl, onAvailableOnlyChange !== undefined);
+  const selected = {
+    status: showStatusFilter && statusFilter !== "all" ? [statusFilter] : [],
+    availability: onAvailableOnlyChange && availableOnly ? [AVAILABLE_TO_ME] : [],
+  };
+  const activeFilters = activeFiltersOf(categories, selected);
+  const onToggleValue = (field: JobsFilterField, value: string) => {
+    if (field === "availability") onAvailableOnlyChange?.(!availableOnly);
+    else onStatusFilterChange(value === statusFilter ? "all" : (value as JobsListStatusFilter));
+  };
 
   return (
-    <Rows spacing="1.5u">
+    <Rows spacing="1u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <div className="min-w-[12rem] flex-1 md:max-w-md">
           <SearchField
@@ -102,112 +122,29 @@ export function JobsListToolbar({
             label={intl.formatMessage(messages.searchLabel)}
           />
         </div>
-
-        {showStatusFilter ? (
-          <Popover>
-            <PopoverTrigger
-              render={<Button type="button" variant="outline" size="sm" className="gap-1.5" />}
-            >
-              <FunnelIcon className="size-3.5" />
-              {filterChipCount > 0 ? (
-                <FormattedMessage
-                  {...messages.filterButtonWithCount}
-                  values={{ count: filterChipCount }}
-                />
-              ) : (
-                <FormattedMessage {...messages.filterButton} />
-              )}
-            </PopoverTrigger>
-            <PopoverContent align="end" padding="1.5u" spacing="1.5u">
-              <PopoverHeader>
-                <PopoverTitle>
-                  <FormattedMessage {...messages.filterPopoverTitle} />
-                </PopoverTitle>
-              </PopoverHeader>
-              <FilterField
-                label={intl.formatMessage(messages.statusLabel)}
-                renderControl={(controlProps) => (
-                  <Select
-                    value={statusFilter}
-                    onValueChange={(value) =>
-                      onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
-                    }
-                  >
-                    <FilterSelectTrigger {...controlProps}>
-                      <SelectValue>
-                        {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
-                      </SelectValue>
-                    </FilterSelectTrigger>
-                    <SelectContent>
-                      {JOBS_LIST_STATUS_FILTERS.map((status) => {
-                        const label = intl.formatMessage(getJobsStatusFilterMessage(status));
-                        return (
-                          <SelectItem key={status} value={status} label={label}>
-                            {label}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              {onAvailableOnlyChange ? (
-                <Box display="flex" alignY="center" spacing="1u" paddingX="0.5u">
-                  <Checkbox
-                    id="jobs-filter-available"
-                    checked={availableOnly === true}
-                    onCheckedChange={(checked) => onAvailableOnlyChange(checked === true)}
-                  />
-                  <Label htmlFor="jobs-filter-available" weight="regular">
-                    <FormattedMessage {...messages.availableToMe} />
-                  </Label>
-                </Box>
-              ) : null}
-            </PopoverContent>
-          </Popover>
-        ) : null}
-
-        {trailing}
-      </Row>
-
-      {hasActiveFilters ? (
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {chips.map((chip) => {
-            const label = formatJobsFilterChipLabel(intl, chip);
-            return (
-              <Badge key={chip.key} variant="secondary">
-                <Text tagName="span" size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  shape="pill"
-                  className="size-[18px]"
-                  aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
-                  onClick={() => {
-                    if (chip.key === "search") {
-                      onSearchDraftChange("");
-                      return;
-                    }
-                    if (chip.key === "available") {
-                      onAvailableOnlyChange?.(false);
-                      return;
-                    }
-                    onStatusFilterChange("all");
-                  }}
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              </Badge>
-            );
-          })}
-          <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-            <FormattedMessage {...messages.clearFilters} />
-          </Button>
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
+          {showStatusFilter ? (
+            <ViewToolbarFilterMenu<JobsFilterField>
+              categories={categories}
+              selectedValues={selected}
+              onToggleValue={onToggleValue}
+              activeCount={activeFilters.length}
+            />
+          ) : null}
+          {trailing}
         </Row>
-      ) : null}
+      </Row>
+      <ViewToolbarActiveFilters<JobsFilterField>
+        filters={activeFilters}
+        categories={categories}
+        selectedValues={selected}
+        onToggleValue={onToggleValue}
+        onRemove={(field) =>
+          field === "availability" ? onAvailableOnlyChange?.(false) : onStatusFilterChange("all")
+        }
+        onClearAll={onClearFilters}
+        variant="page"
+      />
     </Rows>
   );
 }

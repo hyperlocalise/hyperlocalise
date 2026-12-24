@@ -436,6 +436,7 @@ export async function prepareWorkspaceOrchestratorRun(
   try {
     await beginAgentRuntimeUsage({
       organizationId: input.organizationId,
+      projectId: automation.projectId,
       operationKey: usageOperationKey(run.id),
       source: "workspace_orchestrator",
       dimensions: usageDimensions(automation.id),

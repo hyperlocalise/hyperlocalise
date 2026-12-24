@@ -273,7 +273,7 @@ const KeywordScreen = observer(function KeywordScreen({
               <Button
                 size="sm"
                 variant="ghost"
-                className="ms-auto"
+                selfAlign="end"
                 disabled={!rows.length}
                 onClick={exportCsv}
               >

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
+import type { InboxNotification } from "@/components/app-shell/inbox-bell/inbox-updates";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-constants";
@@ -18,7 +19,7 @@ import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-consta
 export type InboxIssueNotification = {
   id: string;
   organizationId: string;
-  /** Empty for a glossary notification, which belongs to no project. */
+  /** Empty for a glossary notification and an approval request, which belong to no project. */
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
@@ -32,7 +33,14 @@ export type InboxIssueNotification = {
     projectId?: string;
     errorCount?: number;
     errorsChange?: number;
+    stringCount?: number;
+    sourcePaths?: string[];
+    branch?: string;
     errorCode?: string | null;
+    visualWorkflowId?: string;
+    automationId?: string;
+    runId?: string;
+    errorMessage?: string;
     commentId?: string;
     commentExcerpt?: string;
     previousStatus?: string;
@@ -41,6 +49,7 @@ export type InboxIssueNotification = {
     nextAssigneeUserId?: string | null;
     jobKind?: string;
     dueAt?: string | null;
+    interactionId?: string;
     targetLocale?: string | null;
     targetLocales?: string[];
     translationKeyId?: string;
@@ -53,6 +62,10 @@ export type InboxIssueNotification = {
     proposalCount?: number;
     reasonCode?: string;
     reviewNote?: string;
+    declineReason?: string;
+    previousDueAt?: string | null;
+    urgent?: boolean;
+    urgentFiles?: { id: string; path: string }[];
   };
   actor: {
     /** Absent from an older go-svc, which knows only people. */
@@ -63,6 +76,11 @@ export type InboxIssueNotification = {
     email: string | null;
     avatarUrl: string | null;
   } | null;
+  /** The task as it is now. Missing from a go-svc that does not send it yet. */
+  task?: InboxNotification["task"];
+  /** A string sent back still waits for its fix. Null for every other kind. */
+  needsFix?: boolean | null;
+  approval?: InboxNotification["approval"];
   readAt: string | null;
   createdAt: string;
 };
@@ -128,10 +146,7 @@ export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotific
   };
 }
 
-export function notificationsQueryKey(organizationSlug: string) {
-  return ["issue-notifications", organizationSlug] as const;
-}
-
-export function notificationsUnreadCountQueryKey(organizationSlug: string) {
-  return ["issue-notifications-unread-count", organizationSlug] as const;
-}
+export {
+  notificationsQueryKey,
+  notificationsUnreadCountQueryKey,
+} from "@/lib/notifications/inbox-query-keys";

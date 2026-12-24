@@ -38,9 +38,12 @@ export const updateWorkspaceBodySchema = z
         message: "Choose a workspace slug without profanity or reserved words",
       })
       .optional(),
+    aiDisabled: z.boolean().optional(),
   })
-  .refine((value) => value.name !== undefined || value.slug !== undefined, {
-    message: "Provide a name or slug",
-  });
+  .refine(
+    ({ name, slug, aiDisabled }) =>
+      name !== undefined || slug !== undefined || aiDisabled !== undefined,
+    { message: "Provide a name, slug or aiDisabled" },
+  );
 
 export type UpdateWorkspaceBody = z.infer<typeof updateWorkspaceBodySchema>;

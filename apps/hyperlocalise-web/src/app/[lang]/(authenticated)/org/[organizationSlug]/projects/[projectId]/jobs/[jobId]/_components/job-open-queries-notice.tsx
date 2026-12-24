@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 
+import { QueriesIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
-import { ChatCircleDotsIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -74,7 +74,7 @@ export function JobOpenQueriesNotice({
 
   return (
     <Alert announce="static">
-      <ChatCircleDotsIcon />
+      <QueriesIcon />
       <AlertTitle>
         <FormattedMessage {...messages.title} values={{ count }} />
       </AlertTitle>

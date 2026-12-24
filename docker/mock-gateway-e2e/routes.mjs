@@ -13,12 +13,19 @@ export const ROUTES = {
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // What go-svc calls as its AI gateway.
   "ai-gateway-mock.test": "http://ai-mock:4010",
+  // Braze has a host for each cluster. The other clusters have no route.
+  "rest.iad-03.braze.com": "http://braze-mock:4351",
   "api.hubapi.com": "http://hubspot-mock:4061",
   "www.googleapis.com": "http://google-drive-mock:4241",
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
+  "api.atlassian.com": "http://jira-mock:4361",
   "api.laratranslate.com": "http://lara-mock:4161",
+  // DeepL has a host of its own for the keys of its free plan.
+  "api.deepl.com": "http://deepl-google-mock:4281",
+  "api-free.deepl.com": "http://deepl-google-mock:4281",
+  "translation.googleapis.com": "http://deepl-google-mock:4281",
   // Lokalise's API, and its OAuth server.
   "api.lokalise.com": "http://lokalise-mock:4211",
   "app.lokalise.com": "http://lokalise-mock:4211",
@@ -51,5 +58,32 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  // Customer.io has a host for each region, and a key works in one of them.
+  "api.customer.io": "http://customer-io-mock:4331",
+  "api-eu.customer.io": "http://customer-io-mock:4331",
+  "app.loops.so": "http://loops-mock:4311",
+  // Where Mailchimp says which data center an account is in, and the one that tests have.
+  "login.mailchimp.com": "http://mailchimp-mock:4341",
+  "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
+  // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
+  "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
+  "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",
+  "vacant-e2e.zendesk.com": "http://zendesk-mock:4361",
+  // One for each of Iterable's data centers.
+  "api.iterable.com": "http://iterable-mock:4321",
+  "api.eu.iterable.com": "http://iterable-mock:4321",
   "zernio.com": null,
+  // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
+  "api.vercel.com": "http://botid-mock:4280",
+  // DataForSEO, the search data behind Domains.
+  "api.dataforseo.com": "http://dataforseo-mock:4291",
+  // The part of Search Console's API that inspects a page. The rest is on www.googleapis.com.
+  "searchconsole.googleapis.com": "http://google-drive-mock:4241",
 };
+
+/**
+ * Websites that tests make: every name one level below this. dns.mjs answers for them, so they need
+ * no network alias.
+ */
+export const WEBSITE_DOMAIN = "website-mock.test";
+export const WEBSITE_MOCK = "http://website-mock:4301";

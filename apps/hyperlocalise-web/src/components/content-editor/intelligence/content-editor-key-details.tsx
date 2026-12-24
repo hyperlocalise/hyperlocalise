@@ -12,13 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useId, useRef, useState } from "react";
 import {
-  ArrowUpRightIcon,
+  ArrowSquareOutIcon,
   CodeIcon,
   FigmaLogoIcon,
   FileIcon,
-  LinkSimpleIcon,
+  LinkIcon,
   MapPinIcon,
   PaletteIcon,
   PencilSimpleIcon,
@@ -26,6 +25,8 @@ import {
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { createContext, useContext, useId, useRef, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -130,7 +131,7 @@ function FileName({ path }: { path: string }) {
           <Text tagName="span" size="inherit" lineClamp={1}>
             {name.slice(0, -FILE_NAME_END)}
           </Text>
-          <Text tagName="span" size="inherit" className="shrink-0">
+          <Text flexSize="fixed" tagName="span" size="inherit">
             {name.slice(-FILE_NAME_END)}
           </Text>
         </TooltipTrigger>
@@ -152,7 +153,7 @@ function designIcon(designUrl: string | undefined) {
   if (!designUrl) {
     return PaletteIcon;
   }
-  return describeDesignUrl(designUrl).isFigma ? FigmaLogoIcon : LinkSimpleIcon;
+  return describeDesignUrl(designUrl).isFigma ? FigmaLogoIcon : LinkIcon;
 }
 
 /** A string's places, tags and design link as property rows, editable in place for people who may. */
@@ -231,8 +232,6 @@ export function ContentEditorKeyDetails({
 }
 
 // 20px high, the line height of the property rows, and lined up with the other values.
-const addButtonClassName = "-ms-1.5 h-5 px-1.5 text-sm font-normal";
-
 const chipClassName =
   "inline-flex h-5 max-w-full items-center gap-1 rounded-md border border-border bg-muted-faint px-1.5 text-xs font-medium text-foreground";
 
@@ -350,8 +349,8 @@ function KeyTags({
             {editing ? (
               <Button
                 variant="quiet"
-                size="icon-xs"
-                className="-me-1 size-4 rounded-sm"
+                size="icon-2xs"
+
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void remove(tag)}
@@ -394,6 +393,7 @@ function KeyTags({
                 onKeyDown={(event) => {
                   // Keep the editor's own shortcuts from acting on this field's keys.
                   event.stopPropagation();
+                  if (isComposing(event)) return;
                   if (event.key === "Escape") {
                     event.preventDefault();
                     cancel();
@@ -408,8 +408,9 @@ function KeyTags({
               render={
                 <Button
                   variant="quiet"
-                  size="xs"
-                  className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+                  size={tags.length > 0 ? "icon-2xs" : "xs"}
+                  flushStart={tags.length === 0}
+                  weight="regular"
                   aria-label={intl.formatMessage(messages.addTag)}
                   disabled={isSaving}
                   onClick={startAdding}
@@ -540,6 +541,7 @@ function DesignLink({
               }}
               onKeyDown={(event) => {
                 event.stopPropagation();
+                if (isComposing(event)) return;
                 if (event.key === "Escape") {
                   event.preventDefault();
                   cancel();
@@ -572,7 +574,8 @@ function DesignLink({
       <Button
         variant="quiet"
         size="xs"
-        className={addButtonClassName}
+        flushStart
+        weight="regular"
         disabled={isSaving}
         onClick={startEditing}
       >
@@ -606,7 +609,7 @@ function DesignLink({
               }
             >
               {name}
-              <ArrowUpRightIcon
+              <ArrowSquareOutIcon
                 aria-hidden
                 className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
               />

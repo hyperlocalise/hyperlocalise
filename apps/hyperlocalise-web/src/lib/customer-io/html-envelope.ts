@@ -15,7 +15,9 @@ import { createHash } from "node:crypto";
 import {
   applyHtmlIngestTranslations,
   extractHtmlIngestEntries,
+  htmlPlaceholdersMatch,
 } from "@/lib/projects/files/html-ingest-entries";
+import { unescapeHtml } from "@/lib/projects/files/html-copy-source";
 
 import { normalizeSourcePath } from "./source-path";
 import type { CustomerIoTranslationMap } from "./translation-map";
@@ -104,18 +106,10 @@ function readFieldInnerHtml(html: string, field: string): string {
   return html.slice(start);
 }
 
-function decodeHtml(value: string): string {
-  return value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&gt;", ">")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&amp;", "&");
-}
-
 export function parseCustomerIoEmailEnvelope(html: string): CustomerIoEmailEnvelope {
   const envelope: CustomerIoEmailEnvelope = {
-    subject: decodeHtml(readFieldInnerHtml(html, "subject")),
-    preheader_text: decodeHtml(readFieldInnerHtml(html, "preheader_text")) || undefined,
+    subject: unescapeHtml(readFieldInnerHtml(html, "subject")),
+    preheader_text: unescapeHtml(readFieldInnerHtml(html, "preheader_text")) || undefined,
     body: readFieldInnerHtml(html, "body"),
   };
   const emailId = readBodyAttribute(html, DESIGN_STUDIO_ATTR);
@@ -142,36 +136,62 @@ export function customerIoEmailEnvelopeToMap(
   return map;
 }
 
+export type CustomerIoHtmlTranslation =
+  | { ok: true; map: CustomerIoTranslationMap }
+  /** The variant was built from another version of the message, and some texts are not approved. */
+  | { ok: false; unapproved: number };
+
 /**
- * Apply approved HTML ingest keys onto the remote translation envelope, not
- * the stored source. Unapproved nodes then keep the existing Customer.io
- * copy instead of falling back to source language and overwriting it.
+ * The message in another language: the approved texts, written into the variant that Customer.io has.
+ * Unapproved texts then keep what the variant says instead of going back to the source language.
  *
- * Keys come from the envelope structure (subject/preheader/body field
- * blocks). Rebuilding the remote map as the same envelope keeps those keys
- * stable when the remote HTML still matches the imported template.
+ * Texts are found by their position. When the message changed since the variant was written, a position
+ * can hold another text, so the variant is written anew from the imported message. That needs every
+ * text, because the old variant can't fill the gaps.
  */
-export function applyApprovedCustomerIoHtmlTranslations(input: {
+export function translateCustomerIoHtml(input: {
   storedEnvelopeHtml: string;
   remote: CustomerIoTranslationMap;
   approved: Record<string, string>;
-}): CustomerIoTranslationMap {
+  /** Texts that nobody has to translate. */
+  hiddenKeys?: ReadonlySet<string>;
+}): CustomerIoHtmlTranslation {
   const stored = parseCustomerIoEmailEnvelope(input.storedEnvelopeHtml);
-  const remoteEnvelope = serializeCustomerIoEmailEnvelope({
-    subject: input.remote.subject ?? stored.subject,
-    preheader_text: input.remote.preheader_text ?? stored.preheader_text,
-    body: input.remote.body ?? stored.body,
+  const source = extractHtmlIngestEntries(input.storedEnvelopeHtml);
+  const approved = Object.fromEntries(
+    Object.entries(input.approved).filter(([key, text]) => key in source && text.trim()),
+  );
+  const missing = Object.keys(source).filter((key) => !(key in approved));
+
+  const remoteHtml = serializeCustomerIoEmailEnvelope({
+    subject: input.remote.subject || stored.subject,
+    preheader_text: input.remote.preheader_text || stored.preheader_text,
+    body: input.remote.body || stored.body,
     designStudioEmailId: stored.designStudioEmailId,
   });
-  return customerIoEmailEnvelopeToMap(
-    parseCustomerIoEmailEnvelope(applyHtmlIngestTranslations(remoteEnvelope, input.approved)),
+  const remote = extractHtmlIngestEntries(remoteHtml);
+  const approvedTexts = new Set(Object.values(approved));
+  const fits =
+    Object.keys(source).join() === Object.keys(remote).join() &&
+    Object.entries(approved).every(([key, text]) => htmlPlaceholdersMatch(remote[key]!, text)) &&
+    // A text that belongs somewhere else now would be there twice.
+    missing.every((key) => !approvedTexts.has(remote[key]!));
+
+  const unapproved = missing.filter((key) => !input.hiddenKeys?.has(key)).length;
+  if (!fits && unapproved > 0) {
+    return { ok: false, unapproved };
+  }
+  const translated = applyHtmlIngestTranslations(
+    fits ? remoteHtml : input.storedEnvelopeHtml,
+    approved,
   );
+  return { ok: true, map: customerIoEmailEnvelopeToMap(parseCustomerIoEmailEnvelope(translated)) };
 }
 
 function readBodyAttribute(html: string, attribute: string): string | null {
   const match = new RegExp(`<body[^>]*${attribute}="([^"]*)"`, "i").exec(html);
   const value = match?.[1]?.trim() ?? "";
-  return value ? decodeHtml(value) : null;
+  return value ? unescapeHtml(value) : null;
 }
 
 export function hashCustomerIoEmailEnvelope(html: string): string {

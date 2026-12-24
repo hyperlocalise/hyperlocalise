@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -245,10 +246,18 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Open to vendors: anyone eligible in a task's audience may claim it, and its owner give it back.
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/claim", bindActor(api, (*projectAPI).orgJobClaimHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/release", bindActor(api, (*projectAPI).orgJobReleaseHandler))
+	// Open to vendors: whoever a task was given or offered to answers for themselves.
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/accept", bindActor(api, (*projectAPI).orgJobAcceptHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
+	routeFileUpload("POST "+project+"/job-reference-files", bindActor(api, (*projectAPI).projectJobReferenceFilesAddHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files", bindActor(api, (*projectAPI).jobReferenceFilesHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/reference-files/{fileId}/download-url", bindActor(api, (*projectAPI).jobReferenceFileDownloadHandler))
+	route("DELETE "+orgRoutePrefix+"/jobs/{jobId}/reference-files/{fileId}", bindActor(api, (*projectAPI).jobReferenceFileRemoveHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
 }
 
@@ -342,6 +351,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'translationContext', p.translation_context,
 			'defaultJobTemplateId', p.default_job_template_id,
 			'icon', p.icon,
+			'dueAt', p.due_at,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,
@@ -442,6 +452,10 @@ type contentEditorBehavior struct {
 	deliveryRequirement string
 	sourceTextEditable  bool
 	pretranslation      nativeproject.Pretranslation
+	// aiDisabled is the project's own switch. aiDisabledBy is the widest one that is off, among
+	// the workspace's, the owning team's and the project's.
+	aiDisabled   bool
+	aiDisabledBy aipolicy.DisabledBy
 	// grantOnly is true for someone who manages the project only through a grant. The editor
 	// routes hold them to their grants, so the editor offers them no project-wide text changes.
 	grantOnly bool
@@ -461,8 +475,11 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+			p.pretranslation_strict_terminology, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
+		join organizations ai_org on ai_org.id = p.organization_id
+		left join teams ai_team on ai_team.id = p.team_id
 		where `+nativeProjectOwnedWhere+accessSQL,
 		projectID,
 		actor.organizationID,
@@ -472,6 +489,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err
 }
@@ -485,6 +503,8 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
 			"pretranslation":                     b.pretranslation,
+			"aiDisabled":                         b.aiDisabled,
+			"aiDisabledBy":                       b.aiDisabledBy.JSON(),
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
 			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),

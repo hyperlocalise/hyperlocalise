@@ -12,17 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DoneIcon, FailedIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  CircleDashedIcon,
-  ClockIcon,
-  WarningCircleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, ClockIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
@@ -868,12 +862,12 @@ export function JobRunTimeline({
                 0,
               );
               const Status = error
-                ? WarningCircleIcon
+                ? FailedIcon
                 : step.type === "locale_retrying"
                   ? ClockIcon
                   : pending
-                    ? CircleDashedIcon
-                    : CheckCircleIcon;
+                    ? QueuedIcon
+                    : DoneIcon;
               const detail =
                 context.length > 1
                   ? contextSummary(context)

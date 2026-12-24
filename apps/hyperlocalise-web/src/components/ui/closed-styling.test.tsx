@@ -119,6 +119,7 @@ import {
   PopoverTrigger,
 } from "./popover";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
+import { Switch } from "./switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -223,7 +224,21 @@ import {
 } from "./select";
 import { Progress, ProgressLabel, ProgressValue } from "./progress";
 import { Separator } from "./separator";
-import { SidebarSeparator } from "./sidebar";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  SidebarTrigger,
+} from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -233,6 +248,14 @@ import {
   ViewToolbarControls,
   ViewToolbarIconButton,
 } from "./view-toolbar";
+import {
+  Text,
+  Title,
+  TypographyBlockquote,
+  TypographyH2,
+  TypographyInlineCode,
+  TypographyLead,
+} from "./typography";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -317,6 +340,97 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a sidebar", () => {
+    const { container } = render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error The provider takes no className */}
+        <SidebarProvider className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A sidebar takes no className */}
+          <Sidebar className="p-9" style={{ color: "red" }}>
+            {/* @ts-expect-error A header takes no className */}
+            <SidebarHeader className="p-9">Acme</SidebarHeader>
+            {/* @ts-expect-error The content takes no className */}
+            <SidebarContent className="p-9">
+              {/* @ts-expect-error A group takes no className */}
+              <SidebarGroup className="p-9">
+                {/* @ts-expect-error A group label takes no className */}
+                <SidebarGroupLabel className="p-9">Workspace</SidebarGroupLabel>
+                {/* @ts-expect-error A menu takes no className */}
+                <SidebarMenu className="p-9">
+                  {/* @ts-expect-error A menu item takes no className */}
+                  <SidebarMenuItem className="p-9">
+                    {/* @ts-expect-error A menu button takes no className */}
+                    <SidebarMenuButton className="p-9">Inbox</SidebarMenuButton>
+                    {/* @ts-expect-error A count takes no className */}
+                    <SidebarMenuBadge className="p-9">4</SidebarMenuBadge>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+            </SidebarContent>
+          </Sidebar>
+          {/* @ts-expect-error The area beside it takes no className */}
+          <SidebarInset className="p-9" style={{ color: "red" }}>
+            {/* @ts-expect-error The trigger takes no className */}
+            <SidebarTrigger className="p-9" />
+          </SidebarInset>
+        </SidebarProvider>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Inbox")).toBeInTheDocument();
+    expect(container.querySelector(".p-9")).toBeNull();
+    expect(container.querySelector('[style*="color"]')).toBeNull();
+  });
+
+  it("ignores styling passed to a title", () => {
+    render(
+      <>
+        {/* @ts-expect-error A title takes no className or style */}
+        <Title className="p-9" style={{ color: "red" }}>
+          Words
+        </Title>
+        {/* @ts-expect-error A heading takes no className */}
+        <TypographyH2 className="p-9">Pricing</TypographyH2>
+      </>,
+    );
+    const title = screen.getByRole("heading", { name: "Words" });
+    expect(title).not.toHaveClass("p-9");
+    expect(title.style.color).toBe("");
+    expect(screen.getByRole("heading", { name: "Pricing" })).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to text", () => {
+    render(
+      <>
+        {/* @ts-expect-error Text takes no className */}
+        <Text className="p-9" style={{ color: "red" }}>
+          Ready
+        </Text>
+        {/* @ts-expect-error A lead takes no className */}
+        <TypographyLead className="p-9">Lead</TypographyLead>
+        {/* @ts-expect-error Inline code takes no className */}
+        <TypographyInlineCode className="p-9" style={{ color: "red" }}>
+          en-AU
+        </TypographyInlineCode>
+        {/* @ts-expect-error A quote takes no className */}
+        <TypographyBlockquote className="p-9">Quote</TypographyBlockquote>
+      </>,
+    );
+
+    for (const text of ["Ready", "Lead", "en-AU", "Quote"]) {
+      expect(screen.getByText(text)).not.toHaveClass("p-9");
+      expect(screen.getByText(text).style.color).toBe("");
+    }
+  });
+
+  it("ignores styling passed to a switch", () => {
+    // @ts-expect-error A switch takes no className
+    render(<Switch aria-label="Alerts" className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("switch")).not.toHaveClass("p-9");
+    expect(screen.getByRole("switch").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a button group", () => {

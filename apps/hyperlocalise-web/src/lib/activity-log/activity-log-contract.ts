@@ -117,6 +117,8 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_reopened",
   "job_claimed",
   "job_released",
+  "job_accepted",
+  "job_declined",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -333,6 +335,7 @@ type TmsAgentAutomationPayload = {
 };
 
 type TeamPayload = {
+  aiDisabled?: boolean;
   changedFields?: readonly string[];
   name?: string;
   teamId: string;
@@ -422,6 +425,7 @@ export type ActivityPayloadByEventType = {
     membershipId: string;
   };
   workspace_updated: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     previousName?: string;
     nextName?: string;
@@ -470,6 +474,7 @@ export type ActivityPayloadByEventType = {
   project_created: SafeResourcePayload;
   project_deleted: SafeResourcePayload;
   project_settings_changed: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     nextProviderKind?: string;
     nextVisibility?: string;
@@ -608,6 +613,20 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     taskStep?: ActivityTaskStep;
   };
+  /** The owner of a task said they will do it (go-svc `project-org-job-answers.go`). */
+  job_accepted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** Someone declined a task given or offered to them. Their reason is not logged. */
+  job_declined: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -691,7 +710,7 @@ export type ActivityPayloadByEventType = {
     name: string;
     projectId: string;
     queryId: string;
-    source: "manual" | "mcp" | "qa_promote";
+    source: "manual" | "mcp" | "qa_promote" | "slack";
   };
   query_deleted: {
     identifier: string;
@@ -902,6 +921,8 @@ export type ActivityTargetKindByEventType = {
   job_reopened: "job";
   job_claimed: "job";
   job_released: "job";
+  job_accepted: "job";
+  job_declined: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";

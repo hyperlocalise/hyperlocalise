@@ -13,6 +13,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import groupSpacing from "./rules/group-spacing.ts";
+import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import noNameWithoutRole from "./rules/no-name-without-role.ts";
@@ -22,6 +23,7 @@ import noNestedCards from "./rules/no-nested-cards.ts";
 import noOutsetStateIndicators from "./rules/no-outset-state-indicators.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
+import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
 import packageBoundaries from "./rules/package-boundaries.ts";
 import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
 import requireFieldName from "./rules/require-field-name.ts";
@@ -37,6 +39,7 @@ export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "group-spacing": groupSpacing,
+    "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hard-coded-text": noHardCodedText,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,
@@ -46,6 +49,7 @@ export default definePlugin({
     "no-outset-state-indicators": noOutsetStateIndicators,
     "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,
+    "one-icon-per-meaning": oneIconPerMeaning,
     "package-boundaries": packageBoundaries,
     "require-centered-scroll-gutter": requireCenteredScrollGutter,
     "require-field-name": requireFieldName,

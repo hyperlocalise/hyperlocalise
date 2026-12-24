@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { KeyIcon, PlugIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
-import { KeyIcon, PlugsConnectedIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -172,7 +172,7 @@ export function CrowdinUserPatConnectDialog({
             pendingLabel={<FormattedMessage {...crowdinUserPatConnectDialogMessages.connecting} />}
             disabled={!personalAccessToken.trim()}
           >
-            <PlugsConnectedIcon data-icon="inline-start" />
+            <PlugIcon data-icon="inline-start" />
             <FormattedMessage {...crowdinUserPatConnectDialogMessages.connect} />
           </Button>
         </DialogFooter>

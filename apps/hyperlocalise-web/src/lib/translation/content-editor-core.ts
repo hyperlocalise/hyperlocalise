@@ -14,6 +14,7 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
   ContentEditorGlossaryTerm,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
 import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
@@ -41,6 +42,9 @@ import {
 } from "@/lib/glossary/glossary-concordance";
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
+import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
+import { findMemoryFragments } from "@/lib/translation/memory-fragments";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
 import { searchLiveConcordance } from "@/lib/providers/capabilities/live-concordance";
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
@@ -66,7 +70,7 @@ import {
   ContentEditorRecommendationEngine,
   loadContentEditorSuggestionModel,
 } from "@/lib/translation/generation";
-import { recommendWithLara } from "@/lib/translation/lara-content-editor-recommendation";
+import { recommendWithMachineTranslation } from "@/lib/translation/machine-translation-content-editor-recommendation";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { extractAiSdkTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -83,6 +87,8 @@ export type ContentEditorSegmentConcordance = {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  /** Translations of parts of the string. Left out for the projects of a connected TMS. */
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 };
 
 /**
@@ -330,16 +336,24 @@ function toCatGlossaryConcepts(
 function toCatTranslationMemoryMatch(
   match: NormalizedTranslationMemoryMatch,
   querySourceText: string,
+  targetLocale: string,
 ): ContentEditorTranslationMemoryMatch {
   const matchPercent = match.matchScore ?? 0;
+  const adapted = adaptMemoryTranslation({
+    source: querySourceText,
+    entrySource: match.sourceText,
+    entryTarget: match.targetText,
+  });
 
   return {
     id: match.id,
     sourceText: match.sourceText,
-    targetText: match.targetText,
+    targetText: adapted ?? match.targetText,
+    ...(adapted === null ? {} : { originalTargetText: match.targetText }),
     matchPercent,
     matchKind: inferTmMatchKind(matchPercent, querySourceText, match.sourceText),
     contextLabel: match.memoryName,
+    ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
@@ -368,6 +382,8 @@ export class ContentEditorConcordanceService {
      * in-context (101%) match.
      */
     sourceContext?: MemoryUnitContext;
+    /** Lets matches be borrowed from the fallback languages the person may read. */
+    canReadFallbackLocale?: (locale: string) => boolean;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
       const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
@@ -391,7 +407,7 @@ export class ContentEditorConcordanceService {
           glossaryTerms: toCatSegmentGlossaryTerms(live.value.glossaryTerms, input.targetLocale),
           glossaryConcepts: toCatGlossaryConcepts(live.value.glossaryTerms, input.organizationSlug),
           translationMemoryMatches: live.value.translationMemoryMatches.map((match) =>
-            toCatTranslationMemoryMatch(match, input.sourceText),
+            toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
           ),
         };
       }
@@ -423,8 +439,15 @@ export class ContentEditorConcordanceService {
         sourceContext: input.sourceContext,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
         includePendingReview: true,
+        canReadFallbackLocale: input.canReadFallbackLocale,
       }),
     ]);
+
+    // A translation of the whole string leaves nothing to put together from parts.
+    const hasExactMatch = translationMemoryMatches.some(
+      (match) => (match.matchScore ?? 0) >= EXACT_MEMORY_MATCH_SCORE,
+    );
+    const fragments = hasExactMatch ? [] : await findMemoryFragments(input);
 
     return {
       glossaryTerms: toCatSegmentGlossaryTerms(
@@ -434,8 +457,13 @@ export class ContentEditorConcordanceService {
       ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
       translationMemoryMatches: translationMemoryMatches.map((match) =>
-        toCatTranslationMemoryMatch(match, input.sourceText),
+        toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
       ),
+      translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
+        ...fragment,
+        contextLabel: memoryName,
+        ...(needsReview ? { needsReview } : {}),
+      })),
     };
   }
 }
@@ -536,23 +564,30 @@ export async function generateContentEditorAiRecommendation(
     deferBilling?: (task: () => Promise<unknown>) => void;
   },
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
-  // The suggestion uses the workspace's translation model, so its source decides the credit check.
+  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
+    acceptsMachineTranslation: input.acceptsMachineTranslation,
+  });
+  // Who pays decides the credit check. That is not always the workspace's translation preference:
+  // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.
   const aiFeatures = await ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     capability: "translation",
+    ...(modelResult.ok
+      ? {
+          modelSource:
+            modelResult.credentialSource === "byok" ? ("byok" as const) : ("managed" as const),
+        }
+      : {}),
   });
   if (!aiFeatures.ok) {
     return err(aiFeatures.error);
   }
-
-  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
-    acceptsMachineTranslation: input.acceptsMachineTranslation,
-  });
   if (!modelResult.ok) {
     return err({ code: modelResult.code, message: modelResult.message });
   }
-  if (modelResult.engine === "lara") {
-    return recommendWithLara(input, modelResult);
+  if (modelResult.engine === "machine_translation") {
+    return recommendWithMachineTranslation(input, modelResult);
   }
 
   const hasPreloadedConcordance =

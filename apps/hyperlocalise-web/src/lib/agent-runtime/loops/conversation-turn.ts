@@ -928,6 +928,7 @@ export async function prepareConversationAgentTurn(
     input.languageModel ??
     (await resolveHyperlocaliseAgentLanguageModel({
       organizationId: input.organizationId,
+      projectId: input.projectId,
     }));
   let classificationTokenUsage: AiTokenUsage | null = null;
 

@@ -20,10 +20,10 @@ import type { GlossaryTermStatus, GlossaryTermUsageStatus } from "@/lib/glossary
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { chooseListFilter } from "../helpers/list-filters";
 import {
   SETTLED,
   USAGE_STATUS_MESSAGES,
-  applyFilters,
   chooseStatusChip,
   conceptRow,
   expectConceptRows,
@@ -219,7 +219,7 @@ async function expectFrenchStatusResults(
 ) {
   await openGlossary(page, fixture);
   // Source terms are preferred too, so the language filter keeps the status to French terms.
-  await applyFilters(page, [{ label: messages.filterLanguagesLabel, option: FRENCH }]);
+  await chooseListFilter(page, messages.filterLanguageLabel, FRENCH);
   await chooseStatusChip(page, status);
   await expectConceptRows(page, CONCEPT_TERMS, expected);
 }

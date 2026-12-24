@@ -1,6 +1,6 @@
 {
   "title": "The editor",
-  "order": 7,
+  "order": 8,
   "about": "A translator's or reviewer's day in the editor, for strings. Documents and images have a map of their own.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -62,7 +62,7 @@
             },
             {
               "id": "editor.find.advanced",
-              "title": "Combine fields in the advanced filter",
+              "title": "Narrow the list with the other fields of the Filter menu",
               "who": "Manager",
               "steps": [
                 {
@@ -76,6 +76,16 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "editor.find.combine",
+              "title": "Combine any filters, such as status, queries and who translated it",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.find.exclude",
+              "title": "Leave out strings that have a label",
+              "who": "Manager"
             },
             {
               "id": "editor.find.stay",
@@ -120,6 +130,11 @@
             },
             { "id": "editor.type.blank", "title": "Only spaces are refused", "who": "Translator" },
             {
+              "id": "editor.type.words",
+              "title": "See words completed while you type",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.table",
               "title": "Type every language in one table",
               "who": "Manager"
@@ -132,6 +147,11 @@
           "who": "Translator",
           "steps": [
             { "id": "editor.suggest.memory", "title": "From the memory", "who": "Translator" },
+            {
+              "id": "editor.suggest.parts",
+              "title": "From the memory, for a part of the string",
+              "who": "Translator"
+            },
             {
               "id": "editor.suggest.ai",
               "title": "From AI, or ask the AI chat about the string",
@@ -293,6 +313,11 @@
               "who": "Translator"
             }
           ]
+        },
+        {
+          "id": "editor.changes",
+          "title": "See what changed in a translation since its earlier text",
+          "who": "Reviewer"
         },
         { "id": "editor.undo", "title": "Undo, or go back to an older version", "who": "Manager" },
         { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }

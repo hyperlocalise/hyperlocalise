@@ -13,7 +13,7 @@
 import type { ApiAuthContext, AuthVariables } from "@/api/auth/workos";
 import { hasCapability } from "@/api/auth/policy";
 import { isWorkspaceFeatureFlagEnabled } from "@/api/middleware/workspace-feature-flag";
-import type { JsonContext } from "@/api/response.schema";
+import { badRequestResponse, type JsonContext } from "@/api/response.schema";
 import { workspaceLaraThinkFlag, workspaceLaraTranslationFlag } from "@/lib/flags/workspace-flags";
 import { isLaraThink } from "@/lib/providers/lara/lara-engines";
 import {
@@ -34,6 +34,14 @@ export function providerCredentialNotFoundResponse(c: { json: JsonContext["json"
   return c.json({ error: "provider_credential_not_found" }, 404);
 }
 
+export function providerInUseResponse(c: Parameters<typeof badRequestResponse>[0]) {
+  return badRequestResponse(
+    c,
+    "provider_in_use",
+    "Change model defaults before disconnecting this provider.",
+  );
+}
+
 export function invalidProviderModelResponse(c: { json: JsonContext["json"] }) {
   return c.json({ error: "invalid_provider_model" }, 400);
 }
@@ -47,9 +55,12 @@ export async function availableMachineTranslationEngines(auth: AuthVariables["au
   return managedMachineTranslationEngines.filter(({ id }) => lara && (think || !isLaraThink(id)));
 }
 
-/** Whether a choice is a machine translation engine that the workspace cannot choose. */
+/**
+ * Whether a choice is a machine translation engine that the workspace cannot choose. An engine on
+ * its own key is open to every workspace: `setModelPreference` checks that the key is there.
+ */
 export async function isUnavailableEngine(choice: ModelChoice, auth: AuthVariables["auth"]) {
-  if (!isMachineTranslationChoice(choice)) return false;
+  if (!isMachineTranslationChoice(choice) || choice.source === "byok") return false;
   const engines = await availableMachineTranslationEngines(auth);
   return !engines.some(({ id }) => id === choice.id);
 }

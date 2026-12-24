@@ -118,9 +118,15 @@ describe("email translation temporary config", () => {
     expect(config).toContain('source: "auto"');
   });
 
-  it("says that Lara can't run the file yet", () => {
+  it("says that AI is switched off", () => {
+    expect(userFacingFailureReason(new Error("AI is switched off for this workspace."))).toBe(
+      "AI is switched off for this workspace.",
+    );
+  });
+
+  it("says that the engine can't run the file", () => {
     expect(userFacingFailureReason(new Error("machine_translation_not_supported"))).toBe(
-      "Lara can't run this translation yet. Choose another model.",
+      "The translation engine can't run this translation. Choose another model.",
     );
   });
 

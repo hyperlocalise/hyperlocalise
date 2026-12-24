@@ -22,6 +22,7 @@ import type {
   ContributorsReport,
   CostsReport,
   RateCard,
+  ReportEmail,
   ReportSettings,
   StepTimesReport,
   TaskReport,
@@ -558,7 +559,7 @@ export const reportsContributors: ContributorsReport = {
   financial: true,
   rows: [
     {
-      userId: "user_mina",
+      userId: "0f4c1b7a-6c1e-4a52-8d3a-7b9e5f2c4d01",
       person: "Mina Park",
       finished: 6_200,
       unchanged: 2_100,
@@ -570,7 +571,7 @@ export const reportsContributors: ContributorsReport = {
       unpriced: 0,
     },
     {
-      userId: "user_tom",
+      userId: "5b0d8a3e-2f64-4f0b-9a43-1c7e2d9f6b02",
       person: "Tom Weber",
       finished: 1_400,
       unchanged: 0,
@@ -624,6 +625,22 @@ export const reportsRateCards: RateCard[] = [
   { name: "Agency B", defaultBasis: "character", lines: [] },
 ];
 
+/** The workspace's members, as the Person filter lists them. */
+export const reportsMembers = [
+  {
+    userId: "0f4c1b7a-6c1e-4a52-8d3a-7b9e5f2c4d01",
+    displayName: "Mina Park",
+    avatarUrl: null,
+    status: "active",
+  },
+  {
+    userId: "5b0d8a3e-2f64-4f0b-9a43-1c7e2d9f6b02",
+    displayName: "Tom Weber",
+    avatarUrl: null,
+    status: "active",
+  },
+];
+
 export const reportsTasks = [
   {
     id: "job_release",
@@ -641,7 +658,6 @@ export const reportsTasks = [
   },
 ];
 
-/** The JSON body each Reports endpoint answers with, keyed by endpoint. */
 /** The Release task's own report, priced by its own Standard 2026 card on translation. */
 export const reportsTaskReport: TaskReport = {
   task: {
@@ -788,6 +804,33 @@ function memberTaskReport(): TaskReport {
   };
 }
 
+/** The reports the person gets by email: costs, and one project's words, last not sent. */
+export const reportsEmails: ReportEmail[] = [
+  {
+    id: "email_costs",
+    report: "costs",
+    view: "",
+    frequency: "monthly",
+    weekday: null,
+    timeZone: "Europe/Berlin",
+    nextRunAt: "2026-11-01T06:00:00Z",
+    lastSentAt: "2026-10-01T05:02:00Z",
+    lastError: null,
+  },
+  {
+    id: "email_words",
+    report: "words",
+    view: "project=project_web&language=de-DE",
+    frequency: "weekly",
+    weekday: 5,
+    timeZone: "Europe/Berlin",
+    nextRunAt: "2026-10-23T05:00:00Z",
+    lastSentAt: null,
+    lastError: "report_unavailable",
+  },
+];
+
+/** The JSON body each Reports endpoint answers with, keyed by endpoint. */
 export function reportsResponseBodies(settings = createReportsSettings()) {
   return {
     settings: { settings },
@@ -829,6 +872,8 @@ export function reportsResponseBodies(settings = createReportsSettings()) {
     "task-analysis": { analysis: [] },
     "task-rates": { taskRate: {} },
     "time-entry": { timeEntry: { id: "time_mina" } },
+    emails: { reportEmails: reportsEmails },
+    "put emails": { reportEmail: reportsEmails[0] },
   };
 }
 
@@ -860,6 +905,8 @@ export function reportsGoSvcClient(state: ReportsApiState) {
     getAccessToken: () => "test-access-token",
     fetch: async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
+      if (/^\/v1\/orgs\/[^/]+\/members$/.test(url.pathname))
+        return Response.json({ members: reportsMembers });
       const match = /^\/v1\/orgs\/([^/]+)\/reports\/(.+)$/.exec(url.pathname);
       if (!match) throw new Error(`Unexpected go-svc request: ${url.pathname}`);
       const param: Record<string, string> = { organizationSlug: decodeURIComponent(match[1]) };
@@ -921,6 +968,10 @@ function endpointName(segments: string[], param: Record<string, string>) {
   if (segments[0] === "tasks" && segments.length === 3) {
     param.jobId = segments[1];
     return segments[2] === "report" ? "task-report" : "task-analysis";
+  }
+  if (segments[0] === "emails" && segments.length === 2) {
+    param.id = segments[1];
+    return "email";
   }
   if (segments[0] === "time-entries" && segments.length === 2) {
     param.id = segments[1];

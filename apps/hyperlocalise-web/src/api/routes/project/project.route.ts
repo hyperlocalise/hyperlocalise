@@ -46,6 +46,7 @@ import {
   createTranslationBuildErrorResponse,
   resolveExportBranch,
   translationBuildArchiveErrorResponse,
+  pseudoLocaleInProjectResponse,
   translationFileDownloadErrorResponse,
 } from "@/api/routes/public-translations/public-translations.shared";
 import {
@@ -58,6 +59,7 @@ import {
   getProjectTranslationBuild,
   loadProjectTranslationBuildArchive,
 } from "@/lib/projects/translation-builds/project-translation-build-service";
+import { isProjectLocale } from "@/lib/projects/files/pseudo-translation";
 import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
   enqueueStringSegmentApprovedActivity,
@@ -172,6 +174,7 @@ import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/im
 import {
   editAndStoreImageVariant,
   localizeAndStoreImageVariant,
+  readStoredImageText,
   projectImageAssetPath,
   replaceImageVariantBytes,
   updateImageVariantStatus,
@@ -300,6 +303,7 @@ import {
 import {
   resolveTranslationBuildAccess,
   scopedTranslationBuildLocales,
+  translationBuildAccessCoversSource,
 } from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
 import { createMachineTranslationEstimateRoutes } from "./machine-translation-estimate.route";
@@ -1923,6 +1927,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): lookup only, for the task's languages.
         let lookupOnly = false;
+        let canReadFallbackLocale: ((locale: string) => boolean) | undefined;
         if (target.kind === "native") {
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
           if (
@@ -1939,6 +1944,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return projectNotFoundResponse(c);
           }
           lookupOnly = taskRouteAccessIsTaskScoped(access, body.targetLocale);
+          canReadFallbackLocale = (locale) => !taskRouteAccessIsTaskScoped(access, locale);
         }
 
         try {
@@ -1955,6 +1961,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               body.key || body.context
                 ? { segmentKey: body.key ?? null, context: body.context ?? null }
                 : undefined,
+            canReadFallbackLocale,
           });
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 
@@ -2152,6 +2159,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
           undefined,
           "translation",
         );
@@ -2504,6 +2512,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -2733,11 +2742,21 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return badRequestResponse(c, "source_bytes_missing", "Source image bytes are missing");
           }
 
+          const sourceStoredFileId = latestVersion.storedFileId;
           const contextLines = await loadProjectImageTranslationContextLines({
             organizationId,
             projectId: params.projectId,
             targetLocale: body.targetLocale,
             sourceLocale: project.sourceLocale,
+            readSourceText: async () => {
+              const text = await readStoredImageText({
+                organizationId,
+                projectId: params.projectId,
+                storedFileId: sourceStoredFileId,
+                signal: c.req.raw.signal,
+              });
+              return text.ok ? text.value : "";
+            },
           });
           const result = await localizeAndStoreImageVariant({
             organizationId,
@@ -2923,6 +2942,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -4227,6 +4247,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
             c,
             c.var.auth.organization.localOrganizationId,
+            c.req.valid("param").projectId,
           );
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
@@ -4343,12 +4364,22 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const organizationId = c.var.auth.organization.localOrganizationId;
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): the task's file, in the task's languages.
-        const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
-        if (
-          !access ||
-          !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
-        ) {
-          return projectNotFoundResponse(c);
+        if (query.pseudo) {
+          const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+          if (!access || !translationBuildAccessCoversSource(access, [query.sourcePath])) {
+            return projectNotFoundResponse(c);
+          }
+          if (isProjectLocale(access.project, query.locale)) {
+            return pseudoLocaleInProjectResponse(c);
+          }
+        } else {
+          const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
+          if (
+            !access ||
+            !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
+          ) {
+            return projectNotFoundResponse(c);
+          }
         }
 
         const branchName = await resolveExportBranch(params.projectId, query.branch);
@@ -4361,6 +4392,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: params.projectId,
           sourcePath: query.sourcePath,
           locale: query.locale,
+          pseudo: query.pseudo,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
           preview: query.preview,
@@ -4404,7 +4436,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
         const { project } = access;
         let locales = body.locales;
-        if (access.scoped) {
+        if (body.pseudo) {
+          if (!translationBuildAccessCoversSource(access, body.sourcePaths)) {
+            return projectNotFoundResponse(c);
+          }
+        } else if (access.scoped) {
           const scopedLocales = scopedTranslationBuildLocales(access.scoped, {
             projectTargetLocales: project.targetLocales,
             locales: body.locales,
@@ -4422,6 +4458,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const created = await createProjectTranslationBuild({
           organizationId: project.organizationId,
           projectId: project.id,
+          projectSourceLocale: project.sourceLocale,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.user.localUserId,
           locales,
@@ -4430,6 +4467,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           approvedOnly: body.approvedOnly,
           skipUntranslatedStrings: body.skipUntranslatedStrings,
           skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pseudo: body.pseudo,
           pathTemplate: body.pathTemplate,
         });
         if (isErr(created)) {

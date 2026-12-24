@@ -198,6 +198,13 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "HNyt1NxH1D",
     description: "Reason a guideline document failed: the file has no text",
   },
+  errorAiDisabled: {
+    defaultMessage:
+      "Only AI can read an image or a scan, and AI is switched off. The file is read after someone switches AI on again.",
+    id: "nuHdGjIdco",
+    description:
+      "Reason a guideline document failed: it is an image or a scanned PDF, and AI is switched off",
+  },
   errorUnsupported: {
     defaultMessage: "This file format is not supported.",
     id: "ZUjeDr0kJm",

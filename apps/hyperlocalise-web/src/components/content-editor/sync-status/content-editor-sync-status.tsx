@@ -27,7 +27,6 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { List, ListItem } from "@/components/ui/list";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { editText } from "@/lib/harmonia/replica";
-import { cn } from "@/lib/primitives/cn";
 
 import { refusedEditMessage } from "../project-file/live-sync/content-editor-rejection-message";
 import type { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
@@ -141,10 +140,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={cn(
-                  "shrink-0",
-                  isOffline || kept.length > 0 ? "text-warning" : "text-muted-foreground",
-                )}
+                tone={isOffline || kept.length > 0 ? "warning" : "muted"}
               />
             }
           >

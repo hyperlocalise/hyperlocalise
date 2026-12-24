@@ -17,10 +17,9 @@
  */
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { vendorTaskNotificationsMessages as messages } from "@/components/app-shell/vendor-task-notifications.messages";
+import { inboxBellMessages as messages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
@@ -51,34 +50,42 @@ function bell(page: Page, unread: number) {
   return page.getByRole("button", { name: uiText(messages.open, { count: unread }), exact: true });
 }
 
+/** The open Inbox. */
+function inbox(page: Page) {
+  return page.getByRole("dialog", { name: uiText(messages.title), exact: true });
+}
+
 /** Loads My jobs again and opens the bell, which must count this many unread updates. */
 async function openUpdates(page: Page, organizationSlug: string, unread: number) {
   await openPage(page, organizationPath(organizationSlug, "/my-jobs"), "page-my-jobs");
   await waitForSettledPage(page);
   await bell(page, unread).click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("menu").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await inbox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
-/** The updates in the open menu, without its "Mark all read". */
+/** The updates in the open Inbox. */
 function updateRows(page: Page) {
-  return page.getByRole("menuitem").filter({ has: page.locator("time") });
+  return inbox(page).getByRole("listitem");
 }
 
-/** Waits until the open menu lists exactly these updates, in this order. */
+/** Shows the updates that ask for nothing urgent. The work that waits for them shows first. */
+async function showOther(page: Page) {
+  await inbox(page)
+    .getByRole("radio", { name: uiText(messages.other) })
+    .click();
+}
+
+/** Waits until the open Inbox lists exactly these updates, in this order. */
 async function expectUpdates(
   page: Page,
-  updates: readonly (readonly [title: string, message: MessageDescriptor])[],
+  updates: readonly (readonly [title: string, status: string])[],
 ) {
   await vi.waitFor(async () => {
-    // Each row also says how long ago it came, which the clock decides.
-    const rows = await updateRows(page).evaluateAll((items) =>
-      items.map((item) => {
-        const row = item.cloneNode(true) as Element;
-        row.querySelector("time")?.remove();
-        return row.textContent;
-      }),
+    const rows = await updateRows(page).allInnerTexts();
+    // Each row also shows its languages, a button and how long ago it came.
+    expect(rows.map((row) => row.split("\n").filter(Boolean).slice(0, 2))).toEqual(
+      updates.map(([title, status]) => [title, expect.stringContaining(status)]),
     );
-    expect(rows).toEqual(updates.map(([title, message]) => `${title}${uiText(message)}`));
   }, SAVED);
 }
 
@@ -110,22 +117,27 @@ describe("a freelancer's task updates", () => {
       const { organizationSlug } = project;
 
       await openUpdates(page, organizationSlug, 0);
-      await page
-        .getByRole("menu")
+      await inbox(page)
         .getByText(uiText(messages.empty), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
-      const seedTask = async (title: string, ownerUserId: string) => {
-        const [task] = await seedPersonTasks(project, project.userId, [{ title, ownerUserId }]);
+      const seedTask = async (title: string, ownerUserId: string, dueAt?: Date) => {
+        const [task] = await seedPersonTasks(project, project.userId, [
+          { title, ownerUserId, dueAt },
+        ]);
         return task as PersonTask;
       };
-      const mobile = await seedTask("Post-edit mobile app", freelancer.userId);
+      const mobile = await seedTask(
+        "Post-edit mobile app",
+        freelancer.userId,
+        new Date(Date.now() + 5.5 * HOUR_MS),
+      );
       const website = await seedTask("Post-edit website", freelancer.userId);
       const taken = await seedTask("Given to someone else since", colleague.userId);
       const query = await addQuery(project, { title: "A query is not a task" });
       await seedNotices(project, freelancer, [
         { title: mobile.title, jobId: mobile.id, type: "job_due_soon", ageMs: HOUR_MS },
-        { title: website.title, jobId: website.id, type: "job_opened", ageMs: 2 * HOUR_MS },
+        { title: website.title, jobId: website.id, type: "job_opened", ageMs: HOUR_MS / 2 },
         { title: mobile.title, jobId: mobile.id, type: "job_assigned", ageMs: 3 * HOUR_MS },
         { title: taken.title, jobId: taken.id, type: "job_assigned", ageMs: 4 * HOUR_MS },
         { title: query.title, issueId: query.id, type: "assigned", ageMs: 5 * HOUR_MS },
@@ -133,15 +145,17 @@ describe("a freelancer's task updates", () => {
       const readTypes = async () =>
         (await readInbox(freelancer.userId)).filter(({ read }) => read).map(({ type }) => type);
 
+      // The work that waits for them shows first, though the news about the website is newer.
       await openUpdates(page, organizationSlug, 3);
+      await expectUpdates(page, [[mobile.title, uiText(messages.dueIn, { duration: "5 hours" })]]);
+      await showOther(page);
       await expectUpdates(page, [
-        [mobile.title, messages.dueSoon],
-        [website.title, messages.opened],
-        [mobile.title, messages.assigned],
+        [website.title, uiText(messages.opened)],
+        [mobile.title, uiText(messages.assigned)],
       ]);
       expect(await readTypes()).toEqual([]);
 
-      await page.getByRole("menuitem").filter({ hasText: website.title }).click();
+      await inbox(page).getByRole("link", { name: website.title, exact: true }).click();
       await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${website.id}`), {
         timeout: 60_000,
       });
@@ -152,17 +166,20 @@ describe("a freelancer's task updates", () => {
       await vi.waitFor(async () => expect(await readTypes()).toEqual(["job_opened"]), SAVED);
 
       await openUpdates(page, organizationSlug, 2);
-      await page.getByRole("menuitem", { name: uiText(messages.markAllRead), exact: true }).click();
+      await inbox(page)
+        .getByRole("button", { name: uiText(messages.markAllRead), exact: true })
+        .click();
       await vi.waitFor(async () => {
         expect(await readTypes()).toEqual(
           expect.arrayContaining(["job_due_soon", "job_opened", "job_assigned"]),
         );
       }, SAVED);
       await openUpdates(page, organizationSlug, 0);
+      await expectUpdates(page, [[mobile.title, uiText(messages.dueIn, { duration: "5 hours" })]]);
+      await showOther(page);
       await expectUpdates(page, [
-        [mobile.title, messages.dueSoon],
-        [website.title, messages.opened],
-        [mobile.title, messages.assigned],
+        [website.title, uiText(messages.opened)],
+        [mobile.title, uiText(messages.assigned)],
       ]);
     },
     TEST_TIMEOUT_MS,
@@ -170,7 +187,7 @@ describe("a freelancer's task updates", () => {
 
   // @journey home.vendor.closed
   it(
-    "leads from the news that a task was cancelled back to their open work",
+    "says that a task was cancelled, and offers no way into it",
     async () => {
       const { page, project, freelancer } = await signInFreelancer();
       const { organizationSlug } = project;
@@ -186,20 +203,17 @@ describe("a freelancer's task updates", () => {
       ]);
 
       await openUpdates(page, organizationSlug, 1);
-      await expectUpdates(page, [[task.title, messages.cancelled]]);
-      const taskPage = page.waitForResponse(
-        (response) => new URL(response.url()).pathname.endsWith(`/jobs/${task.id}`),
-        { timeout: 60_000 },
-      );
-      await updateRows(page).click();
-      await taskPage;
+      await expectUpdates(page, [[task.title, uiText(messages.cancelled)]]);
+      // The page of a task that is over is closed to them, so the update leads nowhere.
+      expect(await updateRows(page).getByRole("link").count()).toBe(0);
+      await inbox(page)
+        .getByRole("button", { name: uiText(messages.markRead), exact: true })
+        .click();
       await vi.waitFor(async () => {
         expect((await readInbox(freelancer.userId)).map(({ read }) => read)).toEqual([true]);
       }, SAVED);
-      // The page of a task that is over is closed to them, so they are back where their work is.
-      await page.waitForURL((url) => url.pathname.endsWith("/my-jobs"), { timeout: 60_000 });
-      await page.getByTestId("page-my-jobs").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await page.getByRole("menu").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await page.keyboard.press("Escape");
+      await inbox(page).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await page.getByText(task.title).count()).toBe(0);
       await bell(page, 0).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },

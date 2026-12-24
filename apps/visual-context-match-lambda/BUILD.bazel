@@ -19,6 +19,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/visual-context-match-lambda",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/aipolicy",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",
         "//internal/secretsmanager",
@@ -57,6 +58,7 @@ go_integration_test(
     ],
     embed = [":visual-context-match-lambda_lib"],
     deps = [
+        "//internal/aipolicy",
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/servicelog/lambdalog",

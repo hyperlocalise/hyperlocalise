@@ -45,6 +45,17 @@ func MatchScoreInContext(sourceText, entrySourceText, contextKey, entryContextKe
 	return score
 }
 
+// PenalizedMatchScore is the score of a match from a memory with a match penalty
+// (project_memories.match_penalty), in percentage points. The penalty comes off an exact score at
+// most, so a match with any penalty is never exact or in context, and so never confirmed without a
+// person. Keep it in step with penalizedMemoryMatchScore in the web app's memory-match-score.ts.
+func PenalizedMatchScore(score, penalty int) int {
+	if penalty <= 0 {
+		return score
+	}
+	return max(0, min(score, ExactMatchScore)-penalty)
+}
+
 // ContextKey is memory_entries.context_key for a unit translated under a string key and context
 // note: the md5 of the two joined by U+001F, or "" when both are empty. Keep it in step with the
 // generated column and memoryEntryContextKey in the web app.

@@ -328,7 +328,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="self-start"
+                width="content"
                 disabled={disabled}
                 onClick={() => {
                   const languageRules = model.languageRules.map((item, li) =>
@@ -428,7 +428,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           type="button"
           variant="outline"
           size="sm"
-          className="self-start"
+          width="content"
           disabled={disabled}
           onClick={() =>
             updateModel({
@@ -448,7 +448,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
       <Collapsible>
         <CollapsibleTrigger
           render={
-            <Button type="button" variant="ghost" size="sm" className="self-start px-0">
+            <Button type="button" variant="ghost" size="sm" width="content" flushStart>
               <FormattedMessage {...messages.viewXml} />
             </Button>
           }

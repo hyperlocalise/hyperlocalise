@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ImageIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
-import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -363,13 +364,13 @@ export function WebChatPage({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 aria-label={intl.formatMessage(webChatPageMessages.attachImage)}
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <ImageSquareIcon className="size-5" />
+                <ImageIcon className="size-5" />
               </Button>
               <Textarea
                 aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
@@ -380,7 +381,7 @@ export function WebChatPage({
                 minHeight="line"
                 maxHeight="small"
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                     event.preventDefault();
                     handleSubmit();
                   }
@@ -388,14 +389,14 @@ export function WebChatPage({
               />
               <Button
                 type="submit"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 disabled={sendMutation.isPending || (!draft.trim() && pendingFiles.length === 0)}
                 aria-label={intl.formatMessage(
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,
                 )}
               >
-                <PaperPlaneTiltIcon className="size-5" />
+                <PaperPlaneRightIcon className="size-5" />
               </Button>
             </Row>
           </form>

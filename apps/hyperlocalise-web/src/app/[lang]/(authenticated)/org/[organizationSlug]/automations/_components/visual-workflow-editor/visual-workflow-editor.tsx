@@ -161,6 +161,7 @@ export function VisualWorkflowEditor({
   playgroundMode = false,
   sampleDraft,
   initialTestSetup,
+  initialRunId,
   onSave,
   isSaving = false,
   savedDefinition,
@@ -189,6 +190,8 @@ export function VisualWorkflowEditor({
   sampleDraft?: VisualWorkflowEditorState;
   /** The test data and test run choices saved with the draft. */
   initialTestSetup?: VisualWorkflowTestSetup;
+  /** The run to start on, in place of the canvas. */
+  initialRunId?: string;
   onSave?: (
     definition: VisualWorkflowV3Definition,
     testSetup: VisualWorkflowTestSetup,
@@ -241,8 +244,10 @@ export function VisualWorkflowEditor({
   // The step a value under the pointer in the settings panel comes from, marked on the canvas.
   const [pointedNodeId, setPointedNodeId] = useState<string | null>(null);
   const intl = useIntl();
-  const [activeTab, setActiveTab] = useState<"editor" | "executions">("editor");
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"editor" | "executions">(
+    initialRunId ? "executions" : "editor",
+  );
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRunId ?? null);
   // Every change to the graph, by hand or by the assistant, is a step on this one stack.
   const history = useUndoStack<VisualWorkflowGraph, VisualWorkflowGraphChange>(
     {
@@ -1482,9 +1487,9 @@ export function VisualWorkflowEditor({
                             render={
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="floating"
                                 size="icon"
-                                className="bg-background shadow-resting"
+
                                 aria-label={intl.formatMessage(messages.testSettings)}
                               />
                             }

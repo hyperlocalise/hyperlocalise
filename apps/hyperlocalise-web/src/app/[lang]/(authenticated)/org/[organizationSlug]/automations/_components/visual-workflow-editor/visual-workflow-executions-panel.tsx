@@ -128,7 +128,9 @@ export function VisualWorkflowExecutionsPanel({
                       variant={selectedRunId === run.id ? "secondary" : "ghost"}
                       width="full"
                       align="start"
-                      className="h-auto rounded-none px-4 py-3"
+                      size="lg"
+                      height="content"
+                      shape="square"
                       onClick={() => onSelectRun(run.id)}
                     >
                       <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
@@ -198,7 +200,7 @@ export function VisualWorkflowExecutionsPanel({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="ms-auto"
+                    selfAlign="end"
                     onClick={() => onUseRunAsTestData(selectedRunQuery.data.nodeRuns ?? [])}
                   >
                     <FormattedMessage {...messages.useRunAsTestData} />

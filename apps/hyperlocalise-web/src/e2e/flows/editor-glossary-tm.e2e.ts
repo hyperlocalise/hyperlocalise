@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
+import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
 import {
   contentEditorGlossaryChecksMessages,
   contentEditorIntelligencePanelMessages,
@@ -263,6 +264,141 @@ describe("glossary and translation memory help in the editor", () => {
           async () => expect(await targetText(couponRow)).toBe("Appliquer les codes promo"),
           SHOWN,
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.parts
+    it(
+      "lists translations of parts of a string, and puts them in at the cursor without saving",
+      async () => {
+        const SENTENCE = "Your payment failed, so please check the billing address and try again";
+        const { page, project, file } = await asAdmin([
+          { key: "tm.parts", sourceText: SENTENCE },
+          { key: "tm.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        await seedEditorMemory(project, {
+          "the billing address": "l'adresse de facturation",
+          // Inside the entry above, so the longer one takes its place.
+          "billing address": "adresse de facturation",
+          "Your payment failed": "Votre paiement a échoué",
+          [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH,
+          "to checkout": "vers la caisse",
+        });
+
+        await openContentEditor(page, project, file.sourcePath);
+        const row = editorRow(page, SENTENCE);
+        await openRow(row);
+        await openEditorTool(page, "tm");
+        const parts = page.getByRole("region", {
+          name: uiText(panel.tmFragmentsTitle),
+          exact: true,
+        });
+        await parts.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        const items = await parts.getByRole("listitem").allInnerTexts();
+        expect(items).toHaveLength(2);
+        expect(items[0]).toContain("Votre paiement a échoué");
+        expect(items[1]).toContain("l'adresse de facturation");
+
+        const insert = (part: string) =>
+          parts
+            .getByRole("button", {
+              name: uiText(panel.tmFragmentInsertAria, { part }),
+              exact: true,
+            })
+            .click();
+        const { saves, stop } = recordTranslationSaves(page);
+        try {
+          await targetBox(row).click();
+          await insert("Your payment failed");
+          await page.keyboard.type(", vérifiez ");
+          await insert("the billing address");
+          await vi.waitFor(
+            async () =>
+              expect(await targetText(row)).toBe(
+                "Votre paiement a échoué, vérifiez l'adresse de facturation",
+              ),
+            SHOWN,
+          );
+          await page.waitForTimeout(SETTLE_MS);
+          expect(saves, "inserting a part does not save it").toEqual([]);
+        } finally {
+          stop();
+        }
+
+        // Beside an exact match there is no need for parts.
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+        expect(await parts.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.type.words
+    it(
+      "lists words while typing: Tab takes the first, Enter one picked with the arrows, Escape none",
+      async () => {
+        const COUPON = "Apply the coupon code";
+        const { page, project, file } = await asAdmin([
+          { key: "words.checkout", sourceText: GO_TO_CHECKOUT },
+          {
+            key: "words.coupon",
+            sourceText: COUPON,
+            text: "Appliquer le code panier",
+            status: "needs_review",
+          },
+        ]);
+        await seedEditorGlossary(project, [
+          CHECKOUT_CONCEPT,
+          // Banned: it is never offered, although it starts with the same letters.
+          {
+            primaryTerm: "go",
+            terms: [
+              { locale: "en-US", term: "go" },
+              { locale: "fr-FR", term: "paiera", status: "not_recommended", forbidden: true },
+            ],
+          },
+        ]);
+        await seedEditorMemory(project, { [GO_TO_CHECKOUT]: "Passer au paiement" });
+
+        await openContentEditor(page, project, file.sourcePath);
+        const row = editorRow(page, GO_TO_CHECKOUT);
+        await openRow(row);
+        await openEditorTool(page, "glossary");
+        await conceptCard(page, "checkout").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await openEditorTool(page, "tm");
+        await waitForTmMatch(page, "Passer au paiement");
+
+        const words = page.getByRole("listbox", { name: uiText(wordCompletionMessages.listLabel) });
+        const offered = () =>
+          words
+            .getByRole("option")
+            .evaluateAll((options) =>
+              options.map((option) => option.querySelector("bdi")?.textContent),
+            );
+        await targetBox(row).click();
+        await page.keyboard.type("pa");
+        // The glossary's word, the memory's and one of the other string's translation.
+        await vi.waitFor(async () => {
+          expect((await offered()).toSorted()).toEqual(["paiement", "panier", "Passer"].toSorted());
+        }, SHOWN);
+
+        await page.keyboard.press("Escape");
+        await words.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect(await targetText(row)).toBe("pa");
+        await page.keyboard.type("i");
+        await words.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.keyboard.press("Tab");
+        await vi.waitFor(async () => expect(await targetText(row)).toBe("paiement"), SHOWN);
+
+        await page.keyboard.type(" pan");
+        await words.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await vi.waitFor(async () => expect(await targetText(row)).toBe("paiement panier"), SHOWN);
+        expect(await readTranslations(project.projectId)).toMatchObject({
+          "words.coupon": { text: "Appliquer le code panier" },
+        });
       },
       TEST_TIMEOUT_MS,
     );

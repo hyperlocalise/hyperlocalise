@@ -221,6 +221,15 @@ describe("getAppShellBreadcrumbs", () => {
       { label: "Checkout TM", href: "/org/acme/translation-memories/tm_1" },
       { label: "Import report" },
     ]);
+    expect(
+      getAppShellBreadcrumbs("/org/acme/translation-memories/tm_1/align", intl, {
+        translationMemoryName: "Checkout TM",
+      }),
+    ).toEqual([
+      { label: "Translation Memories", href: "/org/acme/translation-memories" },
+      { label: "Checkout TM", href: "/org/acme/translation-memories/tm_1" },
+      { label: "Align files" },
+    ]);
   });
 
   it("returns teams breadcrumbs for team detail pages", () => {

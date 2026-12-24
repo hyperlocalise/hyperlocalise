@@ -27,6 +27,7 @@ import {
   MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
 } from "@/lib/translation/translation-model-choice";
 
+import { assertAiSwitchedOn } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import type { LlmProvider } from "@/lib/database/types";
 import {
@@ -62,7 +63,7 @@ export type LoadedOrganizationProviderCredential =
       code: typeof MACHINE_TRANSLATION_NOT_SUPPORTED;
       message: string;
       /** The engine translation is set to, for callers that can run it. */
-      engineId: MachineTranslationChoice["id"];
+      engine: MachineTranslationChoice;
     };
 
 /** Whether this capability uses a workspace key, without decrypting it. */
@@ -100,7 +101,7 @@ export async function loadLatestOrganizationProviderCredential(
       ok: false,
       code: MACHINE_TRANSLATION_NOT_SUPPORTED,
       message: MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
-      engineId: model.id,
+      engine: model,
     };
   if (model?.source === "managed") return { ok: true, credential: null, managed: model };
   if (!model && !options?.provider && capability === "proofreading")
@@ -171,11 +172,20 @@ export async function loadLatestOrganizationProviderCredential(
   };
 }
 
+/**
+ * The language model an agent runs on. Throws `AiDisabledError` when AI is switched off for the
+ * workspace, or for `projectId` (null for work on no project).
+ */
 export async function resolveHyperlocaliseAgentLanguageModel(input?: {
   organizationId?: string;
+  projectId: string | null;
   capability?: LlmCapability;
 }): Promise<ResolvedAgentLanguageModel> {
   if (input?.organizationId) {
+    await assertAiSwitchedOn({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+    });
     const loaded = await loadLatestOrganizationProviderCredential(input.organizationId, {
       capability: input.capability ?? "ask",
     });

@@ -42,11 +42,6 @@ export type JobsListUrlState = {
   source?: JobsSource;
 };
 
-export type JobsListFilterChip =
-  | { key: "search"; value: string }
-  | { key: "status"; value: Exclude<JobsListStatusFilter, "all"> }
-  | { key: "available"; value: true };
-
 const DEFAULT_STATE: JobsListUrlState = {
   search: "",
   status: "all",
@@ -127,20 +122,6 @@ export function clearJobsListFilters(state: JobsListUrlState): JobsListUrlState 
     status: "all",
     availableOnly: false,
   };
-}
-
-export function getActiveJobsFilterChips(state: JobsListUrlState): JobsListFilterChip[] {
-  const chips: JobsListFilterChip[] = [];
-  if (state.search.trim()) {
-    chips.push({ key: "search", value: state.search.trim() });
-  }
-  if (state.status !== "all") {
-    chips.push({ key: "status", value: state.status });
-  }
-  if (state.availableOnly) {
-    chips.push({ key: "available", value: true });
-  }
-  return chips;
 }
 
 export function defaultJobsListUrlState(): JobsListUrlState {

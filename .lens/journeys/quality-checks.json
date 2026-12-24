@@ -1,6 +1,6 @@
 {
   "title": "Quality checks",
-  "order": 10,
+  "order": 11,
   "about": "Finding mistakes by machine, deciding about them, and scoring the work.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -25,7 +25,12 @@
               "who": "Translator"
             },
             { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
-            { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" }
+            { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
+            {
+              "id": "qa.check.custom",
+              "title": "A check that the team wrote itself",
+              "who": "Admin"
+            }
           ]
         },
         {
@@ -114,9 +119,41 @@
               "title": "Someone ignored a finding meanwhile, or it isn't yours to see",
               "who": "Reviewer"
             },
+            {
+              "id": "qa.linear.again",
+              "title": "See which findings have a ticket, and never make two",
+              "who": "Reviewer"
+            },
             { "id": "qa.linear.limit", "title": "Too many at once", "who": "Manager" },
             {
               "id": "qa.linear.own",
+              "title": "Everyone uses their own account",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "qa.jira",
+          "title": "Send findings to Jira",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.jira.failed",
+              "title": "Jira is not connected, is down or takes only some",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.project",
+              "title": "No project can be used, or the chosen one is gone or wants other fields",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.again",
+              "title": "See which findings have an issue, and never make two",
+              "who": "Reviewer"
+            },
+            {
+              "id": "qa.jira.own",
               "title": "Everyone uses their own account",
               "who": "Reviewer"
             }
@@ -161,24 +198,12 @@
             {
               "id": "qa.dictionary.case",
               "title": "Only as written",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1897",
-                  "title": "QA scans check one string at a time when a glossary or dictionary uses a newer option"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.phrase",
               "title": "A phrase as a whole",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1900",
-                  "title": "QA scans flag words of a phrase that is in the project's dictionary"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.variants",

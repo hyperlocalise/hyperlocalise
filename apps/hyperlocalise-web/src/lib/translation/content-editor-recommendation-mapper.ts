@@ -49,10 +49,14 @@ export function mapCatConcordanceForAiRecommendation(
         forbidden: term.forbidden,
         description: null,
       })),
-    translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
-      sourceText: match.sourceText,
-      targetText: match.targetText,
-      targetLocale,
-    })),
+    translationMemoryMatches: concordance.translationMemoryMatches
+      // A match borrowed from another language would teach the AI that language's wording.
+      .filter((match) => match.matchLocale === undefined)
+      .map((match) => ({
+        sourceText: match.sourceText,
+        // The pair as the memory has it, so the two texts agree.
+        targetText: match.originalTargetText ?? match.targetText,
+        targetLocale,
+      })),
   };
 }

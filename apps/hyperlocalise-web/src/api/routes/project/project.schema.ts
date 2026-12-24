@@ -29,7 +29,11 @@ import {
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
-import { translationExportOptionsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
+import {
+  booleanFlagSchema,
+  translationExportOptionsQuerySchema,
+} from "@/api/routes/public-translations/public-translations.schema";
+import { PSEUDO_LOCALE_PATTERN } from "@/lib/projects/files/pseudo-translation";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -264,13 +268,18 @@ export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
     locale: z.string().trim().min(1).max(32),
+    /** Write a pseudo-translation of the source text; `locale` is then a pseudo-locale. */
+    pseudo: booleanFlagSchema,
     /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
     preview: z
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .optional(),
   })
-  .extend(translationExportOptionsQuerySchema.shape);
+  .extend(translationExportOptionsQuerySchema.shape)
+  .refine((query) => !query.pseudo || PSEUDO_LOCALE_PATTERN.test(query.locale), {
+    path: ["locale"],
+  });
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),
@@ -892,12 +901,22 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   id: z.string(),
   sourceText: z.string(),
   targetText: z.string(),
+  originalTargetText: z.string().optional(),
   matchPercent: z.number(),
+  matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
+});
+
+export const projectFileCatConcordanceTranslationMemoryFragmentSchema = z.object({
+  id: z.string(),
+  sourceText: z.string(),
+  targetText: z.string(),
+  contextLabel: z.string().optional(),
+  needsReview: z.boolean().optional(),
 });
 
 export const projectFileCatTmSegmentRecordSchema = z.object({
@@ -955,6 +974,9 @@ export const projectFileCatConcordanceResponseSchema = z.object({
   concordance: z.object({
     glossaryTerms: z.array(projectFileCatConcordanceGlossaryTermSchema),
     translationMemoryMatches: z.array(projectFileCatConcordanceTranslationMemoryMatchSchema),
+    translationMemoryFragments: z
+      .array(projectFileCatConcordanceTranslationMemoryFragmentSchema)
+      .optional(),
   }),
 });
 

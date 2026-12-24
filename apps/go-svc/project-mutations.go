@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
@@ -77,6 +78,13 @@ type createProjectRequest struct {
 	TargetLocales      []string `json:"targetLocales"`
 	// TemplateID starts the project from a project template. Fields left out come from it.
 	TemplateID *string `json:"templateId"`
+	// CopyFromProjectID starts the project with another project's settings, without its content.
+	// Fields left out come from that project. Not with TemplateID.
+	CopyFromProjectID *string `json:"copyFromProjectId"`
+	// CopyAccess also shares the copy with the teams and people the other project is shared with.
+	CopyAccess bool `json:"copyAccess"`
+	// DueAt is when the whole project is due. Templates and copied projects never supply it.
+	DueAt *string `json:"dueAt"`
 }
 
 type projectCreateInput struct {
@@ -195,6 +203,7 @@ var projectResponseColumns = `
 		'translationContext', p.translation_context,
 		'defaultJobTemplateId', p.default_job_template_id,
 		'icon', p.icon,
+		'dueAt', p.due_at,
 		'source', p.source,
 		'externalProviderKind', p.external_provider_kind,
 		'externalProjectId', p.external_project_id,
@@ -241,12 +250,22 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 	if err := decodeProjectBody(r, &req); err != nil {
 		return nil, 0, err
 	}
-	input, templateID, err := api.projectInput(r, actor, req)
+	ctx := r.Context()
+	var input nativeproject.Input
+	var templateID, copiedFromID string
+	var err error
+	if req.CopyFromProjectID != nil {
+		input, copiedFromID, err = api.projectCopyInput(ctx, actor, req)
+	} else {
+		input, templateID, err = api.projectInput(r, actor, req)
+	}
 	if err != nil {
 		return nil, 0, err
 	}
+	if input.DueAt, err = parseProjectDueAt(req.DueAt); err != nil {
+		return nil, 0, err
+	}
 
-	ctx := r.Context()
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -284,24 +303,41 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 		}
 	}
 
-	createdID, err := nativeproject.Create(ctx, tx, nativeproject.Actor{
+	creator := nativeproject.Actor{
 		OrganizationID:  actor.organizationID,
 		UserID:          actor.userID,
 		CanReadAllTeams: actor.canReadAllTeams(),
-	}, input)
+	}
+	createdID, err := nativeproject.Create(ctx, tx, creator, input)
 	if err != nil {
 		return nil, 0, nativeProjectFailure(err)
+	}
+	var copiedGrants int64
+	if copiedFromID != "" {
+		if err := nativeproject.CopySettings(ctx, tx, creator, copiedFromID, createdID); err != nil {
+			return nil, 0, err
+		}
+		if req.CopyAccess {
+			if copiedGrants, err = nativeproject.CopyAccessGrants(ctx, tx, creator, copiedFromID, createdID); err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
 
+	payload := projectCreatedPayload(input.Name, createdID, templateID)
+	if copiedFromID != "" {
+		payload["copiedFromProjectId"] = copiedFromID
+		payload["copiedAccessGrants"] = copiedGrants
+	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "project_created",
 		OrganizationID: actor.organizationID,
-		Payload:        projectCreatedPayload(input.Name, createdID, templateID),
+		Payload:        payload,
 		TargetID:       createdID,
 		TargetKind:     "project",
 	})
@@ -456,6 +492,9 @@ type updateProjectRequest struct {
 	// iconSet is true when the body names icon; icon nil then clears it.
 	iconSet bool
 	icon    *projectIcon
+	// dueAtSet is true when the body names dueAt; dueAt nil then clears it.
+	dueAtSet bool
+	dueAt    *time.Time
 }
 
 func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string, error) {
@@ -557,6 +596,19 @@ func decodeUpdateProjectRequest(r *http.Request) (updateProjectRequest, []string
 		req.iconSet = true
 		req.icon = icon
 		changed = append(changed, "icon")
+	}
+	if raw, ok := fields["dueAt"]; ok {
+		var v *string
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return updateProjectRequest{}, nil, invalidProjectPayload()
+		}
+		dueAt, err := parseProjectDueAt(v)
+		if err != nil {
+			return updateProjectRequest{}, nil, err
+		}
+		req.dueAtSet = true
+		req.dueAt = dueAt
+		changed = append(changed, "dueAt")
 	}
 	if raw, ok := fields["active"]; ok {
 		var v bool
@@ -684,10 +736,15 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		sets = append(sets, "icon="+arg(iconJSON)+"::jsonb")
 	}
 
+	if req.dueAtSet {
+		sets = append(sets, "due_at="+arg(req.dueAt)+"::timestamptz")
+	}
+
 	localeChanging := req.sourceLocale != nil || req.targetLocales != nil
 
 	var rowsAffected int64
-	if localeChanging {
+	var movedJobs []trackedJobRow
+	if localeChanging || req.dueAtSet {
 		tx, err := api.pool.Begin(ctx)
 		if err != nil {
 			return nil, 0, err
@@ -742,6 +799,12 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 			api.testBeforeUpdateWrite()
 		}
 
+		if req.dueAtSet {
+			if movedJobs, err = moveJobsWithProjectDueDate(ctx, tx, actor, projectID, req.dueAt); err != nil {
+				return nil, 0, err
+			}
+		}
+
 		tag, err := tx.Exec(ctx, `update projects p set `+setClause+` where `+whereClause, args...)
 		if err != nil {
 			if isUniqueViolation(err) {
@@ -794,8 +857,12 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		TargetID:   projectID,
 		TargetKind: "project",
 	})
+	for _, job := range movedJobs {
+		api.publishJobActivity(ctx, actor, "job_updated", job.ID, job.Kind, job.ProjectID,
+			map[string]any{"changedFields": []string{"dueAt"}})
+	}
 
-	return map[string]json.RawMessage{"project": project}, http.StatusOK, nil
+	return map[string]any{"project": project, "movedJobCount": len(movedJobs)}, http.StatusOK, nil
 }
 
 func glossaryTeamProjectRequired() error {
@@ -971,6 +1038,9 @@ type updateContentEditorBehaviorRequest struct {
 	SourceTextEditable                 *bool   `json:"sourceTextEditable"`
 	// Pretranslation changes how translation jobs fill strings before the model runs.
 	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
+	// AIDisabled switches AI off for the project. False does not switch it on for a project whose
+	// team or workspace has it off.
+	AIDisabled *bool `json:"aiDisabled"`
 }
 
 func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -986,7 +1056,7 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
+		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && req.AIDisabled == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
@@ -1093,6 +1163,23 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			return nil, 0, err
 		}
 	}
+	aiSwitched := false
+	if req.AIDisabled != nil {
+		tag, err := tx.Exec(ctx, `
+			update projects p
+			set ai_disabled=$3,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.ai_disabled is distinct from $3`,
+			projectID, actor.organizationID, *req.AIDisabled, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		aiSwitched = tag.RowsAffected() > 0
+	}
 	behavior, err := loadContentEditorBehavior(ctx, tx, projectID, actor)
 	if isNoRows(err) {
 		return nil, 0, projectNotFound()
@@ -1102,6 +1189,20 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
+	}
+	if aiSwitched {
+		api.publishActivity(ctx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "project_settings_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"aiDisabled":    behavior.aiDisabled,
+				"changedFields": []string{"aiDisabled"},
+				"projectId":     projectID,
+			},
+			TargetID:   projectID,
+			TargetKind: "project",
+		})
 	}
 	return behavior.response(actor), http.StatusOK, nil
 }

@@ -144,3 +144,42 @@ func TestMatchScopeFailsWhenAReadMakesNoProgress(t *testing.T) {
 	_, err = MatchScope(t.Context(), &cutOffQuerier{ids: ids, sources: sources, cutEvery: 0, failFirst: false}, scope, []string{"save"}, ScopeOptions{})
 	require.NoError(t, err)
 }
+
+// memoryQuerier serves the entries of the memories a query names, in id order after the id given.
+type memoryQuerier struct {
+	sources map[string][]string
+	asked   [][]string
+}
+
+func (q *memoryQuerier) Query(_ context.Context, _ string, args ...any) (pgx.Rows, error) {
+	memoryIDs := args[0].([]string)
+	q.asked = append(q.asked, memoryIDs)
+	entries := &cutOffQuerier{}
+	for _, id := range memoryIDs {
+		for i, source := range q.sources[id] {
+			entries.ids = append(entries.ids, fmt.Sprintf("%s-%d", id, i))
+			entries.sources = append(entries.sources, source)
+		}
+	}
+	return entries.Query(context.Background(), "", args...)
+}
+
+func TestMatchScopeTakesTheMatchPenaltyOff(t *testing.T) {
+	q := &memoryQuerier{sources: map[string][]string{
+		"old":     {"save your changes", "open the settings"},
+		"trusted": {"save your changes!", "delete the file"},
+	}}
+	scope := Scope{MemoryIDs: []string{"old", "trusted"}, SourceLocale: "en-US", TargetLocale: "fr-FR", Penalties: map[string]int{"old": 10}}
+	result, err := MatchScope(t.Context(), q, scope, []string{"save your changes", "open the settings", "delete the file"}, ScopeOptions{})
+	require.NoError(t, err)
+	require.Equal(t, [][]string{{"trusted"}, {"old"}}, q.asked)
+	require.Equal(t, "save your changes!", result.Matches["save your changes"].NormalizedText, "closer than an exact match less its penalty")
+	require.Equal(t, Match{Score: 90, NormalizedText: "open the settings", HasText: true}, result.Matches["open the settings"])
+	require.Equal(t, 100, result.Matches["delete the file"].Score)
+
+	// Once every text is as good as the penalized memory could make it, that memory is not read.
+	q.asked = nil
+	_, err = MatchScope(t.Context(), q, scope, []string{"delete the file"}, ScopeOptions{})
+	require.NoError(t, err)
+	require.Equal(t, [][]string{{"trusted"}}, q.asked)
+}

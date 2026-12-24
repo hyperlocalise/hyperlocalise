@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockIcon, LockOpenIcon } from "@phosphor-icons/react";
+import { LockSimpleOpenIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -21,7 +21,6 @@ import { contentEditorLockedStringMessages as messages } from "@/components/cont
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 
 /**
  * Toggles the lock on one string. Shows a pending state while the request runs
@@ -32,18 +31,19 @@ export function ContentEditorSegmentLockToggle({
   onToggle,
   disabled = false,
   showLabel = false,
-  className,
+  size = "icon-sm",
 }: {
   isLocked: boolean;
   onToggle: () => void | Promise<void>;
   disabled?: boolean;
   showLabel?: boolean;
-  className?: string;
+  /** `icon-2xs` for a condensed row. */
+  size?: "icon-sm" | "icon-2xs";
 }) {
   const intl = useIntl();
   const [isPending, setIsPending] = useState(false);
   const label = intl.formatMessage(isLocked ? messages.unlockTooltip : messages.lockTooltip);
-  const Icon = isLocked ? LockIcon : LockOpenIcon;
+  const Icon = isLocked ? LockSimpleIcon : LockSimpleOpenIcon;
 
   const handleClick = async () => {
     if (isPending) {
@@ -66,8 +66,7 @@ export function ContentEditorSegmentLockToggle({
           <Button
             type="button"
             variant={isLocked ? "secondary" : "ghost"}
-            size={showLabel ? "xs" : "icon-sm"}
-            className={cn("shrink-0", className)}
+            size={showLabel ? "xs" : size}
             disabled={disabled || isPending}
             aria-pressed={isLocked}
             aria-label={label}

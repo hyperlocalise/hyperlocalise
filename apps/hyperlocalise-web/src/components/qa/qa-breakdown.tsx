@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProblemIcon } from "@/components/ui/app-icons";
 import { useState, type ReactNode } from "react";
-import { WarningIcon, XCircleIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -24,8 +25,6 @@ import { List, ListItem } from "@/components/ui/list";
 import { Meter, type MeterSegment } from "@/components/ui/meter";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-
-import { cn } from "@/lib/primitives/cn";
 
 import { qaBreakdownMessages as messages } from "./qa-breakdown.messages";
 import { qaMessages as m } from "./qa.messages";
@@ -62,7 +61,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
       <Rows spacing="3u">
         {children}
         {note ? (
-          <Box paddingX="1u">
+          <Box paddingX="1.5u">
             <Text size="small" tone="subtle">
               {intl.formatMessage(messages.countsNote)}
             </Text>
@@ -77,7 +76,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
 export function QaBreakdownSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Rows tagName="section" aria-label={title} spacing="1u" minWidth="0">
-      <Box paddingX="1u">
+      <Box paddingX="1.5u">
         <Title typographyRole="label-title" tagName="h2">
           {title}
         </Title>
@@ -117,22 +116,22 @@ export function QaBreakdown({
             <ListItem key={row.id}>
               {onSelect ? (
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   size="sm"
+                  tone="content"
                   width="full"
                   align="start"
                   aria-pressed={selected}
+                  // The same blue as the selected view above the list.
+                  data-active={selected ? "" : undefined}
                   onClick={() => onSelect(row.id)}
-                  className={cn(
-                    "h-auto px-2 py-1.5 font-normal whitespace-normal",
-                    // The same wash as the selected view above the list.
-                    selected && "bg-primary-muted hover:bg-primary-muted",
-                  )}
+                  weight="regular"
+                  height="content"
                 >
                   {content}
                 </Button>
               ) : (
-                <Box paddingX="1u" paddingY="0.5u">
+                <Box paddingX="1.5u" paddingY="0.5u">
                   {content}
                 </Box>
               )}
@@ -186,7 +185,7 @@ function BreakdownRowContent({ row, max }: { row: QaBreakdownRow; max: number })
             {row.severity.errors > 0 ? (
               <Text tagName="span" size="small" weight="medium" tone="critical" numeric="tabular">
                 <VisuallyHidden>{intl.formatMessage(m.errorsFilter)} </VisuallyHidden>
-                <XCircleIcon aria-hidden weight="fill" className="me-1 inline size-3.5" />
+                <ProblemIcon aria-hidden weight="fill" className="me-1 inline size-3.5" />
                 {intl.formatNumber(row.severity.errors)}
               </Text>
             ) : null}

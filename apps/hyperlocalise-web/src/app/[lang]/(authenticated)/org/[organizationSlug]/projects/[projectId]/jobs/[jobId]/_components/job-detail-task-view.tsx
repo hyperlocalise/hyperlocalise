@@ -75,6 +75,7 @@ export function JobDetailTaskView({
   renderBackLink,
   renderDescriptionField,
   renderError = defaultRenderError,
+  referenceFiles,
   renderExtraMain,
   renderFilesSection,
   renderCommentsSection,
@@ -98,6 +99,8 @@ export function JobDetailTaskView({
   renderBackLink?: JobDetailBackLinkRenderer;
   renderDescriptionField?: JobDetailTaskDescriptionRenderer;
   renderError?: JobDetailErrorRenderer;
+  /** Files to read with the job, below its description. */
+  referenceFiles?: ReactNode;
   renderExtraMain?: () => ReactNode;
   renderFilesSection?: JobDetailTaskFilesRenderer;
   renderCommentsSection?: JobDetailTaskCommentsRenderer;
@@ -199,6 +202,7 @@ export function JobDetailTaskView({
 
       <TabsContent value="overview" spacing="2u">
         {descriptionSection}
+        {referenceFiles}
         {renderExtraMain?.()}
       </TabsContent>
 
@@ -230,6 +234,7 @@ export function JobDetailTaskView({
   ) : (
     <>
       {descriptionSection}
+      {referenceFiles}
       {renderExtraMain?.()}
     </>
   );

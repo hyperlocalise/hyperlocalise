@@ -117,21 +117,19 @@ export async function findOwnedFileTask(input: {
   };
 }
 
-/**
- * The person's open task on a file through which they open the string in the language, or null.
- * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
- * (internal/taskaudience/taskaudience.go). Keep them in step.
- */
-export async function findOwnedFileTaskOfString(input: {
+/** The open tasks on a file that cover the string in the language, oldest first. */
+export async function listOpenFileTasksOfString(input: {
   organizationId: string;
   projectId: string;
-  userId: string;
   translationKeyId: string;
   targetLocale: string;
+  /** Only this person's tasks. */
+  userId?: string;
+  limit?: number;
   database?: DatabaseClient;
-}): Promise<string | null> {
-  const [task] = await (input.database ?? db)
-    .select({ id: schema.jobs.id })
+}): Promise<Array<{ id: string; ownerUserId: string | null }>> {
+  return (input.database ?? db)
+    .select({ id: schema.jobs.id, ownerUserId: schema.jobs.ownerUserId })
     .from(schema.jobs)
     .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
     .innerJoin(
@@ -152,7 +150,9 @@ export async function findOwnedFileTaskOfString(input: {
     .where(
       and(
         eq(schema.jobs.projectId, input.projectId),
-        ownedFileTaskWhere(input),
+        input.userId === undefined
+          ? openFileTaskWhere(input)
+          : ownedFileTaskWhere({ ...input, userId: input.userId }),
         eq(schema.projectTranslationKeys.id, input.translationKeyId),
         sql`exists (
           select 1
@@ -162,7 +162,23 @@ export async function findOwnedFileTaskOfString(input: {
       ),
     )
     .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id))
-    .limit(1);
+    .limit(input.limit ?? 20);
+}
+
+/**
+ * The person's open task on a file through which they open the string in the language, or null.
+ * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
+ */
+export async function findOwnedFileTaskOfString(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+  translationKeyId: string;
+  targetLocale: string;
+  database?: DatabaseClient;
+}): Promise<string | null> {
+  const [task] = await listOpenFileTasksOfString({ ...input, limit: 1 });
   return task?.id ?? null;
 }
 

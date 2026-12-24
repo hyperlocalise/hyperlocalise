@@ -93,6 +93,8 @@ function errorMessage(code: string | null): MessageDescriptor {
   switch (code) {
     case "no_text":
       return messages.errorNoText;
+    case "ai_disabled":
+      return messages.errorAiDisabled;
     case "unsupported_format":
       return messages.errorUnsupported;
     case "too_large":

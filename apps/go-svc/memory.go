@@ -136,14 +136,20 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/projects/{projectId}/translation-memories", bindActor(api, (*memoryAPI).listProjectMemoryAttachments))
 	route("PATCH "+m+"/{memoryId}", owned((*memoryAPI).patchMemoryHandler))
 	route("DELETE "+m+"/{memoryId}", owned((*memoryAPI).deleteMemoryHandler))
+	route("GET "+m+"/{memoryId}/settings", owned((*memoryAPI).getMemorySettings))
+	route("PATCH "+m+"/{memoryId}/settings", owned((*memoryAPI).patchMemorySettings))
 	route("GET "+m+"/{memoryId}/projects", owned((*memoryAPI).listMemoryProjects))
+	route("PUT "+m+"/{memoryId}/projects", owned((*memoryAPI).saveMemoryProjects))
+	route("GET "+m+"/{memoryId}/assignable-projects", owned((*memoryAPI).listAssignableMemoryProjects))
 	route("POST "+m+"/{memoryId}/projects", owned((*memoryAPI).attachMemoryProject))
 	route("DELETE "+m+"/{memoryId}/projects/{projectId}", owned((*memoryAPI).detachMemoryProject))
 	route("GET "+m+"/{memoryId}/entries", owned((*memoryAPI).listMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries", owned((*memoryAPI).createMemoryEntryHandler))
 	route("GET "+m+"/{memoryId}/entries/export", owned((*memoryAPI).exportMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/export", owned((*memoryAPI).createMemoryExportHandler))
+	route("POST "+m+"/{memoryId}/entries/export/selection", owned((*memoryAPI).createMemorySelectionExportHandler))
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
+	registerAuthenticated(mux, verifier, "POST "+m+"/{memoryId}/entries/align", api.handleWithBodyLimit(memoryAlignBodyLimit, owned((*memoryAPI).alignMemoryFilesHandler)))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/translation-memories", bindActor(api, (*memoryAPI).listTMSMemoriesHandler))
 	route("GET "+orgRoutePrefix+"/tms/live-translation-memories", bindActor(api, (*memoryAPI).listLiveMemoriesHandler))
@@ -152,6 +158,8 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-review", owned((*memoryAPI).bulkReviewMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-delete", owned((*memoryAPI).bulkDeleteMemoryEntriesHandler))
+	route("POST "+m+"/{memoryId}/entries/replace/preview", owned((*memoryAPI).previewMemoryEntryReplaceHandler))
+	route("POST "+m+"/{memoryId}/entries/replace", owned((*memoryAPI).replaceMemoryEntriesHandler))
 	route("GET "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).getMemoryEntryHandler))
 	route("PATCH "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).patchMemoryEntryHandler))
 	route("DELETE "+m+"/{memoryId}/entries/{entryId}", owned((*memoryAPI).deleteMemoryEntryHandler))
@@ -180,6 +188,10 @@ func (api *memoryAPI) actor(ctx context.Context, claims AuthClaims, slug string)
 }
 
 func (api *memoryAPI) handle(fn func(*http.Request, memoryActor) (any, int, error)) http.Handler {
+	return api.handleWithBodyLimit(memoryBodyLimit, fn)
+}
+
+func (api *memoryAPI) handleWithBodyLimit(bodyLimit int64, fn func(*http.Request, memoryActor) (any, int, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -203,7 +215,7 @@ func (api *memoryAPI) handle(fn func(*http.Request, memoryActor) (any, int, erro
 			writeMemoryError(w, r, "resolve_actor", err)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, memoryBodyLimit)
+		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		value, status, err := fn(r, actor)
 		if err != nil {
 			writeMemoryError(w, r, "handle", err)
@@ -271,17 +283,22 @@ func nativeMemoryCapabilities(actor memoryActor, status string) memoryCapabiliti
 }
 
 type memoryRecord struct {
-	ID                   string             `json:"id"`
-	OrganizationID       string             `json:"organizationId"`
-	CreatedByUserID      *string            `json:"createdByUserId"`
-	Name                 string             `json:"name"`
-	Description          string             `json:"description"`
-	Status               string             `json:"status"`
-	Source               string             `json:"source"`
-	ExternalProviderKind *string            `json:"externalProviderKind"`
-	ExternalProjectID    *string            `json:"externalProjectId"`
-	ExternalMemoryID     *string            `json:"externalMemoryId"`
-	LocaleCoverage       []string           `json:"localeCoverage"`
+	ID                   string   `json:"id"`
+	OrganizationID       string   `json:"organizationId"`
+	CreatedByUserID      *string  `json:"createdByUserId"`
+	Name                 string   `json:"name"`
+	Description          string   `json:"description"`
+	Status               string   `json:"status"`
+	Source               string   `json:"source"`
+	ExternalProviderKind *string  `json:"externalProviderKind"`
+	ExternalProjectID    *string  `json:"externalProjectId"`
+	ExternalMemoryID     *string  `json:"externalMemoryId"`
+	LocaleCoverage       []string `json:"localeCoverage"`
+	// SourceLocales are the languages a native memory's entries are translated from. It is empty
+	// without entries, and for memories of a TMS, which only report the languages they cover.
+	SourceLocales []string `json:"sourceLocales"`
+	// TargetLocales are the languages a person chose for a native memory, empty when nobody did.
+	TargetLocales        []string           `json:"targetLocales"`
 	SegmentCount         *int               `json:"segmentCount"`
 	SyncState            *string            `json:"syncState"`
 	CapabilityMode       *string            `json:"capabilityMode"`
@@ -295,27 +312,37 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// SourceLocale is the source language a person chose for the memory. Otherwise it is the one most
+	// entries have, or nil when it is not known.
+	SourceLocale *string `json:"sourceLocale"`
 	// readLocales are the only target languages the reader may see, or nil for every language.
 	readLocales []string
 }
 
-const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at`
+const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at, m.source_locale, m.target_locales`
 
 func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 	var m memoryRecord
 	var created, updated time.Time
-	var coverage, caps []byte
+	var coverage, caps, targets []byte
 	var lastSynced, lastSyncErr *time.Time
 	err := row.Scan(
 		&m.ID, &m.OrganizationID, &m.CreatedByUserID, &m.Name, &m.Description, &m.Status, &m.Source,
 		&m.ExternalProviderKind, &m.ExternalProjectID, &m.ExternalMemoryID, &coverage, &m.SegmentCount,
 		&m.SyncState, &m.CapabilityMode, &caps, &m.ExternalURL, &lastSynced, &lastSyncErr,
-		&m.LastSyncErrorMessage, &created, &updated,
+		&m.LastSyncErrorMessage, &created, &updated, &m.SourceLocale, &targets,
 	)
 	if err != nil {
 		return m, err
 	}
 	m.LocaleCoverage = []string{}
+	m.SourceLocales = []string{}
+	m.TargetLocales = []string{}
+	if len(targets) > 0 {
+		if err := json.Unmarshal(targets, &m.TargetLocales); err != nil {
+			return m, err
+		}
+	}
 	if len(coverage) > 0 {
 		_ = json.Unmarshal(coverage, &m.LocaleCoverage)
 	}

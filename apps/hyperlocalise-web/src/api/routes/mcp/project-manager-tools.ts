@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { and, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -133,7 +134,7 @@ const mcpUpdateJobInputSchema = z
     description: z
       .string()
       .trim()
-      .max(2_048)
+      .max(JOB_DESCRIPTION_MAX_LENGTH)
       .nullable()
       .optional()
       .describe("Replacement job description, or null to clear it."),

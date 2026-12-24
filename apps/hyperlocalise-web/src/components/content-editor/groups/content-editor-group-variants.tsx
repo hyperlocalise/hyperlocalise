@@ -23,6 +23,7 @@ import {
   InfoIcon,
   LockSimpleIcon,
 } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -61,6 +62,7 @@ import type {
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideInlineQa } from "../side-by-side/content-editor-side-by-side-inline-qa";
@@ -164,10 +166,12 @@ export function ContentEditorGroupVariantsCell({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="compact"
             width="full"
             align="start"
-            className="h-full rounded-none font-normal text-xs"
+            height="full"
+            shape="square"
+            weight="regular"
           />
         }
       >
@@ -355,9 +359,9 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
             render={
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="icon-xs"
-                className={cn("text-muted-foreground", compact && "size-5")}
+
                 aria-label={hint}
               />
             }
@@ -573,6 +577,14 @@ const VariantEditor = observer(function VariantEditor({
   const hidden = occurrences.length - VISIBLE_OCCURRENCE_KEYS;
   const firstIssue = variant.isCheckingFormat ? undefined : variant.qaIssues[0];
   const text = variant.text;
+  const grouping = useContentEditorGrouping();
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: group.locale,
+    queueLocale: segment.targetLocale,
+    organizationSlug: grouping?.organizationSlug,
+    projectId: grouping?.projectId,
+  });
   const highlightTokens = useMemo(() => qaHighlightTokens(firstIssue, text), [firstIssue, text]);
   const showInlineQa = variant.isCheckingFormat || variant.qaIssues.length > 0;
   const occurrencesLabel = intl.formatMessage(m.occurrences, { count: occurrences.length });
@@ -589,6 +601,7 @@ const VariantEditor = observer(function VariantEditor({
       )}
       onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
         // Keeps the row-level ⌘↵ handler from approving the grouped row's single target.
         event.preventDefault();
@@ -697,6 +710,7 @@ const VariantEditor = observer(function VariantEditor({
           highlightTokens={highlightTokens}
           highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
           highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
+          completion={completion}
           onChange={(value) => variant.change(value)}
         />
       </ContentEditorPresenceField>
@@ -749,7 +763,7 @@ const VariantEditor = observer(function VariantEditor({
             type="button"
             variant="ghost"
             size={compact ? "xs" : "sm"}
-            className="ms-auto"
+            selfAlign="end"
             pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
             onClick={() => void controller.applyToAll(variant)}

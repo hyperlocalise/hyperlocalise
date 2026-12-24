@@ -12,29 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Grid } from "@/components/ui/layout/grid";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftIcon,
   CaretRightIcon,
-  CheckIcon,
   ClockCounterClockwiseIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
-  FunnelSimpleIcon,
   LockSimpleIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -46,16 +43,12 @@ import type {
   GlossaryRecord,
 } from "@/lib/glossary/glossary-api.schema";
 import {
-  glossaryGenderValues,
-  glossaryPartOfSpeechValues,
-  glossaryTermStatusValues,
   glossaryTermFieldsForUsageStatus,
-  glossaryTermTypeValues,
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button, ButtonIndicator } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -75,20 +68,6 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  GenderDisplay,
-  PartOfSpeechDisplay,
-  StatusLabel,
-  TermTypeDisplay,
-  readableEnumLabel,
-} from "@/components/glossary/glossary-term-property-pickers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -99,9 +78,12 @@ import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
+import {
+  GlossaryConceptActiveFilters,
+  GlossaryConceptFilterMenu,
+} from "./glossary-concept-filters";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import { glossaryConceptStatusTableMessages as tableMessages } from "./glossary-concept-status-table.messages";
 import {
@@ -115,6 +97,8 @@ import {
 } from "./glossary-concept-status-table";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
+import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
+import { glossaryFindTermsMessages as findTermsMessages } from "./glossary-find-terms.messages";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -220,36 +204,6 @@ function ConceptListSkeleton() {
   );
 }
 
-function EnumFilterSelect({
-  id,
-  label,
-  value,
-  displayValue,
-  onValueChange,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  displayValue: ReactNode;
-  onValueChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  const active = value !== "all";
-  return (
-    <Select value={value} onValueChange={(next) => onValueChange(next ?? "all")}>
-      <SelectTrigger id={id} aria-label={label} width="full" active={active}>
-        <SelectValue>
-          <Text tagName="span" lineClamp={1} size="inherit">
-            {label}: {displayValue}
-          </Text>
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>{children}</SelectContent>
-    </Select>
-  );
-}
-
 export function NativeGlossaryDetail({
   organizationSlug,
   glossaryId,
@@ -333,7 +287,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
 
-  const activeTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
+  const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
   const {
     glossaryQuery,
@@ -363,13 +317,13 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       organizationSlug,
       glossaryId,
       store.conceptSearch,
-      store.conceptLocale,
+      store.conceptFilters.locale,
       store.conceptModifiedFrom,
-      store.conceptLinguisticStatus,
-      store.conceptPartOfSpeech,
-      store.conceptTermType,
-      store.conceptGender,
-      store.conceptAuthor,
+      store.conceptFilters.linguisticStatus,
+      store.conceptFilters.partOfSpeech,
+      store.conceptFilters.termType,
+      store.conceptFilters.gender,
+      store.conceptFilters.author,
       store.conceptCursor,
       store.conceptSort,
       store.conceptUsageStatus,
@@ -383,16 +337,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           sortDir: store.conceptSort,
           includeArchived: false,
           ...(store.conceptSearch.trim() ? { search: store.conceptSearch.trim() } : {}),
-          ...(store.conceptLocale ? { locale: store.conceptLocale } : {}),
+          ...(store.conceptFilters.locale ? { locale: store.conceptFilters.locale } : {}),
           ...(store.conceptModifiedFrom ? { modifiedFrom: store.conceptModifiedFrom } : {}),
-          ...(store.conceptLinguisticStatus
-            ? { linguisticStatus: store.conceptLinguisticStatus }
+          ...(store.conceptFilters.linguisticStatus
+            ? { linguisticStatus: store.conceptFilters.linguisticStatus }
             : {}),
           ...(store.conceptUsageStatus ? { usageStatus: store.conceptUsageStatus } : {}),
-          ...(store.conceptPartOfSpeech ? { partOfSpeech: store.conceptPartOfSpeech } : {}),
-          ...(store.conceptTermType ? { termType: store.conceptTermType } : {}),
-          ...(store.conceptGender ? { gender: store.conceptGender } : {}),
-          ...(store.conceptAuthor ? { createdByUserId: store.conceptAuthor } : {}),
+          ...(store.conceptFilters.partOfSpeech
+            ? { partOfSpeech: store.conceptFilters.partOfSpeech }
+            : {}),
+          ...(store.conceptFilters.termType ? { termType: store.conceptFilters.termType } : {}),
+          ...(store.conceptFilters.gender ? { gender: store.conceptFilters.gender } : {}),
+          ...(store.conceptFilters.author ? { createdByUserId: store.conceptFilters.author } : {}),
           ...(store.conceptCursor ? { cursor: store.conceptCursor } : {}),
         })) as GlossaryConceptPageResponse;
       } catch (error) {
@@ -475,16 +431,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   // after losing their membership; active members without recorded
   // concepts are appended so they can still be picked.
   const authorOptions = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const author of recordedAuthorsQuery.data?.authors ?? [])
-      byId.set(author.userId, author.displayName);
-    for (const member of membersQuery.data?.members ?? []) {
-      if (member.status === "active" && !byId.has(member.userId))
-        byId.set(member.userId, member.displayName);
+    const byId = new Map<
+      string,
+      { userId: string; displayName: string; avatarUrl?: string | null }
+    >();
+    for (const { userId, displayName } of recordedAuthorsQuery.data?.authors ?? [])
+      byId.set(userId, { userId, displayName });
+    for (const { userId, displayName, avatarUrl, status } of membersQuery.data?.members ?? []) {
+      const author = byId.get(userId);
+      if (author) author.avatarUrl = avatarUrl;
+      else if (status === "active") byId.set(userId, { userId, displayName, avatarUrl });
     }
-    return [...byId]
-      .map(([userId, displayName]) => ({ userId, displayName }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [recordedAuthorsQuery.data, membersQuery.data]);
   const attachedProjects = attachedProjectsQuery.data ?? [];
   const concepts = conceptsQuery.data?.concepts ?? [];
@@ -496,7 +454,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     (project) => !glossary?.sourceLocale || project.sourceLocale === glossary.sourceLocale,
   );
 
-  const activeDropdownFilterCount = store.activeDropdownFilterCount;
   const activeFilterCount = store.activeFilterCount;
   const canExportFiltered = store.canExportFiltered;
 
@@ -685,12 +642,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   }
   if (!glossary) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
   if (conceptsQuery.isLoading) return <ConceptListSkeleton />;
+
+  /** Adding what the search finds needs both: a contributor's terms are proposals. */
+  const canFindTerms = canContribute && canPropose;
+  const activeTab = requestedTab === "find" && !canFindTerms ? "concepts" : requestedTab;
 
   const targetLanguages = glossary.languages
     .filter((language) => !language.isSource)
@@ -720,11 +683,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   ]
     .filter(Boolean)
     .join(" · ");
-  const filterLabel =
-    activeDropdownFilterCount > 0
-      ? `${intl.formatMessage(messages.filtersButton)} (${activeDropdownFilterCount})`
-      : intl.formatMessage(messages.filtersButton);
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
+
   const selectedOnPage = conceptIdsOnPage.filter((id) => store.isConceptSelected(id));
   const selectedConcepts = concepts.filter((concept) => store.isConceptSelected(concept.id));
   const pageFrom = concepts.length > 0 ? store.conceptPageOffset * CONCEPT_PAGE_SIZE + 1 : 0;
@@ -787,6 +747,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     void saveGlossaryName();
                   }}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter" && !event.shiftKey) {
                       event.preventDefault();
                       event.currentTarget.blur();
@@ -808,7 +769,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
             )}
             {glossary.description ? (
-              <Text className="max-w-3xl" size="small" tone="subtle">
+              <Text maxWidth="48rem" size="small" tone="subtle">
                 {glossary.description}
               </Text>
             ) : null}
@@ -928,6 +889,11 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           >
             <FormattedMessage {...tableMessages.conceptsTab} />
           </TabLink>
+          {canFindTerms ? (
+            <TabLink href={store.tabHref("find")} active={activeTab === "find"}>
+              <FormattedMessage {...findTermsMessages.tab} />
+            </TabLink>
+          ) : null}
           <TabLink
             href={store.tabHref("proposals")}
             active={activeTab === "proposals"}
@@ -967,6 +933,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         ) : null}
       </Rows>
 
+      {activeTab === "find" ? (
+        <GlossaryFindTermsTab
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          projectsQuery={attachedProjectsQuery}
+          canReview={canReview}
+          onManageProjects={canManage ? () => store.setProjectsDialogOpen(true) : undefined}
+        />
+      ) : null}
       {activeTab === "proposals" ? (
         <GlossaryProposalsTab
           organizationSlug={organizationSlug}
@@ -1014,7 +989,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               active={store.conceptUsageStatus}
               total={conceptsQuery.data?.total ?? 0}
               counts={conceptsQuery.data?.usageStatusCounts ?? {}}
-              showClear={activeFilterCount > 0}
+              showClear={activeFilterCount > 0 && store.activeMenuFilterCount === 0}
               onSelect={(status) => store.setConceptUsageStatus(status)}
               onClear={() => store.clearAllConceptFilters()}
             />
@@ -1046,228 +1021,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   )
                 }
               />
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="pill"
-                      size="icon-compact"
-                      aria-label={filterLabel}
-                      onClick={() => store.openFilterDialog()}
-                    />
-                  }
-                >
-                  <FunnelSimpleIcon />
-                  {activeDropdownFilterCount > 0 ? <ButtonIndicator /> : null}
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{filterLabel}</TooltipContent>
-              </Tooltip>
+              <GlossaryConceptFilterMenu languages={glossary.languages} authors={authorOptions} />
             </Row>
           </Row>
-          <Dialog
-            open={store.filterDialogOpen}
-            onOpenChange={(open) => store.setFilterDialogOpen(open)}
-          >
-            <DialogContent size="lg">
-              <DialogHeader>
-                <DialogTitle>
-                  <FormattedMessage {...messages.filtersTitle} />
-                </DialogTitle>
-                <DialogDescription>
-                  <FormattedMessage {...messages.filtersDescription} />
-                </DialogDescription>
-              </DialogHeader>
-              <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
-                <EnumFilterSelect
-                  id="glossary-filter-locale"
-                  label={intl.formatMessage(messages.filterLanguagesLabel)}
-                  value={store.filterDraft.locale || "all"}
-                  displayValue={
-                    store.filterDraft.locale || intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("locale", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {glossary.languages.map((language) => (
-                    <SelectItem key={language.locale} value={language.locale} label={language.name}>
-                      {language.name}
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-modified"
-                  label={intl.formatMessage(messages.filterLastModifiedLabel)}
-                  value={store.filterDraft.modified || "all"}
-                  displayValue={
-                    store.filterDraft.modified === "24h"
-                      ? intl.formatMessage(messages.lastModified24h)
-                      : store.filterDraft.modified === "7d"
-                        ? intl.formatMessage(messages.lastModified7d)
-                        : store.filterDraft.modified === "30d"
-                          ? intl.formatMessage(messages.lastModified30d)
-                          : intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("modified", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  <SelectItem value="24h" label={intl.formatMessage(messages.lastModified24h)}>
-                    {intl.formatMessage(messages.lastModified24h)}
-                  </SelectItem>
-                  <SelectItem value="7d" label={intl.formatMessage(messages.lastModified7d)}>
-                    {intl.formatMessage(messages.lastModified7d)}
-                  </SelectItem>
-                  <SelectItem value="30d" label={intl.formatMessage(messages.lastModified30d)}>
-                    {intl.formatMessage(messages.lastModified30d)}
-                  </SelectItem>
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-pos"
-                  label={intl.formatMessage(messages.filterPartOfSpeechLabel)}
-                  value={store.filterDraft.partOfSpeech || "all"}
-                  displayValue={
-                    store.filterDraft.partOfSpeech
-                      ? readableEnumLabel(store.filterDraft.partOfSpeech)
-                      : intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("partOfSpeech", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {glossaryPartOfSpeechValues.map((value) => (
-                    <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                      <PartOfSpeechDisplay value={value} />
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-term-type"
-                  label={intl.formatMessage(messages.filterTypeLabel)}
-                  value={store.filterDraft.termType || "all"}
-                  displayValue={
-                    store.filterDraft.termType
-                      ? readableEnumLabel(store.filterDraft.termType)
-                      : intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("termType", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {glossaryTermTypeValues.map((value) => (
-                    <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                      <TermTypeDisplay value={value} />
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-term-status"
-                  label={intl.formatMessage(messages.filterStatusLabel)}
-                  value={store.filterDraft.linguisticStatus || "all"}
-                  displayValue={
-                    store.filterDraft.linguisticStatus
-                      ? readableEnumLabel(store.filterDraft.linguisticStatus)
-                      : intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) =>
-                    store.updateFilterDraft("linguisticStatus", value ?? "all")
-                  }
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {glossaryTermStatusValues.map((value) => (
-                    <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                      <StatusLabel status={value} />
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-gender"
-                  label={intl.formatMessage(messages.filterGenderLabel)}
-                  value={store.filterDraft.gender || "all"}
-                  displayValue={
-                    store.filterDraft.gender
-                      ? readableEnumLabel(store.filterDraft.gender)
-                      : intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("gender", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {glossaryGenderValues.map((value) => (
-                    <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                      <GenderDisplay value={value} />
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-                <EnumFilterSelect
-                  id="glossary-filter-author"
-                  label={intl.formatMessage(messages.filterAuthorLabel)}
-                  value={store.filterDraft.author || "all"}
-                  displayValue={
-                    authorOptions.find((member) => member.userId === store.filterDraft.author)
-                      ?.displayName ||
-                    store.filterDraft.author ||
-                    intl.formatMessage(messages.filterAllValue)
-                  }
-                  onValueChange={(value) => store.updateFilterDraft("author", value ?? "all")}
-                >
-                  <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                    {intl.formatMessage(messages.filterAllValue)}
-                  </SelectItem>
-                  {[
-                    ...authorOptions,
-                    ...(store.filterDraft.author &&
-                    !authorOptions.some((member) => member.userId === store.filterDraft.author)
-                      ? [
-                          {
-                            userId: store.filterDraft.author,
-                            displayName: store.filterDraft.author,
-                          },
-                        ]
-                      : []),
-                  ].map((author) => (
-                    <SelectItem
-                      key={author.userId}
-                      value={author.userId}
-                      label={author.displayName}
-                    >
-                      {author.displayName}
-                    </SelectItem>
-                  ))}
-                </EnumFilterSelect>
-              </Grid>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={store.filterDraftIsEmpty}
-                  onClick={() => store.clearFilterDraft()}
-                >
-                  <XIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.clearFilters} />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => store.setFilterDialogOpen(false)}
-                >
-                  <FormattedMessage {...messages.filtersCancel} />
-                </Button>
-                <Button type="button" onClick={() => store.applyConceptFilters()}>
-                  <CheckIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.filtersApply} />
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <GlossaryConceptActiveFilters languages={glossary.languages} authors={authorOptions} />
           {conceptsQuery.isError ? (
             <LoadError
               size="compact"

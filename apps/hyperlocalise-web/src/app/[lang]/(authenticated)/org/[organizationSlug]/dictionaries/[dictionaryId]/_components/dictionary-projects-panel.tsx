@@ -32,6 +32,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Box } from "@/components/ui/layout/box";
+import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -55,6 +56,9 @@ export type DictionaryAssignableProject = {
   localeCount: number;
 };
 
+/** A list that failed to load, and how to load it again. */
+type PanelLoadError = { retrying: boolean; onRetry: () => void };
+
 export function DictionaryProjectsPanel({
   organizationSlug,
   dictionaryName,
@@ -63,6 +67,9 @@ export function DictionaryProjectsPanel({
   assignable,
   workspaceHasProjects,
   loading,
+  loadError,
+  assignableLoading,
+  assignableLoadError,
   canManage,
   assigning,
   removing,
@@ -77,6 +84,11 @@ export function DictionaryProjectsPanel({
   assignable: readonly DictionaryAssignableProject[];
   workspaceHasProjects: boolean;
   loading: boolean;
+  /** The dictionary's projects failed to load, so nothing can be assigned either. */
+  loadError: PanelLoadError | null;
+  assignableLoading: boolean;
+  /** The workspace's projects failed to load. */
+  assignableLoadError: PanelLoadError | null;
   canManage: boolean;
   assigning: boolean;
   removing: boolean;
@@ -153,11 +165,10 @@ export function DictionaryProjectsPanel({
                 <Button
                   type="button"
                   variant="quiet"
-                  size="icon-xs"
+                  size="icon-compact"
                   aria-label={intl.formatMessage(messages.remove, { name: project.name })}
                   disabled={removing}
                   onClick={() => setConfirming(project)}
-                  className="size-7"
                 >
                   <XIcon weight="bold" />
                 </Button>
@@ -165,11 +176,19 @@ export function DictionaryProjectsPanel({
             </Box>
           ))}
         </List>
-      ) : (
+      ) : loadError ? null : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
         </Text>
       )}
+      {loadError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          retrying={loadError.retrying}
+          onRetry={loadError.onRetry}
+        />
+      ) : null}
 
       {showPriority ? (
         <Text lineHeight="loose" size="small" tone="subtle">
@@ -177,15 +196,24 @@ export function DictionaryProjectsPanel({
         </Text>
       ) : null}
 
-      {canManage ? (
+      {/* Without the dictionary's own projects, the menu would offer ones that already use it. */}
+      {!canManage || loadError ? null : assignableLoadError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.assignableLoadFailed} />}
+          retrying={assignableLoadError.retrying}
+          onRetry={assignableLoadError.onRetry}
+        />
+      ) : (
         <AssignProjectPicker
           organizationSlug={organizationSlug}
           assignable={assignable}
           workspaceHasProjects={workspaceHasProjects}
+          loading={loading || assignableLoading}
           assigning={assigning}
           onAssign={onAssign}
         />
-      ) : null}
+      )}
 
       {children}
 
@@ -218,12 +246,14 @@ function AssignProjectPicker({
   organizationSlug,
   assignable,
   workspaceHasProjects,
+  loading,
   assigning,
   onAssign,
 }: {
   organizationSlug: string;
   assignable: readonly DictionaryAssignableProject[];
   workspaceHasProjects: boolean;
+  loading: boolean;
   assigning: boolean;
   onAssign: (projectId: string) => void;
 }) {
@@ -245,7 +275,14 @@ function AssignProjectPicker({
         <CaretDownIcon data-icon="inline-end" />
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" sideOffset={6}>
-        {assignable.length === 0 ? (
+        {loading ? (
+          <Box display="flex" alignY="center" alignX="center" spacing="1u" padding="2u">
+            <Spinner size="sm" />
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.assignableLoading} />
+            </Text>
+          </Box>
+        ) : assignable.length === 0 ? (
           <Box
             display="flex"
             flexDirection="column"
@@ -257,7 +294,9 @@ function AssignProjectPicker({
           >
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
             <Text size="small" weight="semibold">
-              <FormattedMessage {...messages.noOtherProjects} />
+              <FormattedMessage
+                {...(workspaceHasProjects ? messages.noOtherProjects : messages.noProjects)}
+              />
             </Text>
             <Text size="small" tone="subtle">
               <FormattedMessage

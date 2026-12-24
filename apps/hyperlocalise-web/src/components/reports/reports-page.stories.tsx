@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ReportsPage } from "./reports-page";
-import { reportsLaraAiUsage, reportsOrganizationSlug } from "./reports.fixture";
+import { reportsLaraAiUsage, reportsMembers, reportsOrganizationSlug } from "./reports.fixture";
 import {
   createReportsMswHandlers,
   reportsActivityErrorMswHandlers,
@@ -83,6 +83,34 @@ export const AiUsageWithLara: Story = {
     const table = await canvas.findByRole("table", { name: "Breakdown" });
     await expect(within(table).getByText("Lara")).toBeInTheDocument();
     await expect(within(table).getByText("Characters")).toBeInTheDocument();
+  },
+};
+
+export const FilteredContributors: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname,
+        query: {
+          tab: "contributors",
+          project: "project_web",
+          language: "de-DE",
+          person: reportsMembers[0]!.userId,
+        },
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "Person: Mina Park. Change" }),
+    ).toBeInTheDocument();
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 3" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Task/ }));
+    await expect(
+      await page.findByRole("menuitemradio", { name: /Release 4.2 strings/ }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -186,6 +214,29 @@ export const Budgets: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Forecast over")).toBeInTheDocument();
+  },
+};
+
+/** Opened by its button, or by the link in each email, which ends in `#report-emails`. */
+export const EmailSchedule: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname,
+        query: { tab: "words", project: "project_web", language: "de-DE" },
+      },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Email this report" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Get this report by email" });
+    // The open report already comes by email, so its schedule is filled in.
+    await expect(await within(dialog).findByRole("combobox", { name: "Day" })).toHaveTextContent(
+      "Friday",
+    );
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
   },
 };
 

@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { SidebarIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import {
@@ -39,7 +39,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
@@ -76,19 +75,20 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
     >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
-          <ContentEditorPanelToggle
-            className="hidden lg:inline-flex"
-            pressed={!ui.filesPanelCollapsed}
-            label={intl.formatMessage(
-              ui.filesPanelCollapsed
-                ? contentEditorWorkspaceViewMessages.showFilesPanel
-                : contentEditorWorkspaceViewMessages.hideFilesPanel,
-            )}
-            shortcut="toggleFilesPanel"
-            isMac={isMac}
-            icon={<SidebarIcon className="size-4 text-foreground" />}
-            onToggle={() => ui.toggleFilesPanel()}
-          />
+          <Box hideBelow="large">
+            <ContentEditorPanelToggle
+              pressed={!ui.filesPanelCollapsed}
+              label={intl.formatMessage(
+                ui.filesPanelCollapsed
+                  ? contentEditorWorkspaceViewMessages.showFilesPanel
+                  : contentEditorWorkspaceViewMessages.hideFilesPanel,
+              )}
+              shortcut="toggleFilesPanel"
+              isMac={isMac}
+              icon={<SidebarSimpleIcon className="size-4 text-foreground" />}
+              onToggle={() => ui.toggleFilesPanel()}
+            />
+          </Box>
         ) : null}
 
         <Box
@@ -131,7 +131,9 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
-            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            maxWidth="11rem"
+            font="mono"
+            hideBelow={page.showFileSidebar ? "large" : undefined}
             lineClamp={1}
             size="xsmall"
             tone="subtle"
@@ -190,7 +192,6 @@ function ContentEditorPanelToggle({
   shortcut,
   isMac,
   icon,
-  className,
   onToggle,
 }: {
   pressed: boolean;
@@ -198,7 +199,6 @@ function ContentEditorPanelToggle({
   shortcut: ContentEditorShortcutId;
   isMac: boolean;
   icon: ReactNode;
-  className?: string;
   onToggle: () => void;
 }) {
   return (
@@ -209,7 +209,7 @@ function ContentEditorPanelToggle({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn("size-8 shrink-0", className)}
+
             aria-pressed={pressed}
             aria-label={label}
             aria-keyshortcuts={getCatShortcutAriaKeys(isMac, shortcut)}

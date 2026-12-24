@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { generateText, isStepCount, Output, ToolLoopAgent, type ToolSet } from "ai";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { defineAgentTool, type AgentToolExecuteOptions } from "@/agents/_runtime/define-agent-tool";
@@ -37,6 +37,7 @@ import {
   trackAiCallTokenUsage,
   withAgentRuntimeUsageMetering,
 } from "@/lib/billing/agent-runtime-usage";
+import { glossaryHiddenFromAiSql } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
 import { searchGlossaryConcordance } from "@/lib/glossary/glossary-concordance";
@@ -199,6 +200,7 @@ function createSearchWebTool(input: VisualAiAgentNodeInput) {
       });
       const result = await withAgentRuntimeUsageMetering({
         organizationId: input.organizationId,
+        projectId: null,
         operationKey: `visual-workflow-web-search:${input.visualWorkflowRunId ?? "test"}:${input.nodeId}:${options.toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "visual_workflow_web_search_agent",
         dimensions: { surface: "visual_workflow", agent_surface: "web_search", provider },
@@ -236,6 +238,7 @@ function createSearchGlossaryTool(organizationId: string) {
             eq(schema.glossaries.source, "native"),
             eq(schema.glossaries.status, "active"),
             eq(schema.glossaries.sourceLocale, input.sourceLocale),
+            sql`not ${glossaryHiddenFromAiSql()}`,
           ),
         );
       if (glossaries.length === 0) {
@@ -387,6 +390,7 @@ export async function runVisualAiAgentNode(
     // Before the checkout, so a model or key problem does not cost a sandbox.
     const languageModel = await resolveHyperlocaliseAgentLanguageModel({
       organizationId: input.organizationId,
+      projectId: null,
     });
     if (repository) {
       try {

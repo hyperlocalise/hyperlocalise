@@ -14,6 +14,8 @@ import { eq } from "drizzle-orm";
 import type { Page, Locator, Route } from "playwright";
 import { describe, it, expect, vi } from "vite-plus/test";
 
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import {
   contentEditorEditorPanelMessages,
@@ -28,7 +30,7 @@ import {
   chooseStringAction,
   editorRow,
   filterQueue,
-  toggleQueueFilterChip,
+  openDisplayMenu,
   openContentEditor,
   openContentEditorWithAuth,
   openKeyTaskDialog,
@@ -51,6 +53,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { clearFilters } from "../helpers/editor-filters";
 
 const TIMEOUT = 240_000;
 const FRENCH = "fr-FR";
@@ -109,7 +112,7 @@ function selectRows(page: Page, rows: SeededString[]) {
   );
 }
 
-/** Picks a status filter, or an option of Other (Hidden, Not hidden), from the filter menu. */
+/** Picks a status filter, or an option of Visibility (Hidden, Not hidden), from the filter menu. */
 function filter(page: Page, option: string) {
   const other = [
     uiText(contentEditorQueuePanelMessages.filterHidden),
@@ -118,7 +121,7 @@ function filter(page: Page, option: string) {
   return filterQueue(
     page,
     other
-      ? contentEditorQueueFilterCategoryMessages.other
+      ? contentEditorAdvancedFilterMessages.visibility
       : contentEditorQueueFilterCategoryMessages.status,
     option,
   );
@@ -173,7 +176,7 @@ describe("localisation manager in the editor", () => {
             ]),
           SAVED,
         );
-        await row.getByText(/This string is locked/).waitFor();
+        await button(row, "Unlock string to allow edits").waitFor();
         await row.getByRole("img").first().hover();
         await page.locator('[data-slot="tooltip-content"]').filter({ hasText: "Locked" }).waitFor();
         const response = other.waitForResponse(
@@ -239,16 +242,11 @@ describe("localisation manager in the editor", () => {
           expect(await editorRow(page, "Your cart").count()).toBe(1);
         }, SAVED);
       await onlyCart();
-      await button(page, "Remove tag filter checkout").click();
+      await button(page, "Remove Labels filter").click();
       await editorRow(page, "Pay now").waitFor();
-      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-      const dialog = page.getByRole("dialog");
-      await button(dialog, "Select labels").first().click();
-      await page.getByRole("checkbox", { name: "checkout" }).click();
-      await page.keyboard.press("Escape");
-      await button(dialog, "Apply").click();
+      await filterQueue(page, contentEditorQueueFilterCategoryMessages.labels, "checkout");
       await onlyCart();
-      await button(page, "Remove tag filter checkout").click();
+      await button(page, "Remove Labels filter").click();
       await editorRow(page, "Pay now").waitFor();
       await button(page, "Remove tag checkout").click();
       await expectKey(project.projectId, "cart", { tags: [] });
@@ -594,7 +592,11 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueSort") === "untranslated_first"
         );
       });
-      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAllUntranslatedFirst);
+      await clearFilters(page);
+      await openDisplayMenu(page);
+      await page
+        .getByRole("combobox", { name: uiText(viewToolbarMessages.orderingLabel) })
+        .selectOption("untranslated_first");
       await page.keyboard.press("Escape");
       const sortedBody = (await (await sortedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };

@@ -27,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
 import type { QaSegmentHistoryRun } from "@/lib/qa/segment-history";
 import type { TranslationQaRunSource } from "@/lib/qa/types";
@@ -157,9 +156,9 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
               width="auto"
             >
               <Text
+                decoration={finding.status === "open" ? undefined : "line-through"}
                 size="xsmall"
                 tone={finding.status === "open" ? "content" : "subtle"}
-                className={cn(finding.status !== "open" && "line-through")}
               >
                 {translationQaCheckLabel(finding.checkType)}
               </Text>
@@ -172,9 +171,11 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
                   <FormattedMessage {...messages.findingResolved} />
                 </Badge>
               ) : null}
-              <Text size="small" tone="content" lineClamp={2} className="w-full">
-                {finding.message}
-              </Text>
+              <Box width="full">
+                <Text size="small" tone="content" lineClamp={2}>
+                  {finding.message}
+                </Text>
+              </Box>
             </Row>
           ))}
         </List>
@@ -409,7 +410,7 @@ export function ContentEditorQaHistory({
             type="button"
             variant="outline"
             size="sm"
-            className="self-center"
+            selfAlign="center"
             onClick={() => historyQuery.fetchNextPage()}
             pending={historyQuery.isFetchingNextPage}
           >

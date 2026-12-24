@@ -224,6 +224,7 @@ export class ContentEditorIntelligenceController {
         glossaryTerms: intelligence.glossaryTerms ?? [],
         glossaryConcepts: intelligence.glossaryConcepts,
         translationMemoryMatches: intelligence.translationMemoryMatches ?? [],
+        translationMemoryFragments: intelligence.translationMemoryFragments,
       };
     }
 

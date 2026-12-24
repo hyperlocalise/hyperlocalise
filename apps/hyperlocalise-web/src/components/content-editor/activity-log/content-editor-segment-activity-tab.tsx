@@ -30,7 +30,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
 import { ContentEditorSegmentActivityList } from "./content-editor-segment-activity-list";
-import { segmentRevisionsQueryKey } from "./content-editor-segment-revisions";
+import { segmentRevisionsQueryKey } from "./content-editor-segment-revisions-query-key";
 
 const SEGMENT_ACTIVITY_PAGE_SIZE = 25;
 /** Saved versions read to show the before and after text of each edit. */
@@ -159,7 +159,7 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
           type="button"
           variant="outline"
           size="sm"
-          className="self-center"
+          selfAlign="center"
           onClick={() => activityQuery.fetchNextPage()}
           pending={activityQuery.isFetchingNextPage}
         >

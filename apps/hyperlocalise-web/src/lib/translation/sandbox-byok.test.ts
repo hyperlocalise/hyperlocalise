@@ -35,6 +35,10 @@ vi.mock("@/lib/database/client", () => ({
 
 const cliRunsLara = vi.hoisted(() => vi.fn(() => false));
 vi.mock("./sandbox-cli-version", () => ({ sandboxCliRunsLara: cliRunsLara }));
+const loadMachineTranslationKey = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/providers/credentials/organization-machine-translation-keys", () => ({
+  loadMachineTranslationKey,
+}));
 
 import { loadSandboxByokCredential, loadSandboxByokCredentialForJob } from "./sandbox-byok";
 
@@ -93,7 +97,7 @@ describe("a translation set to Lara", () => {
       ok: false,
       code: "machine_translation_not_supported",
       message: "any wording",
-      engineId: "lara-think-low",
+      engine: { source: "managed", provider: "lara", id: "lara-think-low" },
     });
     await expect(loadSandboxByokCredential("org_123")).resolves.toEqual({
       ...lara,
@@ -113,9 +117,36 @@ describe("a translation set to Lara", () => {
       ok: false,
       code: "machine_translation_not_supported",
       message: "any wording",
+      engine: { source: "managed", provider: "lara", id: "lara" },
     });
     await expect(loadSandboxByokCredential("org_123")).rejects.toThrow(
       "machine_translation_not_supported",
+    );
+  });
+});
+
+describe("a translation set to DeepL or Google Translate", () => {
+  const deepl = { source: "byok", provider: "deepl", id: "deepl" } as const;
+
+  it("runs on the workspace's key, pinned or by default", async () => {
+    loadMachineTranslationKey.mockResolvedValue("key:fx");
+    const credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    await expect(loadSandboxByokCredential("org_123", deepl)).resolves.toEqual(credential);
+    expect(loadMachineTranslationKey).toHaveBeenLastCalledWith("org_123", "deepl");
+
+    loadLatestOrganizationProviderCredentialMock.mockResolvedValueOnce({
+      ok: false,
+      code: "machine_translation_not_supported",
+      message: "any wording",
+      engine: deepl,
+    });
+    await expect(loadSandboxByokCredential("org_123")).resolves.toEqual(credential);
+  });
+
+  it("fails without the key instead of running on another model", async () => {
+    loadMachineTranslationKey.mockResolvedValue(null);
+    await expect(loadSandboxByokCredential("org_123", deepl)).rejects.toThrow(
+      "translation_model_key_missing",
     );
   });
 });

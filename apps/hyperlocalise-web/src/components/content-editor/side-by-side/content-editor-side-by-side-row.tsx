@@ -12,19 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column } from "@/components/ui/layout/column";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import {
   CheckIcon,
   CopyIcon,
   EraserIcon,
-  ImageIcon,
   FloppyDiskIcon,
-  LockIcon,
-  LockOpenIcon,
+  ImageIcon,
+  LockSimpleOpenIcon,
+  LockSimpleIcon,
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { Column } from "@/components/ui/layout/column";
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
@@ -79,6 +79,7 @@ import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,
 } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
@@ -123,6 +124,7 @@ import type {
 } from "@/components/content-editor/shared/types";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
+import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
@@ -343,6 +345,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: segment.targetLocale,
+  });
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
   // The person pressed the translation to open the row, or went on to it from the row before with
@@ -832,9 +838,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
-            <LockOpenIcon className="size-4" aria-hidden />
+            <LockSimpleOpenIcon className="size-4" aria-hidden />
           ) : (
-            <LockIcon className="size-4" aria-hidden />
+            <LockSimpleIcon className="size-4" aria-hidden />
           )}
           <FormattedMessage
             {...(segment.isLocked
@@ -850,11 +856,42 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
+  const lockedReason = segment.isLocked
+    ? contentEditorLockedStringMessages.lockedBanner
+    : contentEditorOutsideTaskMessages.banner;
+  const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
+    showLockToggle &&
+    onToggleLocked ? (
+    <ContentEditorSegmentLockToggle
+      size="icon-2xs"
+      isLocked
+      onToggle={onToggleLocked}
+      disabled={isActionBlocked}
+    />
+  ) : (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-2xs"
+
+            aria-label={intl.formatMessage(lockedReason)}
+          />
+        }
+      >
+        <LockSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent>{intl.formatMessage(lockedReason)}</TooltipContent>
+    </Tooltip>
+  );
   const compactEditActions = (
     <div
       data-slot="cell-actions"
       className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
+      {compactLock}
       {showReviewActions && onApprove ? (
         <Tooltip>
           <TooltipTrigger
@@ -862,8 +899,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <Button
                 type="button"
                 variant="default"
-                size="icon-xs"
-                className="size-5"
+                size="icon-2xs"
+
                 onClick={onApprove}
                 disabled={!canTriggerApprove}
                 aria-label={resolvedPrimaryActionLabel}
@@ -883,7 +920,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Tooltip>
       ) : null}
       <ContentEditorSegmentActionsMenu
-        className="size-5"
+        size="icon-2xs"
         segment={segment}
         segmentShareUrl={segmentShareUrl}
         onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
@@ -898,8 +935,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       />
     </div>
   );
-  const showCompactEditActions =
-    isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const showCompactEditActions = isCompact && isFocused && canEdit && !isAssetSegment;
   const openQa = () => {
     onFocus();
     workspace?.ui.openDetailsTab("qa");
@@ -925,37 +961,40 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
   // Forms/ICU switch, so each form line gets the cell's full width.
   const pluralFooterActions =
-    isCompact && (showPluralForms || (pluralForms && isFocused && canEdit)) ? (
+    isCompact &&
+    ((showPluralForms && !isLockedTextTarget) || (pluralForms && isFocused && canEdit)) ? (
       <>
         {showCompactEditActions ? compactEditActions : null}
         {showCollapsedQaStatus ? collapsedQaStatus : null}
       </>
     ) : null;
-  const lockedTextTarget = (
-    <Rows spacing="1.5u">
-      <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
-        {segment.targetText.trim() ? (
-          <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
-            <ContentEditorMessagePreview
-              message={segment.targetText}
-              placeholderPatterns={segment.placeholderPatterns}
-              companionMessage={segment.sourceText}
-            />
-          </Text>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
-          </Text>
-        )}
-      </div>
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage
-            {...(segment.isLocked
-              ? contentEditorLockedStringMessages.lockedBanner
-              : contentEditorOutsideTaskMessages.banner)}
+  const lockedText = (
+    <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
+      {segment.targetText.trim() ? (
+        <Text size="editor" dir="auto" wrapStyle="pretty">
+          <ContentEditorMessagePreview
+            message={segment.targetText}
+            placeholderPatterns={segment.placeholderPatterns}
+            companionMessage={segment.sourceText}
           />
+        </Text>
+      ) : (
+        <Text size={isCompact ? "editor" : "small"} tone="subtle">
+          <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
+        </Text>
+      )}
+    </div>
+  );
+  // Compact says it with the lock at the end of the row, so the row keeps its height.
+  const lockedTextTarget = isCompact ? (
+    lockedText
+  ) : (
+    <Rows spacing="1.5u">
+      {lockedText}
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <LockSimpleIcon className="size-3.5 text-muted-foreground" aria-hidden />
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...lockedReason} />
         </Text>
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
@@ -971,6 +1010,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </Row>
     </Rows>
   );
+
+  // Identical strings whose translations differ show a text box each, with nothing to compare.
+  // Compact keeps its row height: the Activity panel shows the changes.
+  const changes =
+    isFocused && !isCompact && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
+      <ContentEditorTranslationChangesSection segment={segment} />
+    ) : null;
+  // Comfortable shows it right under the text box, above the suggestions and Approve.
+  const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
 
   return (
     <div
@@ -1100,10 +1148,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <Tooltip>
                 <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
                   <Text
-                    size="small"
+                    size="editor"
+                    minWidth="0"
+                    flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
                     wrapStyle="pretty"
-                    className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
                     {pluralSourceForms ?? (
@@ -1135,10 +1184,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               {/* oxlint-disable-next-line hyperlocalise/spacing-steps */}
               <Box paddingX="1.5u" paddingY="0.75u">
                 <Text
-                  size="small"
+                  size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
-                  className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
                   {pluralSourceForms ?? (
@@ -1370,6 +1418,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightTokens={highlightTokens}
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
+                            completion={completion}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1405,6 +1454,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightTokens={highlightTokens}
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
+                                completion={completion}
                                 onChange={onTargetChange}
                               />
                             )}
@@ -1429,6 +1479,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           blocks={sourceMessageAnalysis.icuBlocks}
                         />
                       ) : null}
+                      {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
                           key={`${segment.id}:${bestTmMatch.id}`}
@@ -1532,13 +1583,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text
-                      size="small"
-                      dir="auto"
-                      wrapStyle="pretty"
-                      className={CELL_TEXT_CLASS_NAME}
-                      data-slot={SEGMENT_TEXT_SLOT}
-                    >
+                    <Text size="editor" dir="auto" wrapStyle="pretty" data-slot={SEGMENT_TEXT_SLOT}>
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
@@ -1553,7 +1598,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
-                      <Text size="small" tone="subtle" className={CELL_TEXT_CLASS_NAME}>
+                      <Text size="editor" tone="subtle">
                         <FormattedMessage
                           defaultMessage="Click to translate"
                           id="G3IbmWT2r1"
@@ -1565,6 +1610,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
+            {changes && !showChangesUnderEditor ? changes : null}
             {!showQaBelow ? null : !isFormatChecksLoading && qaIssues.length > 0 ? (
               <ContentEditorSideBySideQaLines formatChecks={formatChecks} onActivate={openQa} />
             ) : (

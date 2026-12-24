@@ -170,7 +170,7 @@ async function expectShownReady(detail: Locator, content: string) {
 describe("Guideline editing", () => {
   useE2eBrowser();
 
-  // @journey guide.write
+  // @journey guide.write > guide.follow
   it(
     "writes a guideline in the app, which a project then uses",
     async () => {

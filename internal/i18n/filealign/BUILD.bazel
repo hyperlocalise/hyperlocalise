@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "filealign",
+    srcs = [
+        "filealign.go",
+        "order.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/filealign",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/srx",
+        "//internal/i18n/translationfileparser",
+    ],
+)
+
+go_test(
+    name = "filealign_test",
+    srcs = ["filealign_test.go"],
+    embed = [":filealign"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

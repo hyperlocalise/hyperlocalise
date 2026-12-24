@@ -14,18 +14,23 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
-import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
-import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
+import {
+  protectPersonalizationTags,
+  saveEmailSourceFile,
+} from "@/lib/marketing-emails/source-file";
 import { isErr } from "@/lib/primitives/result/results";
 import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 
-import type { MailchimpCampaignSummary, MailchimpClient } from "./client";
+import {
+  formatMailchimpApiError,
+  type MailchimpCampaignSummary,
+  type MailchimpClient,
+} from "./client";
 import type { MailchimpResourceKind } from "./constants";
 import { loadMailchimpAutomationClient } from "./credentials";
 import {
@@ -46,12 +51,18 @@ import {
 import { resolveMailchimpCampaignRecreateForCopy } from "./campaign-recreate";
 import { selectedMailchimpResourceIds, shouldImportMailchimpResource } from "./import-scope";
 import { listMailchimpLibrary } from "./list-library";
-import { resolveCampaignHtml, resolveTemplateHtml } from "./remote-html";
+import {
+  MAILCHIMP_PREVIEW_CAMPAIGN_TITLE,
+  resolveCampaignHtml,
+  resolveTemplateHtml,
+} from "./remote-html";
 import { seedMailchimpLocaleCopies } from "./seed-mailchimp-locale-copies";
 import {
   isMailchimpTemplateImportable,
   mailchimpTemplateSkipReason,
 } from "./template-importability";
+import type { MailchimpCampaignRecreateFields } from "./types";
+import { MAILCHIMP_MERGE_TAG_PATTERN } from "./variables";
 
 const logger = createLogger("import-mailchimp-content");
 
@@ -139,154 +150,16 @@ async function loadCoveredJobs(input: { organizationId: string; projectId: strin
   }));
 }
 
-async function upsertSourceFile(input: {
-  organizationId: string;
-  project: { id: string };
-  sourcePath: string;
-  html: string;
-  hash: string;
-  sourceLocale: string;
-  workflowRunId?: string | null;
-}): Promise<string | null> {
-  const latest = await getLatestRepositorySourceFileVersion({
-    organizationId: input.organizationId,
-    projectId: input.project.id,
-    sourcePath: input.sourcePath,
-  });
-  if (latest?.sourceHash === input.hash && latest.storedFileId) {
-    if (latest.ingestState === "ingested") {
-      return latest.storedFileId;
-    }
-    if (latest.ingestState != null && latest.ingestState !== "failed") {
-      const ingest = await waitForSourceFileVersionIngest({
-        organizationId: input.organizationId,
-        sourceFileVersionId: latest.id,
-      });
-      if (ingest === "ingested") {
-        return latest.storedFileId;
-      }
-    }
-  }
+type SyncState = typeof schema.mailchimpContentSyncStates.$inferSelect;
 
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.id, input.project.id),
-        eq(schema.projects.organizationId, input.organizationId),
-      ),
-    )
-    .limit(1);
-  if (!project) {
-    return null;
-  }
-
-  const uploaded = await uploadSourceFile({
-    organizationId: input.organizationId,
-    project,
-    sourcePath: input.sourcePath,
-    sourceHash: input.hash,
-    sourceLocale: input.sourceLocale,
-    uploadSurface: "mailchimp_automation",
-    workflowRunId: input.workflowRunId,
-    file: {
-      filename: input.sourcePath.split("/").pop() ?? "content.html",
-      contentType: "text/html",
-      content: new TextEncoder().encode(input.html),
-    },
-  });
-  if (!uploaded.ok || uploaded.value.destination !== "native") {
-    return null;
-  }
-  const ingest = await waitForSourceFileVersionIngest({
-    organizationId: input.organizationId,
-    sourceFileVersionId: uploaded.value.file.sourceFileVersionId,
-  });
-  if (ingest !== "ingested") {
-    return null;
-  }
-  return uploaded.value.file.id;
-}
-
-async function rememberSyncState(input: {
-  organizationId: string;
-  automationId: string;
-  projectId: string;
-  resourceKind: MailchimpResourceKind;
-  sourceId: string;
-  sourceName: string;
-  sourcePath: string;
-  sourceLocale: string;
-  contentHash: string;
-  sourceHtml: string;
-  htmlMergeTokens: string[];
-  campaignRecreate: {
-    listId: string;
-    replyTo: string;
-    fromEmail: string;
-    fromName: string;
-  } | null;
-}): Promise<void> {
-  await db
-    .insert(schema.mailchimpContentSyncStates)
-    .values({
-      organizationId: input.organizationId,
-      automationId: input.automationId,
-      projectId: input.projectId,
-      resourceKind: input.resourceKind,
-      sourceId: input.sourceId,
-      sourceName: input.sourceName,
-      sourcePath: input.sourcePath,
-      sourceLocale: input.sourceLocale,
-      sourceContentHash: input.contentHash,
-      sourceHtml: input.sourceHtml,
-      htmlMergeTokens: input.htmlMergeTokens,
-      campaignRecreate: input.campaignRecreate,
-      lastImportedAt: new Date(),
-      status: "active",
-      lastError: null,
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.mailchimpContentSyncStates.organizationId,
-        schema.mailchimpContentSyncStates.automationId,
-        schema.mailchimpContentSyncStates.resourceKind,
-        schema.mailchimpContentSyncStates.sourceId,
-      ],
-      set: {
-        sourceName: input.sourceName,
-        sourcePath: input.sourcePath,
-        sourceLocale: input.sourceLocale,
-        sourceContentHash: input.contentHash,
-        sourceHtml: input.sourceHtml,
-        htmlMergeTokens: input.htmlMergeTokens,
-        campaignRecreate: input.campaignRecreate,
-        lastImportedAt: new Date(),
-        status: "active",
-        lastError: null,
-        updatedAt: new Date(),
-      },
-    });
-}
-
-async function mergeMailchimpSyncLocaleCopyIds(input: {
+async function loadSyncState(input: {
   organizationId: string;
   automationId: string;
   resourceKind: MailchimpResourceKind;
   sourceId: string;
-  localeCopyIds: Record<string, string>;
-  sourceName: string;
-}): Promise<void> {
-  if (Object.keys(input.localeCopyIds).length === 0) {
-    return;
-  }
+}): Promise<SyncState | null> {
   const [row] = await db
-    .select({
-      id: schema.mailchimpContentSyncStates.id,
-      localeCopyIds: schema.mailchimpContentSyncStates.localeCopyIds,
-      localeCopyNames: schema.mailchimpContentSyncStates.localeCopyNames,
-    })
+    .select()
     .from(schema.mailchimpContentSyncStates)
     .where(
       and(
@@ -297,21 +170,34 @@ async function mergeMailchimpSyncLocaleCopyIds(input: {
       ),
     )
     .limit(1);
-  if (!row) {
-    return;
-  }
-  const localeCopyNames = { ...row.localeCopyNames };
-  for (const locale of Object.keys(input.localeCopyIds)) {
-    localeCopyNames[locale] = mailchimpCopyName(input.sourceName, locale);
-  }
+  return row ?? null;
+}
+
+async function rememberSyncState(
+  values: Omit<
+    typeof schema.mailchimpContentSyncStates.$inferInsert,
+    "status" | "lastError" | "lastImportedAt"
+  >,
+): Promise<void> {
+  const { organizationId, automationId, resourceKind, sourceId, ...changed } = values;
+  const state = {
+    ...changed,
+    lastImportedAt: new Date(),
+    status: "active" as const,
+    lastError: null,
+  };
   await db
-    .update(schema.mailchimpContentSyncStates)
-    .set({
-      localeCopyIds: { ...row.localeCopyIds, ...input.localeCopyIds },
-      localeCopyNames,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.mailchimpContentSyncStates.id, row.id));
+    .insert(schema.mailchimpContentSyncStates)
+    .values({ organizationId, automationId, resourceKind, sourceId, ...state })
+    .onConflictDoUpdate({
+      target: [
+        schema.mailchimpContentSyncStates.organizationId,
+        schema.mailchimpContentSyncStates.automationId,
+        schema.mailchimpContentSyncStates.resourceKind,
+        schema.mailchimpContentSyncStates.sourceId,
+      ],
+      set: { ...state, updatedAt: new Date() },
+    });
 }
 
 async function maybeCreateJob(input: {
@@ -381,147 +267,174 @@ async function maybeCreateJob(input: {
   return { jobId: created.jobId };
 }
 
-async function importCampaign(input: {
+type ImportContext = {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   projectId: string;
-  project: { id: string };
   client: MailchimpClient;
-  campaignId: string;
   sourceLocale: string;
   targetLocales: string[];
   workflowRunId?: string | null;
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
   policy: MailchimpExistingTranslationPolicy;
-  campaignByTitle: ReadonlyMap<string, string>;
-  templateByName: ReadonlyMap<string, string>;
-}): Promise<ImportItemOutcome> {
-  const campaign = await input.client.getCampaign(input.campaignId);
-  const title =
-    campaign.settings.title?.trim() || campaign.settings.subject_line?.trim() || input.campaignId;
-  if (isMailchimpLocaleCopyName(title)) {
-    return {
-      status: "skipped",
-      warning: `Skipped campaign "${title}" (${input.campaignId}): name looks like a locale copy.`,
-    };
-  }
-  const content = await input.client.getCampaignContent(input.campaignId);
-  const html = resolveCampaignHtml(content);
-  if (!html) {
-    return {
-      status: "skipped",
-      warning: `Skipped campaign "${title}" (${input.campaignId}): Mailchimp returned no HTML content.`,
-    };
-  }
-  const envelope = serializeMailchimpEnvelope({
-    subject: campaign.settings.subject_line ?? "",
-    previewText: campaign.settings.preview_text,
-    fromName: campaign.settings.from_name,
-    html,
-  });
-  const contentHash = hashMailchimpContent(envelope.html);
-  const sourcePath = buildMailchimpSourcePath({
-    kind: "campaign",
-    id: input.campaignId,
-    name: title,
-  });
-  const campaignRecreate = await resolveMailchimpCampaignRecreateForCopy(input.client, campaign);
-  const importWarnings: string[] = [];
-  if (!campaignRecreate) {
-    importWarnings.push(
-      `Campaign "${title}" (${input.campaignId}): push cannot create locale copies until Mailchimp has an audience with campaign defaults (from email), or the source campaign has a list and reply-to.`,
-    );
-  }
+  /** The locale copies in Mailchimp by name, where a name leads to one source only. */
+  copyIdByName: Record<MailchimpResourceKind, ReadonlyMap<string, string>>;
+  campaigns: MailchimpCampaignSummary[];
+};
 
-  const sourceFileId = await upsertSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
+/** Saves a campaign or template as a file, with the translations that Mailchimp has, and opens a job. */
+async function importItem(
+  context: ImportContext,
+  item: {
+    kind: MailchimpResourceKind;
+    id: string;
+    name: string;
+    fields: { subject: string; previewText?: string; fromName?: string; html: string };
+    campaignRecreate: MailchimpCampaignRecreateFields | null;
+    warnings: string[];
+  },
+): Promise<ImportItemOutcome> {
+  const { organizationId, projectId, automation, sourceLocale, targetLocales } = context;
+  const envelope = serializeMailchimpEnvelope(item.fields);
+  const contentHash = hashMailchimpContent(envelope.html);
+  const identity = {
+    organizationId,
+    automationId: automation.id,
+    resourceKind: item.kind,
+    sourceId: item.id,
+  };
+  const previous = await loadSyncState(identity);
+  const inSameProject = previous?.projectId === projectId;
+  // An item keeps its file when it is renamed in Mailchimp, so its translations stay with it.
+  const sourcePath = inSameProject ? previous.sourcePath : buildMailchimpSourcePath(item);
+
+  const sourceFileId = await saveEmailSourceFile({
+    organizationId,
+    project: { id: projectId },
     sourcePath,
-    html: envelope.html,
+    content: envelope.html,
+    contentType: "text/html",
+    uploadSurface: "mailchimp_automation",
     hash: contentHash,
-    sourceLocale: input.sourceLocale,
-    workflowRunId: input.workflowRunId,
+    sourceLocale,
+    workflowRunId: context.workflowRunId,
   });
   if (!sourceFileId) {
-    return { status: "failed" };
+    return {
+      status: "failed",
+      warning: `Could not save ${item.kind} "${item.name}" (${item.id}) as a file.`,
+    };
   }
-
-  await rememberSyncState({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "campaign",
-    sourceId: input.campaignId,
-    sourceName: title,
+  await protectPersonalizationTags({
+    organizationId,
+    projectId,
     sourcePath,
-    sourceLocale: input.sourceLocale,
-    contentHash,
-    sourceHtml: html,
-    htmlMergeTokens: envelope.htmlTokens,
-    campaignRecreate,
+    pattern: MAILCHIMP_MERGE_TAG_PATTERN,
   });
-
-  const jobOutcome = await maybeCreateJob({
-    automation: input.automation,
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourceFileId,
-    sourceLocale: input.sourceLocale,
-    targetLocales: input.targetLocales,
-    openJobs: input.openJobs,
-    resourceLabel: `campaign "${title}"`,
-  });
-  if (jobOutcome.warning) {
-    importWarnings.push(jobOutcome.warning);
-  }
 
   const seed = await seedMailchimpLocaleCopies({
-    client: input.client,
-    organizationId: input.organizationId,
-    projectId: input.projectId,
+    client: context.client,
+    organizationId,
+    projectId,
     sourcePath,
-    sourceName: title,
-    resourceKind: "campaign",
-    targetLocales: input.targetLocales,
-    policy: input.policy,
-    campaignByTitle: input.campaignByTitle,
-    templateByName: input.templateByName,
+    sourceName: item.name,
+    sourceEnvelopeHtml: envelope.html,
+    resourceKind: item.kind,
+    targetLocales,
+    policy: context.policy,
+    knownCopyIds: previous?.localeCopyIds ?? {},
+    importedHashes: inSameProject ? previous.importedTranslationHashes : {},
+    copyIdByName: context.copyIdByName[item.kind],
   });
-  await mergeMailchimpSyncLocaleCopyIds({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    resourceKind: "campaign",
-    sourceId: input.campaignId,
-    sourceName: title,
+  await rememberSyncState({
+    ...identity,
+    projectId,
+    sourceName: item.name,
+    sourcePath,
+    sourceLocale,
+    sourceContentHash: contentHash,
+    sourceHtml: item.fields.html,
+    htmlMergeTokens: envelope.htmlTokens,
+    campaignRecreate: item.campaignRecreate,
     localeCopyIds: seed.localeCopyIds,
+    localeCopyNames: Object.fromEntries(
+      Object.keys(seed.localeCopyIds).map((locale) => [
+        locale,
+        mailchimpCopyName(item.name, locale),
+      ]),
+    ),
+    importedTranslationHashes: seed.importedHashes,
   });
 
+  const openLocales = targetLocales.filter((locale) => !seed.completeLocales.includes(locale));
+  const job =
+    openLocales.length === 0 && targetLocales.length > 0
+      ? {}
+      : await maybeCreateJob({
+          automation,
+          organizationId,
+          projectId,
+          sourceFileId,
+          sourceLocale,
+          targetLocales: openLocales,
+          openJobs: context.openJobs,
+          resourceLabel: `${item.kind} "${item.name}"`,
+        });
+  const warnings = [...item.warnings, ...seed.warnings, ...(job.warning ? [job.warning] : [])];
   return {
     status: "imported",
-    jobId: jobOutcome.jobId,
-    warning: importWarnings.length > 0 ? importWarnings.join(" ") : undefined,
+    jobId: job.jobId,
+    warning: warnings.length > 0 ? warnings.join(" ") : undefined,
   };
 }
 
-async function importTemplate(input: {
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  project: { id: string };
-  client: MailchimpClient;
-  templateId: string;
-  sourceLocale: string;
-  targetLocales: string[];
-  workflowRunId?: string | null;
-  openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
-  policy: MailchimpExistingTranslationPolicy;
-  campaignByTitle: ReadonlyMap<string, string>;
-  templateByName: ReadonlyMap<string, string>;
-  campaigns: MailchimpCampaignSummary[];
-}): Promise<ImportItemOutcome> {
-  const template = await input.client.getTemplate(input.templateId);
-  const name = template.name?.trim() || input.templateId;
-  const templateSkipReason = mailchimpTemplateSkipReason({
+async function importCampaign(
+  context: ImportContext,
+  campaignId: string,
+): Promise<ImportItemOutcome> {
+  const campaign = await context.client.getCampaign(campaignId);
+  const { settings } = campaign;
+  const name = settings.title?.trim() || settings.subject_line?.trim() || campaignId;
+  if (isMailchimpLocaleCopyName(name)) {
+    return {
+      status: "skipped",
+      warning: `Skipped campaign "${name}" (${campaignId}): name looks like a locale copy.`,
+    };
+  }
+  const html = resolveCampaignHtml(await context.client.getCampaignContent(campaignId));
+  if (!html) {
+    return {
+      status: "skipped",
+      warning: `Skipped campaign "${name}" (${campaignId}): Mailchimp returned no HTML content.`,
+    };
+  }
+  const campaignRecreate = await resolveMailchimpCampaignRecreateForCopy(context.client, campaign);
+  return importItem(context, {
+    kind: "campaign",
+    id: campaignId,
+    name,
+    fields: {
+      subject: settings.subject_line ?? "",
+      previewText: settings.preview_text,
+      fromName: settings.from_name,
+      html,
+    },
+    campaignRecreate,
+    warnings: campaignRecreate
+      ? []
+      : [
+          `Campaign "${name}" (${campaignId}): push cannot create locale copies until Mailchimp has an audience with campaign defaults (from email), or the source campaign has a list and reply-to.`,
+        ],
+  });
+}
+
+async function importTemplate(
+  context: ImportContext,
+  templateId: string,
+): Promise<ImportItemOutcome> {
+  const template = await context.client.getTemplate(templateId);
+  const name = template.name?.trim() || templateId;
+  const skipReason = mailchimpTemplateSkipReason({
     id: template.id,
     name,
     type: template.type ?? "user",
@@ -529,107 +442,47 @@ async function importTemplate(input: {
     drag_and_drop: template.drag_and_drop,
     active: template.active,
   });
-  if (templateSkipReason) {
-    return {
-      status: "skipped",
-      warning: `Skipped "${name}": ${templateSkipReason}.`,
-    };
+  if (skipReason) {
+    return { status: "skipped", warning: `Skipped "${name}": ${skipReason}.` };
   }
   if (isMailchimpLocaleCopyName(name)) {
     return {
       status: "skipped",
-      warning: `Skipped template "${name}" (${input.templateId}): name looks like a locale copy.`,
+      warning: `Skipped template "${name}" (${templateId}): name looks like a locale copy.`,
     };
   }
-  const html = await resolveTemplateHtml(input.client, input.templateId, template, input.campaigns);
+  const html = await resolveTemplateHtml(context.client, templateId, template, context.campaigns);
   if (!html) {
     return {
       status: "skipped",
-      warning: `Skipped template "${name}" (${input.templateId}): Mailchimp does not expose this template's HTML. Import a campaign that uses it instead.`,
+      warning: `Skipped template "${name}" (${templateId}): Mailchimp does not expose this template's HTML. Import a campaign that uses it instead.`,
     };
   }
-  const envelope = serializeMailchimpEnvelope({
-    subject: name,
-    previewText: "",
-    fromName: "",
-    html,
-  });
-  const contentHash = hashMailchimpContent(envelope.html);
-  const sourcePath = buildMailchimpSourcePath({
+  return importItem(context, {
     kind: "template",
-    id: input.templateId,
+    id: templateId,
     name,
-  });
-
-  const sourceFileId = await upsertSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    html: envelope.html,
-    hash: contentHash,
-    sourceLocale: input.sourceLocale,
-    workflowRunId: input.workflowRunId,
-  });
-  if (!sourceFileId) {
-    return { status: "failed" };
-  }
-
-  await rememberSyncState({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "template",
-    sourceId: input.templateId,
-    sourceName: name,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    contentHash,
-    sourceHtml: html,
-    htmlMergeTokens: envelope.htmlTokens,
+    // Its name is not part of the email, and copies are named after the source.
+    fields: { subject: "", html },
     campaignRecreate: null,
+    warnings: [],
   });
+}
 
-  const importWarnings: string[] = [];
-  const jobOutcome = await maybeCreateJob({
-    automation: input.automation,
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourceFileId,
-    sourceLocale: input.sourceLocale,
-    targetLocales: input.targetLocales,
-    openJobs: input.openJobs,
-    resourceLabel: `template "${name}"`,
-  });
-  if (jobOutcome.warning) {
-    importWarnings.push(jobOutcome.warning);
+/** The ids of locale copies by name. Copies of sources with the same name cannot be told apart. */
+function copyIdsByName(items: { id: string; name: string }[]): Map<string, string> {
+  const counts = new Map<string, number>();
+  for (const { name } of items) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-
-  const seed = await seedMailchimpLocaleCopies({
-    client: input.client,
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath,
-    sourceName: name,
-    resourceKind: "template",
-    targetLocales: input.targetLocales,
-    policy: input.policy,
-    campaignByTitle: input.campaignByTitle,
-    templateByName: input.templateByName,
-  });
-  await mergeMailchimpSyncLocaleCopyIds({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    resourceKind: "template",
-    sourceId: input.templateId,
-    sourceName: name,
-    localeCopyIds: seed.localeCopyIds,
-  });
-
-  return {
-    status: "imported",
-    jobId: jobOutcome.jobId,
-    warning: importWarnings.length > 0 ? importWarnings.join(" ") : undefined,
-  };
+  return new Map(
+    items
+      .filter(({ name }) => {
+        const sourceName = name.slice(0, name.lastIndexOf("[")).trim();
+        return isMailchimpLocaleCopyName(name) && (counts.get(sourceName) ?? 0) <= 1;
+      })
+      .map(({ id, name }) => [name, id]),
+  );
 }
 
 export async function runImportMailchimpContent(input: {
@@ -653,7 +506,7 @@ export async function runImportMailchimpContent(input: {
     fetchImpl: input.fetchImpl,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.code);
+    throw new Error(loaded.error.message);
   }
 
   const [project] = await db
@@ -702,20 +555,41 @@ export async function runImportMailchimpContent(input: {
   const campaigns = await loaded.value.client.listRegularCampaigns();
   const templates = await loaded.value.client.listUserTemplates();
 
-  const campaignByTitle = new Map<string, string>();
-  for (const item of campaigns) {
-    const title = item.settings.title?.trim();
-    if (title) {
-      campaignByTitle.set(title, item.id);
+  const context: ImportContext = {
+    organizationId: input.organizationId,
+    automation: input.automation,
+    projectId,
+    client: loaded.value.client,
+    sourceLocale,
+    targetLocales,
+    workflowRunId: input.workflowRunId,
+    openJobs,
+    policy,
+    copyIdByName: {
+      campaign: copyIdsByName(
+        campaigns.map(({ id, settings }) => ({ id, name: settings.title?.trim() ?? "" })),
+      ),
+      template: copyIdsByName(
+        templates.map(({ id, name }) => ({ id: String(id), name: name.trim() })),
+      ),
+    },
+    campaigns,
+  };
+  const addOutcome = (outcome: ImportItemOutcome) => {
+    result[outcome.status] += 1;
+    if (outcome.warning) {
+      result.warnings.push(outcome.warning);
     }
-  }
-  const templateByName = new Map<string, string>();
-  for (const item of templates) {
-    const name = item.name.trim();
-    if (name) {
-      templateByName.set(name, String(item.id));
+    if (outcome.jobId) {
+      result.jobsCreated += 1;
+      result.jobIds.push(outcome.jobId);
     }
-  }
+  };
+  const failedOutcome = (label: string, sourceId: string, error: unknown): ImportItemOutcome => {
+    const message = formatMailchimpApiError(error);
+    logger.warn({ sourceId, error: message }, "mailchimp import failed");
+    return { status: "failed", warning: `${label}: ${message}` };
+  };
 
   for (const item of campaigns) {
     if (
@@ -727,34 +601,14 @@ export async function runImportMailchimpContent(input: {
     ) {
       continue;
     }
-    try {
-      const outcome = await importCampaign({
-        organizationId: input.organizationId,
-        automation: input.automation,
-        projectId,
-        project: { id: project.id },
-        client: loaded.value.client,
-        campaignId: item.id,
-        sourceLocale,
-        targetLocales,
-        workflowRunId: input.workflowRunId,
-        openJobs,
-        policy,
-        campaignByTitle,
-        templateByName,
-      });
-      result[outcome.status] += 1;
-      if (outcome.warning) {
-        result.warnings.push(outcome.warning);
-      }
-      if (outcome.jobId) {
-        result.jobsCreated += 1;
-        result.jobIds.push(outcome.jobId);
-      }
-    } catch (error) {
-      logger.warn({ sourceId: item.id, error: String(error) }, "mailchimp campaign import failed");
-      result.failed += 1;
+    if (item.settings.title?.startsWith(MAILCHIMP_PREVIEW_CAMPAIGN_TITLE)) {
+      continue;
     }
+    addOutcome(
+      await importCampaign(context, item.id).catch((error: unknown) =>
+        failedOutcome(`Campaign "${item.settings.title?.trim() || item.id}"`, item.id, error),
+      ),
+    );
   }
 
   for (const item of templates) {
@@ -777,35 +631,11 @@ export async function runImportMailchimpContent(input: {
       }
       continue;
     }
-    try {
-      const outcome = await importTemplate({
-        organizationId: input.organizationId,
-        automation: input.automation,
-        projectId,
-        project: { id: project.id },
-        client: loaded.value.client,
-        templateId: id,
-        sourceLocale,
-        targetLocales,
-        workflowRunId: input.workflowRunId,
-        openJobs,
-        policy,
-        campaignByTitle,
-        templateByName,
-        campaigns,
-      });
-      result[outcome.status] += 1;
-      if (outcome.warning) {
-        result.warnings.push(outcome.warning);
-      }
-      if (outcome.jobId) {
-        result.jobsCreated += 1;
-        result.jobIds.push(outcome.jobId);
-      }
-    } catch (error) {
-      logger.warn({ sourceId: id, error: String(error) }, "mailchimp template import failed");
-      result.failed += 1;
-    }
+    addOutcome(
+      await importTemplate(context, id).catch((error: unknown) =>
+        failedOutcome(`Template "${item.name?.trim() || id}"`, id, error),
+      ),
+    );
   }
 
   return result;

@@ -320,7 +320,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       variant={method === value ? "default" : "outline"}
                       aria-pressed={method === value}
                       align="start"
-                      className="h-auto min-h-16 whitespace-normal py-2"
+                      size="lg"
+                      height="content"
                       onClick={() => {
                         store.setMethod(value);
                       }}
@@ -596,13 +597,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.lastStep)}
                 </Text>
-                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                <Grid columns={{ small: 3, base: 1 }} spacing="1u">
                   <Button
                     type="button"
                     variant={projectMode === "create" ? "default" : "outline"}
                     aria-pressed={projectMode === "create"}
                     align="start"
-                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
+                    size="lg"
+                    height="content"
                     onClick={() => {
                       store.setProjectMode("create");
                     }}
@@ -622,7 +624,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     disabled={projectsLoading || projects.length === 0}
                     aria-pressed={projectMode === "existing"}
                     align="start"
-                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
+                    size="lg"
+                    height="content"
                     onClick={() => {
                       store.setProjectMode("existing");
                     }}
@@ -647,7 +650,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     variant={projectMode === "unassigned" ? "default" : "outline"}
                     aria-pressed={projectMode === "unassigned"}
                     align="start"
-                    className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
+                    size="lg"
+                    height="content"
                     onClick={() => {
                       store.setProjectMode("unassigned");
                     }}
@@ -661,7 +665,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       </Text>
                     </Box>
                   </Button>
-                </Row>
+                </Grid>
                 {projectMode === "existing" ? (
                   <Field invalid={Boolean(error)}>
                     <FieldLabel htmlFor={`${domainId}-project`}>

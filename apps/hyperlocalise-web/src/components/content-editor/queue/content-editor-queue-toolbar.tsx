@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { ListChecksIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { observer } from "mobx-react-lite";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -32,18 +32,14 @@ import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
+import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
 import { SearchField } from "@/components/ui/search-field";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
-import {
-  countAdvancedQueueFilterFields,
-  includedTagsOnly,
-  isCatQueueFilterEmpty,
-  withoutShownScope,
-} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { isCatQueueFilterEmpty } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import {
@@ -53,15 +49,17 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "./content-editor-queue-filter";
+import { contentEditorQueueFilterCategoryMessages as messages } from "./content-editor-queue-filter-categories.messages";
+import type { ContentEditorQueueFilters } from "./content-editor-queue-filter-fields";
 import {
   ContentEditorQueueFilterMenu,
-  resolveQueueFilterButtonMessage,
+  ContentEditorQueueFilterRegistration,
 } from "./content-editor-queue-filter-menu";
-import { ContentEditorAdvancedQueueFilterDialog } from "./content-editor-advanced-queue-filter-dialog";
 import { ContentEditorOverflowMenu } from "./content-editor-overflow-menu";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
 import {
@@ -71,45 +69,7 @@ import {
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
-export type ContentEditorQueueFilterSelection = {
-  filter: ContentEditorQueueFilter;
-  qualifier?: string;
-  sort?: ContentEditorQueueSort;
-};
-
-/**
- * Applies a quick filter picked from the filter menu or the view strip. Searched tags stay, as
- * the search text does, and a key job's scope stays with them.
- */
-function applyQueueFilterSelection(
-  selection: ContentEditorQueueFilterSelection,
-  {
-    queueAdvanced,
-    providerKind,
-    onQueueFilterChange,
-    onQueueFilterQualifierChange,
-    onQueueAdvancedChange,
-    onQueueSortChange,
-  }: {
-    queueAdvanced?: ContentEditorAdvancedQueueFilter;
-    providerKind?: string | null;
-    onQueueFilterChange: (filter: ContentEditorQueueFilter) => void;
-    onQueueFilterQualifierChange?: (qualifier: string | undefined) => void;
-    onQueueAdvancedChange?: (filter: ContentEditorAdvancedQueueFilter | undefined) => void;
-    onQueueSortChange?: (sort: ContentEditorQueueSort) => void;
-  },
-) {
-  const jobId = queueAdvanced?.jobId;
-  const kept = isQueueTagSearchEnabled(providerKind) ? includedTagsOnly(queueAdvanced) : undefined;
-  onQueueFilterChange(selection.filter);
-  onQueueFilterQualifierChange?.(selection.qualifier);
-  onQueueAdvancedChange?.(jobId ? { ...kept, jobId } : kept);
-  if (selection.sort) {
-    onQueueSortChange?.(selection.sort);
-  }
-}
-
-export function ContentEditorQueueToolbar({
+export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
   extensionControls,
   search = "",
   onSearchChange,
@@ -216,30 +176,42 @@ export function ContentEditorQueueToolbar({
   findReplace?: ContentEditorFindReplaceHandlers;
 }) {
   const intl = useIntl();
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const workspace = useOptionalCatWorkspace();
+  // useState, not useMemo: the React Compiler caches what render reads from a store memoised once.
+  const [localToolbar] = useState(() => new ViewToolbarStore());
+  const viewToolbar = workspace?.viewToolbar ?? localToolbar;
+  const filters = useMemo<ContentEditorQueueFilters>(
+    () => ({
+      filter: queueFilter,
+      qualifier: queueFilterQualifier,
+      advanced: queueAdvanced,
+    }),
+    [queueAdvanced, queueFilter, queueFilterQualifier],
+  );
+  const applyFilters = useCallback(
+    (next: ContentEditorQueueFilters) => {
+      onQueueFilterChange?.(next.filter);
+      onQueueFilterQualifierChange?.(next.qualifier);
+      onQueueAdvancedChange?.(next.advanced);
+    },
+    [onQueueAdvancedChange, onQueueFilterChange, onQueueFilterQualifierChange],
+  );
   const canEnterSelectionMode = Boolean(onSelectionModeChange);
   const isSelecting = canEnterSelectionMode && selectionMode;
   const showBulkBar = isSelecting && selectedCount > 0;
-  const hasActiveFilter =
-    queueFilter !== "all" || Boolean(queueFilterQualifier) || !isCatQueueFilterEmpty(queueAdvanced);
   const tagSearchEnabled = isQueueTagSearchEnabled(providerKind);
-  // A key job's scope and searched tags show beside the search box, so the button names the
-  // quick filter unless other advanced filters are set.
-  const shownAdvanced = withoutShownScope(queueAdvanced, tagSearchEnabled);
-  const filterButtonMessage = resolveQueueFilterButtonMessage({
-    queueFilter,
-    queueSort,
-    queueAdvanced: shownAdvanced,
-  });
-  const filterButtonValues = { count: countAdvancedQueueFilterFields(shownAdvanced) };
+  const activeFilters = viewToolbar.activeFilters.map((filter) =>
+    intl.formatMessage(messages.activeFilter, {
+      field: filter.fieldLabel,
+      value: filter.valueLabel,
+    }),
+  );
   // Placeholder reuse or a not-yet-ingested cache hit can keep chrome mounted
   // while the store still holds the previous page — never treat those ids as
   // bulk targets.
   const bulkTargetsReady = !isQueueLoading;
-  // A key job's scope rides in the advanced filter; other filter changes keep it.
+  // The strings of one task ride in the advanced filter.
   const jobId = queueAdvanced?.jobId;
-  const keepJobScope = (filter: ContentEditorAdvancedQueueFilter | undefined) =>
-    jobId ? { ...filter, jobId } : filter;
   const selectableVisibleCount = bulkTargetsReady ? visibleCount : 0;
   const tagSearch = useContentEditorTagSearch({
     enabled: tagSearchEnabled,
@@ -267,7 +239,6 @@ export function ContentEditorQueueToolbar({
       variant="ghost"
       size="compact"
       // The same height as the other bulk buttons, so the bar is no taller than the toolbar it replaces.
-
       onClick={onSelectAllVisible}
       disabled={selectableVisibleCount === 0 || isBulkActionPending}
     >
@@ -288,6 +259,17 @@ export function ContentEditorQueueToolbar({
       alignX="end"
       spacing="1u"
     >
+      {onQueueFilterChange ? (
+        <ContentEditorQueueFilterRegistration
+          toolbar={viewToolbar}
+          filters={filters}
+          availableQueueFilters={availableQueueFilters}
+          providerKind={providerKind}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          onChange={applyFilters}
+        />
+      ) : null}
       {jobId && onQueueAdvancedChange ? (
         <Box
           role="status"
@@ -307,8 +289,7 @@ export function ContentEditorQueueToolbar({
           <Button
             type="button"
             variant="link"
-            size="sm"
-            className="text-xs"
+            size="xs"
             onClick={() => {
               const rest = { ...queueAdvanced };
               delete rest.jobId;
@@ -335,13 +316,7 @@ export function ContentEditorQueueToolbar({
           textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHint} />
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="text-xs"
-            onClick={onDismissNewTaskHint}
-          >
+          <Button type="button" variant="link" size="xs" onClick={onDismissNewTaskHint}>
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
           </Button>
         </Box>
@@ -373,12 +348,10 @@ export function ContentEditorQueueToolbar({
           {onSearchChange ? (
             <div className="relative min-w-0 flex-1 basis-full sm:basis-40">
               {tagSearch.active ? (
-                // Tag filters sit in the box as pills before the text, as fields do in a
-                // visual workflow's settings.
+                // A finished `tag:` word becomes a Labels filter, in the row of active filters.
                 <InputGroup size="sm">
-                  <InputGroupAddon align="inline-start" overflow="scroll">
+                  <InputGroupAddon align="inline-start">
                     <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" />
-                    {tagSearch.chips}
                   </InputGroupAddon>
                   <InputGroupInput
                     value={tagSearch.inputValue}
@@ -391,11 +364,9 @@ export function ContentEditorQueueToolbar({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    placeholder={
-                      tagSearch.hasTags
-                        ? undefined
-                        : intl.formatMessage(contentEditorTagSearchMessages.searchPlaceholder)
-                    }
+                    placeholder={intl.formatMessage(
+                      contentEditorTagSearchMessages.searchPlaceholder,
+                    )}
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
                     font="mono"
                     data-content-editor-string-search="true"
@@ -428,50 +399,7 @@ export function ContentEditorQueueToolbar({
             </div>
           ) : null}
 
-          {onQueueFilterChange ? (
-            <>
-              <ContentEditorQueueFilterMenu
-                queueFilter={queueFilter}
-                queueSort={queueSort}
-                queueFilterQualifier={queueFilterQualifier}
-                queueAdvanced={queueAdvanced}
-                availableQueueFilters={availableQueueFilters}
-                availableQueueSorts={availableQueueSorts}
-                providerKind={providerKind}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                activeLabel={
-                  hasActiveFilter || (queueFilter === "all" && queueSort === "untranslated_first")
-                    ? intl.formatMessage(filterButtonMessage, filterButtonValues)
-                    : undefined
-                }
-                onSelect={(selection) =>
-                  applyQueueFilterSelection(selection, {
-                    queueAdvanced,
-                    providerKind,
-                    onQueueFilterChange,
-                    onQueueFilterQualifierChange,
-                    onQueueAdvancedChange,
-                    onQueueSortChange,
-                  })
-                }
-                onOpenAdvanced={() => setAdvancedOpen(true)}
-              />
-              <ContentEditorAdvancedQueueFilterDialog
-                open={advancedOpen}
-                onOpenChange={setAdvancedOpen}
-                value={queueAdvanced}
-                providerKind={providerKind}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                onApply={(filter) => {
-                  onQueueFilterChange("all");
-                  onQueueFilterQualifierChange?.(undefined);
-                  onQueueAdvancedChange?.(keepJobScope(filter));
-                }}
-              />
-            </>
-          ) : null}
+          {onQueueFilterChange ? <ContentEditorQueueFilterMenu toolbar={viewToolbar} /> : null}
 
           {isSelecting ? selectAllButton : null}
         </>
@@ -507,7 +435,11 @@ export function ContentEditorQueueToolbar({
           availableQueueSorts={availableQueueSorts}
         />
         <ContentEditorOverflowMenu
-          filterLabel={intl.formatMessage(filterButtonMessage, filterButtonValues)}
+          filterLabel={
+            activeFilters.length > 0
+              ? intl.formatList(activeFilters, { type: "unit" })
+              : intl.formatMessage(contentEditorQueuePanelMessages.filterAll)
+          }
           onDownloadFilteredView={onDownloadFilteredView}
           isDownloadingFilteredView={isDownloadingFilteredView}
           onImportBilingualFile={onImportBilingualFile}
@@ -517,7 +449,7 @@ export function ContentEditorQueueToolbar({
       </ViewToolbarControls>
     </Box>
   );
-}
+});
 
 const BULK_ACTION_LABELS = {
   approve: contentEditorBulkProgressMessages.approve,
@@ -648,7 +580,7 @@ function ContentEditorBulkBar({
                 type="button"
                 variant="ghost"
                 size="compact"
-                className="font-normal"
+                weight="regular"
                 disabled={isBulkActionPending}
               />
             }
@@ -696,7 +628,7 @@ function ContentEditorBulkBar({
         type="button"
         variant="ghost"
         size="compact"
-        className="ms-auto"
+        selfAlign="end"
         onClick={onDone}
         disabled={isBulkActionPending}
       >

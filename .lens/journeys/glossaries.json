@@ -1,6 +1,6 @@
 {
   "title": "Glossaries",
-  "order": 11,
+  "order": 12,
   "about": "The company's terms: making them, agreeing on them and using them.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -45,6 +45,19 @@
           ]
         },
         { "id": "term.many", "title": "Change or delete many concepts", "who": "Manager" },
+        {
+          "id": "term.extract",
+          "title": "Find new terms in the projects' files, and add them",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.extract.ignore", "title": "Ignore one, or bring it back", "who": "Manager" },
+            {
+              "id": "term.extract.roles",
+              "title": "A translator's terms wait for review",
+              "who": "Translator"
+            }
+          ]
+        },
         {
           "id": "term.find",
           "title": "Search, filter and page through concepts",

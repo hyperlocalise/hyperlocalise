@@ -208,6 +208,7 @@ export function createWebChatAgentUIStreamResponse(input: {
 
       const languageModel = await resolveHyperlocaliseAgentLanguageModel({
         organizationId: input.automation.organizationId,
+        projectId: input.automation.projectId,
       });
 
       await reserveAgentRuntimeUsage({

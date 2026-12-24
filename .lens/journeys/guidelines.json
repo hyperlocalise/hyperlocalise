@@ -1,7 +1,7 @@
 {
   "title": "Guidelines",
-  "order": 13,
-  "about": "Style guides that AI follows and checks.",
+  "order": 6,
+  "about": "The company's style guides and rules: writing them, saying where they count, and having AI follow and check them.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
@@ -70,6 +70,25 @@
             }
           ]
         },
+        { "id": "guide.access", "title": "Only managers can open guidelines", "who": "Manager" }
+      ]
+    },
+    {
+      "id": "follow",
+      "title": "Follow it and check against it",
+      "steps": [
+        {
+          "id": "guide.follow",
+          "title": "AI translates by it",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.follow.image",
+              "title": "Also the text in an image",
+              "who": "Manager"
+            }
+          ]
+        },
         { "id": "guide.read", "title": "Read it beside the string", "who": "Translator" },
         {
           "id": "guide.check",
@@ -81,10 +100,14 @@
               "id": "guide.check.failed",
               "title": "The guideline check fails, and the other checks finish",
               "who": "Manager"
+            },
+            {
+              "id": "guide.check.assistant",
+              "title": "An AI assistant checks copy against it",
+              "who": "Anyone"
             }
           ]
-        },
-        { "id": "guide.access", "title": "Only managers can open guidelines", "who": "Manager" }
+        }
       ]
     }
   ]

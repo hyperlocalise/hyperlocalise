@@ -47,6 +47,8 @@ import { ContentEditorWebflowIngestButton } from "@/components/content-editor/pa
 import { ContentEditorWebflowPushButton } from "@/components/content-editor/page/content-editor-webflow-push-button";
 import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/page/content-editor-storyblok-ingest-button";
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
+import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
+import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -314,10 +316,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -364,10 +368,12 @@ function ProjectFileContentEditorPageContentInner({
                 ? filesQuery.error.message
                 : intl.formatMessage(messages.unableToLoad)}
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -392,13 +398,17 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
-            <FormattedMessage {...messages.sourceFileMissing} />
-          </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="1u">
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.sourceFileMissing} />
+            </TypographyP>
+          </Box>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -411,10 +421,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -470,10 +482,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -743,6 +757,20 @@ function ProjectFileContentEditorPageContentInner({
               pageNavigationGuardRef={pageNavigationGuardRef}
             />
             <ContentEditorStoryblokPushButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorZendeskIngestButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorZendeskPushButton
               organizationSlug={organizationSlug}
               projectId={projectId}
               canManageAutomations={canManageAutomations}

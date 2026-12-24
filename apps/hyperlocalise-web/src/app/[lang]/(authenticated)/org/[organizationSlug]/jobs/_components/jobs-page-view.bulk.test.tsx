@@ -139,6 +139,25 @@ describe("jobs list bulk actions", () => {
     );
   });
 
+  it("marks the ticked jobs as urgent", async () => {
+    mocks.bulk.mockResolvedValue({ jobs: [{ id: "job_queued", outcome: "updated" }] });
+    renderJobs({ canManageJobs: true });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
+    await userEvent.click(
+      within(screen.getByRole("toolbar")).getByRole("button", { name: "Urgent" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+
+    await waitFor(() =>
+      expect(mocks.bulk).toHaveBeenCalledWith("acme", {
+        action: "update",
+        jobIds: ["job_queued"],
+        changes: { urgent: true },
+      }),
+    );
+  });
+
   it("keeps the bar and its count when jobs are unticked while an action runs", async () => {
     mocks.listMembers.mockResolvedValue({ members: [] });
     const request = Promise.withResolvers<unknown>();

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -311,9 +312,11 @@ function DefaultRenderFilesError({
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.filesFailedToLoad} />
       </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
-      </TypographyP>
+      <Box paddingTop="0.5u">
+        <TypographyP size="small" tone="subtle">
+          {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
+        </TypographyP>
+      </Box>
     </>
   );
 }
@@ -414,6 +417,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   );
 
   const { client: goSvcClient } = useGoSvcClient();
+  const aiDisabledBy = useProjectAiDisabledBy({ organizationSlug, projectId });
   const [keepApprovedTranslations, setKeepApprovedTranslations] = useState(false);
   const [deleteMissingKeys, setDeleteMissingKeys] = useState(false);
   // Shares its cache with the project settings page, which owns this setting.
@@ -818,6 +822,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       nativeSourcePaths,
       branch: selectedBranch,
       onViewStrings: (file) => openFileInCat(file.sourcePath),
+      aiDisabledBy,
       onTranslateFile: (file) => openFileDialog(file, "translate"),
       onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
@@ -834,6 +839,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         : {}),
     }),
     [
+      aiDisabledBy,
       canUploadSources,
       canImportTranslations,
       highlightLocale,
@@ -1468,9 +1474,11 @@ export function ProjectFilesPageContentView({
 
             <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
               {isFilesLoading ? (
-                <TypographyP className="p-4" size="small" tone="subtle">
-                  <FormattedMessage {...messages.loadingFiles} />
-                </TypographyP>
+                <Box padding="2u">
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.loadingFiles} />
+                  </TypographyP>
+                </Box>
               ) : filesError ? (
                 <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (

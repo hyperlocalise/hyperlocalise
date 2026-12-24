@@ -247,6 +247,7 @@ describe("project job create", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });
@@ -1154,6 +1155,57 @@ describe("project job create", () => {
     expect(reserved).toHaveLength(1);
   });
 
+  it("creates a job for a machine translation engine only while the workspace has its key", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = () =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model: { source: "byok", provider: "google_translate", id: "google-translate" },
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    const withoutKey = await create();
+    expect(withoutKey.status).toBe(400);
+    await expect(withoutKey.json()).resolves.toMatchObject({
+      error: "translation_model_key_missing",
+    });
+
+    // Creating the job only asks whether there is a key, and never reads it.
+    await db.insert(schema.organizationMachineTranslationCredentials).values({
+      organizationId: organization.id,
+      provider: "google_translate",
+      maskedApiKeySuffix: "••••test",
+      encryptionAlgorithm: "aes-256-gcm",
+      ciphertext: "ciphertext",
+      iv: "iv",
+      authTag: "tag",
+      lastValidatedAt: new Date(),
+    });
+    expect((await create()).status).toBe(201);
+  });
+
   it("pins Lara on a job, and refuses the job when no AI credit is left", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
@@ -1209,6 +1261,7 @@ describe("project job create", () => {
     expect((await create()).status).toBe(402);
     expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });

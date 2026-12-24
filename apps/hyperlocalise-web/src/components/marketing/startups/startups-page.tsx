@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -76,10 +76,10 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/45 to-black/85"
           aria-hidden
         />
-        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col items-center justify-center px-5 py-28 text-center sm:px-8 lg:px-10">
-          <TypographyH1 className="max-w-3xl text-white" wrapStyle="balance">
-            {copy.headline}
-          </TypographyH1>
+        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col items-center justify-center px-5 py-28 text-center text-white sm:px-8 lg:px-10">
+          <div className="max-w-3xl">
+            <TypographyH1 wrapStyle="balance">{copy.headline}</TypographyH1>
+          </div>
           <p className="mt-5 text-lg text-white/80 sm:text-xl">{copy.offerLine}</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
@@ -105,12 +105,9 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         <Box tagName="section" border="top" aria-labelledby="startups-why-heading">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
             <Box maxWidth="article" display="flex" flexDirection="column" spacing="2u">
-              <TypographyH2
-                id="startups-why-heading"
-                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-              >
+              <Title id="startups-why-heading" tagName="h2" typographyRole="marketing-section">
                 {copy.whyHeading}
-              </TypographyH2>
+              </Title>
               <TypographyP size="large" tone="subtle">
                 {copy.whySubcopy}
               </TypographyP>
@@ -159,12 +156,9 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         <Box tagName="section" border="top" aria-labelledby="startups-proof-heading">
           <div className="flex flex-col gap-16 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
             <Rows spacing="6u">
-              <TypographyH2
-                id="startups-proof-heading"
-                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-              >
+              <Title id="startups-proof-heading" tagName="h2" typographyRole="marketing-section">
                 {copy.proofHeading}
-              </TypographyH2>
+              </Title>
 
               <div className="space-y-8">
                 <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -191,7 +185,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                     </li>
                   ))}
                 </ul>
-                <TypographyP className="max-w-2xl" size="large" tone="subtle">
+                <TypographyP maxWidth="42rem" size="large" tone="subtle">
                   {copy.tourfinderResult}
                 </TypographyP>
               </div>
@@ -255,13 +249,10 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         >
           <div className="grid gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16 lg:px-10">
             <Rows spacing="2.5u">
-              <TypographyH2
-                id="startups-program-heading"
-                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-              >
+              <Title id="startups-program-heading" tagName="h2" typographyRole="marketing-section">
                 {copy.programHeading}
-              </TypographyH2>
-              <TypographyP className="max-w-xl" size="large" tone="subtle">
+              </Title>
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
                 {copy.programSubcopy}
               </TypographyP>
               <Box paddingTop="1u">
@@ -303,16 +294,19 @@ export function StartupsPage({ locale }: StartupsPageProps) {
 
         <Box tagName="section" border="top" aria-labelledby="startups-final-cta-heading">
           <div className="px-5 py-20 text-center sm:px-8 sm:py-24 lg:px-10">
-            <TypographyH2
+            <Title
               id="startups-final-cta-heading"
-              className="pb-0 text-4xl leading-[1.04] tracking-[-0.04em] normal-case sm:text-5xl"
               weight="bold"
+              tagName="h2"
+              typographyRole="marketing-section"
             >
               {copy.finalHeading}
-            </TypographyH2>
-            <TypographyP className="mx-auto mt-4 max-w-xl" size="large" tone="subtle">
-              {copy.finalSubcopy}
-            </TypographyP>
+            </Title>
+            <Box display="flex" justifyContent="center" paddingTop="2u">
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
+                {copy.finalSubcopy}
+              </TypographyP>
+            </Box>
             <div className="mt-8 flex justify-center">
               <Button
                 size="lg"

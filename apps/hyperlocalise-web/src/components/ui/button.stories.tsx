@@ -25,6 +25,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
 import { Box } from "./layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { Grid } from "./layout/grid";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
@@ -39,9 +40,11 @@ const buttonVariants = [
   "link",
   "pill",
   "quiet",
+  "field",
+  "floating",
 ] as const;
 const textSizes = ["xs", "compact", "sm", "default", "lg"] as const;
-const iconSizes = ["icon-xs", "icon-compact", "icon-sm", "icon", "icon-lg"] as const;
+const iconSizes = ["icon-2xs", "icon-xs", "icon-compact", "icon-sm", "icon", "icon-lg"] as const;
 
 const meta = {
   title: "UI/Button",
@@ -51,10 +54,28 @@ const meta = {
   argTypes: {
     variant: { control: "select", options: buttonVariants },
     size: { control: "select", options: [...textSizes, ...iconSizes] },
-    width: { control: "inline-radio", options: ["content", "full", "full-on-mobile"] },
-    shape: { control: "inline-radio", options: ["rounded", "pill"] },
+    width: {
+      control: "inline-radio",
+      options: ["content", "full", "full-on-mobile", "grow-on-mobile", "shrink"],
+    },
+    height: { control: "inline-radio", options: ["content", "line", "full"] },
+    shape: { control: "inline-radio", options: ["rounded", "pill", "square"] },
     align: { control: "inline-radio", options: ["start", "center", "between"] },
-    tone: { control: "inline-radio", options: ["default", "muted", "critical"] },
+    tone: {
+      control: "inline-radio",
+      options: [
+        "default",
+        "content",
+        "muted",
+        "primary",
+        "warning",
+        "critical",
+        "critical-on-hover",
+      ],
+    },
+    selfAlign: { control: "inline-radio", options: ["start", "center", "end"] },
+    weight: { control: "inline-radio", options: ["medium", "regular"] },
+    font: { control: "inline-radio", options: ["sans", "mono"] },
     underline: { control: "inline-radio", options: ["hover", "always"] },
     flushStart: { control: "boolean" },
     children: { control: "text" },
@@ -315,6 +336,148 @@ export const Tone: Story = {
       textDecorationLine: "underline",
     });
   },
+};
+
+/** `selfAlign` places the button where its row or column has free space. */
+export const SelfAlign: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="2u">
+        <Row spacing="1u" alignY="center">
+          <Text size="small">12 files selected</Text>
+          <Button variant="ghost" size="sm" selfAlign="end">
+            Clear
+          </Button>
+        </Row>
+        <Button variant="outline" size="sm" selfAlign="center">
+          Load older changes
+        </Button>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const clear = canvas.getByRole("button", { name: "Clear" });
+    const load = canvas.getByRole("button", { name: "Load older changes" });
+    await expect(clear).toHaveClass("ms-auto");
+    await expect(load.offsetWidth).toBeLessThan(load.parentElement!.offsetWidth / 2);
+  },
+};
+
+/**
+ * `field` shows a value someone chose and opens a picker, with `tone="muted"` for a placeholder and
+ * `tone="warning"` for a choice that is still needed. In running text and in lists of properties a
+ * value stays plain: `link` with `weight="regular"`, or `height="line"`. `font="mono"` is for paths,
+ * keys and times.
+ */
+export const ShowsAValue: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="1.5u">
+        <Button variant="field" width="full">
+          French (France)
+          <CaretDownIcon data-icon="inline-end" aria-hidden />
+        </Button>
+        <Button variant="field" width="full" tone="muted">
+          Choose a channel
+          <CaretDownIcon data-icon="inline-end" aria-hidden />
+        </Button>
+        <Button variant="field" width="full" tone="warning">
+          Choose what this column holds
+          <CaretDownIcon data-icon="inline-end" aria-hidden />
+        </Button>
+        <Row spacing="1u" alignY="center">
+          <Text size="small" tone="subtle">
+            Due
+          </Text>
+          <Button variant="ghost" size="sm" weight="regular" height="line">
+            24 Dec 2026
+          </Button>
+          <Button variant="link" tone="muted" weight="regular">
+            Ada Lovelace
+          </Button>
+          <Button variant="outline" size="xs" font="mono">
+            locales/**/*.json
+          </Button>
+        </Row>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const due = canvas.getByRole("button", { name: "24 Dec 2026" });
+    const field = canvas.getByRole("button", { name: "French (France)" });
+    await expect(field.offsetWidth).toBe(field.parentElement!.offsetWidth);
+    await expect(due.parentElement!.offsetHeight).toBeLessThan(due.offsetHeight);
+  },
+};
+
+/** `height="content"` wraps a long label or a second line and grows with it. */
+export const GrowsWithItsText: Story = {
+  render: () => (
+    <Grid columns={2} spacing="1u">
+      <Button variant="outline" size="lg" align="start" height="content">
+        <Rows tagName="span" spacing="0.25u">
+          <Text tagName="span" size="inherit">
+            Create a project
+          </Text>
+          <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
+            Named after the domain, with every language the site already has
+          </Text>
+        </Rows>
+      </Button>
+      <Button variant="outline" size="lg" align="start" height="content">
+        Later
+      </Button>
+    </Grid>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /Create a project/ });
+    await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+    await expect(button.offsetHeight).toBeGreaterThan(40);
+  },
+};
+
+/** `width="shrink"` gives way where there is no room, so the text inside is cut off. */
+export const Shrinks: Story = {
+  render: () => (
+    <Column width="12rem">
+      <Row spacing="1u">
+        <Button variant="outline" size="sm" width="shrink">
+          <Text tagName="span" size="inherit" minWidth="0" lineClamp={1}>
+            Marketing website and help centre
+          </Text>
+        </Button>
+        <Button size="sm">Open</Button>
+      </Row>
+    </Column>
+  ),
+  play: async ({ canvas }) => {
+    const open = canvas.getByRole("button", { name: "Open" });
+    const row = open.parentElement!;
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+  },
+};
+
+/** An open or pressed `ghost` or `quiet` button is filled. `data-active` marks a filter that is on. */
+export const PressedAndActive: Story = {
+  render: () => (
+    <Row spacing="1u" width="auto">
+      <Button variant="ghost" size="sm" aria-pressed>
+        Unread
+      </Button>
+      <Button variant="ghost" size="sm" aria-pressed={false}>
+        All
+      </Button>
+      <Button variant="quiet" size="sm" data-active="">
+        Review step
+      </Button>
+      <Button variant="outline" size="sm" tone="warning" aria-pressed>
+        Warning
+      </Button>
+      <Button variant="destructive" size="sm" aria-pressed>
+        Error
+      </Button>
+    </Row>
+  ),
 };
 
 /** The action is running. Keep the button in place: it holds its width and keeps focus. */

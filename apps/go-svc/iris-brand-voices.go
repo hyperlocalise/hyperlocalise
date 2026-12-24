@@ -178,6 +178,10 @@ func (api *irisGenerationAPI) cloneBrandVoice(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return
 	}
+	if status, code, message, ok := api.ensureAISwitchedOn(r.Context(), scope.OrganizationID, ""); !ok {
+		writeJSON(w, status, map[string]string{"error": code, "message": message})
+		return
+	}
 	library, ok := api.brandVoiceLibrary(w)
 	if !ok {
 		return
@@ -253,6 +257,10 @@ func (api *irisGenerationAPI) cloneBrandVoice(w http.ResponseWriter, r *http.Req
 func (api *irisGenerationAPI) saveDesignedBrandVoice(w http.ResponseWriter, r *http.Request) {
 	scope, ok := api.brandVoiceScope(w, r, true)
 	if !ok {
+		return
+	}
+	if status, code, message, ok := api.ensureAISwitchedOn(r.Context(), scope.OrganizationID, ""); !ok {
+		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}
 	library, ok := api.brandVoiceLibrary(w)

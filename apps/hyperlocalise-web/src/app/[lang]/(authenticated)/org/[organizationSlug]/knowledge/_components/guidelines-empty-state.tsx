@@ -12,14 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GuidelineIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
-import {
-  BookOpenTextIcon,
-  CheckIcon,
-  FolderSimpleIcon,
-  PaperclipIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, FolderSimpleIcon, PaperclipIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -41,7 +36,7 @@ function GuidelinePreview() {
   return (
     <FirstRunSheet padding="roomy">
       <Box display="flex" alignY="center" spacing="1u" paddingX="1u">
-        <BookOpenTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <GuidelineIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="h-2 w-20 rounded-full bg-foreground/60" />
       </Box>
       <FirstRunRows

@@ -38,6 +38,10 @@ import {
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
+import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
+import { recipientIsOperator } from "@/lib/notifications/workspace-operators";
+import { recipientMayDecideApproval } from "@/lib/visual-workflows/human-approval-notifications";
+
 import { taskNotificationPath } from "./task-notification-path";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 
@@ -58,9 +62,10 @@ type NotificationEmailRow = {
   id: string;
   organizationId: string;
   organizationSlug: string | null;
-  /** Null for glossary notifications, which belong to no project. */
+  /** Null for glossary notifications, approval requests and failed runs, which have no project. */
   projectId: string | null;
   glossaryId: string | null;
+  approvalRequestId: string | null;
   issueId: string | null;
   jobId: string | null;
   translationCommentId: string | null;
@@ -70,11 +75,19 @@ type NotificationEmailRow = {
     projectId?: string;
     glossaryId?: string;
     commentExcerpt?: string;
+    declineReason?: string;
     actorKind?: "agent";
     queryId?: string;
     translationKeyId?: string;
     targetLocale?: string | null;
     errorsChange?: number;
+    stringCount?: number;
+    proposalCount?: number;
+    visualWorkflowId?: string;
+    dueAt?: string | null;
+    previousDueAt?: string | null;
+    urgent?: boolean;
+    urgentFiles?: { id: string; path: string }[];
     threadCommentId?: string;
   };
   recipientUserId: string;
@@ -157,6 +170,9 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.jobId) return "job";
   if (row.translationCommentId) return "string";
   if (row.glossaryId) return "glossary";
+  if (row.approvalRequestId) return "approval";
+  if (row.type === "source_changed") return "strings";
+  if (row.type === "run_failed") return "run";
   return "qa";
 }
 
@@ -169,10 +185,16 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "Task";
     case "string":
       return "String";
+    case "strings":
+      return "Strings";
     case "qa":
       return "QA";
     case "glossary":
       return "Glossary";
+    case "approval":
+      return "Approval";
+    case "run":
+      return row.payload.visualWorkflowId ? "Workflow" : "Automation";
   }
 }
 
@@ -185,10 +207,16 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `job:${row.jobId}`;
     case "string":
       return `string:${row.payload.threadCommentId ?? row.translationCommentId}`;
+    case "strings":
+      return `strings:${row.id}`;
     case "qa":
       return `qa:${row.id}`;
     case "glossary":
       return `glossary:${row.id}`;
+    case "approval":
+      return `approval:${row.approvalRequestId}`;
+    case "run":
+      return `run:${row.id}`;
   }
 }
 
@@ -209,8 +237,13 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
     actionHref: actionUrl(row, organizationSlug),
-    excerpt: row.payload.commentExcerpt ?? null,
+    excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
+    stringCount: row.payload.stringCount ?? null,
+    proposalCount: row.payload.proposalCount ?? null,
+    dueAt: row.payload.dueAt ?? null,
+    previousDueAt: row.payload.previousDueAt ?? null,
+    urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),
   };
 }
 
@@ -438,7 +471,15 @@ export class IssueNotificationEmailService {
       // A task's owner hears about it whatever the project's team, vendors included.
       const hasAccess =
         (row.jobId !== null && (await recipientOwnsJob(row, database))) ||
+        (row.type === "job_available" && (await recipientMayClaimJob(row, database))) ||
         (row.glossaryId !== null && (await recipientProposesToGlossary(row, database))) ||
+        (row.approvalRequestId !== null &&
+          (await recipientMayDecideApproval(
+            { approvalRequestId: row.approvalRequestId, recipientUserId: row.recipientUserId },
+            database,
+          ))) ||
+        ((row.type === "run_failed" || row.type === "glossary_proposals_waiting") &&
+          (await recipientIsOperator(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({
             organizationId: row.organizationId,
@@ -501,6 +542,7 @@ export class IssueNotificationEmailService {
         organizationSlug: schema.organizations.slug,
         projectId: schema.issueNotifications.projectId,
         glossaryId: schema.issueNotifications.glossaryId,
+        approvalRequestId: schema.issueNotifications.approvalRequestId,
         issueId: schema.issueNotifications.issueId,
         jobId: schema.issueNotifications.jobId,
         translationCommentId: schema.issueNotifications.translationCommentId,
@@ -653,6 +695,21 @@ async function recipientOwnsJob(
     )
     .limit(1);
   return Boolean(job);
+}
+
+/** Whether the task still waits for someone to claim it and the recipient is one who may. */
+async function recipientMayClaimJob(
+  row: Pick<NotificationEmailRow, "jobId" | "organizationId" | "recipientUserId">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  if (row.jobId === null) return false;
+  const task = await findAvailableTask({
+    organizationId: row.organizationId,
+    userId: row.recipientUserId,
+    jobId: row.jobId,
+    database,
+  });
+  return task !== null;
 }
 
 /**

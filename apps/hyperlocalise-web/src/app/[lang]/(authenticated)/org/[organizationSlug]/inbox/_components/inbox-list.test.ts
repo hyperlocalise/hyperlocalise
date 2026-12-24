@@ -143,4 +143,28 @@ describe("buildInboxIndexItems", () => {
       ),
     ).toEqual(["c-new", "n-mid", "c-old"]);
   });
+
+  it("lists an approval request once, as the notification that can be unread", () => {
+    const createdAt = "2026-01-01T11:00:00.000Z";
+    const items = buildInboxIndexItems(
+      [
+        conversation({ id: "c-approval", source: "workflow_approval", lastMessageAt: createdAt }),
+        conversation({ id: "c-older", source: "workflow_approval", lastMessageAt: createdAt }),
+      ],
+      [
+        notification({
+          id: "n-approval",
+          type: "approval_requested",
+          issueId: null,
+          payload: { issueTitle: "Publish", interactionId: "c-approval" },
+          createdAt,
+        }),
+      ],
+    );
+    expect(
+      items.map((item) =>
+        item.kind === "conversation" ? item.conversation.id : item.notification.id,
+      ),
+    ).toEqual(["n-approval", "c-older"]);
+  });
 });

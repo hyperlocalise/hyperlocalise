@@ -38,6 +38,7 @@ export async function extractImageText(input: {
   try {
     const { regions } = await withAgentRuntimeUsageMetering({
       organizationId: input.organizationId,
+      projectId: input.projectId ?? null,
       operationKey: `image-text-extraction:${input.fileId}:${crypto.randomUUID()}`,
       source: "image_text_extraction",
       dimensions: {

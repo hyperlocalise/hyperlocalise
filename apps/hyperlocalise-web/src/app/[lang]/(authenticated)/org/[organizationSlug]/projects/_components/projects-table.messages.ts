@@ -37,6 +37,16 @@ export const projectsTableMessages = defineMessages({
     id: "ESaaPFjV43",
     description: "Provider label for native Hyperlocalise projects on project cards",
   },
+  dueLabel: {
+    defaultMessage: "Due",
+    id: "CSCkzgYLyx",
+    description: "Column of the projects table: when the whole project is due",
+  },
+  overdue: {
+    defaultMessage: "overdue",
+    id: "vudKK6tezU",
+    description: "Read by screen readers after a project's due date once it has passed",
+  },
   inactiveBadge: {
     defaultMessage: "Inactive",
     id: "6hZ0OrRvp2",
@@ -71,6 +81,11 @@ export const projectsTableMessages = defineMessages({
     defaultMessage: "Edit project...",
     id: "g7kCok/oT0",
     description: "Menu item to edit a project",
+  },
+  copyProject: {
+    defaultMessage: "Copy project...",
+    id: "UWDNHEOYzX",
+    description: "Menu item that makes a new project with this project's settings",
   },
   saveAsTemplate: {
     defaultMessage: "Save as template...",

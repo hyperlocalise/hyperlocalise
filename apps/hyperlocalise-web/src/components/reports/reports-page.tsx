@@ -37,8 +37,11 @@ import { ContributorsTab } from "./contributors-tab";
 import { CostEstimateTab } from "./cost-estimate-tab";
 import { CostsTab } from "./costs-tab";
 import { ManageRatesSheet } from "./manage-rates-sheet";
+import { ReportEmailsButton } from "./report-emails-dialog";
+import { isReportEmailReport } from "./report-email-view";
 import { ReportLoadFailed } from "./report-section";
-import { chosenRateCard, ReportsFilterBar } from "./reports-filter-bar";
+import { ReportsFilterBar } from "./reports-filter-bar";
+import { chosenRateCard } from "./use-reports-filters";
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import { isRefusedRead, useReportSettings, type ReportSettings } from "./reports-queries";
 import {
@@ -192,11 +195,21 @@ export function ReportsPage({
                 ))}
               </TabsList>
             ) : null}
-            <ReportsStatus
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              settings={data}
-            />
+            <Row spacing="1.5u" alignY="center" width="auto">
+              <ReportsStatus
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                settings={data}
+              />
+              {data.financial && isReportEmailReport(tab) ? (
+                <ReportEmailsButton
+                  organizationSlug={organizationSlug}
+                  report={tab}
+                  state={effective}
+                  settings={data}
+                />
+              ) : null}
+            </Row>
           </Row>
           {data.summary.pendingDays > 0 ? (
             <Text size="xsmall" tone="subtle">
@@ -310,7 +323,6 @@ function ReportsStatus({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.aboutFigures)}
               shape="pill"
-              className="text-subtle-foreground"
             />
           }
         >

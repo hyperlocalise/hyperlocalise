@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -177,7 +177,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button variant="secondary" size="compact" className="gap-2.25 px-2">
+          <Button variant="secondary" size="compact">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FooterLabel hideBelow="small">
                 <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
@@ -330,7 +330,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowUpRightIcon aria-hidden className="size-3.5" />
+        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
       </Link>
     </>
   );

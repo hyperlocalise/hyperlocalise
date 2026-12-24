@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, FoldersIcon } from "@phosphor-icons/react";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
@@ -62,7 +63,7 @@ export function ProjectSelector({
         aria-label={intl.formatMessage(messages.projectPlaceholder)}
         disabled
       >
-        <FoldersIcon className="size-4" />
+        <ProjectsIcon className="size-4" />
         <Skeleton shape="round" height={3.5} width={24} />
       </PromptInputButton>
     );
@@ -71,7 +72,7 @@ export function ProjectSelector({
   if (projectsIsError) {
     return (
       <PromptInputButton size="sm" disabled>
-        <FoldersIcon className="size-4" />
+        <ProjectsIcon className="size-4" />
         <FormattedMessage {...messages.projectsUnavailable} />
       </PromptInputButton>
     );
@@ -80,7 +81,7 @@ export function ProjectSelector({
   if (projects.length === 0 && !selectedProjectId) {
     return (
       <PromptInputButton size="sm" disabled>
-        <FoldersIcon className="size-4" />
+        <ProjectsIcon className="size-4" />
         <FormattedMessage {...messages.noProjects} />
       </PromptInputButton>
     );
@@ -89,7 +90,7 @@ export function ProjectSelector({
   if (locked || projects.length === 1) {
     return (
       <PromptInputButton size="sm" disabled>
-        <FoldersIcon className="size-4 shrink-0" />
+        <ProjectsIcon className="size-4 shrink-0" />
         <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
           {selectedLabel}
         </Text>
@@ -105,7 +106,7 @@ export function ProjectSelector({
       <DropdownMenuTrigger
         render={
           <PromptInputButton size="sm">
-            <FoldersIcon className="size-4 shrink-0" />
+            <ProjectsIcon className="size-4 shrink-0" />
             <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedLabel}
             </Text>
@@ -121,7 +122,7 @@ export function ProjectSelector({
             </DropdownMenuLabel>
             {tmsProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
-                <FoldersIcon className="size-4" />
+                <ProjectsIcon className="size-4" />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {project.name}
                 </Text>
@@ -136,7 +137,7 @@ export function ProjectSelector({
             </DropdownMenuLabel>
             {nativeProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
-                <FoldersIcon className="size-4" />
+                <ProjectsIcon className="size-4" />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {project.name}
                 </Text>

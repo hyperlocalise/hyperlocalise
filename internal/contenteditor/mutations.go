@@ -695,6 +695,8 @@ type CommentInput struct {
 	ParentCommentID  *string  `json:"parentCommentId"`
 	MentionedUserIDs []string `json:"mentionedUserIds"`
 	CommentID        string   `json:"-"`
+	// SentBack marks the reason of a send back, which has a notification of its own.
+	SentBack bool `json:"-"`
 }
 
 func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, body CommentInput) (any, int, error) {
@@ -763,6 +765,9 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		SourcePath:   Trim(body.SourcePath),
 		TargetLocale: Trim(body.TargetLocale),
 	})
+	if body.SentBack {
+		return map[string]any{"comment": comment}, 200, nil
+	}
 	api.notifyStringComment(r, stringCommentNotification{
 		organizationID:   actor.OrganizationID,
 		projectID:        project.ID,

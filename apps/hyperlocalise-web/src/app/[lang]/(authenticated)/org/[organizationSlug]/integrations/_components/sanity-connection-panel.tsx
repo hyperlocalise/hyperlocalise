@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowSquareOutIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowUpRightIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -464,7 +464,7 @@ export function SanityConnectionPanel({
                       width="content"
                     >
                       <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectButton} />
-                      <ArrowUpRightIcon className="size-3.5" />
+                      <ArrowSquareOutIcon className="size-3.5" />
                     </Button>
                   ) : null}
                 </>

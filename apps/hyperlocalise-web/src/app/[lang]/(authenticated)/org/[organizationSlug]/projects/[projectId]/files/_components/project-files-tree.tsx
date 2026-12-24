@@ -610,18 +610,12 @@ function ProjectFilesTreeView({
         style={treeStyle}
       />
       {isSearchEmpty ? (
-        <TypographyP
-          role="status"
-          size="small"
-          tone="subtle"
-          // Below the built-in search box, which stays in use.
-          className={cn(
-            "absolute inset-x-0 px-3 text-center",
-            hasExternalSearch ? "top-4" : "top-16",
-          )}
-        >
-          <FormattedMessage {...messages.searchEmpty} />
-        </TypographyP>
+        // Below the built-in search box, which stays in use.
+        <div className={cn("absolute inset-x-0 px-3", hasExternalSearch ? "top-4" : "top-16")}>
+          <TypographyP role="status" size="small" tone="subtle" alignment="center">
+            <FormattedMessage {...messages.searchEmpty} />
+          </TypographyP>
+        </div>
       ) : null}
       {activeFileContextMenu && activeMenuFile && fileActions && activeMenuCapabilities ? (
         <ProjectFileTreeContextMenu

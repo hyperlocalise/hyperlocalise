@@ -830,40 +830,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "aLgr7cq8Pf",
     description: "Confirm button in the export dialog",
   },
-  filtersButton: {
-    defaultMessage: "Filters",
-    id: "NsRFCasvcn",
-    description: "Button to open the concept filters dialog",
-  },
-  filtersTitle: {
-    defaultMessage: "Filter concepts",
-    id: "f3VeQ5EI+p",
-    description: "Title of the concept filters dialog",
-  },
-  filtersDescription: {
-    defaultMessage: "Narrow the concept list, then apply to see results.",
-    id: "EYex2zyCPr",
-    description: "Description of the concept filters dialog",
-  },
-  filtersDone: {
-    defaultMessage: "Done",
-    id: "hptWpEO9CJ",
-    description: "Confirm button closing the concept filters dialog",
-  },
-  filtersApply: {
-    defaultMessage: "Apply",
-    id: "wEBG0EIifq",
-    description: "Button applying the staged concept filters",
-  },
-  filtersCancel: {
-    defaultMessage: "Cancel",
-    id: "jeLQxAhZsR",
-    description: "Button discarding staged concept filters",
-  },
-  filterLanguagesLabel: {
-    defaultMessage: "Languages",
-    id: "3YLVJ7RPgz",
-    description: "Label for the languages filter",
+  filterLanguageLabel: {
+    defaultMessage: "Language",
+    id: "5yHjmdoTP6",
+    description: "Filter menu field for the language a concept has a term in",
   },
   filterLastModifiedLabel: {
     defaultMessage: "Last modified",
@@ -904,11 +874,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Author",
     id: "0bOKrrr5rc",
     description: "Label for the concept author filter",
-  },
-  filterAllValue: {
-    defaultMessage: "All",
-    id: "Tmjrhfm5Cv",
-    description: "All value shown in concept filter triggers",
   },
   loadAuthorsFailed: {
     defaultMessage: "Unable to load authors",

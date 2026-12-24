@@ -16,6 +16,7 @@ import { sourceContainsTerm } from "@/lib/glossary/validate-glossary-terms-in-tr
 
 import {
   FILE_GUIDELINE_SOURCE_MAX_CHARS,
+  fileTranslationJobContext,
   resolveFileTranslationSourceTexts,
 } from "./file-translation-source-texts";
 
@@ -39,5 +40,26 @@ describe("resolveFileTranslationSourceTexts", () => {
       glossarySourceText: source,
       guidelineSourceText: source,
     });
+  });
+});
+
+describe("fileTranslationJobContext", () => {
+  it("gives the agent the whole description of the job", () => {
+    const description = `# Autumn launch\n${"Keep the tone calm. ".repeat(900)}`.trim();
+    expect(fileTranslationJobContext({ title: "Launch", description })).toBe(description);
+  });
+
+  it("adds the context set through the API, once", () => {
+    expect(fileTranslationJobContext({ description: "Checkout.", context: "Formal." })).toBe(
+      "Checkout.\n\nFormal.",
+    );
+    expect(fileTranslationJobContext({ description: "Checkout.", context: " Checkout. " })).toBe(
+      "Checkout.",
+    );
+  });
+
+  it("is empty when nobody wrote any", () => {
+    expect(fileTranslationJobContext(undefined)).toBeNull();
+    expect(fileTranslationJobContext({ title: "Launch", description: "  " })).toBeNull();
   });
 });

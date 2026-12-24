@@ -1,6 +1,6 @@
 {
   "title": "Automatic translation",
-  "order": 6,
+  "order": 7,
   "about": "What AI and the memory do with a file, before people see it.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -59,10 +59,74 @@
           ]
         },
         {
+          "id": "translate.engine",
+          "title": "Translate with DeepL or Google Translate on the company's own key",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "translate.engine.email",
+              "title": "In a file sent by email",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.engine.rejected",
+              "title": "The provider refuses the key, or its limit is reached",
+              "who": "Admin"
+            },
+            {
+              "id": "translate.engine.language",
+              "title": "A language or variant it does not have",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "translate.lara",
           "title": "Translate with Lara instead of a model",
           "who": "Manager",
           "steps": [
+            {
+              "id": "translate.lara.default",
+              "title": "As the workspace's default, for new jobs",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.suggest",
+              "title": "Suggestions in the editor come from Lara too",
+              "who": "Translator"
+            },
+            {
+              "id": "translate.lara.think",
+              "title": "With Lara Think, at its own price",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "translate.lara.think.credit",
+                  "title": "The workspace has too little credit for it",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "translate.lara.language",
+              "title": "A language Lara does not have",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.failed",
+              "title": "Lara refuses or breaks a string, and no model takes over",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.workflow",
+              "title": "In a step of an automation",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.email",
+              "title": "In a file sent by email",
+              "who": "Manager"
+            },
             { "id": "translate.lara.file", "title": "A whole file", "who": "Manager" },
             {
               "id": "translate.lara.refused",
@@ -85,6 +149,11 @@
             {
               "id": "translate.file.memory",
               "title": "Reuse saved translations and matches",
+              "who": "System"
+            },
+            {
+              "id": "translate.file.numbers",
+              "title": "A match with other numbers or tags gets the string's own",
               "who": "System"
             },
             {

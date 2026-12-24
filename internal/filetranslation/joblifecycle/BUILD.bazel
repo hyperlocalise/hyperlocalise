@@ -23,6 +23,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle",
     visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/aipolicy",
         "//internal/autumn",
         "//internal/glossarymatch",
         "//internal/i18n/translationfileparser",
@@ -43,6 +44,7 @@ go_integration_test(
     srcs = [
         "aigate_test.go",
         "billing-end-to-end_test.go",
+        "aipolicy_test.go",
         "cause_test.go",
         "lifecycle_integration_test.go",
         "lifecycle_test.go",
@@ -50,6 +52,7 @@ go_integration_test(
     ],
     embed = [":joblifecycle"],
     deps = [
+        "//internal/aipolicy",
         "//internal/autumn",
         "//internal/objectstore",
         "//internal/objectstore/memory",

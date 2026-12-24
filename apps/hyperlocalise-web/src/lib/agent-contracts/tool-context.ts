@@ -74,6 +74,8 @@ export type ToolContext = {
   knowledgeMemoryEnabled?: boolean;
   /** Resolved at the web API boundary; omitted and false both disable glossary search tools. */
   glossarySearchEnabled?: boolean;
+  /** The Slack thread the person writes in, as the Slack adapter names it. Unset elsewhere. */
+  slackThreadId?: string;
   /** Repository agent context (optional, populated for repository workflows). */
   workMode?: RepositoryAgentWorkMode;
   repositorySource?: RepositoryAgentTaskSource;

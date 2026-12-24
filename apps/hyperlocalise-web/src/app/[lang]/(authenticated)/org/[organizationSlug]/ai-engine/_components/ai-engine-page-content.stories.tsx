@@ -18,6 +18,7 @@ import {
   managedMachineTranslationEngines,
   type ModelCapability,
   type ModelChoice,
+  type OwnKeyMachineTranslationProvider,
 } from "@/lib/providers/shared/model-preferences";
 import { integrationsOrganizationSlug } from "../../integrations/_components/integrations.fixture";
 import { AiEnginePageContent } from "./ai-engine-page-content";
@@ -43,7 +44,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const route = "/api/orgs/:organizationSlug/provider-credential";
-function handlers(connected: string[], translation?: ModelChoice) {
+function handlers(
+  connected: string[],
+  translation?: ModelChoice,
+  engines: OwnKeyMachineTranslationProvider[] = [],
+) {
+  const engineConnections = engines.map((provider) => ({
+    provider,
+    maskedApiKeySuffix: "••••4c:fx",
+    lastValidatedAt: "2026-12-24T00:00:00Z",
+  }));
   const connections = connected.map((provider) => ({
     provider,
     maskedApiKeySuffix: "••••8F2A",
@@ -60,6 +70,7 @@ function handlers(connected: string[], translation?: ModelChoice) {
         models: {
           preferences,
           connections,
+          engineConnections,
           canManage: true,
           machineTranslationEngines: managedMachineTranslationEngines,
         },
@@ -72,6 +83,20 @@ function handlers(connected: string[], translation?: ModelChoice) {
       };
       Object.assign(preferences, { [capability]: choice });
       return HttpResponse.json({ preferences });
+    }),
+    http.put(route + "/engines", async ({ request }) => {
+      const { provider, apiKey } = (await request.json()) as {
+        provider: OwnKeyMachineTranslationProvider;
+        apiKey: string;
+      };
+      if (apiKey === "invalid")
+        return HttpResponse.json({ error: "provider_validation_failed" }, { status: 422 });
+      engineConnections.push({
+        provider,
+        maskedApiKeySuffix: "••••" + apiKey.slice(-4),
+        lastValidatedAt: "2026-12-24T00:00:00Z",
+      });
+      return new HttpResponse(null, { status: 204 });
     }),
     http.put(route, async ({ request }) => {
       const { provider, apiKey } = (await request.json()) as { provider: string; apiKey: string };
@@ -183,6 +208,41 @@ export const LaraSelected: Story = {
       ).toBeVisible(),
     );
     await waitFor(() => expect(canvas.getByText(/billed per source character/)).toBeVisible());
+  },
+};
+/** DeepL connects like a model provider, and only the translation picker lists it. */
+export const ConnectDeepL: Story = {
+  parameters: { msw: { handlers: handlers([]) } },
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Connect DeepL" }));
+    const input = await page.findByLabelText("API key");
+    await expect(page.getByText(/DeepL API plan, Free or Pro/)).toBeInTheDocument();
+    await userEvent.type(input, "invalid");
+    await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
+    await waitFor(async () => expect(await page.findByText(/Check the key, then/)).toBeVisible());
+    await userEvent.clear(input);
+    await userEvent.type(input, "test-only:fx");
+    await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
+    await waitFor(async () => expect(await page.findByText("DeepL connected")).toBeVisible());
+    await userEvent.click(page.getByRole("button", { name: "Choose model" }));
+    await userEvent.click(await page.findByRole("option", { name: "DeepL" }));
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("combobox", { name: /Translation, DeepL, Your key/ }),
+      ).toBeVisible(),
+    );
+    await expect(canvas.getByText(/DeepL bills your account directly/)).toBeInTheDocument();
+  },
+};
+export const OwnEnginesConnected: Story = {
+  parameters: {
+    msw: {
+      handlers: handlers(["openai"], { source: "byok", provider: "deepl", id: "deepl" }, [
+        "deepl",
+        "google_translate",
+      ]),
+    },
   },
 };
 export const Loading: Story = {

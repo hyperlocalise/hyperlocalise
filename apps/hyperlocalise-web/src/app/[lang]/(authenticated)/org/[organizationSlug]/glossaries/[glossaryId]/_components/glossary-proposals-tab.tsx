@@ -16,6 +16,7 @@ import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -48,7 +49,6 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { RelativeTime } from "@/components/ui/relative-time";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
-import { GlossaryPersonAvatar } from "./glossary-history-visuals";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
 import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
@@ -305,7 +305,7 @@ export function GlossaryProposalsTab({
                 </TableCell>
                 <TableCell>
                   <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
-                    <GlossaryPersonAvatar
+                    <PersonAvatar
                       name={name}
                       userId={proposal.proposedBy?.userId}
                       avatarUrl={proposal.proposedBy?.avatarUrl}
@@ -372,7 +372,7 @@ export function GlossaryProposalsTab({
         <Button
           type="button"
           variant="outline"
-          className="mx-auto"
+          selfAlign="center"
           disabled={proposalsQuery.isFetchingNextPage}
           onClick={() => void proposalsQuery.fetchNextPage()}
         >

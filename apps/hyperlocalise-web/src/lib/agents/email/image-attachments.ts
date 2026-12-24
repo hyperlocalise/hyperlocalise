@@ -40,6 +40,7 @@ export async function handleImageAttachment(
     billing: billing
       ? {
           organizationId: billing.organizationId,
+          projectId: null,
           operationKey: `image-localization:email:${raw.emailId}:${intent.targetLocale ?? "unknown"}`,
           source: "email_image_localization",
           interactionId: billing.interactionId,

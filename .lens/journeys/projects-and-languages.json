@@ -58,6 +58,18 @@
             }
           ]
         },
+        {
+          "id": "project.copy",
+          "title": "Copy a project with its settings, not its content",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.copy.people",
+              "title": "Share the copy with the same teams and people",
+              "who": "Manager"
+            }
+          ]
+        },
         { "id": "project.find", "title": "Find a project, or open a recent one", "who": "Anyone" }
       ]
     },
@@ -115,6 +127,18 @@
             {
               "id": "project.edit.fields",
               "title": "Label projects with fields of your own",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "project.due",
+          "title": "Set when the whole project is due",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.due.jobs",
+              "title": "New jobs start with that date, and open jobs follow when it moves",
               "who": "Manager"
             }
           ]

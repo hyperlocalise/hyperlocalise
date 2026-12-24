@@ -30,6 +30,8 @@ import {
   storyblokDiscoveryFixture,
   webflowConnectionFixture,
   webflowDiscoveryFixture,
+  zendeskConnectionFixture,
+  zendeskHelpCenterFixture,
 } from "./cms.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug";
@@ -207,5 +209,46 @@ export function createCmsPipeMswHandlers({
       return read(state, { pipe: { ...pipe, ...status } }, { pipe });
     }),
     http.delete(`${BASE}/pipes/:provider`, () => new HttpResponse(null, { status: 204 })),
+  ];
+}
+
+export function createZendeskMswHandlers({
+  connections = [zendeskConnectionFixture],
+  state = "loaded",
+  helpCenterState = "loaded",
+  saveError,
+}: {
+  connections?: (typeof zendeskConnectionFixture)[];
+  state?: CmsMswState;
+  helpCenterState?: CmsMswState;
+  /** The code that a new connection is refused with. */
+  saveError?: string;
+} = {}) {
+  let saved = connections;
+  // The web app serves these itself, not go-svc.
+  const path = "*/api/orgs/:organizationSlug/zendesk-connections";
+  return [
+    http.get(path, () => read(state, { zendeskConnections: saved }, { zendeskConnections: [] })),
+    http.get(`${path}/:connectionId/help-center`, () =>
+      read(
+        helpCenterState,
+        { zendeskHelpCenter: zendeskHelpCenterFixture },
+        { zendeskHelpCenter: { ...zendeskHelpCenterFixture, sections: [] } },
+      ),
+    ),
+    http.post(path, () => {
+      if (saveError) {
+        return HttpResponse.json({ error: saveError }, { status: 400 });
+      }
+      saved = [zendeskConnectionFixture];
+      return HttpResponse.json({ zendeskConnection: zendeskConnectionFixture }, { status: 201 });
+    }),
+    http.patch(`${path}/:connectionId`, () =>
+      HttpResponse.json({ zendeskConnection: zendeskConnectionFixture }),
+    ),
+    http.delete(`${path}/:connectionId`, ({ params }) => {
+      saved = saved.filter((connection) => connection.id !== params.connectionId);
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
 }

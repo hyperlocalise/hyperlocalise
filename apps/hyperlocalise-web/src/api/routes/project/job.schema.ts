@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
@@ -223,7 +224,7 @@ const createJobSharedFields = {
   assignToAgent: z.boolean().optional(),
   model: modelChoiceSchema.optional(),
   title: z.string().trim().min(1).max(256).optional(),
-  description: z.string().trim().max(2_048).optional(),
+  description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),
   dueAt: jobDueAtSchema.optional(),
   /**
@@ -270,7 +271,7 @@ export const createJobBodySchema = z.discriminatedUnion("type", [
 export const updateJobBodySchema = z
   .object({
     title: z.string().trim().min(1).max(256).optional(),
-    description: z.string().trim().max(2_048).nullable().optional(),
+    description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).nullable().optional(),
     ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
     /** A vendor team to give a task to, in place of a person. */
     ownerTeamId: z.string().uuid().optional(),

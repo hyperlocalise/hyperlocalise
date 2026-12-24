@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiDisabledBy } from "@/lib/ai/ai-policy";
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -119,6 +121,7 @@ export function ProjectFileDetailPanel({
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
+  const aiDisabledBy = useProjectAiDisabledBy({ organizationSlug, projectId });
   const sourcePath = file?.sourcePath ?? null;
   const externalResourceId = file?.provider?.externalResourceId ?? null;
   const loadDetailsFailed = intl.formatMessage(messages.loadDetailsFailedShort);
@@ -205,6 +208,7 @@ export function ProjectFileDetailPanel({
     <>
       <ProjectFileDetailPanelView
         organizationSlug={organizationSlug}
+        aiDisabledBy={aiDisabledBy}
         projectId={projectId}
         file={file}
         requestedSourcePath={requestedSourcePath}
@@ -223,6 +227,7 @@ export function ProjectFileDetailPanel({
 
 export function ProjectFileDetailPanelView({
   organizationSlug,
+  aiDisabledBy = null,
   projectId,
   file,
   requestedSourcePath,
@@ -236,6 +241,8 @@ export function ProjectFileDetailPanelView({
   canApproveImports = true,
 }: {
   organizationSlug: string;
+  /** The switch that has AI off for the project, which takes translating with AI away. */
+  aiDisabledBy?: AiDisabledBy | null;
   projectId: string;
   file: ProjectFileRecord | null;
   requestedSourcePath: string | null;
@@ -271,10 +278,10 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileNotFound} />
           </TypographyP>
-          <TypographyP font="mono" className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" font="mono" size="small" tone="subtle">
             {requestedSourcePath}
           </TypographyP>
-          <TypographyP className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" size="small" tone="subtle">
             <FormattedMessage {...messages.fileNotFoundDescription} />
           </TypographyP>
         </Box>
@@ -297,7 +304,7 @@ export function ProjectFileDetailPanelView({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.selectFile} />
         </TypographyP>
-        <TypographyP className="max-w-sm" size="small" tone="subtle">
+        <TypographyP maxWidth="24rem" size="small" tone="subtle">
           <FormattedMessage {...messages.selectFileDescription} />
         </TypographyP>
       </Box>
@@ -473,7 +480,11 @@ export function ProjectFileDetailPanelView({
         ) : null}
         {!provider ? (
           <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="0.5u">
-            <AiFeatureAction organizationSlug={organizationSlug} size="sm">
+            <AiFeatureAction
+              organizationSlug={organizationSlug}
+              projectAiDisabledBy={aiDisabledBy}
+              size="sm"
+            >
               <Button type="button" size="sm" onClick={() => setTranslateDialogOpen(true)}>
                 <TranslateIcon />
                 <FormattedMessage {...messages.translateWithAgent} />
@@ -521,9 +532,11 @@ export function ProjectFileDetailPanelView({
                 borderTone={highlightLocale === group.locale ? "primary" : "standard"}
                 background={highlightLocale === group.locale ? "primary" : "canvas"}
               >
-                <TypographyP className="mb-2" size="small" weight="medium" tone="content">
-                  {group.locale}
-                </TypographyP>
+                <Box paddingBottom="1u">
+                  <TypographyP size="small" weight="medium" tone="content">
+                    {group.locale}
+                  </TypographyP>
+                </Box>
                 <List spacing="1u">
                   {group.jobs.map((job) => (
                     <ListItem key={job.id}>

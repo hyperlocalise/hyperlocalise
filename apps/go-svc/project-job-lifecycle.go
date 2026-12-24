@@ -772,7 +772,7 @@ func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope j
 	if err != nil {
 		return nil, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.ModelSource); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource); err != nil {
 		return nil, err
 	}
 	// The plan check above calls the billing provider, so it runs between two short
@@ -1077,11 +1077,15 @@ func (api *projectAPI) changeProjectJob(ctx context.Context, actor projectActor,
 			changes.dueAt = &parsed
 		}
 	}
-	fields := changes.changedFields()
-	if len(fields) == 0 {
+	if len(changes.changedFields()) == 0 {
 		return invalid("Nothing to change")
 	}
 	jobID, _ := scope.args[len(scope.args)-1].(string)
+	return api.saveJobChanges(ctx, actor, jobID, changes)
+}
+
+// saveJobChanges updates one job and lists the change in the activity log.
+func (api *projectAPI) saveJobChanges(ctx context.Context, actor projectActor, jobID string, changes bulkJobChanges) error {
 	updated, err := api.updateNativeJob(ctx, actor, jobID, changes)
 	var failure jobUpdateFailure
 	if errors.As(err, &failure) {
@@ -1094,7 +1098,7 @@ func (api *projectAPI) changeProjectJob(ctx context.Context, actor projectActor,
 		return err
 	}
 	api.publishJobActivity(ctx, actor, "job_updated", updated.ID, updated.Kind, updated.ProjectID,
-		map[string]any{"changedFields": fields})
+		map[string]any{"changedFields": changes.changedFields()})
 	return nil
 }
 

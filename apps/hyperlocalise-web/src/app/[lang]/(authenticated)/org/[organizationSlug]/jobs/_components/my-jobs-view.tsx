@@ -12,17 +12,15 @@
  */
 "use client";
 
+import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
 import { Row } from "@/components/ui/layout/row";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
   CaretRightIcon,
-  CheckCircleIcon,
-  CircleHalfIcon,
   ClockCounterClockwiseIcon,
   HandGrabbingIcon,
-  WarningCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -38,6 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -54,7 +53,14 @@ import {
   type JobsLinkRenderer,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
+import {
+  buildJobDetailHref,
+  compareUrgentFirst,
+  getDueUrgency,
+  isKanbanStatus,
+  jobDueDate,
+} from "./jobs-view-helpers";
+import { JobUrgentBadge } from "./urgent-badge";
 import {
   buildMyJobsSections,
   countActiveJobs,
@@ -87,12 +93,12 @@ type SectionStyle = {
  */
 const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
   attention: {
-    icon: WarningCircleIcon,
+    icon: ProblemIcon,
     iconClassName: "text-warning",
     countIntent: "warning",
   },
   in_progress: {
-    icon: CircleHalfIcon,
+    icon: InProgressIcon,
     iconClassName: "text-info",
     countIntent: "info",
   },
@@ -102,7 +108,7 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
     countIntent: "neutral",
   },
   completed: {
-    icon: CheckCircleIcon,
+    icon: DoneIcon,
     iconClassName: "text-success",
     countIntent: "success",
   },
@@ -302,6 +308,12 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
+              <JobUrgentBadge job={job} />
+              {context.tab === "assigned" && isUnansweredTask(job) ? (
+                <Badge intent="info" appearance="muted" size="xs">
+                  <FormattedMessage {...messages.acceptOrDecline} />
+                </Badge>
+              ) : null}
               <Text tagName="span" size="inherit" aria-hidden>
                 ·
               </Text>
@@ -398,6 +410,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={first} />
+              <JobUrgentBadge job={first} />
               <Text tagName="span" size="inherit" aria-hidden>
                 ·
               </Text>
@@ -748,7 +761,7 @@ function AvailableJobsCard({
         </Box>
       </Box>
       <Rows tagName="ul" role="list" spacing="0" dividers="faint">
-        {jobs.map((job) => {
+        {jobs.toSorted(compareUrgentFirst).map((job) => {
           const detailHref = context.buildDetailHref(
             context.organizationSlug,
             job.projectId,
@@ -770,7 +783,20 @@ function AvailableJobsCard({
                   ? context.renderJobLink({
                       href: detailHref,
                       kind: "title",
-                      children: myJobTitle(job, intl),
+                      children: (
+                        <Row
+                          tagName="span"
+                          spacing="0.5u"
+                          alignY="center"
+                          constrainChildren={false}
+                          width="auto"
+                        >
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {myJobTitle(job, intl)}
+                          </Text>
+                          <JobUrgentBadge job={job} />
+                        </Row>
+                      ),
                     })
                   : myJobTitle(job, intl)}
                 <Text lineClamp={1} size="xsmall" tone="subtle">

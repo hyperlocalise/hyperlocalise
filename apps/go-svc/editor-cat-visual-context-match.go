@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -53,6 +55,18 @@ func visualContextMatchingUnavailable() error {
 	return editorCatFailure(503, "visual_context_matching_unavailable", "Automatic visual context matching is not configured")
 }
 
+// ensureScreenshotTextDetection refuses matching when AI is switched off: Textract reads the image.
+func (api *editorCatAPI) ensureScreenshotTextDetection(ctx context.Context, actor editorCatActor, project editorCatProject) error {
+	disabledBy, err := aipolicy.Read(ctx, api.Pool, actor.OrganizationID, project.ID)
+	if err != nil {
+		return err
+	}
+	if disabledBy != aipolicy.On {
+		return editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	return nil
+}
+
 func (api *editorCatAPI) matchVisualContextScreenshot(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -62,6 +76,9 @@ func (api *editorCatAPI) matchVisualContextScreenshot(r *http.Request, actor edi
 	}
 	if api.matchPublisher == nil {
 		return nil, 0, visualContextMatchingUnavailable()
+	}
+	if err := api.ensureScreenshotTextDetection(r.Context(), actor, project); err != nil {
+		return nil, 0, err
 	}
 	screenshotID, err := parseEditorCatUUID(r.PathValue("screenshotId"))
 	if err != nil {

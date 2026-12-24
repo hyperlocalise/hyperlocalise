@@ -130,6 +130,8 @@ export const projects = pgTable(
       .$type<ProjectIssueTemplateConfig>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // AI is off for this project, whatever its team and workspace say. See `organizations.aiDisabled`.
+    aiDisabled: boolean("ai_disabled").notNull().default(false),
     // Explicit opt-in for CAT grouping. HL-619 consumes this policy without rewriting string data.
     automaticallyGroupIdenticalStrings: boolean("automatically_group_identical_strings")
       .notNull()
@@ -207,6 +209,11 @@ export const projects = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /**
+     * When the whole project is due. New jobs start with it, and open jobs due on the same moment
+     * move along when it changes. Native projects only.
+     */
+    dueAt: timestamp("due_at", { withTimezone: true }),
     qaScanLastRunAt: timestamp("qa_scan_last_run_at", { withTimezone: true }),
     /**
      * Custom placeholder regular expressions every file uses unless it sets its own

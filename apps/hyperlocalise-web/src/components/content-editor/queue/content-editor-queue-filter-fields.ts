@@ -1,0 +1,332 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { selectedDatePeriod } from "@/components/ui/view-toolbar-filter-values";
+import {
+  ANY_QUEUE_FILTER_QUALIFIER,
+  compactAdvancedQueueFilter,
+  isCatQueueFilterEmpty,
+  type ContentEditorAdvancedQueueFilter,
+} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+
+import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
+
+/**
+ * Everything that narrows the list. The API takes one quick filter and any number of advanced
+ * fields, and a string has to match all of them. People see one list of fields instead: this
+ * module decides which of the two holds a value. An advanced field can hold everything but a
+ * status, so any of the fields can be on together.
+ */
+export type ContentEditorQueueFilters = {
+  filter: ContentEditorQueueFilter;
+  qualifier?: string;
+  advanced?: ContentEditorAdvancedQueueFilter;
+};
+
+/** The option of a field for any of its values. */
+export const ANY_VALUE = "*";
+export const NO_LABEL_VALUE = "__no_label__";
+
+export const statusFilters = [
+  "untranslated",
+  "needs_review",
+  "reviewed",
+  "source_changed",
+  "changed_since_sync",
+  "unsaved",
+  "skipped",
+] as const satisfies readonly ContentEditorQueueFilter[];
+
+export type ContentEditorQueueFilterField =
+  | "status"
+  | "has_issues"
+  | "translated_by"
+  | "origin"
+  | "machine_translated"
+  | "qa_issues"
+  | "labels"
+  | "excluded_labels"
+  | "comments"
+  | "added"
+  | "updated"
+  | "string_type"
+  | "translation_status"
+  | "approval_status"
+  | "screenshots"
+  | "visibility";
+
+const advancedKeys: Partial<
+  Record<ContentEditorQueueFilterField, readonly (keyof ContentEditorAdvancedQueueFilter)[]>
+> = {
+  has_issues: ["queries"],
+  translated_by: ["translatedBy"],
+  origin: ["origin"],
+  machine_translated: ["machineTranslated"],
+  qa_issues: ["qaIssues", "qaIssueType"],
+  labels: ["includeLabelIds", "includeLabelMode", "withoutLabels"],
+  excluded_labels: ["excludeLabelIds", "excludeLabelMode"],
+  comments: ["comments"],
+  added: ["addedFrom", "addedTo"],
+  updated: ["updatedFrom", "updatedTo"],
+  string_type: ["stringType"],
+  translation_status: ["translationStatus"],
+  approval_status: ["approvalStatus"],
+  screenshots: ["screenshots"],
+  visibility: ["visibility"],
+};
+
+/** A quick filter as an advanced field, or null for a status, which only a quick filter holds. */
+function quickAsAdvanced(
+  filter: ContentEditorQueueFilter,
+  qualifier?: string,
+): ContentEditorAdvancedQueueFilter | null {
+  const value = qualifier ?? ANY_QUEUE_FILTER_QUALIFIER;
+  switch (filter) {
+    case "all":
+      return {};
+    case "has_issues":
+      return { queries: value };
+    case "translated_by":
+      return { translatedBy: value };
+    case "origin":
+      return { origin: value };
+    case "machine_translated":
+      return { machineTranslated: value };
+    case "qa_issues":
+      return { qaIssues: "with", qaIssueType: qualifier };
+    case "with_comments":
+      return { comments: "with" };
+    case "hidden":
+      return { visibility: "hidden" };
+    case "not_hidden":
+      return { visibility: "visible" };
+    default:
+      return null;
+  }
+}
+
+/** The first field that a quick filter can hold, in a fixed order, or null when there is none. */
+function advancedAsQuick(
+  advanced: ContentEditorAdvancedQueueFilter,
+): { filter: ContentEditorQueueFilter; qualifier?: string } | null {
+  const quick = (filter: ContentEditorQueueFilter, value: string) => ({
+    filter,
+    qualifier: value === ANY_QUEUE_FILTER_QUALIFIER ? undefined : value,
+  });
+  if (advanced.queries) return quick("has_issues", advanced.queries);
+  if (advanced.translatedBy) return quick("translated_by", advanced.translatedBy);
+  if (advanced.origin) return quick("origin", advanced.origin);
+  if (advanced.machineTranslated) return quick("machine_translated", advanced.machineTranslated);
+  if (advanced.qaIssues === "with") return { filter: "qa_issues", qualifier: advanced.qaIssueType };
+  if (advanced.comments === "with") return { filter: "with_comments" };
+  if (advanced.visibility) {
+    return { filter: advanced.visibility === "hidden" ? "hidden" : "not_hidden" };
+  }
+  return null;
+}
+
+/** The status, and every other field as an advanced one. */
+function splitQueueFilters({ filter, qualifier, advanced }: ContentEditorQueueFilters) {
+  const held = quickAsAdvanced(filter, qualifier);
+  return {
+    status: held ? undefined : filter,
+    advanced: compactAdvancedQueueFilter({ ...advanced, ...held }),
+  };
+}
+
+/**
+ * The one form for a set of filters, whatever order they were chosen in or wherever a link holds
+ * them: the status is the quick filter, or the first other field that can be one, and the rest are
+ * advanced fields. Compare filters, such as a saved view with the list, in this form.
+ */
+export function normalizeQueueFilters(
+  filters: ContentEditorQueueFilters,
+): ContentEditorQueueFilters {
+  const { status, advanced } = splitQueueFilters(filters);
+  const quick = status ? null : advancedAsQuick(advanced);
+  if (quick) {
+    for (const key of Object.keys(quickAsAdvanced(quick.filter, quick.qualifier) ?? {})) {
+      delete advanced[key as keyof ContentEditorAdvancedQueueFilter];
+    }
+  }
+  return {
+    filter: status ?? quick?.filter ?? "all",
+    qualifier: quick?.qualifier,
+    advanced: isCatQueueFilterEmpty(advanced) ? undefined : advanced,
+  };
+}
+
+export function clearQueueFilterField(
+  filters: ContentEditorQueueFilters,
+  field: ContentEditorQueueFilterField,
+): ContentEditorQueueFilters {
+  const { status, advanced } = splitQueueFilters(filters);
+  for (const key of advancedKeys[field] ?? []) {
+    delete advanced[key];
+  }
+  return normalizeQueueFilters({
+    filter: field === "status" ? "all" : (status ?? "all"),
+    advanced,
+  });
+}
+
+/** Takes every filter off, except the task whose strings the editor was opened for. */
+export function clearQueueFilters(filters: ContentEditorQueueFilters): ContentEditorQueueFilters {
+  return normalizeQueueFilters({ filter: "all", advanced: { jobId: filters.advanced?.jobId } });
+}
+
+export function setAdvancedQueueFilter(
+  filters: ContentEditorQueueFilters,
+  field: ContentEditorQueueFilterField,
+  values: ContentEditorAdvancedQueueFilter,
+): ContentEditorQueueFilters {
+  const { status, advanced } = splitQueueFilters(clearQueueFilterField(filters, field));
+  return normalizeQueueFilters({ filter: status ?? "all", advanced: { ...advanced, ...values } });
+}
+
+/** The chosen values of each field, wherever they are held. */
+export function selectedQueueFilterValues(
+  filters: ContentEditorQueueFilters,
+): Record<ContentEditorQueueFilterField, readonly string[]> {
+  const { status, advanced } = splitQueueFilters(filters);
+  const one = (value: string | undefined) => (value ? [value] : []);
+  const quick = (value: string | undefined) =>
+    one(value === ANY_QUEUE_FILTER_QUALIFIER ? ANY_VALUE : value);
+  return {
+    status: one(status),
+    has_issues: quick(advanced.queries),
+    translated_by: quick(advanced.translatedBy),
+    origin: quick(advanced.origin),
+    machine_translated: quick(advanced.machineTranslated),
+    qa_issues:
+      advanced.qaIssues === "without"
+        ? ["without"]
+        : one(advanced.qaIssueType ?? (advanced.qaIssues && ANY_VALUE)),
+    labels: advanced.withoutLabels ? [NO_LABEL_VALUE] : (advanced.includeLabelIds ?? []),
+    excluded_labels: advanced.excludeLabelIds ?? [],
+    comments: one(advanced.comments),
+    added: selectedDatePeriod({ from: advanced.addedFrom, to: advanced.addedTo }),
+    updated: selectedDatePeriod({ from: advanced.updatedFrom, to: advanced.updatedTo }),
+    string_type: one(advanced.stringType),
+    translation_status: one(advanced.translationStatus),
+    approval_status: one(advanced.approvalStatus),
+    screenshots: one(advanced.screenshots),
+    visibility: one(advanced.visibility),
+  };
+}
+
+export function countQueueFilterFields(filters: ContentEditorQueueFilters) {
+  return Object.values(selectedQueueFilterValues(filters)).filter((values) => values.length > 0)
+    .length;
+}
+
+/** Chooses a value of a field, or takes it off when it is chosen already. */
+export function toggleQueueFilterValue(
+  filters: ContentEditorQueueFilters,
+  field: ContentEditorQueueFilterField,
+  value: string,
+): ContentEditorQueueFilters {
+  const selected = selectedQueueFilterValues(filters)[field];
+  if (field === "labels" || field === "excluded_labels") {
+    return toggleLabel(filters, field, value, selected);
+  }
+  if (selected.includes(value)) {
+    return clearQueueFilterField(filters, field);
+  }
+  switch (field) {
+    case "status":
+      return normalizeQueueFilters({
+        filter: value as ContentEditorQueueFilter,
+        advanced: splitQueueFilters(filters).advanced,
+      });
+    case "has_issues":
+    case "translated_by":
+    case "origin":
+    case "machine_translated":
+      return setAdvancedQueueFilter(
+        filters,
+        field,
+        quickAsAdvanced(field, value === ANY_VALUE ? undefined : value) ?? {},
+      );
+    case "qa_issues":
+      return setAdvancedQueueFilter(
+        filters,
+        field,
+        value === "without"
+          ? { qaIssues: "without" }
+          : { qaIssues: "with", qaIssueType: value === ANY_VALUE ? undefined : value },
+      );
+    case "comments":
+      return setAdvancedQueueFilter(filters, field, {
+        comments: value as ContentEditorAdvancedQueueFilter["comments"],
+      });
+    case "visibility":
+      return setAdvancedQueueFilter(filters, field, {
+        visibility: value as ContentEditorAdvancedQueueFilter["visibility"],
+      });
+    case "added":
+    case "updated":
+      return setAdvancedQueueFilter(
+        filters,
+        field,
+        field === "added" ? { addedFrom: value } : { updatedFrom: value },
+      );
+    case "string_type":
+      return setAdvancedQueueFilter(filters, field, {
+        stringType: value as ContentEditorAdvancedQueueFilter["stringType"],
+      });
+    case "translation_status":
+      return setAdvancedQueueFilter(filters, field, {
+        translationStatus: value as ContentEditorAdvancedQueueFilter["translationStatus"],
+      });
+    case "approval_status":
+      return setAdvancedQueueFilter(filters, field, {
+        approvalStatus: value as ContentEditorAdvancedQueueFilter["approvalStatus"],
+      });
+    case "screenshots":
+      return setAdvancedQueueFilter(filters, field, {
+        screenshots: value as ContentEditorAdvancedQueueFilter["screenshots"],
+      });
+  }
+}
+
+function toggleLabel(
+  filters: ContentEditorQueueFilters,
+  field: "labels" | "excluded_labels",
+  value: string,
+  selected: readonly string[],
+): ContentEditorQueueFilters {
+  if (value === NO_LABEL_VALUE) {
+    return selected.includes(value)
+      ? clearQueueFilterField(filters, field)
+      : setAdvancedQueueFilter(filters, field, { withoutLabels: true });
+  }
+  const ids = selected.includes(value)
+    ? selected.filter((id) => id !== value)
+    : [...selected.filter((id) => id !== NO_LABEL_VALUE), value];
+  // Ticking a second label shows more strings, as ticking a second value does in any filter.
+  return setAdvancedQueueFilter(
+    filters,
+    field,
+    field === "labels"
+      ? {
+          includeLabelIds: ids,
+          includeLabelMode: filters.advanced?.includeLabelMode ?? "include_any",
+        }
+      : {
+          excludeLabelIds: ids,
+          excludeLabelMode: filters.advanced?.excludeLabelMode ?? "exclude_any",
+        },
+  );
+}

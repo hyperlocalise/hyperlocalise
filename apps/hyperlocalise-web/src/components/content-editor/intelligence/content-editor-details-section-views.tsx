@@ -12,15 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
-import {
-  ChatCircleDotsIcon,
-  DatabaseIcon,
-  ImagesIcon,
-  RulerIcon,
-  TagIcon,
-  TextAaIcon,
-} from "@phosphor-icons/react";
+import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -73,6 +67,7 @@ import {
 import { ContentEditorAgentContext } from "./content-editor-agent-context";
 import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
 import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
+import { ContentEditorTmFragmentList } from "./content-editor-tm-fragment-list";
 import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
@@ -83,7 +78,7 @@ import {
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
 import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
-import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { ExpandableContent } from "@/components/ui/expandable-content";
 import { splitAgentContext } from "./split-agent-context";
 import {
   ContentEditorHtmlPreview,
@@ -138,6 +133,8 @@ export type ContentEditorDetailsSectionProps = {
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
   onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
+  /** Adds text at the end of the target, for when no target field is open to insert into. */
+  onInsertCharacter?: (character: string) => void;
   onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
   onTmSegmentMutated?: () => void;
   canUploadVisualContext?: boolean;
@@ -160,13 +157,20 @@ export function tmMatchesForDisplay(props: ContentEditorDetailsSectionProps) {
   return props.isConcordanceLoading ? [] : (props.intelligence.translationMemoryMatches ?? []);
 }
 
+export function tmFragmentsForDisplay(props: ContentEditorDetailsSectionProps) {
+  return props.isConcordanceLoading ? [] : (props.intelligence.translationMemoryFragments ?? []);
+}
+
 /** Which sections have something to show for the string, in the same terms the sections use. */
 export function useContentEditorDetailsSectionVisibility(
   props: ContentEditorDetailsSectionProps,
 ): Record<ContentEditorDetailsSectionId, boolean> {
   const sourceTextEditing = useContentEditorSourceTextEditing();
   return {
-    tm: Boolean(props.isConcordanceLoading) || tmMatchesForDisplay(props).length > 0,
+    tm:
+      Boolean(props.isConcordanceLoading) ||
+      tmMatchesForDisplay(props).length > 0 ||
+      tmFragmentsForDisplay(props).length > 0,
     key: true,
     visual: Boolean(props.showVisualContext),
     source:
@@ -216,7 +220,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const canUseMatches = canEditTranslations && !isTranslationLocked;
   const tmMatchList = tmMatchesForDisplay(props);
   const hasTmMatches = tmMatchList.length > 0;
-  const showTmSection = isConcordanceLoading || hasTmMatches;
+  const fragments = tmFragmentsForDisplay(props);
+  const showTmSection = isConcordanceLoading || hasTmMatches || fragments.length > 0;
   const tmMatchCountLabel = intl.formatMessage(
     contentEditorIntelligencePanelMessages.translationMemoryMatchCount,
     { count: tmMatchList.length },
@@ -228,7 +233,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
         <ContentEditorDetailsSection
           sectionId="tm"
           title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
-          icon={DatabaseIcon}
+          icon={TranslationMemoriesIcon}
           padded={false}
           badge={
             hasTmMatches ? (
@@ -251,9 +256,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
             ) : null
           }
         >
-          {isConcordanceLoading ? (
-            <ConcordanceSkeleton />
-          ) : (
+          {isConcordanceLoading ? <ConcordanceSkeleton /> : null}
+          {hasTmMatches ? (
             <ContentEditorTmMatchList
               key={sectionKey(props)}
               matches={tmMatchList}
@@ -269,7 +273,13 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               onTmSegmentMutated={onTmSegmentMutated}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />
-          )}
+          ) : null}
+          {fragments.length > 0 ? (
+            <ContentEditorTmFragmentList
+              fragments={fragments}
+              onInsert={canUseMatches ? props.onInsertCharacter : undefined}
+            />
+          ) : null}
         </ContentEditorDetailsSection>
       ) : null}
 
@@ -286,14 +296,14 @@ function AskAboutString({ openCount, onOpen, onAsk }: ContentEditorStringQueries
   if (openCount > 0) {
     return (
       <Button type="button" variant="outline" size="xs" onClick={onOpen}>
-        <ChatCircleDotsIcon />
+        <QueriesIcon />
         <FormattedMessage {...contentEditorKeyDetailsMessages.openQueries} values={{ openCount }} />
       </Button>
     );
   }
   return onAsk ? (
     <Button type="button" variant="outline" size="xs" onClick={onAsk}>
-      <ChatCircleDotsIcon />
+      <QueriesIcon />
       <FormattedMessage {...contentEditorKeyDetailsMessages.askQuestion} />
     </Button>
   ) : null;
@@ -322,7 +332,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
         </StatusPanelTitle>
       }
     >
-      <ContentEditorExpandableContent>
+      <ExpandableContent>
         <ContentEditorMergedRowContext
           segmentId={props.segmentId}
           occurrenceCount={props.occurrenceCount}
@@ -343,7 +353,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
             )
           }
         />
-      </ContentEditorExpandableContent>
+      </ExpandableContent>
     </ContentEditorKeyContextEditor>
   );
 }
@@ -461,9 +471,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
                   size="xs"
                   showShortcut={false}
                   // Finding is the one thing to do here; once it has run, trying again is not.
-                  {...(intelligence.agentContext === undefined
-                    ? null
-                    : { variant: "quiet", className: "-me-2.5" })}
+                  {...(intelligence.agentContext === undefined ? null : { variant: "quiet" })}
                 />
               ) : null
             }

@@ -49,6 +49,8 @@ export const boardStatusColumns = [
   "cancelled",
 ] as const satisfies readonly KanbanStatus[];
 
+const OPEN_JOB_STATUSES = new Set<string>(["queued", "running", "waiting_for_review"]);
+
 const terminalBoardStatuses = new Set<KanbanStatus>(["succeeded", "cancelled"]);
 
 export function isTerminalBoardStatus(status: KanbanStatus) {
@@ -60,6 +62,17 @@ type DatedJob = { externalDueDate: string | null; dueAt?: string | null };
 /** The provider's due date for a job mirrored from a TMS, or a native job's own. */
 export function jobDueDate(job: DatedJob): string | null {
   return job.externalDueDate ?? job.dueAt ?? null;
+}
+
+type MarkedJob = { status: string; urgent?: boolean; urgentFileCount?: number };
+
+/** Whether an unfinished job, or a file in it, is marked as urgent. */
+export function isUrgentJob(job: MarkedJob) {
+  return OPEN_JOB_STATUSES.has(job.status) && Boolean(job.urgent || job.urgentFileCount);
+}
+
+export function compareUrgentFirst(a: MarkedJob, b: MarkedJob) {
+  return Number(isUrgentJob(b)) - Number(isUrgentJob(a));
 }
 
 type BoardSortableJob = DatedJob & {
@@ -88,10 +101,17 @@ export function compareDueSoonestFirst(a: BoardSortableJob, b: BoardSortableJob)
   return compareRecentFirst(a, b);
 }
 
-/** Open work is ordered by due date; closed and failed work by most recent activity. */
-export function sortBoardJobs<T extends BoardSortableJob>(status: KanbanStatus, jobs: T[]): T[] {
+/** Open work is ordered by due date, urgent work first; closed and failed work by most recent activity. */
+export function sortBoardJobs<T extends BoardSortableJob & MarkedJob>(
+  status: KanbanStatus,
+  jobs: T[],
+): T[] {
   const byRecency = isTerminalBoardStatus(status) || status === "failed";
-  return jobs.toSorted(byRecency ? compareRecentFirst : compareDueSoonestFirst);
+  return jobs.toSorted(
+    byRecency
+      ? compareRecentFirst
+      : (a, b) => compareUrgentFirst(a, b) || compareDueSoonestFirst(a, b),
+  );
 }
 
 export type DueUrgency = "overdue" | "soon" | "upcoming";

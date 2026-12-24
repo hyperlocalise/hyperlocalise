@@ -30,8 +30,10 @@ import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorSegmentActionsMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
@@ -41,7 +43,6 @@ import {
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -49,11 +50,11 @@ import {
   editorRow,
   openRow,
   SAVED,
-  toggleQueueFilterChip,
   typeTranslation,
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
+import { BACKGROUND_WORK } from "./public-api";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -225,65 +226,6 @@ export async function createTask(
 // ---------------------------------------------------------------------------------------------
 // Queue filters
 // ---------------------------------------------------------------------------------------------
-
-const STRING_TYPES = {
-  plain: filterMessages.typePlain,
-  plural: filterMessages.typePlural,
-  icu: filterMessages.typeIcu,
-  asset: filterMessages.typeAsset,
-} as const;
-
-const TRANSLATION_STATUSES = {
-  translated: filterMessages.translated,
-  untranslated: filterMessages.untranslated,
-  partially_translated: filterMessages.partiallyTranslated,
-} as const;
-
-/** Chooses an option of one of the advanced filter dialog's selects, found by its label. */
-async function chooseInFilter(
-  dialog: Locator,
-  label: MessageDescriptor,
-  option: MessageDescriptor,
-) {
-  await dialog.getByLabel(uiText(label), { exact: true }).click();
-  await dialog
-    .page()
-    .getByRole("option", { name: uiText(option), exact: true })
-    .click();
-}
-
-/**
- * Applies an advanced filter of string type and translation status, from a queue with no
- * advanced filter on.
- */
-export async function applyAdvancedFilter(
-  page: Page,
-  filter: Pick<ContentEditorAdvancedQueueFilter, "stringType" | "translationStatus">,
-) {
-  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-  const dialog = page.getByRole("dialog", { name: uiText(filterMessages.title), exact: true });
-  await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
-  if (filter.stringType) {
-    await chooseInFilter(dialog, filterMessages.stringType, STRING_TYPES[filter.stringType]);
-  }
-  if (filter.translationStatus) {
-    await chooseInFilter(
-      dialog,
-      filterMessages.translationStatus,
-      TRANSLATION_STATUSES[filter.translationStatus],
-    );
-  }
-  await button(dialog, filterMessages.apply).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
-
-/** Takes the advanced filter off, through its dialog's Reset. */
-export async function resetAdvancedFilter(page: Page) {
-  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-  const dialog = page.getByRole("dialog", { name: uiText(filterMessages.title), exact: true });
-  await button(dialog, filterMessages.reset).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
 
 /** Types `tag:name ` in the queue's search box, which turns it into a tag filter. */
 export async function filterByTag(page: Page, tag: string) {
@@ -716,4 +658,25 @@ export async function readStringEvents(keyId: string) {
     .from(events)
     .where(and(eq(events.targetKind, "string_segment"), eq(events.targetId, keyId)))
     .orderBy(asc(events.createdAt));
+}
+
+/** Asks for the AI suggestion of a row that is open, and uses it once it is ready. */
+export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
+  // The compact grid has no room for the suggestion: the menu item changes once it is ready.
+  for (const message of [
+    contentEditorEditorPanelMessages.generateAiSuggestion,
+    contentEditorEditorPanelMessages.useAiSuggestion,
+  ]) {
+    await row
+      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+      .click();
+    await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: UI_TIMEOUT_MS });
+  }
+  const translationBox = row.getByRole("textbox").first();
+  await vi.waitFor(async () => {
+    const text = await translationBox.evaluate(
+      (box) => (box as HTMLTextAreaElement).value ?? box.textContent,
+    );
+    expect(text).toBe(expected);
+  }, BACKGROUND_WORK);
 }

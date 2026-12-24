@@ -18,6 +18,9 @@ import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-ico
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
+import { AiSwitch } from "@/components/ai-switch/ai-switch";
+import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -134,7 +137,6 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}
@@ -309,11 +311,18 @@ export function TeamDetailPageView({
   onRemoveMember,
   onRemovingMemberChange,
   sharedProjects = [],
+  workspaceAiDisabled = false,
+  isSavingAiSwitch = false,
+  onAiDisabledChange,
 }: {
   organizationSlug: string;
   team: TeamDetail | undefined;
   /** Projects shared with this team beyond the ones it owns (project access grants). */
   sharedProjects?: TeamProjectGrant[];
+  /** AI is off for the whole workspace, which wins over the team's own switch. */
+  workspaceAiDisabled?: boolean;
+  isSavingAiSwitch?: boolean;
+  onAiDisabledChange?: (aiDisabled: boolean) => void;
   canManageTeams: boolean;
   currentUserWorkosId: string;
   memberDirectory: OrganizationMemberDirectoryEntry[];
@@ -422,9 +431,11 @@ export function TeamDetailPageView({
         </Box>
 
         {isLoading ? (
-          <Text className="py-8" size="small" tone="subtle">
-            <FormattedMessage {...teamDetailPageViewMessages.loading} />
-          </Text>
+          <Box paddingY="4u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...teamDetailPageViewMessages.loading} />
+            </Text>
+          </Box>
         ) : error ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
@@ -441,7 +452,7 @@ export function TeamDetailPageView({
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
-            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
+            <Text maxWidth="36rem" lineHeight="loose" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
           </Box>
@@ -568,6 +579,20 @@ export function TeamDetailPageView({
             ))}
           </List>
         </Section>
+      ) : null}
+
+      {/* A vendor team owns no projects, so there is nothing for its switch to cover. */}
+      {team && !team.isVendor && onAiDisabledChange ? (
+        <SettingsSection title={intl.formatMessage(aiSwitchMessages.sectionTitle)}>
+          <AiSwitch
+            scope="team"
+            aiDisabled={team.aiDisabled}
+            offAbove={workspaceAiDisabled ? "workspace" : null}
+            canChange={pageState.canManageTeams}
+            isSaving={isSavingAiSwitch}
+            onChange={onAiDisabledChange}
+          />
+        </SettingsSection>
       ) : null}
 
       {team ? (

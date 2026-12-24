@@ -45,7 +45,7 @@ import {
 } from "@/lib/translation/generation";
 import {
   generationModelFromGatewayId,
-  laraGenerationProvenance,
+  machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import type {
@@ -53,11 +53,11 @@ import type {
   StringTranslationJobResult,
   TranslationFileSettings,
 } from "@/lib/translation/domain";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import {
-  billLaraUsage,
-  LaraStringTranslationError,
+  MachineTranslationStringError,
   translationFailureCounts,
-} from "@/lib/translation/lara-string-translation";
+} from "@/lib/translation/machine-translation-string-engine";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 
 export type ClaimedTranslationJob = {
@@ -435,8 +435,11 @@ class TranslationJobExecutor {
 
     await recordJobGenerationProvenance(
       claimedJob.id,
-      organizationGenerator.engine === "lara"
-        ? laraGenerationProvenance(organizationGenerator.modelId)
+      organizationGenerator.engine === "machine_translation"
+        ? machineTranslationProvenance(
+            organizationGenerator.modelId,
+            organizationGenerator.credentialSource,
+          )
         : {
             model: generationModelFromGatewayId(
               organizationGenerator.modelId,
@@ -454,7 +457,7 @@ class TranslationJobExecutor {
       );
       const { translationKeyId } = parsedInput.data;
       const fileSettings =
-        organizationGenerator.engine === "lara" && translationKeyId
+        organizationGenerator.engine === "machine_translation" && translationKeyId
           ? await loadKeyFileSettings({ projectId: claimedJob.projectId, translationKeyId })
           : undefined;
       const result = await organizationGenerator.translateStringJob({
@@ -463,7 +466,7 @@ class TranslationJobExecutor {
       });
       return { ok: true, result };
     } catch (error) {
-      if (error instanceof LaraStringTranslationError) {
+      if (error instanceof MachineTranslationStringError) {
         const { failures } = error;
         return {
           ok: false,

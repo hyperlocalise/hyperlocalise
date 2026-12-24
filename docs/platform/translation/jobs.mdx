@@ -12,6 +12,28 @@ Native jobs can carry a **due date** set in the workspace, through visual workfl
 
 On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Pick assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
 
+## Mark a job or a file as urgent
+
+When something has to go first, open the job and select **Mark as urgent** under its due date. Managers can do this, and so can the person who created the job. It works on Hyperlocalise's own jobs, not on jobs from an external TMS. To mark several jobs at once, tick them in a project's **Jobs** list and choose **Urgent** → **Mark as urgent**.
+
+A job on chosen strings can cover several files. Its **Files** tab lists them, each with its own **Mark as urgent**, so you can move one file forward and leave the rest as planned.
+
+- The job shows an **Urgent** badge, or the number of its urgent files, in lists, on the board and in **My Jobs**. Urgent jobs come first in **My Jobs** and in the board's open columns, before jobs that are due sooner.
+- The person who has the job gets a notification. They don't when they mark it themselves, or when the mark is taken off.
+- To take the mark off, select **Urgent** again. A finished job no longer shows it.
+
+## Attach reference files to a job
+
+Give the people who do a job what they need to read, such as a brief, a layout, or an older translation. In **New job**, select **Add reference files** before you create the job. Every job you create at once gets the files. To add files later, open the job and select **Add reference files** under its description.
+
+- Reference files are for people to read. They are not translated, and AI translation does not use them. To give the AI rules to follow, use [guidelines](/platform/knowledge/guidelines).
+- All linked steps of a job share its files. A proofread that comes after a translation shows the same files, also when you add it later.
+- Everyone who can open the job can download them, and that includes [vendors](/platform/workspace/roles#vendors) with a task in the job. Vendors can't add files.
+- People who can work on jobs in the project can add files. Managers, the job's creator, and the person who added a file can remove it.
+- A job holds up to 20 reference files of any type, each up to 25 MB. A file is deleted when you remove it, or when the last job that has it is deleted.
+
+You can attach files to Hyperlocalise's own jobs, not to jobs from an external TMS.
+
 ## File translation activity
 
 Native **file translation** and **proofread** jobs on uploaded project files show an **Activity** feed on the job detail page. While a translation job is **Queued** or **Running**, the page refreshes the feed and status about every three seconds; polling stops in a terminal state.
@@ -25,6 +47,21 @@ The feed includes:
 - **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit tasks show who marked the task done.
 
 Jobs started before activity logging was enabled may show only **Created** and the current status. If activity fails to load, an inline message appears; the rest of the job page still works. The jobs list and kanban do not show this feed yet; open the job detail page to follow progress.
+
+## Share files between translators
+
+When you pick two or more people as assignees in **New job**, each file goes to one of them, and Hyperlocalise shares the files so that everyone gets about as many strings.
+
+To share one large file, or to share by words instead of files, select **Split by words**. The strings are put in the order the editor shows them and cut into one part for each person, with about as many words in each part. Every person gets their own task, named after the job with its part, such as **Handbook (1/3)**, and sees only the strings of their part.
+
+- **Then proofread** adds a proofread task after each part, so finished parts can be reviewed while others are still being translated. The proofreader can't be one of the people who translate, and can't be a team.
+- With **Untranslated only** or **Not approved yet**, only those strings are shared. Strings that already belong to an open task are left out, and a message says how many.
+- With all strings, nothing is created if some of them already belong to an open task of the same step, or if a file has no strings yet, for example because it is still being imported.
+- Each part holds at most 5,000 strings. The people need access to the project, and [vendors](/platform/workspace/roles#vendors) can't take a part of a file.
+- Text that repeats in the file can end up with different people. Ask the proofreader to check that it reads the same.
+- **Split by words** is for tasks for people. It isn't offered for AI translation or with a job template.
+
+A string added to the file later is in nobody's task. Create a job with **Untranslated only** for it.
 
 ## Tasks made of strings
 
@@ -93,6 +130,22 @@ A string can be in only one unfinished task per step and language in a project. 
 While it is open or waiting, a translate, post-edit or proofread task on a file can be given to a [vendor](/platform/workspace/roles#vendors), to a vendor team, whose people can claim it and whose [manager](/platform/workspace/roles#a-vendor-teams-manager) can hand it to a person in the team, and to any active member whose role can work on jobs, whichever team the project belongs to. Its owner can open the task, the editor for its file and languages, and **Mark done**, even without access to the rest of the project. Outside the project's team they see the task and its file only, and are taken back to **My Jobs** when the task is done.
 
 When the owner of any other job is changed, a finished task included, the new owner must be someone who can open its project. No other job can be given to a vendor.
+
+## Accept or decline a task
+
+When someone gives you a translate, post-edit or proofread task, it shows **Accept or decline** in **My Jobs**, and its page has both buttons.
+
+- **Accept** tells the people who manage the project that you will do it. You don't have to accept before you start, and claiming a task accepts it.
+- **Decline** takes the task off you. You can write why, in up to 500 characters. What you have already saved stays.
+- Changed your mind after accepting? Select **Give back**.
+
+What happens to a declined task depends on how it was given out:
+
+- **Given to you alone:** nobody has it now. Whoever made it and the workspace's localization managers get a **Declined task** notice with your reason.
+- **Offered to a group:** it leaves your **Available to claim** list, and the others can still claim it. The managers are told only when everyone who could claim it has declined.
+- **Assigned automatically:** it goes to the next person in the group.
+
+You aren't offered a declined task again unless its group changes or a manager gives it to you. The task's page shows managers whether its owner accepted, and who declined and why. Vendors don't see other people's answers.
 
 ## Tasks anyone in a group can claim
 

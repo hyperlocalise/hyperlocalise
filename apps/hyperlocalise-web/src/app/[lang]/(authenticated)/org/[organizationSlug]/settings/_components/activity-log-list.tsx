@@ -12,25 +12,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  AutomationsIcon,
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  IntegrationsIcon,
+  JobsIcon,
+  MembersIcon,
+  ProjectFilesIcon,
+  ProjectsIcon,
+  QueriesIcon,
+  ReleasesIcon,
+  TeamsIcon,
+  TranslationMemoriesIcon,
+  WorkspaceIcon,
+} from "@/components/ui/app-icons";
+import type { Icon } from "@phosphor-icons/react";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useId, useState } from "react";
 import Link from "next/link";
 import { useIntl, type MessageDescriptor } from "react-intl";
-import {
-  BookOpenTextIcon,
-  CaretRightIcon,
-  BuildingOfficeIcon,
-  FoldersIcon,
-  KeyIcon,
-  PuzzlePieceIcon,
-  UsersThreeIcon,
-  DatabaseIcon,
-  FileIcon,
-  GitBranchIcon,
-  ChatCircleIcon,
-  GlobeIcon,
-  TextTIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, KeyIcon, GlobeIcon, TextTIcon } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { Card } from "@/components/ui/card";
@@ -112,6 +115,8 @@ const eventActions = {
   job_reopened: messages.jobReopenedAction,
   job_claimed: messages.jobClaimedAction,
   job_released: messages.jobReleasedAction,
+  job_accepted: messages.jobAcceptedAction,
+  job_declined: messages.jobDeclinedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,
@@ -205,15 +210,15 @@ export const activityLogEventActions = eventActions;
 
 type ActivityVisual = {
   tone: IconTileTone;
-  icon: typeof UsersThreeIcon;
+  icon: Icon;
 };
 
 function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual {
   if (eventType.startsWith("member_")) {
-    return { icon: UsersThreeIcon, tone: "info" };
+    return { icon: MembersIcon, tone: "info" };
   }
   if (eventType.startsWith("workspace_")) {
-    return { icon: BuildingOfficeIcon, tone: "primary" };
+    return { icon: WorkspaceIcon, tone: "primary" };
   }
   if (
     eventType.startsWith("personal_access_token_") ||
@@ -222,36 +227,52 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
     return { icon: KeyIcon, tone: "warning" };
   }
   if (eventType.startsWith("integration_")) {
-    return { icon: PuzzlePieceIcon, tone: "success" };
+    return { icon: IntegrationsIcon, tone: "success" };
   }
   if (eventType.startsWith("project_")) {
-    return { icon: FoldersIcon, tone: "primary" };
+    return { icon: ProjectsIcon, tone: "primary" };
   }
   if (eventType.startsWith("glossary_")) {
-    return { icon: BookOpenTextIcon, tone: "warning" };
+    return { icon: GlossariesIcon, tone: "warning" };
   }
   if (eventType.startsWith("automation_")) {
-    return { icon: PuzzlePieceIcon, tone: "success" };
+    return { icon: AutomationsIcon, tone: "success" };
   }
   if (eventType.startsWith("visual_workflow_")) {
-    return { icon: GitBranchIcon, tone: "primary" };
+    return { icon: AutomationsIcon, tone: "primary" };
   }
   if (eventType.startsWith("query_")) {
-    return { icon: ChatCircleIcon, tone: "info" };
+    return { icon: QueriesIcon, tone: "info" };
   }
   if (eventType.startsWith("file_")) {
-    return { icon: FileIcon, tone: "primary" };
+    return { icon: ProjectFilesIcon, tone: "primary" };
   }
   if (eventType.startsWith("string_segment_")) {
     return { icon: TextTIcon, tone: "warning" };
   }
   if (eventType.startsWith("dictionary_")) {
-    return { icon: BookOpenTextIcon, tone: "warning" };
+    return { icon: DictionariesIcon, tone: "warning" };
   }
   if (eventType.startsWith("linked_domain_")) {
     return { icon: GlobeIcon, tone: "success" };
   }
-  return { icon: DatabaseIcon, tone: "info" };
+  if (eventType.startsWith("job_")) {
+    return { icon: JobsIcon, tone: "info" };
+  }
+  if (eventType.startsWith("team_")) {
+    return { icon: TeamsIcon, tone: "info" };
+  }
+  if (eventType.startsWith("guideline_")) {
+    return { icon: GuidelineIcon, tone: "info" };
+  }
+  if (
+    eventType.startsWith("webhook_endpoint_") ||
+    eventType.startsWith("cdn_destination_") ||
+    eventType.startsWith("ota_distribution_")
+  ) {
+    return { icon: ReleasesIcon, tone: "info" };
+  }
+  return { icon: TranslationMemoriesIcon, tone: "info" };
 }
 
 function targetDisplayName(item: ActivityLogItem): string | null {
@@ -313,6 +334,34 @@ function payloadEntries(payload: Record<string, unknown>): Array<[string, string
   });
 }
 
+/** Switching AI off or on is worth reading at a glance, not only in the details. */
+const AI_SWITCH_ACTIONS = {
+  workspace_updated: {
+    off: messages.workspaceAiSwitchedOffAction,
+    on: messages.workspaceAiSwitchedOnAction,
+  },
+  team_updated: { off: messages.teamAiSwitchedOffAction, on: messages.teamAiSwitchedOnAction },
+  project_settings_changed: {
+    off: messages.projectAiSwitchedOffAction,
+    on: messages.projectAiSwitchedOnAction,
+  },
+} as const;
+
+function activityActionMessage({ eventType, payload }: ActivityLogItem): MessageDescriptor {
+  if (eventType === "string_segment_translation_updated" && payload.change === "added") {
+    return messages.stringSegmentTranslationAddedAction;
+  }
+  if (
+    (eventType === "workspace_updated" ||
+      eventType === "team_updated" ||
+      eventType === "project_settings_changed") &&
+    typeof payload.aiDisabled === "boolean"
+  ) {
+    return AI_SWITCH_ACTIONS[eventType][payload.aiDisabled ? "off" : "on"];
+  }
+  return eventActions[eventType];
+}
+
 function DetailRow({
   label,
   mono = true,
@@ -362,10 +411,7 @@ function ActivityLogRow({
   // A deleted job has no page left to open.
   const jobId = item.eventType === "job_deleted" ? null : payloadString(item.payload, "jobId");
   const projectId = payloadString(item.payload, "projectId");
-  const actionMessage =
-    item.eventType === "string_segment_translation_updated" && item.payload.change === "added"
-      ? messages.stringSegmentTranslationAddedAction
-      : eventActions[item.eventType];
+  const actionMessage = activityActionMessage(item);
 
   const actorNode =
     userFilter && onActorFilter ? (

@@ -14,6 +14,7 @@ import { Chat, emoji } from "chat";
 import { createSlackAdapter } from "@chat-adapter/slack";
 import type { Message, Thread, UserInfo } from "chat";
 
+import { AiDisabledError } from "@/lib/ai/ai-policy";
 import {
   classifyConversation,
   createConversationToolLoopAgent,
@@ -32,6 +33,7 @@ import {
 import { resolveOrganizationHasTmsIntegration } from "@/lib/agent-runtime/skills/conversation-tms-integration";
 import { stopRepositorySandbox } from "@/lib/agent-runtime/workspaces/repository-sandbox";
 import { createChatStateAdapter } from "@/lib/agents/runtime/state";
+import { appendSlackImageTextContext } from "@/lib/agents/slack/image-question";
 import { keepBitbucketContextIfConnected } from "@/lib/bitbucket/repository-context";
 import { keepGitLabContextIfCurrent } from "@/lib/gitlab/access";
 import {
@@ -182,6 +184,9 @@ type ProcessSlackMessageOptions = {
   isNewInteraction?: boolean;
 };
 
+const SLACK_JOB_RESULT_INSTRUCTIONS =
+  "When a translation job finishes, its translated files or text are posted in this Slack thread automatically, and so is a failure. Tell the person the result will follow here. Do not wait for the job, and do not send them elsewhere to download it.";
+
 async function postSlackProcessingAck(thread: Thread<SlackBotState>) {
   await postThreadMessageWithoutTracking(thread, {
     markdown: SLACK_PROCESSING_ACK_MESSAGE,
@@ -258,7 +263,7 @@ async function processSlackMessage(
             interactionId,
           })
         : [];
-    const persistedUserText = appendSlackStoredFileContext(message.text, storedFileAttachments);
+    let persistedUserText = appendSlackStoredFileContext(message.text, storedFileAttachments);
     const interactionAttachments = storedFileAttachments.map((file) => ({
       id: file.id,
       filename: file.filename,
@@ -329,6 +334,7 @@ async function processSlackMessage(
     );
     const languageModel = await resolveHyperlocaliseAgentLanguageModel({
       organizationId,
+      projectId,
     });
     let classificationTokenUsage: AiTokenUsage | null = null;
     const classification = await classifyConversation({
@@ -391,23 +397,31 @@ async function processSlackMessage(
       });
     }
 
-    const chatMessages = replaceLastUserMessage(loadedMessages, persistedUserText);
-
     if (imageAttachments.length > 0) {
-      await removeEyesReaction(thread, message);
-      wrapThreadPost(thread, interactionId);
-      await handleSlackImageAttachments(thread, message, {
+      const imageResult = await handleSlackImageAttachments(thread, message, {
         languageModel,
         imageAttachments,
         conversationMessages: imageIntentMessages,
         threadState,
         storage: imageStorageContext,
+        beforeLocalize: async () => {
+          await removeEyesReaction(thread, message);
+          wrapThreadPost(thread, interactionId);
+        },
         beforePostGeneratedImage: async () => {
           await removeEyesReaction(thread, message);
         },
       });
 
-      if (storedFileAttachments.length === 0) {
+      if (imageResult.questionImages) {
+        // The assistant answers it, with the text of the screenshot.
+        persistedUserText = await appendSlackImageTextContext(
+          persistedUserText,
+          imageResult.questionImages,
+          { organizationId, projectId },
+        );
+        await updateInteractionMessage(persistedMessage.id, { text: persistedUserText });
+      } else if (storedFileAttachments.length === 0) {
         return;
       }
     } else if (threadHasStoredSlackImages(threadState)) {
@@ -430,6 +444,7 @@ async function processSlackMessage(
       }
     }
 
+    const chatMessages = replaceLastUserMessage(loadedMessages, persistedUserText);
     const latestThreadState = (await thread.state) as SlackBotThreadState | null;
     let sandboxId: string | null = null;
     if (resolvedRepositoryContext) {
@@ -532,6 +547,7 @@ async function processSlackMessage(
         membershipRole: membership.role,
         projectId,
         db,
+        slackThreadId: thread.id,
         ...(sandboxId
           ? {
               sandboxId,
@@ -554,7 +570,11 @@ async function processSlackMessage(
       hasFileAttachments: hasTranslationAttachments,
       hasTmsIntegration,
       hasVisualMockSkill,
-      additionalInstructions: [buildFileTranslationInstructions(), repositoryContextInstructions]
+      additionalInstructions: [
+        buildFileTranslationInstructions(),
+        SLACK_JOB_RESULT_INSTRUCTIONS,
+        repositoryContextInstructions,
+      ]
         .filter((instruction): instruction is string => instruction !== null)
         .join("\n\n"),
       languageModel,
@@ -631,7 +651,9 @@ async function processSlackMessage(
     wrapThreadPost(thread, interactionId);
     await thread.post({
       markdown:
-        "I'm having trouble processing that right now. Attach a supported file or image with a target language and I can help translate it.",
+        error instanceof AiDisabledError
+          ? error.message
+          : "I'm having trouble processing that right now. Attach a supported file or image with a target language and I can help translate it.",
     });
   }
 }
@@ -664,7 +686,10 @@ export async function handleNewConversation(thread: Thread<SlackBotState>, messa
     return;
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: connector.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: connector.organizationId,
+    projectId: null,
+  });
   if (!aiFeatures.ok) {
     await thread.post({
       markdown: formatAiFeaturesRefusal(aiFeatures.error),
@@ -724,6 +749,9 @@ export async function getSlackBot() {
         logger: createChatLogger("slack"),
       }),
     },
+    // The default drops a message that comes while the bot still works in the same thread. This one
+    // lets it wait for its turn. The library's "queue" would skip messages when several wait.
+    concurrency: { strategy: "concurrent", maxConcurrent: 1 },
     logger: createChatLogger("chat"),
     state: createChatStateAdapter(),
     userName: "hyperlocalise",

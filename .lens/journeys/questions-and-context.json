@@ -1,6 +1,6 @@
 {
   "title": "Questions and context",
-  "order": 9,
+  "order": 10,
   "about": "How a translator finds out what a string means, and how a manager answers.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -91,6 +91,16 @@
               "id": "query.work.find",
               "title": "Find queries across the workspace",
               "who": "Manager"
+            },
+            {
+              "id": "query.work.linear",
+              "title": "Send it to Linear, once, and see its ticket",
+              "who": "Reviewer"
+            },
+            {
+              "id": "query.work.jira",
+              "title": "Send it to Jira, once, and see its issue",
+              "who": "Reviewer"
             },
             { "id": "query.work.columns", "title": "Add columns of your own", "who": "Manager" },
             {

@@ -18,6 +18,8 @@ import { expect, vi } from "vite-plus/test";
 
 import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { appShellNavigationMessages } from "@/components/app-shell/app-shell-navigation.messages";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 
@@ -56,7 +58,16 @@ export function inboxRow(page: Page, title: string) {
   return notificationRows(page).filter({ hasText: title });
 }
 
-/** Waits until the list has one row for each of these titles, in this order, and no other. */
+/** Shows what waits for the reader, or the other updates. The Inbox opens on the first if any do. */
+export async function showInboxView(page: Page, view: "needsYou" | "other") {
+  const pill = page.getByRole("radio", { name: uiText(inboxBellMessages[view]) });
+  await pill.click();
+  await vi.waitFor(async () => {
+    expect(await pill.getAttribute("aria-checked")).toBe("true");
+  }, SHOWN);
+}
+
+/** Waits until the view has one row for each of these titles, in this order, and no other. */
 export async function expectInboxRows(page: Page, titles: readonly string[]) {
   await vi.waitFor(async () => {
     const rows = await notificationRows(page).allTextContents();
@@ -67,23 +78,20 @@ export async function expectInboxRows(page: Page, titles: readonly string[]) {
 /** Waits until exactly these of the listed rows are marked as unread. */
 export async function expectUnreadRows(page: Page, titles: readonly string[]) {
   await vi.waitFor(async () => {
-    const unreadDot = page.getByRole("img", {
-      name: uiText(inboxListMessages.unreadLabel),
-      exact: true,
-    });
-    const rows = await notificationRows(page).filter({ has: unreadDot }).allTextContents();
+    // Read out only: the dot beside the row is a button of its own.
+    const unread = page.getByText(uiText(inboxListMessages.unreadLabel), { exact: true });
+    const rows = await notificationRows(page).filter({ has: unread }).allTextContents();
     expect(rows).toEqual(titles.map((title) => expect.stringContaining(title)));
   }, SHOWN);
 }
 
-/** Waits until the sidebar counts this many unread notifications: "9+" from ten. No zero. */
+/** Waits until the dot on the sidebar's Inbox item stands for this many. No dot for none. */
 export async function expectUnreadBadge(page: Page, organizationSlug: string, count: number) {
-  // The sidebar's labels are not exported, so its Inbox item is found by where it leads.
   const badge = page
     .getByRole("listitem")
     .filter({ has: page.locator(`a[href$="/org/${organizationSlug}/inbox"]`) })
     .locator('[data-slot="sidebar-menu-badge"]');
-  const shown = count === 0 ? [] : [count > 9 ? "9+" : String(count)];
+  const shown = count === 0 ? [] : [uiText(appShellNavigationMessages.unreadBadge, { count })];
   await vi.waitFor(async () => {
     expect(await badge.allTextContents()).toEqual(shown);
   }, SHOWN);

@@ -18,6 +18,7 @@ import {
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
+import { isComposing } from "@ui-sdk/core";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -167,7 +168,6 @@ import {
   choiceProviderLabel,
   isMachineTranslationChoice,
   type MachineTranslationChoice,
-  type MachineTranslationProvider,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import {
@@ -512,7 +512,7 @@ export function VisualWorkflowConfigPanel({
                 type="button"
                 variant="destructive"
                 size="icon-sm"
-                className="ms-auto"
+                selfAlign="end"
                 aria-label={intl.formatMessage(messages.deleteStep)}
                 onClick={onDeleteNode}
               >
@@ -3691,6 +3691,7 @@ export function VisualWorkflowConfigPanel({
             modelKeys={resources.modelKeys}
             defaultModelKey={resources.defaultModelKey}
             engines={resources.machineTranslationEngines}
+            enginesKnown={resources.machineTranslationEnginesKnown}
             defaultChoice={resources.defaultTranslationChoice}
             known={resources.modelKeysKnown}
             onChange={(model) => {
@@ -4296,17 +4297,13 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "trigger.manual" || config.kind === "logic.try_catch" ? (
-          <TypographyP
-            size="small"
-            tone="subtle"
-            wrapStyle="balance"
-            alignment="center"
-            className="py-6"
-          >
-            <FormattedMessage
-              {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
-            />
-          </TypographyP>
+          <Box paddingY="3u">
+            <TypographyP size="small" tone="subtle" wrapStyle="balance" alignment="center">
+              <FormattedMessage
+                {...(config.kind === "trigger.manual" ? messages.noConfig : messages.noSettings)}
+              />
+            </TypographyP>
+          </Box>
         ) : null}
         {wireOnlyInputs.map((field) => (
           <WorkflowBoundField
@@ -4335,14 +4332,7 @@ export function VisualWorkflowConfigPanel({
             <Collapsible open={failOpen} onOpenChange={setFailOpen}>
               <CollapsibleTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    width="full"
-                    align="between"
-                    className="px-1"
-                  />
+                  <Button type="button" variant="ghost" size="sm" width="full" align="between" />
                 }
               >
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
@@ -4987,7 +4977,7 @@ function PickAssigneeFields({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           onClick={() => {
             const rule = createAssignmentRule();
             setRules([...config.rules, rule]);
@@ -5237,7 +5227,7 @@ function CreateTaskRulesFields({
         type="button"
         variant="outline"
         size="sm"
-        className="justify-self-start"
+        width="content"
         onClick={() => {
           const rule = createAssignmentRule();
           setRules([...rules, rule]);
@@ -5515,7 +5505,7 @@ function AssignmentRuleRow({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="border-dashed"
+
                   onClick={() =>
                     setAddedConditions((current) => new Set(current).add(condition.value))
                   }
@@ -5548,7 +5538,7 @@ function AssignmentRuleRow({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-end"
+            selfAlign="end"
             onClick={() => onOpenChange(false)}
           >
             <FormattedMessage {...messages.pickAssigneeDoneEditing} />
@@ -5624,9 +5614,9 @@ function RuleLocalesField({
               <Button
                 type="button"
                 variant="quiet"
-                size="icon-xs"
+                size="icon-2xs"
                 shape="pill"
-                className="size-4"
+
                 aria-label={intl.formatMessage(messages.pickAssigneeRemoveLocale, {
                   locale: localeName(intl, code),
                 })}
@@ -5652,6 +5642,7 @@ function RuleLocalesField({
           setDraft(event.target.value);
         }}
         onKeyDown={(event) => {
+          if (isComposing(event)) return;
           if (event.key === "Enter" || event.key === ",") {
             event.preventDefault();
             commit();
@@ -6527,14 +6518,15 @@ function translationModelValue(model: VisualTranslationModel) {
 
 /**
  * Which model AI translate runs with: the workspace default, or a model of a provider the workspace
- * has a key for. A chosen model whose key was removed stays shown, with what to do about it, and so
- * does a machine translation engine, which needs no key.
+ * has a key for, or a machine translation engine. A chosen model whose key was removed stays shown,
+ * with what to do about it.
  */
 function TranslationModelField({
   value,
   modelKeys,
   defaultModelKey,
   engines,
+  enginesKnown,
   defaultChoice,
   known,
   onChange,
@@ -6543,7 +6535,9 @@ function TranslationModelField({
   modelKeys: readonly VisualWorkflowModelKeyOption[];
   defaultModelKey: VisualWorkflowModelKeyOption | null;
   /** The machine translation engines the workspace can choose. */
-  engines: readonly { provider: MachineTranslationProvider; id: MachineTranslationChoice["id"] }[];
+  engines: readonly MachineTranslationChoice[];
+  /** False while the engines are loading or unknown. */
+  enginesKnown: boolean;
   /** The workspace's translation default; null when unknown. */
   defaultChoice: ModelChoice | null;
   /** False while loading, or when this person cannot see the workspace's keys. */
@@ -6561,7 +6555,7 @@ function TranslationModelField({
           provider: choiceProviderLabel(model.provider),
         });
   const choosableModels: VisualTranslationModel[] = [
-    ...engines.map((engine) => ({ ...engine, source: "managed" as const })),
+    ...engines,
     ...modelKeys.flatMap((key) =>
       (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
         provider: key.provider,
@@ -6575,9 +6569,11 @@ function TranslationModelField({
   const engine = current && isMachineTranslationChoice(current) ? current : null;
   const keyMissing =
     value !== undefined &&
-    !isMachineTranslationChoice(value) &&
-    known &&
-    !modelKeys.some((key) => key.provider === value.provider);
+    (isMachineTranslationChoice(value)
+      ? value.source === "byok" &&
+        enginesKnown &&
+        !engines.some((item) => item.provider === value.provider)
+      : known && !modelKeys.some((key) => key.provider === value.provider));
   const items = [
     {
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
@@ -6616,7 +6612,7 @@ function TranslationModelField({
           keyMissing
             ? undefined
             : engine
-              ? engineNote(intl.formatMessage, [engine.id])
+              ? engineNote(intl.formatMessage, [engine])
               : intl.formatMessage(
                   !known || modelKeys.length > 0
                     ? messages.translationModelHint
@@ -6892,6 +6888,7 @@ const JOB_CHANGE_EVENT_LABELS: Record<JobChangeEventType, MessageDescriptor> = {
   "job.status_changed": messages.jobChangedEventStatusChanged,
   "job.assignee_changed": messages.jobChangedEventAssigneeChanged,
   "job.due_date_changed": messages.jobChangedEventDueDateChanged,
+  "job.urgency_changed": messages.jobChangedEventUrgencyChanged,
   "job.details_changed": messages.jobChangedEventDetailsChanged,
 };
 const JOB_KIND_LABELS: Record<VisualJobChangedJobKind, MessageDescriptor> = {
@@ -7526,7 +7523,7 @@ function ApplyJobTemplateFields({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-start"
+            width="content"
             onClick={() => pick(template)}
           >
             <FormattedMessage
@@ -7675,7 +7672,7 @@ function ApplyJobTemplateFields({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-start"
+            width="content"
             onClick={() => {
               const expanded = expandJobTemplateNode({
                 nodes,
@@ -7769,7 +7766,7 @@ function SaveTaskChainAsTemplate({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           onClick={() => {
             const replaced = replaceTaskChainWithApplyNode({
               nodes,
@@ -7838,7 +7835,7 @@ function SaveTaskChainAsTemplate({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           disabled={isErr(chain)}
           onClick={() => setOpen(true)}
         >

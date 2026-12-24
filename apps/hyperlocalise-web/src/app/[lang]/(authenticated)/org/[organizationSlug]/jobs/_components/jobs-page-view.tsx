@@ -26,7 +26,6 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Title, TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   type JobRow,
@@ -80,7 +79,9 @@ function defaultRenderJobLink({
         render={<a href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
+        width="shrink"
+        height="line"
+        flushStart
       >
         {children}
       </Button>
@@ -92,7 +93,8 @@ function defaultRenderJobLink({
       <Button
         render={<a href={href} aria-label={ariaLabel} />}
         size="sm"
-        className={cn("w-fit", className)}
+        width="content"
+        className={className}
       >
         <TranslateIcon />
         {children}
@@ -104,9 +106,10 @@ function defaultRenderJobLink({
     return (
       <Button
         render={<a href={href} aria-label={ariaLabel} />}
-        variant="ghost"
+        variant="quiet"
         size="sm"
-        className={cn("w-fit text-muted-foreground", className)}
+        width="content"
+        className={className}
       >
         <TranslateIcon />
         {children}
@@ -129,11 +132,13 @@ export function JobsPageErrorMessage({ error }: { error: unknown }) {
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
       </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error
-          ? error.message
-          : intl.formatMessage(jobsPageViewMessages.loadErrorFallback)}
-      </TypographyP>
+      <Box paddingTop="0.5u">
+        <TypographyP size="small" tone="subtle">
+          {error instanceof Error
+            ? error.message
+            : intl.formatMessage(jobsPageViewMessages.loadErrorFallback)}
+        </TypographyP>
+      </Box>
     </>
   );
 }
@@ -152,8 +157,7 @@ function JobsViewModeToggle({
       <Button
         type="button"
         variant={viewMode === "row" ? "default" : "outline"}
-        size="sm"
-        className="h-9"
+
         onClick={() => onViewModeChange("row")}
       >
         <ListIcon />
@@ -162,8 +166,7 @@ function JobsViewModeToggle({
       <Button
         type="button"
         variant={viewMode === "kanban" ? "default" : "outline"}
-        size="sm"
-        className="h-9"
+
         onClick={() => onViewModeChange("kanban")}
       >
         <KanbanIcon />

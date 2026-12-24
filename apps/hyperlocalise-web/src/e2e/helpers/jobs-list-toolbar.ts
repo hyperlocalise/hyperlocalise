@@ -18,6 +18,7 @@ import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { getJobsStatusFilterMessage } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 
 import type { JobsListStatus } from "./jobs-list-fixture";
+import { toggleFilter } from "./filter-menu";
 import { uiText } from "./ui-text";
 
 /** Time for a filter change to reach the URL: the search waits 250 ms before it is written. */
@@ -27,30 +28,12 @@ export function searchBox(page: Page) {
   return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
 }
 
-/** The toolbar's Filter button, with or without its count of active filters. */
-function filterButton(page: Page) {
-  return page.getByRole("button", {
-    name: new RegExp(`^${uiText(jobsListToolbarMessages.filterButton)}`),
-  });
-}
-
-export async function openFilters(page: Page) {
-  await filterButton(page).click();
-  const popover = page
-    .getByRole("dialog")
-    .filter({ hasText: uiText(jobsListToolbarMessages.filterPopoverTitle) });
-  await popover.waitFor({ state: "visible" });
-  return popover;
-}
-
-export async function chooseStatus(page: Page, status: JobsListStatus | "all") {
-  const popover = await openFilters(page);
-  await popover.getByRole("combobox").click();
-  await page
-    .getByRole("option", { name: uiText(getJobsStatusFilterMessage(status)), exact: true })
-    .click();
-  await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
+export async function chooseStatus(page: Page, status: JobsListStatus) {
+  await toggleFilter(
+    page,
+    uiText(jobsListToolbarMessages.statusLabel),
+    uiText(getJobsStatusFilterMessage(status)),
+  );
 }
 
 function listQuery(page: Page) {

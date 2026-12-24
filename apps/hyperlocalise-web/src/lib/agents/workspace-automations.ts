@@ -59,6 +59,7 @@ import {
 import { WebflowDataClient } from "@/lib/webflow/client";
 import { loadWebflowConnectionWithToken } from "@/lib/webflow/webflow-connection-access";
 import { loadStoryblokConnectionWithToken } from "@/lib/storyblok/storyblok-connection-access";
+import { getZendeskConnection } from "@/lib/zendesk/connections";
 import {
   areWebflowSourceLocalesCompatible,
   mapProjectLocalesToWebflow,
@@ -115,6 +116,7 @@ import {
   hasWorkspaceAutomationSanityTool,
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
+  hasWorkspaceAutomationZendeskTool,
   hasWorkspaceAutomationListIssuesTool,
   hoistLegacyWorkspaceAutomationProjectId,
   normalizeRepositoryTarget,
@@ -1270,11 +1272,33 @@ export async function validateWorkspaceAutomationIntegrations(input: {
     }
   }
 
+  if (input.toolConfig.zendesk?.enabled) {
+    const { connectionId } = input.toolConfig.zendesk;
+    if (!connectionId) {
+      return err({
+        code: "zendesk_connection_required",
+        message: "Choose a Zendesk connection.",
+      });
+    }
+    const connection = await getZendeskConnection({
+      organizationId: input.organizationId,
+      connectionId,
+    });
+    if (!connection) {
+      return err({
+        code: "zendesk_not_connected",
+        message:
+          "The selected Zendesk connection was not found. Choose it again in the automation editor.",
+      });
+    }
+  }
+
   const cmsToolCount = [
     hasWorkspaceAutomationIntercomTool(input.toolConfig),
     hasWorkspaceAutomationSanityTool(input.toolConfig),
     hasWorkspaceAutomationWebflowTool(input.toolConfig),
     hasWorkspaceAutomationStoryblokTool(input.toolConfig),
+    hasWorkspaceAutomationZendeskTool(input.toolConfig),
     hasWorkspaceAutomationBrazeTool(input.toolConfig),
     hasWorkspaceAutomationBrazeCampaignsTool(input.toolConfig),
     hasWorkspaceAutomationLoopsTool(input.toolConfig),
@@ -1291,6 +1315,7 @@ export async function validateWorkspaceAutomationIntegrations(input: {
       !hasWorkspaceAutomationSanityTool(input.toolConfig) &&
       !hasWorkspaceAutomationWebflowTool(input.toolConfig) &&
       !hasWorkspaceAutomationStoryblokTool(input.toolConfig) &&
+      !hasWorkspaceAutomationZendeskTool(input.toolConfig) &&
       !hasWorkspaceAutomationLoopsTool(input.toolConfig) &&
       !hasWorkspaceAutomationHubspotTool(input.toolConfig) &&
       !hasWorkspaceAutomationMailchimpTool(input.toolConfig) &&

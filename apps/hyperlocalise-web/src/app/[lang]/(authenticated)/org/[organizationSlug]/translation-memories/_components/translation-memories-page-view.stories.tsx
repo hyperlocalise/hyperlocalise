@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, screen, within } from "storybook/test";
 
 import {
   createEmptyMemoryFormFixture,
@@ -67,14 +67,17 @@ const meta = {
     externalHasMore: false,
     externalIsLoadingMore: false,
     onExternalLoadMore: fn(),
-    createDialogOpen: false,
-    onCreateDialogOpenChange: fn(),
+    importDialogOpen: false,
+    onImportDialogOpenChange: fn(),
     createForm: createEmptyMemoryFormFixture(),
     onCreateFormChange: fn(),
     createErrors: {},
     isCreating: false,
     onSubmitCreateMemory: fn(),
+    onCreateMemory: fn(),
     onImportMemory: fn(),
+    onRenameMemory: fn(),
+    onDeleteMemory: fn(),
   },
 } satisfies Meta<typeof TranslationMemoriesPageView>;
 
@@ -98,6 +101,39 @@ export const Default: Story = {
     await expect(canvas.getByText("Phrase TM")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin Memory")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
+  },
+};
+
+export const RowMenu: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for Product UI" }));
+    for (const name of ["Open", "Rename", "Export", "Import history", "Delete memory"]) {
+      await expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    }
+  },
+};
+
+export const Filtered: Story = {
+  args: {
+    projects: [
+      { id: "project-ios", name: "iOS app" },
+      { id: "project-web", name: "Marketing website" },
+    ],
+    projectFilter: "project-web",
+    syncFilter: "synced",
+    hasActiveFilters: true,
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Project: Marketing website. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sync filter" }));
+    await expect(args.onSyncFilterChange).toHaveBeenCalledWith("all");
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Provider/ }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Phrase" }));
+    await expect(args.onProviderFilterChange).toHaveBeenCalledWith("phrase");
   },
 };
 
@@ -196,17 +232,15 @@ export const ReadOnly: Story = {
   },
 };
 
-export const CreateDialogOpen: Story = {
+export const ImportDialogOpen: Story = {
   args: {
-    createDialogOpen: true,
+    importDialogOpen: true,
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {
-      name: "Create translation memory",
+      name: "Create a memory from a file",
     });
-    await expect(
-      within(dialog).getByRole("button", { name: "TMX, XLIFF, XLSX, or CSV file" }),
-    ).toBeInTheDocument();
+    await expect(within(dialog).getByRole("button", { name: "File" })).toBeInTheDocument();
   },
 };
 

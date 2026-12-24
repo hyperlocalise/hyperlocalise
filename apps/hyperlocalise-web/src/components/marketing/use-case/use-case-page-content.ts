@@ -78,7 +78,7 @@ export const useCasePages: UseCasePageContent[] = [
       "international market entry",
       "multilingual SEO",
       "international keyword research",
-      "AI search visibility by market",
+      "rank tracking by market",
     ],
   },
   {

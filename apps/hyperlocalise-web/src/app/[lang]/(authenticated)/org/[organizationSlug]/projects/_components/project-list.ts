@@ -53,6 +53,7 @@ export type ApiProject = {
   openJobCount?: number;
   defaultJobTemplateId?: string | null;
   icon?: unknown;
+  dueAt?: string | Date | null;
   sourceLocaleLocked?: boolean;
 };
 
@@ -87,6 +88,8 @@ export type ProjectListRow = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked; null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due, as ISO. Native projects only. */
+  dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 };
@@ -178,6 +181,7 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     openJobCount: project.openJobCount ?? 0,
     defaultJobTemplateId: project.defaultJobTemplateId ?? null,
     icon: parseProjectIcon(project.icon),
+    dueAt: normalizeIsoTimestamp(project.dueAt),
     sourceLocaleLocked: project.sourceLocaleLocked === true,
   };
 }

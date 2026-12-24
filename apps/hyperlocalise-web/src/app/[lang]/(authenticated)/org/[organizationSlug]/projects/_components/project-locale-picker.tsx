@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -289,6 +290,7 @@ export function ProjectTargetLocalesPicker({
               setCustomError(undefined);
             }}
             onKeyDown={(event) => {
+              if (isComposing(event)) return;
               if (event.key === "Enter") {
                 event.preventDefault();
                 applyCustomLocale();
@@ -319,8 +321,8 @@ export function ProjectTargetLocalesPicker({
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="h-7 w-7 px-0"
+          size="icon-compact"
+
           disabled={disabled}
           aria-label={intl.formatMessage(projectLocalePickerMessages.addOtherTargetLocale)}
           onClick={() => setShowCustomInput(true)}
