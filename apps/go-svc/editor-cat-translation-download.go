@@ -535,7 +535,7 @@ func (api *editorCatAPI) loadEditorCatImportOptions(ctx context.Context, organiz
 	}
 	opts, err := translationfileparser.ParseImportOptionsJSON(raw)
 	if err != nil {
-		return translationfileparser.ImportOptions{}, nil
+		return translationfileparser.ImportOptions{}, nil //nolint:nilerr // settings stored in an older shape read as none
 	}
 	return opts, nil
 }

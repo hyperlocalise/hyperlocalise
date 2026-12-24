@@ -10,7 +10,12 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 )
+
+// touchClientKeyTimeout limits the background write of a key's last use.
+const touchClientKeyTimeout = 5 * time.Second
 
 type evaluationCache interface {
 	get(key string) (cachedEvaluation, bool)
@@ -65,6 +70,16 @@ func ofrepCORS(next http.Handler) http.Handler {
 	})
 }
 
+// touchClientKey records in the background that the key was used, so the answer does not wait.
+func (h *OFREPHandler) touchClientKey(ctx context.Context, keyHash string) {
+	touchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), touchClientKeyTimeout)
+	go func() {
+		defer cancel()
+		defer background.Recover(touchCtx, "touch_client_key")
+		h.store.TouchClientKey(touchCtx, keyHash)
+	}()
+}
+
 func (h *OFREPHandler) evaluateOne(w http.ResponseWriter, r *http.Request) {
 	organizationID, keyHash, ok := h.authorize(w, r)
 	if !ok {
@@ -93,7 +108,7 @@ func (h *OFREPHandler) evaluateOne(w http.ResponseWriter, r *http.Request) {
 		writeGeneralError(w, http.StatusInternalServerError)
 		return
 	}
-	go h.store.TouchClientKey(context.WithoutCancel(r.Context()), keyHash)
+	h.touchClientKey(r.Context(), keyHash)
 	resolution := resolutions[0]
 	if resolution.Error != "" {
 		writeJSON(w, statusForEvaluationError(resolution.Error), resolutionBody(resolution))
@@ -142,7 +157,7 @@ func (h *OFREPHandler) evaluateAll(w http.ResponseWriter, r *http.Request) {
 	}
 	etag := hashBytes(body)
 	h.cache.set(cacheKey, cachedEvaluation{body: body, etag: etag})
-	go h.store.TouchClientKey(context.WithoutCancel(r.Context()), keyHash)
+	h.touchClientKey(r.Context(), keyHash)
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("ETag", `"`+etag+`"`)
 	w.WriteHeader(http.StatusOK)

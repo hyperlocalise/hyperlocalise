@@ -27,6 +27,8 @@ import { membershipIsNotVendor } from "@/lib/workos/vendor-membership";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { env } from "@/lib/env";
 
+import { renewCanvaConnectionKeyOfFormerMember } from "./connections";
+
 const ACCESS_TOKEN_PREFIX = "hl_canva_at_";
 const REFRESH_TOKEN_PREFIX = "hl_canva_rt_";
 const DEFAULT_CANVA_REDIRECT_URI = "https://www.canva.com/apps/oauth/authorized";
@@ -57,6 +59,7 @@ export type CanvaOauthAuthorizationRequest = {
 
 export type CanvaOauthConnectionRecord = {
   id: string;
+  userId: string;
   organizationId: string;
   apiKeyId: string;
   projectId: string | null;
@@ -512,6 +515,8 @@ export async function getCanvaConnectionByOauthAccessToken(
       targetLocales: schema.canvaConnections.targetLocales,
       canvaBrandId: schema.canvaConnections.canvaBrandId,
       enabled: schema.canvaConnections.enabled,
+      userId: schema.canvaOauthTokens.userId,
+      keyRevokedAt: schema.organizationApiKeys.revokedAt,
       revokedAt: schema.canvaOauthTokens.revokedAt,
       accessTokenExpiresAt: schema.canvaOauthTokens.accessTokenExpiresAt,
     })
@@ -519,6 +524,10 @@ export async function getCanvaConnectionByOauthAccessToken(
     .innerJoin(
       schema.canvaConnections,
       eq(schema.canvaOauthTokens.connectionId, schema.canvaConnections.id),
+    )
+    .innerJoin(
+      schema.organizationApiKeys,
+      eq(schema.organizationApiKeys.id, schema.canvaConnections.apiKeyId),
     )
     .innerJoin(
       schema.organizationMemberships,
@@ -541,10 +550,19 @@ export async function getCanvaConnectionByOauthAccessToken(
     return null;
   }
 
+  const renewedKeyId = row.keyRevokedAt
+    ? await renewCanvaConnectionKeyOfFormerMember({
+        organizationId: row.organizationId,
+        connectionId: row.id,
+        userId: row.userId,
+      })
+    : null;
+
   return {
     id: row.id,
+    userId: row.userId,
     organizationId: row.organizationId,
-    apiKeyId: row.apiKeyId,
+    apiKeyId: renewedKeyId ?? row.apiKeyId,
     projectId: row.projectId,
     sourceLocale: row.sourceLocale,
     targetLocales: row.targetLocales ?? [],

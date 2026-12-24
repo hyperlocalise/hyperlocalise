@@ -446,8 +446,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Yes. Connect Phrase and keep it as your system of record. Hyperlocalise reads projects and job status, adds culture and regulation checks, and keeps the two in sync.",
-          id: "Yamqs57DuY",
+            "Yes. Keep Phrase as your system of record and connect it to copy term bases and memories. Visual workflows open jobs in Phrase, wait for them and bring the translations back. Phrase projects don't open in the Hyperlocalise editor.",
+          id: "sumR5Q0QoV",
           description: "Compare page FAQ answer for Hyperlocalise vs Phrase",
         }),
       },
@@ -495,8 +495,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches, signed webhooks and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
-        id: "7G/k0sxykb",
+          "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
+        id: "PeHc3EnCpy",
         description: "Compare page short answer paragraph for Hyperlocalise vs Smartling",
       }),
     ],

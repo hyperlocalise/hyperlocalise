@@ -2550,20 +2550,9 @@ describe("the job action bridge", () => {
 describe("starting the workflow of work go-svc recorded", () => {
   const enqueueJob = vi.fn(async (event: TranslationJobEventData) => ({ ids: [event.jobId] }));
   const enqueueQa = vi.fn(async () => ({ ids: ["qa_run"] }));
-  const agentQueue = () => vi.fn(async () => ({ ids: ["agent_run"] }));
-  const enqueueAgent = {
-    translate: agentQueue(),
-    review: agentQueue(),
-    comment: agentQueue(),
-    writeBack: agentQueue(),
-  };
   const startApp = createApp({
     jobQueue: { enqueue: enqueueJob },
     translationQaScanQueue: { enqueue: enqueueQa },
-    providerAgentTranslationQueue: { enqueue: enqueueAgent.translate },
-    providerAgentQaQueue: { enqueue: enqueueAgent.review },
-    providerAgentCommentQueue: { enqueue: enqueueAgent.comment },
-    providerAgentWritebackQueue: { enqueue: enqueueAgent.writeBack },
   });
 
   async function setUpJob(status: "queued" | "running" = "queued") {
@@ -2585,7 +2574,6 @@ describe("starting the workflow of work go-svc recorded", () => {
   afterEach(() => {
     enqueueJob.mockClear();
     enqueueQa.mockClear();
-    for (const enqueue of Object.values(enqueueAgent)) enqueue.mockClear();
   });
 
   it("starts a queued translation job of the workspace", async () => {
@@ -2642,66 +2630,6 @@ describe("starting the workflow of work go-svc recorded", () => {
     const response = await postGoSvcJobAction(startApp, "translation_job_start", {
       ...payload,
       jobId: job.id,
-    });
-    expect(response.status).toBe(503);
-    expect((await response.json()).error).toBe("workflow_queue_unavailable");
-  });
-
-  async function setUpAgentRun(action: string, status: "queued" | "running" = "queued") {
-    const { organization, job, payload } = await setUpJob();
-    const [run] = await db
-      .insert(schema.agentRuns)
-      .values({
-        organizationId: organization.id,
-        providerKind: "crowdin",
-        externalJobId: job.id,
-        kind: "translate",
-        status,
-        inputSnapshot: { action },
-        hyperlocaliseJobId: job.id,
-      })
-      .returning({ id: schema.agentRuns.id });
-    return { agentRunId: run!.id, organizationId: organization.id, payload };
-  }
-
-  it.each([
-    ["translate_with_agent", "translate"],
-    ["review_with_agent", "review"],
-    ["leave_provider_comment", "comment"],
-    ["push_approved_changes", "writeBack"],
-  ] as const)("starts a queued %s run on its own queue", async (action, queue) => {
-    const { agentRunId, organizationId, payload } = await setUpAgentRun(action);
-    const response = await postGoSvcJobAction(startApp, "agent_run_start", {
-      ...payload,
-      agentRunId,
-    });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ result: { started: true } });
-    for (const [name, enqueue] of Object.entries(enqueueAgent)) {
-      expect(enqueue).toHaveBeenCalledTimes(name === queue ? 1 : 0);
-    }
-    expect(enqueueAgent[queue]).toHaveBeenCalledWith({ agentRunId, organizationId });
-  });
-
-  it("leaves an agent run that is taken, or of another workspace, alone", async () => {
-    const { agentRunId, payload } = await setUpAgentRun("translate_with_agent", "running");
-    const taken = await postGoSvcJobAction(startApp, "agent_run_start", { ...payload, agentRunId });
-    expect(await taken.json()).toEqual({ result: { started: false } });
-    const elsewhere = await postGoSvcJobAction(startApp, "agent_run_start", {
-      ...payload,
-      organizationId: randomUUID(),
-      agentRunId,
-    });
-    expect(elsewhere.status).toBe(404);
-    expect(enqueueAgent.translate).not.toHaveBeenCalled();
-  });
-
-  it("says when an agent run's workflow did not start", async () => {
-    const { agentRunId, payload } = await setUpAgentRun("translate_with_agent");
-    enqueueAgent.translate.mockRejectedValueOnce(new Error("queue down"));
-    const response = await postGoSvcJobAction(startApp, "agent_run_start", {
-      ...payload,
-      agentRunId,
     });
     expect(response.status).toBe(503);
     expect((await response.json()).error).toBe("workflow_queue_unavailable");

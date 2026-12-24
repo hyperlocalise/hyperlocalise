@@ -122,10 +122,14 @@ function newAccount(repository: string): BitbucketAccount {
   return { token: `bitbucket-${id}`, username: `sync-${id.slice(0, 8)}`, repository };
 }
 
-/** How Bitbucket answers this account from now on. "expired" refuses it, "down" is an outage. */
+/**
+ * How Bitbucket answers this account from now on. "expired" refuses it, "down" is an outage. "held"
+ * lets the calls that list or read files wait until the next mode. The app gives up on a call after
+ * 15 seconds.
+ */
 export async function setBitbucketMode(
   { token }: BitbucketAccount,
-  mode: "normal" | "expired" | "down",
+  mode: "normal" | "expired" | "down" | "held",
 ) {
   await bitbucketMock(`/tokens/${token}/mode`, "PUT", { mode });
 }
@@ -184,6 +188,14 @@ export async function reviewPullRequest(
 /** The calls with this account's token, oldest first. */
 export function bitbucketCalls({ token }: BitbucketAccount) {
   return gatewayRequests(BITBUCKET_API_HOST, token);
+}
+
+/** Waits until a held sync asks for files, so it has read which commit its branch is at. */
+export async function waitForHeldSync(account: BitbucketAccount) {
+  await vi.waitFor(async () => {
+    const waiting = (await bitbucketCalls(account)).filter(({ status }) => status === null);
+    expect(waiting.map(({ path }) => path)).toContainEqual(expect.stringContaining("/src/"));
+  }, DELIVERY);
 }
 
 /** The calls that asked Bitbucket to change something. */

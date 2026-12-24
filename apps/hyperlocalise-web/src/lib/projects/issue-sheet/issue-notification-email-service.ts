@@ -38,6 +38,7 @@ import {
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
+import { taskNotificationPath } from "./task-notification-path";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 
 const logger = createLogger("issue-notification-email-service");
@@ -70,6 +71,9 @@ type NotificationEmailRow = {
     glossaryId?: string;
     commentExcerpt?: string;
     actorKind?: "agent";
+    queryId?: string;
+    translationKeyId?: string;
+    targetLocale?: string | null;
     errorsChange?: number;
     threadCommentId?: string;
   };
@@ -106,7 +110,7 @@ function vendorHomeUrl(organizationSlug: string): string {
   return `${publicAppOrigin()}${vendorHomePath(encodeURIComponent(organizationSlug))}`;
 }
 
-/** What a notification opens. A vendor goes to the task itself, one of the few pages they have. */
+/** What a notification opens. A vendor goes to the task or its editor, among the few pages they have. */
 function actionUrl(row: NotificationEmailRow, organizationSlug: string): string {
   if (!row.recipientIsVendor) {
     return notificationUrl(organizationSlug, row.id);
@@ -114,7 +118,13 @@ function actionUrl(row: NotificationEmailRow, organizationSlug: string): string 
   if (!row.jobId || !row.projectId) {
     return vendorHomeUrl(organizationSlug);
   }
-  return `${publicAppOrigin()}/org/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(row.projectId)}/jobs/${encodeURIComponent(row.jobId)}`;
+  return `${publicAppOrigin()}${taskNotificationPath({
+    organizationSlug,
+    projectId: row.projectId,
+    jobId: row.jobId,
+    type: row.type,
+    payload: row.payload,
+  })}`;
 }
 
 function unsubscribeUrl(organizationSlug: string): string {
@@ -151,6 +161,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
 }
 
 function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  if (row.type === "query_answered") return "Query";
   switch (kind) {
     case "issue":
       return issueLabel(row.issueId!);
@@ -166,6 +177,7 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
 }
 
 function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubjectKind): string {
+  if (row.type === "query_answered") return `query:${row.payload.queryId ?? row.id}`;
   switch (kind) {
     case "issue":
       return row.issueId!;
@@ -181,7 +193,9 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
 }
 
 function toEmailItem(row: NotificationEmailRow, organizationSlug: string): EmailNotificationItem {
-  const actorName = row.payload.actorKind === "agent" ? AGENT_DISPLAY_NAME : formatActorName(row);
+  // A vendor reads the names of the people who write to them, never their email addresses.
+  const actor = row.recipientIsVendor ? { ...row, actorEmail: null } : row;
+  const actorName = row.payload.actorKind === "agent" ? AGENT_DISPLAY_NAME : formatActorName(actor);
   const kind = subjectKind(row);
   return {
     id: row.id,

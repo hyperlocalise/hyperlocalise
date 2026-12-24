@@ -43,7 +43,7 @@ func TestRunFailureLogsACodeForFileErrors(t *testing.T) {
 	require.NotContains(t, logs.String(), "Secret Term")
 
 	logs.Reset()
-	interrupted := fmt.Errorf("interrupted: %w (%v)", context.DeadlineExceeded, errors.New("Secret Term"))
+	interrupted := fmt.Errorf("interrupted: %w (%w)", context.DeadlineExceeded, errors.New("Secret Term"))
 	require.True(t, lambdalog.Message(context.Background(), logger, events.SQSMessage{}, func(context.Context) lambdalog.Result { return runFailure(interrupted) }))
 	require.Contains(t, logs.String(), `"error_code":"timeout"`)
 	require.NotContains(t, logs.String(), "Secret Term")

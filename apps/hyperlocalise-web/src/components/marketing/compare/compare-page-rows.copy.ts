@@ -192,8 +192,8 @@ export const compareRowCopy: Record<
     }),
     hyperlocalise: defineMessage({
       defaultMessage:
-        "Connect Crowdin, Lokalise, Phrase or Smartling and work in Hyperlocalise on top, with no migration.",
-      id: "c5YesoDtMy",
+        "Connect Crowdin, Lokalise or Smartling and work in Hyperlocalise on top, with no migration. Phrase connects for term bases, memories and workflow jobs.",
+      id: "Xe3NG/iR/G",
       description: "Compare table Hyperlocalise cell for working with an existing TMS",
     }),
   },
@@ -872,8 +872,8 @@ const compareTextCompetitorCells: Record<
     developerDelivery: {
       support: "partial",
       note: defineMessage({
-        defaultMessage: "API, SDKs and a CLI. Webhooks and OTA delivery aren't listed.",
-        id: "oyUDGg0ikO",
+        defaultMessage: "API, SDKs, a CLI and signed webhooks. OTA delivery isn't listed.",
+        id: "CKz3KVWEJL",
         description: "Compare table Smartling cell for developer workflow and delivery",
       }),
     },

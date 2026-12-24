@@ -121,6 +121,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is overdue:";
     case "sent_back":
       return "sent you back";
+    case "query_answered":
+      return "answered your query";
     case "glossary_proposal_approved":
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
@@ -146,6 +148,14 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_due_soon" ||
     item.type === "job_overdue"
   );
+}
+
+/** The words after the verb, or nothing where the verb already says what it is about. */
+function subjectPhrase(item: EmailNotificationItem): string {
+  if (item.type === "query_answered") {
+    return "";
+  }
+  return ` ${subjectNoun(item)}`;
 }
 
 function subjectNoun(item: EmailNotificationItem): string {
@@ -315,7 +325,7 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
             ) : item.subjectKind === "glossary" ? (
               ` ${subjectNoun(item)}`
             ) : (
-              ` ${subjectNoun(item)}:`
+              `${subjectPhrase(item)}:`
             )}
           </Text>
           {item.excerpt ? (
@@ -487,7 +497,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         continue;
       }
       const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
+      lines.push(`- ${item.actorName} ${verb}${subjectPhrase(item)}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }

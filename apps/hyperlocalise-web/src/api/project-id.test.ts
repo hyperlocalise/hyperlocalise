@@ -34,7 +34,6 @@ import {
   projectFilesQuerySchema,
   projectIdParamsSchema,
 } from "@/api/routes/project/project.schema";
-import { projectAutomationParamsSchema } from "@/api/routes/tms-agent-automation/tms-agent-automation.schema";
 import { workspaceAutomationConfigSchema } from "@/lib/agents/workspace-automation-types";
 
 describe("project id schemas", () => {
@@ -85,11 +84,6 @@ describe("project id schemas", () => {
         accessToken: "token",
       }).displayName,
     ).toBe("Contentful");
-    expect(
-      projectAutomationParamsSchema.parse({
-        projectId: encoded,
-      }).projectId,
-    ).toBe(decoded);
     expect(
       upsertGithubRepositoryAutomationSettingsBodySchema.parse({
         settings: {

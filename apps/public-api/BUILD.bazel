@@ -94,6 +94,7 @@ go_library(
     deps = [
         "//internal/activitylog",
         "//internal/authz",
+        "//internal/background",
         "//internal/customfield",
         "//internal/experiment",
         "//internal/i18n/editor-export",

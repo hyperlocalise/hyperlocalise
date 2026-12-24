@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { canAccessProject, resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
@@ -115,6 +115,55 @@ export async function findOwnedFileTask(input: {
     targetLocales: readTargetLocales(job.inputPayload),
     step: readTaskStep(job.inputPayload),
   };
+}
+
+/**
+ * The person's open task on a file through which they open the string in the language, or null.
+ * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
+ */
+export async function findOwnedFileTaskOfString(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+  translationKeyId: string;
+  targetLocale: string;
+  database?: DatabaseClient;
+}): Promise<string | null> {
+  const [task] = await (input.database ?? db)
+    .select({ id: schema.jobs.id })
+    .from(schema.jobs)
+    .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
+    .innerJoin(
+      schema.repositorySourceFileVersions,
+      and(
+        eq(schema.repositorySourceFileVersions.id, taskFileVersionIdSql()),
+        eq(schema.repositorySourceFileVersions.organizationId, schema.jobs.organizationId),
+        eq(schema.repositorySourceFileVersions.projectId, schema.jobs.projectId),
+      ),
+    )
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(
+        schema.projectTranslationKeys.repositorySourceFileId,
+        schema.repositorySourceFileVersions.repositorySourceFileId,
+      ),
+    )
+    .where(
+      and(
+        eq(schema.jobs.projectId, input.projectId),
+        ownedFileTaskWhere(input),
+        eq(schema.projectTranslationKeys.id, input.translationKeyId),
+        sql`exists (
+          select 1
+          from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb)) tl(locale)
+          where btrim(tl.locale) = ${input.targetLocale}::text
+        )`,
+      ),
+    )
+    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id))
+    .limit(1);
+  return task?.id ?? null;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { batch, computed, signal } from "@preact/signals";
 
+import { shownLocaleByPage } from "../applied-page-locale";
 import {
   fetchFigmaLocaleStatuses,
   canApplySelectedPages,
@@ -185,9 +186,16 @@ export class PluginStore {
       this.localeStatuses.value.find((entry) => entry.isSource) ??
       this.localeStatuses.value.find((entry) => entry.locale === this.sourceLocale.value),
   );
+  readonly shownLocaleByPage = computed(() =>
+    shownLocaleByPage(
+      this.pages.value,
+      this.settings.value.appliedLocaleByPage,
+      this.settings.value.projectId,
+    ),
+  );
   readonly canUploadSource = computed(() =>
     selectedPagesShowSourceLocale(
-      this.settings.value.appliedLocaleByPage,
+      this.shownLocaleByPage.value,
       this.selectedPageIds.value,
       this.sourceLocale.value,
     ),
@@ -267,7 +275,7 @@ export class PluginStore {
     const sourceLocale = this.sourceLocale.value;
     const chosen = this.chosenApplyLocales.value;
     const shown = new Set(
-      pageIds.map((pageId) => settings.appliedLocaleByPage[pageId] || sourceLocale),
+      pageIds.map((pageId) => this.shownLocaleByPage.value[pageId] || sourceLocale),
     );
     const onCanvas = shown.size === 1 ? [...shown][0] : null;
     return this.translateToOptions.value.map((option) => {

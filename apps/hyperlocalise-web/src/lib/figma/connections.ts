@@ -16,6 +16,7 @@ import { resolveApiKeyTeamAccessContext } from "@/api/auth/api-key-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { readConnectionKeyState } from "@/lib/security/connection-key-state";
 import { generateApiKey, getApiKeyPrefix, hashApiKey } from "@/lib/security/api-keys";
 
 import {
@@ -96,41 +97,12 @@ function serializeSessionProject(project: {
   };
 }
 
-export async function listFigmaAccessibleProjects(input: {
+async function listFigmaAccessibleProjects(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
 }): Promise<FigmaSessionProject[]> {
-  try {
-    await assertApiKeyUsableForFigma({
-      organizationId: input.organizationId,
-      apiKeyId: input.apiKeyId,
-    });
-  } catch {
-    return [];
-  }
-
-  const [apiKey] = await db
-    .select({
-      id: schema.organizationApiKeys.id,
-      createdByUserId: schema.organizationApiKeys.createdByUserId,
-    })
-    .from(schema.organizationApiKeys)
-    .where(
-      and(
-        eq(schema.organizationApiKeys.id, input.apiKeyId),
-        eq(schema.organizationApiKeys.organizationId, input.organizationId),
-      ),
-    )
-    .limit(1);
-
-  if (!apiKey) {
-    return [];
-  }
-
-  const teamAccess = await resolveApiKeyTeamAccessContext({
-    organizationId: input.organizationId,
-    createdByUserId: apiKey.createdByUserId,
-  });
+  const teamAccess = await resolveTeamAccessForFigmaConnection(input);
   if (!teamAccess) {
     return [];
   }
@@ -153,6 +125,8 @@ export async function listFigmaAccessibleProjects(input: {
 export async function getFigmaConnectionSession(input: {
   organizationId: string;
   connectionId: string;
+  /** Who signed in from the plugin. Null for a connection token. */
+  userId: string | null;
 }): Promise<FigmaConnectionSession> {
   const connection = await getFigmaConnection({
     organizationId: input.organizationId,
@@ -176,6 +150,7 @@ export async function getFigmaConnectionSession(input: {
   const projects = await listFigmaAccessibleProjects({
     organizationId: input.organizationId,
     apiKeyId: connection.apiKeyId,
+    userId: input.userId,
   });
 
   return {
@@ -321,9 +296,15 @@ export async function touchFigmaConnectionUsage(connectionId: string) {
     .where(eq(schema.figmaConnections.id, connectionId));
 }
 
+/**
+ * The access a plugin request has. A sign-in acts for the person who signed in, with the role they
+ * have now, as in go-svc (`figma-plugin-auth.go`). A connection token belongs to no one person, so
+ * it acts for the person who created the connection's API key.
+ */
 export async function resolveTeamAccessForFigmaConnection(input: {
   organizationId: string;
   apiKeyId: string;
+  userId: string | null;
 }): Promise<ApiAuthContext | null> {
   try {
     await assertApiKeyUsableForFigma({
@@ -332,6 +313,13 @@ export async function resolveTeamAccessForFigmaConnection(input: {
     });
   } catch {
     return null;
+  }
+
+  if (input.userId) {
+    return resolveApiKeyTeamAccessContext({
+      organizationId: input.organizationId,
+      createdByUserId: input.userId,
+    });
   }
 
   const [apiKey] = await db
@@ -361,9 +349,12 @@ export async function resolveTeamAccessForFigmaConnection(input: {
  * A key for the connection to act as. The plugin authenticates with OAuth tokens, so the
  * secret is never shown or stored: only the key's permissions and creator matter.
  */
-async function createFigmaOauthApiKey(input: { organizationId: string; userId: string }) {
+async function createFigmaOauthApiKey(
+  input: { organizationId: string; userId: string },
+  database: DatabaseClient = db,
+) {
   const plainKey = generateApiKey();
-  const [apiKey] = await db
+  const [apiKey] = await database
     .insert(schema.organizationApiKeys)
     .values({
       organizationId: input.organizationId,
@@ -382,26 +373,85 @@ async function createFigmaOauthApiKey(input: { organizationId: string; userId: s
   return apiKey;
 }
 
+/**
+ * Removing a member revokes their API keys, the one behind the workspace's Figma connection too.
+ * The plugin must go on for everyone else, so the connection gets a key of the person who asks.
+ * A key that someone revoked while its owner is still a member stays revoked.
+ *
+ * Returns the connection's usable key, or null when it has none.
+ */
+export async function renewFigmaConnectionKeyOfFormerMember(input: {
+  organizationId: string;
+  connectionId: string;
+  userId: string;
+}): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    // The lock keeps requests at the same time from each making a key.
+    const [connection] = await tx
+      .select({ apiKeyId: schema.figmaConnections.apiKeyId })
+      .from(schema.figmaConnections)
+      .where(
+        and(
+          eq(schema.figmaConnections.id, input.connectionId),
+          eq(schema.figmaConnections.organizationId, input.organizationId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!connection) {
+      return null;
+    }
+    const state = await readConnectionKeyState(tx, {
+      organizationId: input.organizationId,
+      apiKeyId: connection.apiKeyId,
+    });
+    if (state !== "owner_left") {
+      return state === "active" ? connection.apiKeyId : null;
+    }
+    const apiKey = await createFigmaOauthApiKey(input, tx);
+    // The former member may still hold the connection token, so it must not work again.
+    const connectionToken = generateFigmaConnectionToken();
+    await tx
+      .update(schema.figmaConnections)
+      .set({
+        apiKeyId: apiKey.id,
+        connectionTokenHash: hashFigmaConnectionToken(connectionToken),
+        connectionTokenPrefix: getFigmaConnectionTokenPrefix(connectionToken),
+        updatedByUserId: input.userId,
+      })
+      .where(eq(schema.figmaConnections.id, input.connectionId));
+    return apiKey.id;
+  });
+}
+
 /** Gives a connection a fresh key when its key was revoked or lost a permission. */
 async function replaceUnusableFigmaConnection(input: {
   connection: FigmaConnectionSummary;
   userId: string;
 }): Promise<FigmaConnectionSummary> {
+  const { organizationId, id: connectionId } = input.connection;
+  await renewFigmaConnectionKeyOfFormerMember({
+    organizationId,
+    connectionId,
+    userId: input.userId,
+  });
+  const connection =
+    (await getFigmaConnection({ organizationId, connectionId })) ?? input.connection;
   try {
     await assertApiKeyUsableForFigma({
-      organizationId: input.connection.organizationId,
-      apiKeyId: input.connection.apiKeyId,
+      organizationId,
+      apiKeyId: connection.apiKeyId,
     });
-    return input.connection;
+    return connection;
   } catch {
     const apiKey = await createFigmaOauthApiKey({
-      organizationId: input.connection.organizationId,
+      organizationId,
       userId: input.userId,
     });
     const replaced = await updateFigmaConnection({
-      organizationId: input.connection.organizationId,
+      organizationId,
       userId: input.userId,
-      connectionId: input.connection.id,
+      connectionId,
       apiKeyId: apiKey.id,
     });
     if (!replaced) {
