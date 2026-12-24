@@ -142,6 +142,38 @@ export const projectTemplateDialogMessages = defineMessages({
     id: "GR5L0fi6FA",
     description: "Option that sends approved translations back to review when the source changes",
   },
+  deliveryLabel: {
+    defaultMessage: "Deliver translations",
+    id: "ZCWx4Hzl6F",
+    description: "Label for what a translation needs before new projects deliver it",
+  },
+  deliveryHint: {
+    defaultMessage:
+      "What a string needs before downloads, syncs, integrations and releases send its translation. After one or two reviews, it must also be approved.",
+    id: "jUTwCs33d/",
+    description: "Help for what a translation needs before new projects deliver it",
+  },
+  deliveryAny: {
+    defaultMessage: "Any time",
+    id: "R/mbwL9S8T",
+    description: "Option: the project does not hold translations back from delivery",
+  },
+  deliveryApproved: {
+    defaultMessage: "Once approved",
+    id: "pmQ+aBCLGJ",
+    description: "Option: only approved translations are delivered",
+  },
+  deliveryOneReview: {
+    defaultMessage: "After one review",
+    id: "m2PHfzudl9",
+    description: "Option: a translation is delivered once approved and one review task is finished",
+  },
+  deliveryTwoReviews: {
+    defaultMessage: "After two reviews",
+    id: "u41qJ7IYKk",
+    description:
+      "Option: a translation is delivered once approved and two people have each finished a review task",
+  },
   cancel: {
     defaultMessage: "Cancel",
     id: "Eov7Ul4kjT",

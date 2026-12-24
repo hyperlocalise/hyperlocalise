@@ -992,7 +992,7 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
 		return nil, 0, invalidProjectPayload()
 	}
-	if value := req.DeliveryRequirement; value != nil && !validDeliveryRequirement(*value) {
+	if value := req.DeliveryRequirement; value != nil && !nativeproject.ValidDeliveryRequirement(*value) {
 		return nil, 0, invalidProjectPayload()
 	}
 

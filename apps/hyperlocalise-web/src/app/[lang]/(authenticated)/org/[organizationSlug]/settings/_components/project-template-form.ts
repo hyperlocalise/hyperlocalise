@@ -14,6 +14,7 @@ import type { IntlShape } from "@formatjs/intl";
 
 import type {
   ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
   MemoryAttachmentRole,
   ProjectTemplateBody,
   ProjectTemplateMemoryRole,
@@ -50,6 +51,8 @@ export type ProjectTemplateFormValues = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** What new projects ask of a translation before delivering it. */
+  deliveryRequirement: ProjectDeliveryRequirement;
   /** How new projects' translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
@@ -85,6 +88,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     automaticallyGroupIdenticalStrings: false,
     sourceTextEditable: false,
     approvedTranslationsOnSourceChange: "needs_review",
+    deliveryRequirement: "any",
     pretranslation: { ...DEFAULT_PRETRANSLATION_POLICY },
     memoryIds: [],
     memoryRoles: {},
@@ -111,6 +115,7 @@ export function projectTemplateFormFromRecord(
     automaticallyGroupIdenticalStrings: template.automaticallyGroupIdenticalStrings,
     sourceTextEditable: template.sourceTextEditable,
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
+    deliveryRequirement: template.deliveryRequirement ?? "any",
     pretranslation: { ...(template.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY) },
     memoryIds: [...template.memoryIds],
     memoryRoles: templateMemoryRoles(template, canWrite),
@@ -302,6 +307,7 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     automaticallyGroupIdenticalStrings: values.automaticallyGroupIdenticalStrings,
     sourceTextEditable: values.sourceTextEditable,
     approvedTranslationsOnSourceChange: values.approvedTranslationsOnSourceChange,
+    deliveryRequirement: values.deliveryRequirement,
     pretranslation: values.pretranslation,
     memoryIds: values.memoryIds,
     memoryRoles: Object.fromEntries(values.memoryIds.map((id) => [id, memoryRoleOf(values, id)])),

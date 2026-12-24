@@ -1,5 +1,5 @@
 {
-  "id": "e82c9653-0bc8-4cca-b023-9a22089d1fcb",
+  "id": "903d50d9-316b-4f9c-82fa-e24ece329184",
   "prevId": "92cfe5eb-1293-46cb-bb44-69315ba74a07",
   "version": "7",
   "dialect": "postgresql",
@@ -8426,6 +8426,13 @@
           "notNull": true,
           "default": "'needs_review'"
         },
+        "delivery_requirement": {
+          "name": "delivery_requirement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'any'"
+        },
         "pretranslation_memory_threshold": {
           "name": "pretranslation_memory_threshold",
           "type": "integer",
@@ -8607,6 +8614,10 @@
         "project_templates_approved_translations_on_source_change_check": {
           "name": "project_templates_approved_translations_on_source_change_check",
           "value": "\"project_templates\".\"approved_translations_on_source_change\" in ('stay_approved', 'needs_review')"
+        },
+        "project_templates_delivery_requirement_check": {
+          "name": "project_templates_delivery_requirement_check",
+          "value": "\"project_templates\".\"delivery_requirement\" in ('any', 'approved', 'one_review', 'two_reviews')"
         },
         "project_templates_pretranslation_memory_threshold_check": {
           "name": "project_templates_pretranslation_memory_threshold_check",
@@ -27562,22 +27573,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_repository_source_file_versions_project_importing": {
-          "name": "idx_repository_source_file_versions_project_importing",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"repository_source_file_versions\".\"ingest_state\" in ('pending', 'ingesting')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -48510,12 +48505,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "topic": {
-          "name": "topic",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "branch_name": {
           "name": "branch_name",
           "type": "text",
@@ -48527,13 +48516,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "reset_family": {
-          "name": "reset_family",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'editor'"
         },
         "entity_id": {
           "name": "entity_id",
@@ -48685,7 +48667,7 @@
         },
         "sync_changes_project_check": {
           "name": "sync_changes_project_check",
-          "value": "\"sync_changes\".\"project_id\" IS NOT NULL OR \"sync_changes\".\"topic\" IS NOT NULL OR \"sync_changes\".\"entity_kind\" = 'reset'"
+          "value": "\"sync_changes\".\"project_id\" IS NOT NULL OR \"sync_changes\".\"entity_kind\" = 'reset'"
         }
       },
       "isRLSEnabled": false

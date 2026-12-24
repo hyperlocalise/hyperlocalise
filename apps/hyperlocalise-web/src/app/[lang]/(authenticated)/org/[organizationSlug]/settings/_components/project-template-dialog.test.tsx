@@ -76,6 +76,24 @@ describe("ProjectTemplateDialog", () => {
     );
   });
 
+  it("saves what new projects need before they deliver", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderDialog(onSubmit, null);
+
+    const select = await screen.findByRole("combobox", { name: "Deliver translations" });
+    expect(select).toHaveTextContent("Any time");
+    await user.click(select);
+    await user.click(await screen.findByRole("option", { name: "After two reviews" }));
+    await user.click(screen.getByRole("button", { name: /Save/ }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ deliveryRequirement: "two_reviews" }),
+      ),
+    );
+  });
+
   it("clears the default job template with None", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

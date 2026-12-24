@@ -1,0 +1,2 @@
+ALTER TABLE "project_templates" ADD COLUMN "delivery_requirement" text DEFAULT 'any' NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_templates" ADD CONSTRAINT "project_templates_delivery_requirement_check" CHECK ("project_templates"."delivery_requirement" in ('any', 'approved', 'one_review', 'two_reviews'));
