@@ -116,9 +116,7 @@
             {
               "id": "ai.failed.auto",
               "title": "The automatic retry succeeds, and the next step opens",
-              "who": "System",
-              "missing": "Known bug: the next step still waits for the first, failed job.",
-              "ticket": "HL-2057"
+              "who": "System"
             },
             {
               "id": "ai.failed.retry",

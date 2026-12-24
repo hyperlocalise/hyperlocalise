@@ -500,7 +500,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey document.image.roles
+  // @journey document.image.source
   it(
     "sends translations back to review when the source image changes, until they are made again",
     async () => {
@@ -547,6 +547,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.comment
   it(
     "keeps the comments on an image with its language, with a reply and a resolved thread",
     async () => {
@@ -592,6 +593,7 @@ describe("translated images", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.image.roles
   it(
     "keeps people the project is shared with to their own languages, and translators from approving",
     async () => {

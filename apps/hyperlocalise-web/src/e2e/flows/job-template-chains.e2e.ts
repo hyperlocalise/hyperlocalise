@@ -1114,6 +1114,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.template > ai.failed.auto
   it(
     "opens the first step when the failed AI translation's automatic follow-up succeeds",
     async () => {
