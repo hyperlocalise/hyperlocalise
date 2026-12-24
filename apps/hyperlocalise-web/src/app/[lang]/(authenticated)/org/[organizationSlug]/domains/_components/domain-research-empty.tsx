@@ -32,18 +32,24 @@ import { domainResearchSharedMessages as messages } from "./domain-research-shar
 
 export function DomainResearchEmpty({
   firstUse = false,
+  isPage = false,
+  size,
   title,
   description,
   action,
 }: {
   /** Nothing was added yet, as opposed to a setup problem or a result with no rows. */
   firstUse?: boolean;
+  /** Stands in for the whole page, so its title is the title of the page. */
+  isPage?: boolean;
+  /** `compact` stands in for a table under figures and headings that are already large. */
+  size?: "default" | "compact";
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <Empty frame="dashed">
+    <Empty frame="dashed" size={size}>
       <EmptyHeader>
         {firstUse ? (
           <EmptyScene scene="globe" />
@@ -52,7 +58,12 @@ export function DomainResearchEmpty({
             <GlobeIcon />
           </EmptyMedia>
         )}
-        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyTitle
+          tagName={isPage ? "h1" : undefined}
+          typographyRole={isPage ? "page-title" : undefined}
+        >
+          {title}
+        </EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}
@@ -63,6 +74,7 @@ export function DomainResearchEmpty({
 export function DomainResearchMissingDomain({ organizationSlug }: { organizationSlug: string }) {
   return (
     <DomainResearchEmpty
+      isPage
       title={<FormattedMessage {...messages.missingTitle} />}
       description={<FormattedMessage {...messages.missingDescription} />}
       action={

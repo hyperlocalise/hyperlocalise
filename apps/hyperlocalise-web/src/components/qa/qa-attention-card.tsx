@@ -72,7 +72,7 @@ export function QaAttentionCardView({
         <WarningIcon className="size-4" />
       </IconTile>
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-        <Title tagName="h2" id={titleId} typographyRole="group-title" tone="content">
+        <Title tagName="h2" id={titleId} typographyRole="row-title" tone="content">
           {title}
         </Title>
         <Text size="small" wrapStyle="pretty" tone="subtle">

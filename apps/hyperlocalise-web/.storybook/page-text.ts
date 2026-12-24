@@ -84,9 +84,8 @@ export function readPageText(page: HTMLElement): PageText {
   const styles = new Map<string, TextStyle>();
   const add = (element: Element, text: string) => {
     // Separators and flags take the size of what they sit beside, or are pictures.
-    if (!/[\p{L}\p{N}]/u.test(text) || element.closest(NOT_COUNTED) || !isVisible(element, page)) {
-      return;
-    }
+    if (!/[\p{L}\p{N}]/u.test(text) || element.closest(NOT_COUNTED)) return;
+    if (isDecoration(element, page) || !isVisible(element, page)) return;
     const { fontSize, fontWeight } = getComputedStyle(element);
     const style = `${fontSize}/${fontWeight}`;
     const seen = styles.get(style);
@@ -111,6 +110,13 @@ export function readPageText(page: HTMLElement): PageText {
     titleSizes: findTitles(page).map((title) => getComputedStyle(title).fontSize),
     isLoading: page.querySelector(LOADING) !== null,
   };
+}
+
+/** Whether text is part of a drawing: screen readers skip it, and so does this count. */
+function isDecoration(element: Element, page: Element) {
+  const hidden = element.closest("[aria-hidden='true']");
+  // An open dialog can hide the whole page, which doesn't make the page a drawing.
+  return hidden !== null && hidden !== page && page.contains(hidden);
 }
 
 /** Waits until the page has its title and stops changing, because most stories don't wait for data. */
