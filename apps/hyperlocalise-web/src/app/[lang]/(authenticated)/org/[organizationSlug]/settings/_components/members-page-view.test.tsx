@@ -317,7 +317,7 @@ describe("MembersPageView", () => {
     });
 
     expect(screen.queryByText("—")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Couldn't load · Retry" }));
+    await user.click(screen.getByRole("button", { name: "Couldn't load · Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });
 

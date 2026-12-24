@@ -41,8 +41,8 @@ export const multilingualMessages = defineMessages({
     description: "Multilingual table missing label",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "B7HJpY5IHI",
+    defaultMessage: "Try again",
+    id: "QnC7nf3XBN",
     description: "Multilingual table retry label",
   },
   failed: {

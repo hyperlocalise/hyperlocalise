@@ -36,8 +36,8 @@ export const groupedTableMessages = defineMessages({
     description: "Fallback error when a grouped workspace table section fails without a message",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "36DEQtJShc",
+    defaultMessage: "Try again",
+    id: "+LfdxWGRXO",
     description: "Button to retry loading a grouped workspace table section",
   },
   missingValue: {

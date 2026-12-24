@@ -148,6 +148,8 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`storyblok-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/storyblok-connection-panel.tsx).
   <!-- 2026-12-23: "any other strict lint rules, ... i'm talking more toward i18n, a11y and codebase hygene", then "Yes" to this rule -->
 
+- **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
+
 - **Numbers, dates and lists are written in the app's language, not the browser's. Use `intl.formatNumber` and `intl.formatDate`, or pass `intl.locale` to helpers outside React.**
   Why: with no locale, someone using the app in German on an English computer sees English dates inside German sentences.
   Lint: `hyperlocalise/require-format-locale`.
