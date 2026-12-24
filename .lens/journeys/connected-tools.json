@@ -26,9 +26,16 @@
             },
             {
               "id": "connect.github.review",
-              "title": "The bot reviews a pull request and answers",
+              "title": "The bot reviews a new pull request",
               "who": "Developer",
-              "missing": "Auto-review and the bot's commands never run in a test.",
+              "missing": "Auto-review never runs in a test.",
+              "ticket": "HL-2026"
+            },
+            {
+              "id": "connect.github.commands",
+              "title": "Ask the bot for a review or a change in a comment",
+              "who": "Developer",
+              "missing": "The bot's commands never run in a test.",
               "ticket": "HL-2026"
             }
           ]
@@ -65,9 +72,16 @@
         },
         {
           "id": "connect.schedule",
-          "title": "Sync on a schedule, and remove a sync",
+          "title": "Sync on a schedule",
           "who": "Developer",
-          "missing": "Tests start a sync by hand or by a push. None waits for a scheduled one or removes a sync.",
+          "missing": "Tests start a sync by hand or by a push. None waits for a scheduled one.",
+          "ticket": "HL-2053"
+        },
+        {
+          "id": "connect.schedule.remove",
+          "title": "Remove a sync, and keep the files",
+          "who": "Developer",
+          "missing": "No test removes a sync.",
           "ticket": "HL-2053"
         }
       ]
@@ -102,9 +116,16 @@
             },
             {
               "id": "connect.crowdin.connect",
-              "title": "Connect Crowdin, and disconnect it",
+              "title": "Connect Crowdin",
               "who": "Admin",
-              "missing": "Tests start with a saved connection. None connects or disconnects it in the app.",
+              "missing": "Tests start with a saved connection.",
+              "ticket": "HL-1284"
+            },
+            {
+              "id": "connect.crowdin.disconnect",
+              "title": "Disconnect it, and access ends",
+              "who": "Admin",
+              "missing": "No test disconnects it.",
               "ticket": "HL-1284"
             }
           ]
@@ -274,7 +295,7 @@
                 },
                 {
                   "id": "connect.cms.storyblok.publish",
-                  "title": "Import a folder, approve a translation and push it back",
+                  "title": "Import a story, approve its translation and push it back",
                   "who": "Manager"
                 },
                 {
@@ -284,12 +305,12 @@
                 },
                 {
                   "id": "connect.cms.storyblok.again",
-                  "title": "The story changes or moves, and only new text is translated again",
+                  "title": "The story changes, and only that is translated again",
                   "who": "Manager"
                 },
                 {
                   "id": "connect.cms.storyblok.languages",
-                  "title": "A language the space does not have, or one added later",
+                  "title": "A language that Storyblok does not have",
                   "who": "System"
                 },
                 {
@@ -305,48 +326,292 @@
               ]
             },
             {
-              "id": "connect.cms.others",
-              "title": "Translate Sanity or Intercom content",
+              "id": "connect.cms.sanity",
+              "title": "Translate Sanity documents",
               "who": "Manager",
               "missing": "No test.",
-              "ticket": "HL-2021"
+              "ticket": "HL-2021",
+              "steps": [
+                {
+                  "id": "connect.cms.sanity.connect",
+                  "title": "Connect a dataset",
+                  "who": "Admin",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2201",
+                      "title": "A wrong API token is saved without a check, over one that works"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.sanity.publish",
+                  "title": "Import a document, approve its translation and push it back",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2198",
+                      "title": "A push replaces the translation's own slug, images and link addresses, and drops new paragraphs"
+                    },
+                    {
+                      "ticket": "HL-2199",
+                      "title": "Text in custom blocks is never imported, and dates and web addresses are offered for translation"
+                    },
+                    {
+                      "ticket": "HL-2200",
+                      "title": "Pushes are refused with drafts left out, and \"Overwrite Sanity drafts\" off is unreliable"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.sanity.existing",
+                  "title": "Documents already have translations in Sanity",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                },
+                {
+                  "id": "connect.cms.sanity.again",
+                  "title": "The document changes, and only that is translated again",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2196",
+                      "title": "Imports miss translations and languages that changed, and a new slug makes a second file"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.sanity.languages",
+                  "title": "A language that Sanity does not have",
+                  "who": "System",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                },
+                {
+                  "id": "connect.cms.sanity.trouble",
+                  "title": "Sanity is busy, fails half way or lost the document",
+                  "who": "System",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2197",
+                      "title": "A push that fails half way makes a second copy of the translation"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.sanity.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.intercom",
+              "title": "Translate Intercom articles",
+              "who": "Manager",
+              "missing": "No test.",
+              "ticket": "HL-2021",
+              "steps": [
+                {
+                  "id": "connect.cms.intercom.connect",
+                  "title": "Connect a workspace",
+                  "who": "Admin",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                },
+                {
+                  "id": "connect.cms.intercom.publish",
+                  "title": "Import an article, approve its translation and push it back",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2214",
+                      "title": "A push takes the published translation offline"
+                    },
+                    {
+                      "ticket": "HL-2216",
+                      "title": "A push can bring back old text, and \"Overwrite Intercom drafts\" off is unreliable"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.intercom.existing",
+                  "title": "Articles already have translations in Intercom",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2179",
+                      "title": "\"Refresh imported\" overwrites a draft that somebody is working on"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.intercom.again",
+                  "title": "The article changes, and only that is translated again",
+                  "who": "Manager",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    { "ticket": "HL-2215", "title": "Later imports miss articles and translations" }
+                  ]
+                },
+                {
+                  "id": "connect.cms.intercom.languages",
+                  "title": "A language that Intercom does not have",
+                  "who": "System",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                },
+                {
+                  "id": "connect.cms.intercom.trouble",
+                  "title": "Intercom is busy, fails half way or lost the article",
+                  "who": "System",
+                  "missing": "No test.",
+                  "ticket": "HL-2021",
+                  "bugs": [
+                    {
+                      "ticket": "HL-2217",
+                      "title": "An expired connection and skipped articles give no useful message"
+                    }
+                  ]
+                },
+                {
+                  "id": "connect.cms.intercom.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin",
+                  "missing": "No test.",
+                  "ticket": "HL-2021"
+                }
+              ]
             }
           ]
         },
         {
-          "id": "connect.email",
-          "title": "Translate emails from HubSpot, Braze, Mailchimp and others",
+          "id": "connect.figma",
+          "title": "Send pages from Figma, and put the translations back",
           "who": "Manager",
-          "missing": "Tests only connect a HubSpot account.",
-          "ticket": "HL-2022"
+          "missing": "No test.",
+          "ticket": "HL-2042",
+          "steps": [
+            {
+              "id": "connect.figma.signin",
+              "title": "Sign in from the Figma plugin",
+              "who": "Manager",
+              "missing": "No test goes through the consent page.",
+              "ticket": "HL-1667"
+            }
+          ]
         },
+        {
+          "id": "connect.canva",
+          "title": "Send designs from Canva, and put the translations back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2042",
+          "steps": [
+            {
+              "id": "connect.canva.signin",
+              "title": "Sign in from the Canva app",
+              "who": "Manager",
+              "missing": "No test goes through the consent page.",
+              "ticket": "HL-1667"
+            }
+          ]
+        },
+        {
+          "id": "connect.plugin.wordpress",
+          "title": "Use the WordPress plugin",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.sanity",
+          "title": "Use the Sanity Studio plugin",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.hubspot",
+          "title": "Use the HubSpot app",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.storybook",
+          "title": "Use the Storybook addon",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Marketing emails",
+      "steps": [
         {
           "id": "connect.hubspot",
           "title": "Connect a HubSpot account, and disconnect it",
           "who": "Admin"
         },
         {
-          "id": "connect.design",
-          "title": "Send designs from Figma or Canva",
+          "id": "connect.email.hubspot",
+          "title": "Translate HubSpot emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
-          "steps": [
-            {
-              "id": "connect.design.signin",
-              "title": "Sign in from the Figma plugin or the Canva app",
-              "who": "Manager",
-              "missing": "No test goes through the consent pages.",
-              "ticket": "HL-1667"
-            }
-          ]
+          "missing": "Tests only connect a HubSpot account.",
+          "ticket": "HL-2022"
         },
         {
-          "id": "connect.plugins",
-          "title": "Use the WordPress, Sanity Studio, HubSpot or Storybook plugin",
-          "who": "Developer",
-          "missing": "No test runs a plugin against the API.",
-          "ticket": "HL-2043"
+          "id": "connect.email.braze",
+          "title": "Translate Braze emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.mailchimp",
+          "title": "Translate Mailchimp emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.iterable",
+          "title": "Translate Iterable emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.customerio",
+          "title": "Translate Customer.io emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.loops",
+          "title": "Translate Loops emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
         }
       ]
     },
@@ -366,10 +631,31 @@
               "who": "Admin"
             },
             {
-              "id": "connect.slack.work",
-              "title": "Translate a file or raise a query from Slack",
+              "id": "connect.slack.file",
+              "title": "Post a file, and get it back translated",
               "who": "Anyone",
-              "missing": "Only questions are tested. No test sends the bot a file or an image, or raises a query.",
+              "missing": "No test.",
+              "ticket": "HL-2037"
+            },
+            {
+              "id": "connect.slack.image",
+              "title": "Post an image, and get it back translated",
+              "who": "Anyone",
+              "missing": "No test.",
+              "ticket": "HL-2037"
+            },
+            {
+              "id": "connect.slack.screenshot",
+              "title": "Post a screenshot, and the bot finds the string",
+              "who": "Anyone",
+              "missing": "No test.",
+              "ticket": "HL-2037"
+            },
+            {
+              "id": "connect.slack.query",
+              "title": "Raise a query from a channel",
+              "who": "Anyone",
+              "missing": "No test.",
               "ticket": "HL-2037"
             }
           ]
@@ -388,15 +674,57 @@
       "title": "Search and websites",
       "steps": [
         {
-          "id": "connect.domain",
-          "title": "Claim a domain and verify it",
+          "id": "connect.domain.dns",
+          "title": "Claim a domain, and verify it by DNS",
           "who": "Admin",
-          "missing": "No test verifies a domain by DNS, file or tag.",
+          "missing": "No test.",
           "ticket": "HL-1281"
         },
         {
-          "id": "connect.seo",
-          "title": "Research keywords and follow rankings",
+          "id": "connect.domain.file",
+          "title": "Verify it by a file",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.domain.tag",
+          "title": "Verify it by a tag",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.domain.taken",
+          "title": "Another team's domain can't be claimed or seen",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.seo.keywords",
+          "title": "Research keywords for a market",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.ranks",
+          "title": "Follow the rankings of saved keywords",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.prompts",
+          "title": "See whether AI answers name the brand",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.console",
+          "title": "Connect Search Console and see its queries",
           "who": "Manager",
           "missing": "No test.",
           "ticket": "HL-2038"

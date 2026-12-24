@@ -95,18 +95,53 @@
           "who": "System"
         },
         {
-          "id": "flow.crowdin",
-          "title": "Create tasks and pre-translate in Crowdin",
+          "id": "flow.crowdin.pretranslate",
+          "title": "Pre-translate files in Crowdin",
           "who": "System",
-          "missing": "No test runs a Crowdin step.",
+          "missing": "No test.",
+          "ticket": "HL-2108"
+        },
+        {
+          "id": "flow.crowdin.tasks",
+          "title": "Create tasks in Crowdin and pick who does them",
+          "who": "System",
+          "missing": "No test.",
+          "ticket": "HL-2108"
+        },
+        {
+          "id": "flow.crowdin.progress",
+          "title": "Go on when Crowdin says the work is done",
+          "who": "System",
+          "missing": "No test.",
           "ticket": "HL-2108"
         },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {
           "id": "flow.decide",
-          "title": "Let AI decide or do a task, or send an email",
+          "title": "Let AI decide which path to take",
           "who": "System",
-          "missing": "No test runs a Decide, AI Agent or email step.",
+          "missing": "No test runs a Decide step.",
+          "ticket": "HL-2019"
+        },
+        {
+          "id": "flow.agent",
+          "title": "Let an AI agent do a task",
+          "who": "System",
+          "missing": "No test runs an AI Agent step.",
+          "ticket": "HL-2019"
+        },
+        {
+          "id": "flow.notify.slack",
+          "title": "Send a message to Slack",
+          "who": "System",
+          "missing": "No test.",
+          "ticket": "HL-2019"
+        },
+        {
+          "id": "flow.notify.email",
+          "title": "Send an email",
+          "who": "System",
+          "missing": "No test.",
           "ticket": "HL-2019"
         }
       ]
@@ -146,16 +181,37 @@
             },
             {
               "id": "flow.automation.schedule",
-              "title": "It runs on a schedule, or starts from a ready-made one",
+              "title": "It runs on a schedule",
               "who": "Manager",
-              "missing": "No test runs a scheduled automation, a ready-made one or the assistant that writes one.",
+              "missing": "No test.",
               "ticket": "HL-2035"
             },
             {
-              "id": "flow.automation.tools",
-              "title": "It follows a skill, or uses a connected MCP server",
+              "id": "flow.automation.template",
+              "title": "Start from a ready-made one",
+              "who": "Manager",
+              "missing": "No test.",
+              "ticket": "HL-2035"
+            },
+            {
+              "id": "flow.automation.assistant",
+              "title": "Describe it, and the assistant writes it",
+              "who": "Manager",
+              "missing": "No test.",
+              "ticket": "HL-2035"
+            },
+            {
+              "id": "flow.automation.skill",
+              "title": "It follows a skill",
               "who": "Admin",
-              "missing": "No test adds a skill or connects an MCP server.",
+              "missing": "No test.",
+              "ticket": "HL-2035"
+            },
+            {
+              "id": "flow.automation.mcp",
+              "title": "It uses the tools of a connected MCP server",
+              "who": "Admin",
+              "missing": "No test.",
               "ticket": "HL-2035"
             }
           ]
@@ -167,9 +223,16 @@
           "steps": [
             {
               "id": "flow.chat.work",
-              "title": "Ask it to translate a file, or stop its reply",
+              "title": "Attach a file, and ask for a translation",
               "who": "Anyone",
-              "missing": "Only a greeting is tested. No test attaches a file, has it start a job or stops a reply.",
+              "missing": "Only a greeting is tested.",
+              "ticket": "HL-1670"
+            },
+            {
+              "id": "flow.chat.stop",
+              "title": "Stop a reply, or reload during one",
+              "who": "Anyone",
+              "missing": "No test.",
               "ticket": "HL-1670"
             },
             {
