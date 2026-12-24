@@ -243,6 +243,7 @@ describe("IssueNotificationEmailService", () => {
     const workspaceUrl = `https://app.example.com/org/${organization.slug}`;
     expect(html).toContain(`${workspaceUrl}/projects/${project!.id}/jobs/${jobId}"`);
     expect(text).toContain(`Open My jobs: ${workspaceUrl}/my-jobs`);
+    expect(text).toContain(`Unsubscribe: ${workspaceUrl}/my-jobs#task-updates`);
     expect(html).not.toContain("/inbox");
   });
 

@@ -20,6 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/notification-preferences-form.messages";
+import { vendorTaskNotificationsMessages } from "@/components/app-shell/vendor-task-notifications.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
@@ -27,7 +28,7 @@ import { db, schema } from "@/lib/database/client";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
-import { notificationEmailsTo, type SentEmail } from "../helpers/emails";
+import { emailsTo, notificationEmailsTo, type SentEmail } from "../helpers/emails";
 import { ageNotices, readInbox, readNotice } from "../helpers/inbox-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { expectToast } from "../helpers/job-page-fixture";
@@ -48,6 +49,7 @@ import {
 } from "../helpers/person-task-fixture";
 import { addQuery } from "../helpers/query-fixture";
 import { uiText } from "../helpers/ui-text";
+import { makeVendorTeamManager, moveToVendorTeam } from "../helpers/vendor-task-fixture";
 
 const SAVED = { timeout: 30_000, interval: 250 };
 /** Several people sign in in turn. */
@@ -401,6 +403,62 @@ describe("notification settings", () => {
         "Emailed task",
         "Waiting for a digest",
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.vendor.email
+  it(
+    "lead a freelancer from an email to their task, and to where they turn emails off",
+    async () => {
+      const { page, admin, project, ana, ben } = await signInWithPeople();
+      const { organizationSlug } = project;
+      const on = { emailEnabled: true, emailFormat: "immediate", availableTasks: false };
+      const saved = await requestAs(ana, "PUT", "/notification-preferences", on);
+      expect(saved.status).toBe(200);
+      // Signed in first: the first sign-in sets up their teams.
+      await switchTo(page, ana);
+      const { teamId } = await makeVendorTeamManager(ben.identity);
+      await moveToVendorTeam(teamId, [ana.userId]);
+      const announce = async (title: string) => {
+        const [task] = (await seedPersonTasks(project, admin.userId, [
+          { title, ownerUserId: ana.userId },
+        ])) as [PersonTask];
+        await announceChanges([task]);
+        await readNotice(ana.userId, title);
+        return task;
+      };
+      const task = await announce("Emailed to a freelancer");
+      await vi.waitFor(async () => {
+        expect(await emailsTo(ana.identity.email)).toHaveLength(1);
+      }, SAVED);
+      const [email] = await emailsTo(ana.identity.email);
+
+      const taskPath = `/projects/${project.projectId}/jobs/${task.id}`;
+      await page.goto(linkIn(email!, taskPath), { waitUntil: "domcontentloaded" });
+      await page
+        .getByTestId("page-job-detail")
+        .waitFor({ state: "visible", timeout: SAVED.timeout });
+      expect(new URL(page.url()).pathname.endsWith(taskPath)).toBe(true);
+
+      await page.goto(linkIn(email!, `/org/${organizationSlug}/my-jobs#task-updates`), {
+        waitUntil: "domcontentloaded",
+      });
+      const toggle = page.getByRole("menuitemcheckbox", {
+        name: uiText(vendorTaskNotificationsMessages.emailMe),
+        exact: true,
+      });
+      await toggle.waitFor({ state: "visible", timeout: SAVED.timeout });
+      await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(true), SAVED);
+      await saveSetting(page, () => toggle.click());
+      // The settings the menu does not show stay as they were.
+      expect(await readSettings(ana)).toEqual({
+        emailEnabled: false,
+        emailFormat: "immediate",
+        availableTasksEnabled: false,
+      });
+      await announce("After they turned emails off");
+      expect(await emailsTo(ana.identity.email)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

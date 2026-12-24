@@ -148,15 +148,7 @@
             {
               "id": "home.vendor.email",
               "title": "Open the task from an email, and stop the emails",
-              "who": "Translator",
-              "missing": "Only a unit test checks the links in the email.",
-              "ticket": "HL-2165",
-              "bugs": [
-                {
-                  "ticket": "HL-2165",
-                  "title": "Unsubscribe leads to a page that is closed to freelancers"
-                }
-              ]
+              "who": "Translator"
             }
           ]
         },

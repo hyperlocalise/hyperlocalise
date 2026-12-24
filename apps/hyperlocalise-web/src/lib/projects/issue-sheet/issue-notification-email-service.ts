@@ -14,7 +14,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { render } from "@react-email/render";
 
-import { vendorHomePath } from "@/api/auth/vendor-access";
+import { VENDOR_TASK_UPDATES_HASH, vendorHomePath } from "@/api/auth/vendor-access";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
@@ -592,7 +592,9 @@ export class IssueNotificationEmailService {
       notifications: items,
       inboxUrl: isVendor ? vendorHomeUrl(organizationSlug) : inboxUrl(organizationSlug),
       inboxLabel: isVendor ? "Open My jobs" : undefined,
-      unsubscribeUrl: unsubscribeUrl(organizationSlug),
+      unsubscribeUrl: isVendor
+        ? `${vendorHomeUrl(organizationSlug)}${VENDOR_TASK_UPDATES_HASH}`
+        : unsubscribeUrl(organizationSlug),
       brandLogoUrl: brandLogoUrl(),
     };
 

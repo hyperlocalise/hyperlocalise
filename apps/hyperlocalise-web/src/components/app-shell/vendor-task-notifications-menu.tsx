@@ -13,17 +13,21 @@
  * Version 2.0 or later.
  */
 
+import { useEffect, useState } from "react";
 import { BellIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
 
+import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -31,7 +35,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LoadError } from "@/components/ui/load-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
@@ -73,6 +79,54 @@ function typeMessage(type: string): MessageDescriptor | null {
   }
 }
 
+/** Turns emails about their tasks on or off. The account settings are closed to vendors. */
+function VendorTaskEmailItem({ organizationSlug }: { organizationSlug: string }) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
+  const queryKey = ["vendor-task-emails", organizationSlug] as const;
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => (await goSvcClient.inbox.getPreferences(organizationSlug)).preferences,
+  });
+  const save = useMutation({
+    mutationFn: async (next: UserNotificationPreferences) =>
+      (await goSvcClient.inbox.updatePreferences(organizationSlug, next)).preferences,
+    onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
+    onError: () => {
+      toast.error(intl.formatMessage(messages.emailSaveError));
+    },
+  });
+
+  if (query.isLoadingError) {
+    return (
+      <Box paddingX="1u">
+        <LoadError
+          size="compact"
+          frame="none"
+          title={<FormattedMessage {...messages.emailLoadError} />}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </Box>
+    );
+  }
+
+  const preferences = query.data;
+  const shown = save.isPending ? save.variables : preferences;
+  return (
+    <DropdownMenuCheckboxItem
+      checked={shown?.emailEnabled ?? false}
+      disabled={!preferences || save.isPending}
+      onCheckedChange={(emailEnabled) => {
+        if (preferences) save.mutate({ ...preferences, emailEnabled });
+      }}
+    >
+      <FormattedMessage {...messages.emailMe} />
+    </DropdownMenuCheckboxItem>
+  );
+}
+
 /**
  * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon,
  * overdue or cancelled, and strings of their tasks sent back to them. Each opens the task's page.
@@ -110,8 +164,16 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
   const items = notifications.data ?? [];
   const unread = items.filter((item) => !item.readAt).length;
 
+  // The "Unsubscribe" link of their emails.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === VENDOR_TASK_UPDATES_HASH) {
+      setOpen(true);
+    }
+  }, []);
+
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -195,6 +257,8 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
             );
           })
         )}
+        <DropdownMenuSeparator />
+        <VendorTaskEmailItem organizationSlug={organizationSlug} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
