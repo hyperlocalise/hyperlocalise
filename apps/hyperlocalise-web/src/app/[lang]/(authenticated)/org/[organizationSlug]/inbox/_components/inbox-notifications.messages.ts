@@ -136,6 +136,30 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
   },
+  sourceChangedType: {
+    defaultMessage: "Source text changed",
+    id: "+DrTKx64O6",
+    description:
+      "Short label for the notification type where the source text of approved strings changed, in the inbox list",
+  },
+  sourceChangedPanel: {
+    defaultMessage:
+      "{count, plural, one {The source text of # approved string changed, so its translation is in review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations are in review again. Check that they still fit.}}",
+    id: "9lqA2wJ/6d",
+    description: "Inbox panel for changed source text: what happened and what the reader does next",
+  },
+  sourceChangedFiles: {
+    defaultMessage: "Files",
+    id: "cgtqy2pLzZ",
+    description:
+      "Inbox panel for changed source text: heading above the paths of the changed files",
+  },
+  openStrings: {
+    defaultMessage: "{count, plural, one {Open the string} other {Open # strings}}",
+    id: "oTc8Bgkmoc",
+    description:
+      "Inbox panel for changed source text: button that opens the changed strings in the editor",
+  },
   stringSentBack: {
     defaultMessage: "{actor} sent string {key} back to you",
     id: "ZkMc6q/dYG",

@@ -142,6 +142,13 @@ export const inboxBellMessages = defineMessages({
     description:
       "Vendor task update: a reviewer sent one of the task's strings back to them to fix; the string's name is shown above",
   },
+  sourceChanged: {
+    defaultMessage:
+      "{count, plural, one {Source text changed on # approved string} other {Source text changed on # approved strings}}",
+    id: "U9VjmzCKdA",
+    description:
+      "Inbox update: the source text of strings the reader translated or approved changed, so their translations need another look; the string, file or project is shown above",
+  },
   sentBackBy: {
     defaultMessage: "{name} sent this back",
     id: "qLHapm1z01",

@@ -429,6 +429,25 @@ export const taskNotificationsFixture: InboxIssueNotification[] = [
   ),
 ];
 
+/** An upload changed the source text of strings the reader had translated. */
+export const sourceChangedNotificationFixture = createInboxIssueNotification({
+  id: "notification_source_changed_001",
+  type: "source_changed",
+  projectId: "project_website",
+  issueId: null,
+  actor: null,
+  payload: {
+    issueTitle: "Acme Website",
+    projectId: "project_website",
+    stringCount: 12,
+    sourcePaths: ["locales/en/checkout.json", "locales/en/onboarding.json"],
+    branch: "main",
+    targetLocale: "fr-FR",
+    targetLocales: ["fr-FR"],
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
 const APPROVAL_INTERACTION_ID = "conversation_approval_001";
 
 export const approvalConversationFixture = createConversation({

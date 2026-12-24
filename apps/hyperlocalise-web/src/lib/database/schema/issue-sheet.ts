@@ -465,6 +465,11 @@ export type IssueNotificationType =
   | "job_failed"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
+  /**
+   * The source text of approved strings the reader translated, has a task on or approved changed, so
+   * they are in review again (subject: the project, or the task they reach the strings through).
+   */
+  | "source_changed"
   /** Someone answered the reader's query about a string of their task (subject: the task). */
   | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
@@ -493,6 +498,12 @@ export type IssueNotificationPayload = {
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
   reviewNote?: string;
+  /** `source_changed`: how many strings, in which files and on which branch. */
+  stringCount?: number;
+  sourcePaths?: string[];
+  branch?: string;
+  /** `source_changed`: the time of the newest change it covers; the next one starts after it. */
+  changedUntil?: string;
   /** The query a `query_answered` notification is about; its subject is the reader's task. */
   queryId?: string;
   /** The Inbox conversation an approval request is answered in. */
@@ -560,7 +571,8 @@ export const issueSheetSubscriptions = pgTable(
 /**
  * In-app inbox notifications for Issue Sheet activity (assignment, mentions,
  * comments, and relevant changes for subscribers), QA scan alerts, tasks, string comments and
- * glossary proposals. Every row references exactly one subject.
+ * glossary proposals. Every row references exactly one subject, except `source_changed`, which can be
+ * about its project alone.
  */
 export const issueNotifications = pgTable(
   "issue_notifications",
@@ -620,7 +632,7 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}) = case when ${table.type} = 'source_changed' and ${table.jobId} is null then 0 else 1 end`,
     ),
     check(
       "issue_notifications_project_or_organization_subject",

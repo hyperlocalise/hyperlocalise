@@ -32,6 +32,14 @@ describe("taskNotificationPath", () => {
     },
   );
 
+  it("opens the strings whose source text changed in the task's editor", () => {
+    expect(
+      taskNotificationPath({ ...task, type: "source_changed", payload: { targetLocale: "fr-FR" } }),
+    ).toBe(
+      "/org/acme/projects/project_1/jobs/job_1/strings?queueFilter=source_changed&targetLocale=fr-FR",
+    );
+  });
+
   it("opens the task for every other notification", () => {
     expect(
       taskNotificationPath({

@@ -24,6 +24,7 @@ import {
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  sourceChangedNotificationFixture,
   taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
@@ -335,6 +336,28 @@ export const TaskNotificationSelected: Story = {
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+  },
+};
+
+export const SourceChangedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [sourceChangedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: sourceChangedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: sourceChangedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const href = (await canvas.findByRole("link", { name: "Open 12 strings" })).getAttribute(
+      "href",
+    )!;
+    const { pathname, searchParams } = new URL(href, "https://app.example.com");
+    await expect(pathname).toBe("/org/acme/projects/project_website/files/content-editor");
+    await expect(searchParams.get("queueFilter")).toBe("source_changed");
+    await expect(searchParams.get("locale")).toBe("fr-FR");
   },
 };
 

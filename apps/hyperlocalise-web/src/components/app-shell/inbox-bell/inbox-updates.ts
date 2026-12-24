@@ -36,6 +36,10 @@ export type InboxNotification = {
     urgentFiles?: { id: string; path: string }[];
     targetLocales?: string[];
     errorsChange?: number;
+    /** Changed source text: how many strings need another look, in which files. */
+    stringCount?: number;
+    sourcePaths?: string[];
+    branch?: string;
     declineReason?: string;
     glossaryName?: string;
     proposalCount?: number;
@@ -71,6 +75,7 @@ export type InboxUpdateKind =
   | "failed"
   | "restarted"
   | "sentBack"
+  | "sourceChanged"
   | "dueSoon"
   | "dueLater"
   | "dueChanged"
@@ -125,6 +130,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   job_available: "available",
   job_cancelled: "cancelled",
   sent_back: "sentBack",
+  source_changed: "sourceChanged",
   query_answered: "answered",
   job_due_soon: "dueSoon",
   job_overdue: "overdue",
@@ -226,6 +232,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
   "urgent",
   "sentBack",
+  "sourceChanged",
   "approvalWaiting",
   "late",
   "failed",
@@ -241,6 +248,7 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "declined",
   "unclaimed",
   "mentioned",
+  "sourceChanged",
   "urgent",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);

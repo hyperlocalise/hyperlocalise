@@ -299,6 +299,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "source_changed":
+      return {
+        typeIcon: NeedsReviewIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.sourceChangedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "query_answered":
       return {
         typeIcon: QueriesIcon,

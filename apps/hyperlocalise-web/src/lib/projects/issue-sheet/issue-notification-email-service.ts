@@ -80,6 +80,7 @@ type NotificationEmailRow = {
     translationKeyId?: string;
     targetLocale?: string | null;
     errorsChange?: number;
+    stringCount?: number;
     dueAt?: string | null;
     previousDueAt?: string | null;
     urgent?: boolean;
@@ -167,6 +168,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.translationCommentId) return "string";
   if (row.glossaryId) return "glossary";
   if (row.approvalRequestId) return "approval";
+  if (row.type === "source_changed") return "strings";
   return "qa";
 }
 
@@ -179,6 +181,8 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "Task";
     case "string":
       return "String";
+    case "strings":
+      return "Strings";
     case "qa":
       return "QA";
     case "glossary":
@@ -197,6 +201,8 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `job:${row.jobId}`;
     case "string":
       return `string:${row.payload.threadCommentId ?? row.translationCommentId}`;
+    case "strings":
+      return `strings:${row.id}`;
     case "qa":
       return `qa:${row.id}`;
     case "glossary":
@@ -225,6 +231,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     actionHref: actionUrl(row, organizationSlug),
     excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
+    stringCount: row.payload.stringCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
     urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),

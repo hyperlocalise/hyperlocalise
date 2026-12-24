@@ -106,6 +106,14 @@ describe("issue inbox notifications email strings sent back", () => {
     },
   );
 
+  it.each([
+    [1, "The source text of an approved string changed."],
+    [12, "The source text of 12 approved strings changed."],
+  ])("counts %d strings whose source text changed", async (stringCount, summary) => {
+    const item = qaItem({ type: "source_changed", subjectKind: "strings", stringCount });
+    expect(await render(IssueInboxNotificationsEmail(props([item])))).toContain(summary);
+  });
+
   it("says a query was answered, with the answer", async () => {
     const item = qaItem({
       type: "query_answered",
