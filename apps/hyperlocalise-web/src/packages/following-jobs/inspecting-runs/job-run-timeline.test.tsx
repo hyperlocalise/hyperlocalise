@@ -17,15 +17,15 @@ import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { buildJobActivity } from "./build-job-activity";
-import { JobActivityView } from "./job-activity-view";
+import { buildJobActivity } from "../job-activity";
+import { JobActivityView } from "../job-activity-view";
 import {
   jobEventsFixture,
   timedOutJobEvents,
   failedThenRetriedJobEvents,
   waitingToRetryJobEvents,
   JOB_ACTIVITY_FIXTURE_START,
-} from "./job-activity.fixture";
+} from "../job-activity.fixture";
 import { timelineEvents } from "./job-run-timeline";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -38,7 +38,7 @@ function activity(events: typeof timedOutJobEvents) {
         createdAt={events[0]!.createdAt}
         createdByName="Alex"
         resolveActorName={() => null}
-        buildJobHref={() => null}
+        renderJobLink={() => null}
         loadFailed={false}
         now={Date.parse(events.at(-1)!.createdAt)}
       />
@@ -147,7 +147,7 @@ describe("Agent timeline", () => {
           createdAt={events[0]!.createdAt}
           createdByName="Alex"
           resolveActorName={() => null}
-          buildJobHref={() => null}
+          renderJobLink={() => null}
           loadFailed={false}
           now={JOB_ACTIVITY_FIXTURE_START + minutes * 60_000}
         />
@@ -198,7 +198,7 @@ describe("Agent timeline", () => {
           createdAt={events[0]!.createdAt}
           createdByName="Alex"
           resolveActorName={() => null}
-          buildJobHref={() => null}
+          renderJobLink={() => null}
           loadFailed={false}
           now={JOB_ACTIVITY_FIXTURE_START + 60 * 60_000}
         />

@@ -14,7 +14,6 @@
  */
 import { CancelledIcon, DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
@@ -39,7 +38,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { unicornDoneWord } from "@/lib/i18n/unicorn-words";
 import { cn } from "@/lib/primitives/cn";
 
-import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
+import type { JobDetailField, JobRetryPlan } from "./job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Language } from "@/components/ui/language";
@@ -54,10 +53,13 @@ import {
   type JobActivityLocaleStatus,
   type JobActivityRun,
   type JobActivityRunStage,
-} from "./build-job-activity";
+} from "./job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
-import { jobFailureCodeMessage, jobRetryCauseMessage } from "@/lib/job-events/job-failure-code";
-import { JobRunTimeline } from "./job-run-timeline";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
+import { JobRunTimeline } from "./inspecting-runs/job-run-timeline";
+
+/** An underlined link to another job. It takes the size and colour of the text around it. */
+export type JobLinkRenderer = (props: { jobId: string; children: ReactNode }) => ReactNode;
 
 export type JobActivityViewProps = {
   /** `null` while the first load is in flight. */
@@ -67,7 +69,7 @@ export type JobActivityViewProps = {
   createdAt: string;
   createdByName: string | null;
   resolveActorName: (userId: string | null) => string | null;
-  buildJobHref: (jobId: string) => string | null;
+  renderJobLink: JobLinkRenderer;
   loadFailed: boolean;
   now: number;
 };
@@ -455,7 +457,7 @@ function RunCard({
   run,
   selectedId,
   onSelect,
-  buildJobHref,
+  renderJobLink,
   explained,
   stale,
   now,
@@ -463,7 +465,7 @@ function RunCard({
   run: JobActivityRun;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  buildJobHref: (jobId: string) => string | null;
+  renderJobLink: JobLinkRenderer;
   /** A notice above the feed says why this run failed. */
   explained: boolean;
   /** The last refresh failed, so this may be old news and must not look live. */
@@ -474,7 +476,6 @@ function RunCard({
   const [open, setOpen] = useState(false);
   const showStart = open && run.steps.some((event) => event.type === "job_started");
   const live = isRunActive(run.stage) && !stale;
-  const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
   const withUnicorn = new Set(
     run.locales
       .filter(isLocaleWorking)
@@ -545,16 +546,19 @@ function RunCard({
           </Box>
         ) : null}
 
-        {followUpHref ? (
+        {run.followUpJobId ? (
           <Box paddingTop="1u">
             <Text size="small">
-              <Link href={followUpHref} className="underline underline-offset-4">
-                <FormattedMessage
-                  {...(run.locales.some((locale) => locale.status === "completed")
-                    ? messages.followUpLink
-                    : messages.followUpRetryLink)}
-                />
-              </Link>
+              {renderJobLink({
+                jobId: run.followUpJobId,
+                children: (
+                  <FormattedMessage
+                    {...(run.locales.some((locale) => locale.status === "completed")
+                      ? messages.followUpLink
+                      : messages.followUpRetryLink)}
+                  />
+                ),
+              })}
             </Text>
           </Box>
         ) : null}
@@ -578,7 +582,7 @@ export function JobActivityView({
   createdAt,
   createdByName,
   resolveActorName,
-  buildJobHref,
+  renderJobLink,
   loadFailed,
   now,
 }: JobActivityViewProps) {
@@ -623,7 +627,7 @@ export function JobActivityView({
               onSelect={onSelect}
               key={item.id}
               run={item}
-              buildJobHref={buildJobHref}
+              renderJobLink={renderJobLink}
               explained={item.id === explainedRunId}
               stale={loadFailed}
               now={now}

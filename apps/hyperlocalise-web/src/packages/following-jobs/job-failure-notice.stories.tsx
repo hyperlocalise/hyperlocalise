@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { JobFailureNotice } from "./job-failure-notice";
 
 const meta = {
-  title: "App/Project Jobs/Failure notice",
+  title: "Packages/Following jobs/Failure notice",
   component: JobFailureNotice,
   args: {
     variant: "failed",
@@ -44,7 +44,11 @@ export const WithoutRun: Story = {};
 export const PartialWithRetryJob: Story = {
   args: {
     variant: "partial",
-    followUpHref: "#",
+    renderJobLink: ({ children }) => (
+      <a href="/jobs/job_retry" className="underline underline-offset-4">
+        {children}
+      </a>
+    ),
     details: {
       reason: null,
       failedLocales: ["de-DE"],

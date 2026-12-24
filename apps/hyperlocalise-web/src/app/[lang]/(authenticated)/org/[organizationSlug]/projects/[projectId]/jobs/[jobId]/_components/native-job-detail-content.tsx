@@ -67,29 +67,29 @@ import {
 } from "@/lib/projects/job-content-editor-routing";
 import {
   isAgentAssignedJob,
+  formatJobFailureReason,
   readJobFailureDetails,
   shouldShowJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
-import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 
-import { isJobStatusActive } from "./build-job-activity";
+import { isJobStatusActive } from "@/packages/following-jobs/job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
 import type { JobStatusAction } from "@/packages/completing-jobs/job-status-control";
 import {
   AGENT_JOB_PANEL_PROPERTY_IDS,
   JobAgentStatusPanel,
   jobStatusIcon,
-} from "./job-agent-status-panel";
-import { jobActivityViewMessages } from "./job-activity-view.messages";
-import { jobAgentStatusPanelMessages } from "./job-agent-status-panel.messages";
+} from "@/packages/following-jobs/job-agent-status-panel";
+import { jobActivityViewMessages } from "@/packages/following-jobs/job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "@/packages/following-jobs/job-agent-status-panel.messages";
 import {
   JOB_PANEL_PROPERTY_IDS,
   JobPropertiesGroup,
   type JobPanelField,
-} from "./job-properties-group";
+} from "@/packages/completing-jobs/job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
@@ -109,7 +109,7 @@ import {
   type UntranslatedLinkRenderer,
 } from "@/packages/completing-jobs/job-status-dialogs";
 import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
-import { JobFailureNotice } from "./job-failure-notice";
+import { JobFailureNotice } from "@/packages/following-jobs/job-failure-notice";
 import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
 import { JobComesAfterField } from "./job-comes-after-field";
@@ -134,6 +134,7 @@ import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activit
 import { JobReferenceFiles } from "./job-reference-files";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/completing-jobs/task-answer-actions";
+import { workspaceJobLink } from "./workspace-job-link";
 import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
 import { taskAnswerMessages } from "@/packages/completing-jobs/task-answer.messages";
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
@@ -600,10 +601,6 @@ export function NativeJobDetailContent({
     ((job.status === "failed" && job.assigneeType !== "user") ||
       shouldShowJobFailureDetails(job, failureDetails)),
   );
-  const followUpHref =
-    job && failureDetails?.followUpJobId
-      ? buildJobDetailHref(organizationSlug, projectId, failureDetails.followUpJobId)
-      : null;
   const contentEditorHref = job
     ? buildJobContentEditorHref(organizationSlug, projectId, job)
     : null;
@@ -1009,8 +1006,11 @@ export function NativeJobDetailContent({
   const failureNotice =
     showFailureNotice && failureDetails
       ? {
-          details: failureDetails,
-          followUpHref,
+          details: {
+            ...failureDetails,
+            reason: failureDetails.reason && formatJobFailureReason(failureDetails.reason),
+          },
+          renderJobLink: workspaceJobLink(organizationSlug, projectId),
           variant: isFailed ? ("failed" as const) : ("partial" as const),
           action: retryInNotice ? retryButton : null,
           actionNotice: retryInNotice ? failure.notice : null,

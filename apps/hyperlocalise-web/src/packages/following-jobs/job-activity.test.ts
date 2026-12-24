@@ -21,7 +21,7 @@ import {
   shouldPollJobEvents,
   remainingStrings,
   type JobActivityRun,
-} from "./build-job-activity";
+} from "./job-activity";
 import {
   failedThenRetriedJobEvents,
   inProgressJobEvents,

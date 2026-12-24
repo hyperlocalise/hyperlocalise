@@ -22,7 +22,7 @@ import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import type { JobEventPayloads, JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventPayloads, JobEventRecord } from "../job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
@@ -30,10 +30,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language, LanguageList } from "@/components/ui/language";
-import { isRetryWaiting, remainingStrings, type JobActivityRun } from "./build-job-activity";
-import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
-import { JobInspectorHost } from "./job-detail-view";
-import { jobFailureCodeMessage, jobRetryCauseMessage } from "@/lib/job-events/job-failure-code";
+import { isRetryWaiting, remainingStrings, type JobActivityRun } from "../job-activity";
+import { jobActivityViewMessages as messages } from "../job-activity-view.messages";
+import { JobInspectorHost } from "../job-inspector-host";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "../job-failure-code";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";

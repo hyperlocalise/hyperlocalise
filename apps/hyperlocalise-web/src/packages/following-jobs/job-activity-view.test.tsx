@@ -15,9 +15,9 @@ import { act, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
+import type { JobEventRecord } from "./job-event";
 
-import { buildJobActivity } from "./build-job-activity";
+import { buildJobActivity } from "./job-activity";
 import { jobEventsFixture } from "./job-activity.fixture";
 import { JobActivityView } from "./job-activity-view";
 
@@ -42,7 +42,7 @@ function view(events: JobEventRecord[]) {
         createdAt="2026-01-01T00:00:00Z"
         createdByName={null}
         resolveActorName={() => null}
-        buildJobHref={() => null}
+        renderJobLink={() => null}
         loadFailed={false}
         now={0}
       />
