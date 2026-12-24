@@ -235,6 +235,23 @@ export const memoryEntryRecordSchema = z.object({
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   reviewedAt: z.string().datetime().nullable(),
+  /** How often the entry was suggested since counting began. Left out by an older go-svc. */
+  suggestedCount: z.number().int().optional(),
+  lastSuggestedAt: z.string().datetime().optional(),
+});
+
+/** Since when suggestions are counted. Null until the first one. */
+export const memoryEntryUsageInfoSchema = z.object({
+  countedSince: z.string().datetime().nullable(),
+  /** When entries with no suggestion in six months can first be told. */
+  unusedKnownFrom: z.string().datetime().nullable(),
+});
+
+export const memoryEntryTextsSchema = z.object({
+  sourceLocale: z.string(),
+  targetLocale: z.string(),
+  sourceText: z.string(),
+  targetText: z.string(),
 });
 
 export const memoryEntryActorSchema = z.object({
@@ -276,6 +293,11 @@ export const memoryEntryAuditEventRecordSchema = z.object({
   changedFields: z.array(z.string()),
   attributes: z.record(z.string(), z.unknown()),
   occurredAt: z.string().datetime(),
+  /** The entry's texts around a change of them, where they are known. */
+  before: memoryEntryTextsSchema.nullish(),
+  after: memoryEntryTextsSchema.nullish(),
+  /** The entry can get the texts of this version back. */
+  restorable: z.boolean().optional(),
 });
 
 export const memoryEntryCapabilitiesSchema = z.object({
@@ -293,6 +315,7 @@ export const memoryEntryDetailResponseSchema = z.object({
   variants: z.array(memoryEntryVariantRecordSchema),
   auditEvents: z.array(memoryEntryAuditEventRecordSchema),
   capabilities: memoryEntryCapabilitiesSchema,
+  usage: memoryEntryUsageInfoSchema.optional(),
 });
 
 export const memoryProjectRecordSchema = z.object({
@@ -330,6 +353,7 @@ export const memoryEntriesResponseSchema = z.object({
   nextCursor: z.string().nullable(),
   total: z.number().int().nonnegative(),
   pagination: memoryEntryPaginationSchema,
+  usage: memoryEntryUsageInfoSchema.optional(),
 });
 
 export const memoryProjectsResponseSchema = z.object({
@@ -447,6 +471,7 @@ export type AttachMemoryProjectBody = z.infer<typeof attachMemoryProjectBodySche
 export type MemoryRecord = z.infer<typeof memoryRecordSchema>;
 export type MemoryResponse = z.infer<typeof memoryResponseSchema>;
 export type MemoryEntryRecord = z.infer<typeof memoryEntryRecordSchema>;
+export type MemoryEntryUsageInfo = z.infer<typeof memoryEntryUsageInfoSchema>;
 export type MemoryEntryActor = z.infer<typeof memoryEntryActorSchema>;
 export type MemoryEntryResponse = z.infer<typeof memoryEntryResponseSchema>;
 export type MemoryEntryDetailResponse = z.infer<typeof memoryEntryDetailResponseSchema>;

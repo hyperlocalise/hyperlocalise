@@ -302,6 +302,20 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
+  /** Gives the entry the texts of an earlier version back, as a new version. */
+  restore(
+    organizationSlug: string,
+    memoryId: string,
+    entryId: string,
+    body: { version: number; expectedVersion: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemoryEntryDetail>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", entryId, "restore"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   reviewSummary(organizationSlug: string, memoryId: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ reviewSummary: MemoryEntryReviewSummary }>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "review-summary"),

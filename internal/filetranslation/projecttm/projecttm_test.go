@@ -68,7 +68,7 @@ func TestPickExactPrefersInContextThenMemoryOrderThenNewest(t *testing.T) {
 	})
 	require.Len(t, units, 4, "blank sources are not looked up")
 	prefilled, scores := map[string]string{}, map[string]int{}
-	pickExact(units, rows, reuseInput{memoryIDs: []string{"m1", "m2"}, targetLocale: "fr", threshold: ExactMatchScore}, prefilled, scores)
+	pickExact(units, rows, reuseInput{memoryIDs: []string{"m1", "m2"}, targetLocale: "fr", threshold: ExactMatchScore}, prefilled, scores, map[string]string{})
 	require.Equal(t, map[string]string{"home.title": "Allô ici", "other": "Bonjour new"}, prefilled)
 	require.Equal(t, map[string]int{"home.title": InContextMatchScore, "other": ExactMatchScore}, scores)
 }
@@ -94,7 +94,7 @@ func TestPickFuzzyTakesFirstMemoryThenNewest(t *testing.T) {
 		{Key: "d", SourceText: "No normalized"},
 	})
 	prefilled, scores := map[string]string{}, map[string]int{}
-	pickFuzzy(remaining, rows, best, reuseInput{memoryIDs: []string{"m1", "m2"}, threshold: 75}, prefilled, scores)
+	pickFuzzy(remaining, rows, best, reuseInput{memoryIDs: []string{"m1", "m2"}, threshold: 75}, prefilled, scores, map[string]string{})
 	require.Equal(t, map[string]string{"a": "m1 new"}, prefilled, "a match copying the string's own source is skipped")
 	require.Equal(t, map[string]int{"a": 92}, scores)
 }
@@ -112,7 +112,7 @@ func TestPickFuzzySwapsNumbersIn(t *testing.T) {
 		{Key: "words", SourceText: "Order 5512 was shipped"},
 	})
 	prefilled, scores := map[string]string{}, map[string]int{}
-	pickFuzzy(remaining, rows, best, reuseInput{memoryIDs: []string{"m1"}, threshold: 75}, prefilled, scores)
+	pickFuzzy(remaining, rows, best, reuseInput{memoryIDs: []string{"m1"}, threshold: 75}, prefilled, scores, map[string]string{})
 	require.Equal(t, map[string]string{"number": "La commande 5512 est partie", "words": "La commande 1027 est partie"}, prefilled)
 	require.Equal(t, map[string]int{"number": 81, "words": 77}, scores, "the score stays, so a person still checks it")
 }
@@ -128,13 +128,13 @@ func TestPickExactTakesTheMatchPenaltyOff(t *testing.T) {
 	in := reuseInput{memoryIDs: []string{"old", "new"}, penalties: map[string]int{"old": 1}, targetLocale: "fr", threshold: ExactMatchScore}
 
 	prefilled, scores := map[string]string{}, map[string]int{}
-	pickExact(units, rows, in, prefilled, scores)
+	pickExact(units, rows, in, prefilled, scores, map[string]string{})
 	require.Equal(t, map[string]string{"home.title": "new"}, prefilled, "a penalty of 1 already stops a match from being exact")
 	require.Equal(t, map[string]int{"home.title": ExactMatchScore}, scores)
 
 	in.threshold = 99
 	prefilled, scores = map[string]string{}, map[string]int{}
-	pickExact(units, rows, in, prefilled, scores)
+	pickExact(units, rows, in, prefilled, scores, map[string]string{})
 	require.Equal(t, map[string]string{"home.title": "new", "only": "vieux"}, prefilled)
 	require.Equal(t, map[string]int{"home.title": ExactMatchScore, "only": 99}, scores)
 }

@@ -275,7 +275,14 @@
         {
           "id": "tm.tidy",
           "title": "Remove rejected entries and copies of the source",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.tidy.unused",
+              "title": "Find entries nobody was offered for six months",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.edit",
@@ -285,6 +292,11 @@
             {
               "id": "tm.edit.draft",
               "title": "Send an approved entry back to draft",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.edit.restore",
+              "title": "Restore an earlier version",
               "who": "Manager"
             },
             { "id": "tm.edit.editor", "title": "Edit it from the match list", "who": "Manager" }

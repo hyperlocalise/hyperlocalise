@@ -19,10 +19,9 @@ import { toast } from "sonner";
 
 import type {
   MemoryEntryActor,
-  MemoryEntryAuditEventRecord,
   MemoryEntryDetailResponse,
+  MemoryProjectRecord,
 } from "@/api/routes/memory/memory.schema";
-import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { RelativeTime } from "@/components/ui/relative-time";
 import {
   Sheet,
   SheetContent,
@@ -52,6 +52,7 @@ import {
   isStaleMemoryEntryError,
   tmEntryDetailQueryKey,
 } from "./tm-entry-detail";
+import { TmEntryHistory } from "./tm-entry-history";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmEntryPlaceholderCheck } from "./tm-entry-placeholder-check";
 import {
@@ -87,19 +88,60 @@ function formFromDetail(detail: MemoryEntryDetailResponse): EntryForm {
   };
 }
 
-function eventLabel(event: MemoryEntryAuditEventRecord) {
-  switch (event.eventType) {
-    case "created":
-      return messages.eventCreated;
-    case "updated":
-      return messages.eventUpdated;
-    case "reviewed":
-      return messages.eventReviewed;
-    case "imported":
-      return messages.eventImported;
-    case "synced":
-      return messages.eventSynced;
-  }
+/** Metadata the sheet shows under a name of its own. */
+const NAMED_METADATA = ["context", "segmentKey", "sourcePath"];
+
+function metadataText(detail: MemoryEntryDetailResponse | undefined, key: string) {
+  const value = detail?.memoryEntry.metadata[key];
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+function DetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <Box display="grid" spacing="0.25u">
+      <TypographyP size="xsmall" weight="medium" tone="subtle">
+        {label}
+      </TypographyP>
+      <TypographyP size="small">{children}</TypographyP>
+    </Box>
+  );
+}
+
+/** How often the entry was suggested. Nothing with a go-svc that does not count yet. */
+function EntryUsage({ detail }: { detail: MemoryEntryDetailResponse }) {
+  const { usage, memoryEntry } = detail;
+  if (!usage) return null;
+  const count = memoryEntry.suggestedCount ?? 0;
+  const since = usage.countedSince;
+  return (
+    <Box tagName="section" display="grid" spacing="0.25u">
+      <TypographyP size="small" weight="medium">
+        <FormattedMessage {...messages.usageTitle} />
+      </TypographyP>
+      <TypographyP size="small">
+        {count > 0 ? (
+          <>
+            <FormattedMessage {...messages.usageCount} values={{ count }} />
+            {" · "}
+            <FormattedMessage
+              {...messages.usageLast}
+              values={{ when: <RelativeTime value={memoryEntry.lastSuggestedAt} /> }}
+            />
+          </>
+        ) : (
+          <FormattedMessage {...messages.usageNone} />
+        )}
+      </TypographyP>
+      {since && Date.parse(memoryEntry.createdAt) < Date.parse(since) ? (
+        <TypographyP size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...messages.usageSince}
+            values={{ date: <FormattedDate value={since} dateStyle="medium" /> }}
+          />
+        </TypographyP>
+      ) : null}
+    </Box>
+  );
 }
 
 function ProvenanceRow({
@@ -154,6 +196,7 @@ export function TmEntryDetailSheet({
   memoryId,
   entryId,
   localeCoverage,
+  projects = [],
   canEdit: canEditMemory,
   canReview: canReviewMemory,
   open,
@@ -165,6 +208,8 @@ export function TmEntryDetailSheet({
   memoryId: string;
   entryId: string | null;
   localeCoverage: string[];
+  /** The projects that use the memory, to name the one the entry came from. */
+  projects?: MemoryProjectRecord[];
   canEdit: boolean;
   /** Reviewers who cannot edit the memory can still change an entry's review state. */
   canReview: boolean;
@@ -229,6 +274,21 @@ export function TmEntryDetailSheet({
     ],
   );
 
+  /** Shows an entry's new state here, and has the list and the draft count read it again. */
+  async function showSaved(body: MemoryEntryDetailResponse) {
+    if (entryId) {
+      queryClient.setQueryData(tmEntryDetailQueryKey(organizationSlug, memoryId, entryId), body);
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: [TM_ENTRY_SEARCH_QUERY_KEY, organizationSlug, memoryId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: tmEntryReviewSummaryQueryKey(organizationSlug, memoryId),
+      }),
+    ]);
+  }
+
   const saveEntry = useMutation({
     mutationFn: async (values: EntryForm) => {
       if (!detail || !entryId) {
@@ -263,17 +323,7 @@ export function TmEntryDetailSheet({
       }
     },
     onSuccess: async (body) => {
-      if (entryId) {
-        queryClient.setQueryData(tmEntryDetailQueryKey(organizationSlug, memoryId, entryId), body);
-      }
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: [TM_ENTRY_SEARCH_QUERY_KEY, organizationSlug, memoryId],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: tmEntryReviewSummaryQueryKey(organizationSlug, memoryId),
-        }),
-      ]);
+      await showSaved(body);
       setIsEditing(false);
       setStaleConflict(false);
       toast.success(intl.formatMessage(messages.saved));
@@ -287,8 +337,40 @@ export function TmEntryDetailSheet({
     },
   });
 
+  const restoreVersion = useMutation({
+    mutationFn: async (version: number) => {
+      if (!detail || !entryId) {
+        throw new Error(intl.formatMessage(messages.restoreFailed));
+      }
+      return (await goSvcClient.memory.entries.restore(organizationSlug, memoryId, entryId, {
+        version,
+        expectedVersion: detail.memoryEntry.version,
+      })) as MemoryEntryDetailResponse;
+    },
+    onSuccess: async (body) => {
+      await showSaved(body);
+      toast.success(intl.formatMessage(messages.restored));
+    },
+    onError: (error) => {
+      if (isStaleMemoryEntryError(error)) {
+        setStaleConflict(true);
+        return;
+      }
+      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed)));
+    },
+  });
+
+  const projectId = metadataText(detail, "projectId");
+  const projectName = projects.find((project) => project.projectId === projectId)?.projectName;
+  const segmentKey = metadataText(detail, "segmentKey");
+  const sourcePath = metadataText(detail, "sourcePath");
   const metadataEntries = Object.entries(detail?.memoryEntry.metadata ?? {}).filter(
-    ([key, value]) => key !== "context" && value !== undefined && value !== null && value !== "",
+    ([key, value]) =>
+      !NAMED_METADATA.includes(key) &&
+      !(key === "projectId" && projectName) &&
+      value !== undefined &&
+      value !== null &&
+      value !== "",
   );
 
   return (
@@ -468,6 +550,8 @@ export function TmEntryDetailSheet({
                   />
                 ) : null}
 
+                <EntryUsage detail={detail} />
+
                 <Box tagName="section" display="grid" spacing="1.5u">
                   <TypographyP size="small" weight="medium">
                     <FormattedMessage {...messages.provenanceTitle} />
@@ -494,6 +578,21 @@ export function TmEntryDetailSheet({
                         </TypographyP>
                         <TypographyP size="small">{detail.provenance.importBatchId}</TypographyP>
                       </Box>
+                    ) : null}
+                    {segmentKey ? (
+                      <DetailRow label={<FormattedMessage {...messages.keyLabel} />}>
+                        {segmentKey}
+                      </DetailRow>
+                    ) : null}
+                    {projectName ? (
+                      <DetailRow label={<FormattedMessage {...messages.projectLabel} />}>
+                        {projectName}
+                      </DetailRow>
+                    ) : null}
+                    {sourcePath ? (
+                      <DetailRow label={<FormattedMessage {...messages.fileLabel} />}>
+                        {sourcePath}
+                      </DetailRow>
                     ) : null}
                     <ProvenanceRow
                       label={<FormattedMessage {...messages.createdLabel} />}
@@ -574,38 +673,13 @@ export function TmEntryDetailSheet({
                   )}
                 </Box>
 
-                <Box tagName="section" display="grid" spacing="1u">
-                  <TypographyP size="small" weight="medium">
-                    <FormattedMessage {...messages.auditTitle} />
-                  </TypographyP>
-                  {detail.auditEvents.length === 0 ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.auditEmpty} />
-                    </TypographyP>
-                  ) : (
-                    <List ordered spacing="1.5u">
-                      {detail.auditEvents.map((event) => (
-                        <Box tagName="li" key={event.id} display="grid" spacing="0.25u">
-                          <TypographyP size="small" weight="medium">
-                            <FormattedMessage {...eventLabel(event)} />
-                          </TypographyP>
-                          <TypographyP size="xsmall" tone="subtle">
-                            {event.actorDisplayName ?? intl.formatMessage(messages.unknownActor)}
-                            {" · "}
-                            <FormattedDate
-                              value={event.occurredAt}
-                              year="numeric"
-                              month="short"
-                              day="numeric"
-                              hour="numeric"
-                              minute="2-digit"
-                            />
-                          </TypographyP>
-                        </Box>
-                      ))}
-                    </List>
-                  )}
-                </Box>
+                <TmEntryHistory
+                  detail={detail}
+                  // The form holds the texts of the current version, so it goes first.
+                  canRestore={canEdit && !isEditing && !staleConflict}
+                  isRestoring={restoreVersion.isPending}
+                  onRestore={(version) => restoreVersion.mutate(version)}
+                />
               </>
             ) : null}
           </Box>

@@ -48,6 +48,8 @@ type Prefill struct {
 	// TMScore is the key's memory match score when the memory filled it (even when the project's
 	// text won); nil otherwise.
 	TMScore *int
+	// MemoryEntryID is the memory entry Text comes from, with Origin OriginMemory.
+	MemoryEntryID string
 	// Approved and Locked are the policy's decision for a confirmed exact memory match. The
 	// caller clears both when the reused text is saved for review after its check.
 	Approved bool
@@ -159,6 +161,7 @@ func localeResult(entries []SourceEntry, plan Plan, project ProjectPrefill, memo
 		_, prefill.InProject = projectKeys[key]
 		if _, ok := memoryKeys[key]; ok {
 			prefill.Origin = OriginMemory
+			prefill.MemoryEntryID = memory.EntryIDs[key]
 		} else if prefill.InProject {
 			prefill.Origin = OriginProject
 		}

@@ -118,6 +118,11 @@ func TestMemoryImportStatementsGrowWithBatchesNotUnits(t *testing.T) {
 			} else {
 				repeated = count
 				require.EqualValues(t, units, state.Counts["updated"])
+				// The database keeps the texts the import replaced, without a statement per unit.
+				var kept int
+				require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from memory_entry_versions v join memory_entries e on e.id=v.memory_entry_id
+					where e.memory_id=$1 and v.version=1 and v.target_text like '%, version 0' and e.target_text like '%, version 1'`, f.memoryID).Scan(&kept))
+				require.Equal(t, units, kept)
 			}
 		}
 		return first, repeated

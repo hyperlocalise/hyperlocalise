@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "memoryusage",
+    srcs = [
+        "counter.go",
+        "memoryusage.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/memoryusage",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/background",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)
+
+go_test(
+    name = "memoryusage_test",
+    srcs = ["counter_test.go"],
+    embed = [":memoryusage"],
+    deps = [
+        "//internal/background",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_stretchr_testify//require",
+    ],
+)

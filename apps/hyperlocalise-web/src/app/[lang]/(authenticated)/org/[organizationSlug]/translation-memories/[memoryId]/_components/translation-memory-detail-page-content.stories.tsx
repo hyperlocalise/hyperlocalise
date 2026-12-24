@@ -14,7 +14,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import type {
+  MemoryEntryAuditEventRecord,
   MemoryEntryRecord,
+  MemoryEntryUsageInfo,
   MemoryProjectRecord,
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
@@ -193,6 +195,8 @@ function createDetailStoryParameters(input: {
   memoryMissing?: boolean;
   entriesLoading?: boolean;
   search?: Record<string, string>;
+  usage?: MemoryEntryUsageInfo;
+  history?: MemoryEntryAuditEventRecord[];
 }) {
   return {
     msw: {
@@ -201,6 +205,8 @@ function createDetailStoryParameters(input: {
         entries: input.entries ?? entriesFixture,
         attachedProjects: input.attachedProjects ?? attachedProjectsFixture,
         projects: projectsFixture,
+        usage: input.usage,
+        history: input.history,
         memoryLoading: input.memoryLoading,
         memoryMissing: input.memoryMissing,
         entriesLoading: input.entriesLoading,
@@ -498,5 +504,104 @@ export const NotFound: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Translation memory not found.")).toBeInTheDocument();
+  },
+};
+
+const usageFixture: MemoryEntryUsageInfo = {
+  countedSince: "2026-06-01T09:00:00.000Z",
+  unusedKnownFrom: "2026-12-01T09:00:00.000Z",
+};
+
+function historyTexts(targetText: string) {
+  return { sourceLocale: "en-US", targetLocale: "fr-FR", sourceText: "Checkout", targetText };
+}
+
+function historyEvent(
+  version: number,
+  overrides: Partial<MemoryEntryAuditEventRecord>,
+): MemoryEntryAuditEventRecord {
+  return {
+    id: `event-${version}`,
+    eventType: "updated",
+    actorKind: "user",
+    actorUserId: "user-ada",
+    actorDisplayName: "Ada Lovelace",
+    version,
+    changedFields: ["targetText"],
+    attributes: {},
+    occurredAt: `2026-06-0${version}T09:30:00.000Z`,
+    ...overrides,
+  };
+}
+
+const usedEntriesFixture = [
+  createEntry({
+    targetText: "Paiement",
+    version: 4,
+    suggestedCount: 128,
+    lastSuggestedAt: "2026-06-05T12:00:00.000Z",
+    createdAt: "2026-05-01T09:30:00.000Z",
+    metadata: {
+      segmentKey: "cart.checkout",
+      context: "Button in the cart",
+      projectId: "project-marketing",
+      sourcePath: "locales/en-US.json",
+    },
+  }),
+  { ...entriesFixture[1]!, suggestedCount: 0 },
+];
+
+/** An entry's usage and where it came from, and its history with a version that can come back. */
+export const EntryUsageAndHistory: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    entries: usedEntriesFixture,
+    usage: usageFixture,
+    history: [
+      historyEvent(1, {
+        eventType: "created",
+        after: historyTexts("Passer la commande"),
+        restorable: true,
+      }),
+      historyEvent(2, {
+        before: historyTexts("Passer la commande"),
+        after: historyTexts("Passer au paiement"),
+        restorable: true,
+      }),
+      historyEvent(3, { eventType: "reviewed", changedFields: ["reviewStatus"] }),
+      historyEvent(4, {
+        actorKind: "system",
+        actorUserId: null,
+        actorDisplayName: null,
+        before: historyTexts("Passer au paiement"),
+        after: historyTexts("Paiement"),
+        restorable: false,
+      }),
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("columnheader", { name: "Used" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByText("Checkout"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
+    await expect(await sheet.findByText(/Suggested 128 times/)).toBeInTheDocument();
+    await expect(sheet.getAllByText("Marketing Site").length).toBeGreaterThan(0);
+    const restore = sheet.getAllByRole("button", { name: "Restore this version" });
+    await expect(restore).toHaveLength(2);
+    restore[0]!.scrollIntoView({ block: "center" });
+  },
+};
+
+/** Nobody can tell what was unused for six months before suggestions were counted that long. */
+export const UnusedFilterNotKnownYet: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    entries: usedEntriesFixture,
+    usage: { ...usageFixture, unusedKnownFrom: "2999-12-01T09:00:00.000Z" },
+  }),
+  play: async ({ canvas }) => {
+    await canvas.findByRole("columnheader", { name: "Used" });
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Usage" }));
+    await expect(await screen.findByText(/Suggestions are counted since/)).toBeInTheDocument();
   },
 };

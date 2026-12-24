@@ -30,6 +30,7 @@ var memoryEntryBulkFilterKeys = map[string]bool{
 	"targetLocale":    true,
 	"reviewStatus":    true,
 	"sameAsSource":    true,
+	"neverSuggested":  true,
 	"origin":          true,
 	"provider":        true,
 	"createdByUserId": true,

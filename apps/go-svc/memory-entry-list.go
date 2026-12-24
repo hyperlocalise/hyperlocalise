@@ -28,15 +28,17 @@ type memoryEntryFilterHashFields struct {
 	ImportBatchID   string `json:"importBatchId"`
 	ModifiedFrom    string `json:"modifiedFrom"`
 	ModifiedTo      string `json:"modifiedTo"`
-	Origin          string `json:"origin"`
-	Provider        string `json:"provider"`
-	ReviewStatus    string `json:"reviewStatus"`
-	SameAsSource    string `json:"sameAsSource"`
-	Search          string `json:"search"`
-	Sort            string `json:"sort"`
-	SortDir         string `json:"sortDir"`
-	SourceLocale    string `json:"sourceLocale"`
-	TargetLocale    string `json:"targetLocale"`
+	// Left out when empty, so cursors from before this filter stay valid.
+	NeverSuggested string `json:"neverSuggested,omitempty"`
+	Origin         string `json:"origin"`
+	Provider       string `json:"provider"`
+	ReviewStatus   string `json:"reviewStatus"`
+	SameAsSource   string `json:"sameAsSource"`
+	Search         string `json:"search"`
+	Sort           string `json:"sort"`
+	SortDir        string `json:"sortDir"`
+	SourceLocale   string `json:"sourceLocale"`
+	TargetLocale   string `json:"targetLocale"`
 }
 
 func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, int, error) {
@@ -108,7 +110,12 @@ func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, i
 	if err := api.pool.QueryRow(r.Context(), `select count(*) from memory_entries e where `+filterWhere, countArgs...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
+	usage, err := loadMemoryEntryUsage(r.Context(), api.pool, entries)
+	if err != nil {
+		return nil, 0, err
+	}
 	return map[string]any{
+		"usage":         usage,
 		"memoryEntries": entries,
 		"total":         total,
 		"nextCursor":    nextCursor,
@@ -150,6 +157,7 @@ func hashMemoryEntryListFilters(filters memoryEntryListFilters) string {
 		ImportBatchID:   filters.ImportBatchID,
 		ModifiedFrom:    filters.ModifiedFrom,
 		ModifiedTo:      filters.ModifiedTo,
+		NeverSuggested:  filters.NeverSuggested,
 		Origin:          filters.Origin,
 		Provider:        filters.Provider,
 		ReviewStatus:    filters.ReviewStatus,

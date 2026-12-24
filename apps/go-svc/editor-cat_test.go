@@ -1146,6 +1146,14 @@ func TestEditorCatConcordanceSwapsNumbersIn(t *testing.T) {
 	require.Less(t, matches[0].MatchPercent, 100, "a person still checks it")
 	require.Equal(t, "10 fichiers sur 20", matches[1].TargetText, "other words: nothing is swapped")
 	require.Empty(t, matches[1].OriginalTargetText)
+
+	// Both matches were suggested, and count once for this person and string.
+	require.Eventually(t, func() bool {
+		var entries, suggestions int
+		err := scope.Pool.QueryRow(t.Context(), `select count(*), coalesce(sum(u.suggested_count), 0)
+			from memory_entry_usage u join memory_entries e on e.id=u.memory_entry_id where e.memory_id=$1`, memoryID).Scan(&entries, &suggestions)
+		return err == nil && entries == 2 && suggestions == 2
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 // The editor offers pending entries as matches, flagged and after an approved one of the same

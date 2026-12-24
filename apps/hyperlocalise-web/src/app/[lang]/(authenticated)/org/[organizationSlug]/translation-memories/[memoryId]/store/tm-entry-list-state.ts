@@ -43,6 +43,7 @@ export type TmEntryListUrlState = {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
+  neverSuggested?: boolean;
   sort: TmEntrySort;
   sortDir: TmEntrySortDir;
   cursor?: string;
@@ -63,6 +64,7 @@ export type TmEntryListApiQuery = {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
+  neverSuggested?: "true";
   sort?: TmEntrySort;
   sortDir?: TmEntrySortDir;
 };
@@ -88,6 +90,7 @@ const FILTER_KEYS = [
   "modifiedFrom",
   "modifiedTo",
   "importBatchId",
+  "neverSuggested",
   "sort",
   "sortDir",
 ] as const satisfies readonly (keyof TmEntryListUrlState)[];
@@ -173,6 +176,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     modifiedFrom: parseModifiedFromParam(searchParams.get("modifiedFrom")),
     modifiedTo: parseModifiedDateParam(searchParams.get("modifiedTo")),
     importBatchId: readUuidParam(searchParams, "importBatchId"),
+    neverSuggested: searchParams.get("neverSuggested") === "true" ? true : undefined,
     sort,
     sortDir,
     cursor: readTrimmedParam(searchParams, "cursor"),
@@ -214,6 +218,9 @@ export function buildTmEntryListSearchParams(state: TmEntryListUrlState): URLSea
   }
   if (state.importBatchId) {
     params.set("importBatchId", state.importBatchId);
+  }
+  if (state.neverSuggested) {
+    params.set("neverSuggested", "true");
   }
   if (state.sort !== DEFAULT_STATE.sort) {
     params.set("sort", state.sort);
@@ -305,6 +312,9 @@ export function tmEntryListStateToApiQuery(
   }
   if (state.importBatchId) {
     query.importBatchId = state.importBatchId;
+  }
+  if (state.neverSuggested) {
+    query.neverSuggested = "true";
   }
   if (state.sort !== DEFAULT_STATE.sort) {
     query.sort = state.sort;

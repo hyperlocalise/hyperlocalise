@@ -157,6 +157,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries/promote-from-project", owned((*memoryAPI).promoteMemoryFromProjectHandler))
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-review", owned((*memoryAPI).bulkReviewMemoryEntriesHandler))
+	route("POST "+m+"/{memoryId}/entries/{entryId}/restore", owned((*memoryAPI).restoreMemoryEntryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-delete", owned((*memoryAPI).bulkDeleteMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/replace/preview", owned((*memoryAPI).previewMemoryEntryReplaceHandler))
 	route("POST "+m+"/{memoryId}/entries/replace", owned((*memoryAPI).replaceMemoryEntriesHandler))
