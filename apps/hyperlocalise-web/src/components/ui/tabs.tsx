@@ -44,6 +44,9 @@ type TabsProps = Omit<SlotProps<typeof SDK.Tabs>, "onValueChange"> & {
 };
 
 /**
+ * Views of one thing, with one open at a time. To choose a value in a form, use `SegmentedControl`.
+ * For links to other pages, use `Button` links or the `Sidebar`.
+ *
  * Arrow keys move between tabs and Enter or Space opens one, since many panels load data. Pass
  * `activation="automatic"` to open a tab as soon as it has focus.
  */

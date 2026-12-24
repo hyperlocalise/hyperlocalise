@@ -83,7 +83,7 @@ export type DescriptionListProps = ElementProps<"dl"> &
     labelTone?: "subtle" | "content";
   };
 
-/** Label and value pairs. */
+/** Labels with their values, for the facts about one thing. For many things, use `Table`. */
 function DescriptionList({
   layout = "inline",
   labelWidth = "content",

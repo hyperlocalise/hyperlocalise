@@ -15,17 +15,26 @@ import { expect } from "storybook/test";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["multiple", "defaultValue", "value", "onValueChange", "disabled"];
+
 const meta = {
   title: "UI/Accordion",
   component: Accordion,
+  subcomponents: { AccordionItem, AccordionTrigger, AccordionContent },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  args: { multiple: false },
+  argTypes: { value: { control: false }, defaultValue: { control: false } },
 } satisfies Meta<typeof Accordion>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <Accordion className="max-w-xl" defaultValue={["provider"]}>
+/** One part is open at a time, unless you set `multiple`. */
+export const Default: Story = {
+  render: (args) => (
+    <Accordion {...args} className="max-w-xl" defaultValue={["provider"]}>
       <AccordionItem value="provider">
         <AccordionTrigger>Provider setup</AccordionTrigger>
         <AccordionContent>
@@ -40,7 +49,9 @@ export const Overview: Story = {
       </AccordionItem>
     </Accordion>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Provider setup")).toBeInTheDocument();
+  play: async ({ canvas, userEvent }) => {
+    const review = canvas.getByRole("button", { name: "Review workflow" });
+    await userEvent.click(review);
+    await expect(review).toHaveAttribute("aria-expanded", "true");
   },
 };

@@ -26,6 +26,10 @@ type SlotProps<T extends React.ElementType> = Omit<
   className?: string;
 };
 
+/**
+ * The links at the top of a website, for the marketing pages. In the app, use `Sidebar`. For
+ * actions, use `DropdownMenu`.
+ */
 function NavigationMenu({
   align = "start",
   className,

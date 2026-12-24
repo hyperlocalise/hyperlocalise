@@ -28,6 +28,10 @@ type SlotProps<T extends React.ElementType> = Omit<
 
 const KeyboardContext = React.createContext(false);
 
+/**
+ * One part that people can open and close, such as details most of them skip. For several parts with
+ * titles, use `Accordion`.
+ */
 function Collapsible({ onOpenChange, ...props }: SlotProps<typeof SDK.Collapsible>) {
   const [byKeyboard, setByKeyboard] = React.useState(false);
 

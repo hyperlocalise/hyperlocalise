@@ -15,26 +15,35 @@ import { expect, waitFor } from "storybook/test";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
 import {
+  StatusIcon,
   StatusPanel,
   StatusPanelBar,
   StatusPanelGroup,
   StatusPanelItem,
   StatusPanelRow,
 } from "./status-panel";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/StatusPanel",
   component: StatusPanel,
+  subcomponents: { StatusPanelGroup, StatusPanelRow, StatusPanelItem, StatusPanelBar, StatusIcon },
+  tags: ["autodocs"],
+  args: { "aria-label": "Job status", children: null },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof StatusPanel>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="w-80 p-6">
-      <StatusPanel aria-label="Job status">
+/** A row shows its items only while someone needs to see them. */
+export const Default: Story = {
+  render: (args) => (
+    <div className="w-80">
+      <StatusPanel {...args}>
         <StatusPanelGroup title="Status">
           <StatusPanelRow status="working" label="Running" />
         </StatusPanelGroup>
@@ -91,4 +100,20 @@ export const Overview: Story = {
       ).toBeVisible(),
     );
   },
+};
+
+/** `finished` is grey because nobody has checked the work yet. `passed` means someone or a check did. */
+export const Statuses: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {(["waiting", "working", "finished", "passed", "failed", "stopped"] as const).map(
+        (status) => (
+          <Row key={status} spacing="1u" alignY="center">
+            <StatusIcon status={status} />
+            <Text size="small">{status}</Text>
+          </Row>
+        ),
+      )}
+    </Rows>
+  ),
 };
