@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect } from "storybook/test";
 
 import { guidelinePageWidthDecorator } from "./guideline-story-decorators";
 import { GuidelineDocumentDetailContent } from "./guideline-document-detail-content";
@@ -36,11 +38,12 @@ const brandContent =
 
 function documentHandlers(documentId: string, content: string, assignedProjectIds?: string[]) {
   return [
+    // First, because the address of the assignments also matches the one of a document.
+    ...createGuidelineAssignmentMswHandlers({ assignedProjectIds }),
     ...createGuidelineDocumentsMswHandlers({
       documents: [storyGuidelineDocument({ id: documentId })],
       contents: { [documentId]: content },
     }),
-    ...createGuidelineAssignmentMswHandlers({ assignedProjectIds }),
   ];
 }
 
@@ -91,6 +94,31 @@ export const NotionPageLost: Story = {
   args: { documentId: "doc-notion" },
   parameters: {
     msw: { handlers: linkedHandlers(storyNotionSource({ errorCode: "source_trashed" })) },
+  },
+};
+
+/** The notice is under the project that could not be unassigned. */
+export const UnassignProjectFailed: Story = {
+  args: { documentId: "doc-brand" },
+  parameters: {
+    msw: {
+      handlers: [
+        http.delete("*/guidelines/documents/:documentId/projects/:projectId", () =>
+          HttpResponse.json(
+            { error: "project_archived", message: "This project is archived. Restore it first." },
+            { status: 409 },
+          ),
+        ),
+        ...documentHandlers("doc-brand", brandContent, ["project_1", "project_2"]),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Unassign" });
+    await userEvent.click(remove!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't unassign the project",
+    );
   },
 };
 

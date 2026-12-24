@@ -19,8 +19,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -45,6 +45,7 @@ import {
   type GuidelineDocument,
 } from "@/lib/go-svc/go-svc-guidelines-api";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { GuidelineDocumentAssignments } from "./guideline-document-assignments";
@@ -102,6 +103,7 @@ export function GuidelineDocumentDetailContent({
   const switchId = useId();
   const [editing, setEditing] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const failure = useFailureNotice();
 
   const backHref = projectId
     ? buildProjectPath(organizationSlug, projectId, "knowledge")
@@ -118,9 +120,11 @@ export function GuidelineDocumentDetailContent({
   const refetchDocument = documentQuery.refetch;
 
   const updateMandatory = useMutation({
+    onMutate: failure.clear,
     mutationFn: (mandatory: boolean) =>
       client.guidelines.updateDocument(organizationSlug, documentId, { mandatory }, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.updateFailed)),
+    onError: (error) =>
+      failure.show(intl.formatMessage(messages.updateFailed), goSvcErrorMessage(error, "")),
     onSettled: () => {
       void queryClient.invalidateQueries({
         queryKey: ["guideline-document", organizationSlug, projectId, documentId],
@@ -166,6 +170,7 @@ export function GuidelineDocumentDetailContent({
 
   const runDownload = async () => {
     setDownloading(true);
+    failure.clear();
     try {
       const file = await client.guidelines.downloadDocument(
         organizationSlug,
@@ -174,9 +179,7 @@ export function GuidelineDocumentDetailContent({
       );
       saveGoSvcDownload(file, document.filename || "guideline");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.downloadFailed),
-      );
+      failure.show(intl.formatMessage(messages.downloadFailed), goSvcErrorMessage(error, ""));
     } finally {
       setDownloading(false);
     }
@@ -221,39 +224,42 @@ export function GuidelineDocumentDetailContent({
         }
       />
 
-      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-        {canEdit ? (
-          <label
-            htmlFor={switchId}
-            className="flex items-center gap-2 text-sm text-muted-foreground"
+      <Rows spacing="1.5u">
+        <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {canEdit ? (
+            <label
+              htmlFor={switchId}
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Switch
+                id={switchId}
+                size="sm"
+                checked={mandatory}
+                disabled={updateMandatory.isPending || document.status === "failed"}
+                onCheckedChange={(checked) => updateMandatory.mutate(checked)}
+              />
+              <FormattedMessage {...messages.mandatory} />
+            </label>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={downloading}
+            onClick={() => void runDownload()}
           >
-            <Switch
-              id={switchId}
-              size="sm"
-              checked={mandatory}
-              disabled={updateMandatory.isPending || document.status === "failed"}
-              onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-            />
-            <FormattedMessage {...messages.mandatory} />
-          </label>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={downloading}
-          onClick={() => void runDownload()}
-        >
-          <DownloadSimpleIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.download} />
-        </Button>
-        {canEdit ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <PencilSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.edit} />
+            <DownloadSimpleIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.download} />
           </Button>
-        ) : null}
-      </Row>
+          {canEdit ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+              <PencilSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.edit} />
+            </Button>
+          ) : null}
+        </Row>
+        {failure.notice}
+      </Rows>
 
       {document.source ? (
         <GuidelineSourcePanel

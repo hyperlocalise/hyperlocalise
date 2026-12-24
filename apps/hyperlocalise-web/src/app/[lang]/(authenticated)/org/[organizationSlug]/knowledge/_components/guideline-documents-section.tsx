@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { ProjectsIcon } from "@/components/ui/app-icons";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { useId, useState } from "react";
@@ -20,7 +20,6 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { GuidelineSourceSummary } from "@/components/guideline-source/guideline-source";
@@ -135,6 +134,8 @@ function GuidelineDocumentActions({
   linkedProjects,
   showProjectUnassign,
   onEdit,
+  onStart,
+  onFailure,
 }: {
   client: GoSvcClient;
   organizationSlug: string;
@@ -144,6 +145,9 @@ function GuidelineDocumentActions({
   linkedProjects: GuidelineLinkedProject[] | null;
   showProjectUnassign: boolean;
   onEdit: (document: GuidelineDocument) => void;
+  onStart: () => void;
+  /** Shows what failed under the row. */
+  onFailure: (title: string, error: Error) => void;
 }) {
   const intl = useIntl();
   const switchId = useId();
@@ -151,9 +155,10 @@ function GuidelineDocumentActions({
   const queryKey = guidelineDocumentsQueryKey(organizationSlug, projectId);
 
   const updateMandatory = useMutation({
+    onMutate: onStart,
     mutationFn: (mandatory: boolean) =>
       client.guidelines.updateDocument(organizationSlug, document.id, { mandatory }, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.updateFailed)),
+    onError: (error) => onFailure(intl.formatMessage(messages.updateFailed), error),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
   const remove = useMutation({
@@ -161,19 +166,14 @@ function GuidelineDocumentActions({
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
   const unassignFromProject = useMutation({
+    onMutate: onStart,
     mutationFn: async () => {
       if (!projectId) {
         return;
       }
-      try {
-        await client.guidelines.detachDocumentProject(organizationSlug, document.id, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.unassignFailed)), {
-          cause: error,
-        });
-      }
+      await client.guidelines.detachDocumentProject(organizationSlug, document.id, projectId);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => onFailure(intl.formatMessage(messages.unassignFailed), error),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });
       void queryClient.invalidateQueries({
@@ -314,6 +314,8 @@ export function GuidelineDocumentsSection({
   const [search, setSearch] = useState("");
   const [listView, setListView] = useState("all");
   const [editingDocument, setEditingDocument] = useState<GuidelineDocument | null>(null);
+  const failure = useFailureNotice();
+  const [failedDocumentId, setFailedDocumentId] = useState<string | null>(null);
   const query = useQuery({
     queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
     enabled: !loading,
@@ -504,6 +506,11 @@ export function GuidelineDocumentsSection({
             linkedProjects={linkedProjectsFor(document)}
             showProjectUnassign={showProjectUnassign}
             onEdit={setEditingDocument}
+            onStart={failure.clear}
+            onFailure={(title, error) => {
+              setFailedDocumentId(document.id);
+              failure.show(title, goSvcErrorMessage(error, ""));
+            }}
           />
         ) : null;
       },
@@ -547,6 +554,7 @@ export function GuidelineDocumentsSection({
           ariaLabel={title}
           columns={columns}
           getRowId={(document) => document.id}
+          rowFailure={(document) => (document.id === failedDocumentId ? failure.notice : null)}
           showGroupHeaders={false}
           groups={[
             {

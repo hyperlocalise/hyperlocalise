@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, Fragment, useState, type ReactNode } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -127,6 +127,7 @@ export function GroupedTable<T>({
   columns,
   groups,
   getRowId,
+  rowFailure,
   showGroupHeaders = true,
   compact = false,
 }: {
@@ -134,6 +135,8 @@ export function GroupedTable<T>({
   columns: readonly GroupedTableColumn<T>[];
   groups: readonly GroupedTableGroup<T>[];
   getRowId: (item: T) => string;
+  /** What failed for one row, such as the `notice` of `useFailureNotice`. Shown under that row. */
+  rowFailure?: (item: T) => ReactNode;
   showGroupHeaders?: boolean;
   compact?: boolean;
 }) {
@@ -240,17 +243,27 @@ export function GroupedTable<T>({
                   {group.query.isLoading ? <TableLoadingRows columns={columns} /> : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
-                    ? group.items.map((item) => (
-                        <TableRow key={getRowId(item)}>
-                          {columns.map((column) => (
-                            <GroupedTableCell
-                              key={column.id}
-                              column={column}
-                              value={column.cell(item)}
-                            />
-                          ))}
-                        </TableRow>
-                      ))
+                    ? group.items.map((item) => {
+                        const failure = rowFailure?.(item);
+                        return (
+                          <Fragment key={getRowId(item)}>
+                            <TableRow>
+                              {columns.map((column) => (
+                                <GroupedTableCell
+                                  key={column.id}
+                                  column={column}
+                                  value={column.cell(item)}
+                                />
+                              ))}
+                            </TableRow>
+                            {failure ? (
+                              <TableRow>
+                                <TableCell colSpan={columnCount}>{failure}</TableCell>
+                              </TableRow>
+                            ) : null}
+                          </Fragment>
+                        );
+                      })
                     : null}
                   {group.query.isError ? (
                     <GroupedTableError
