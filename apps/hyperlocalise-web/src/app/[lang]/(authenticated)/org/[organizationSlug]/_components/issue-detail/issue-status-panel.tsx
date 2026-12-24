@@ -37,6 +37,7 @@ import {
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { LanguageFlag } from "@/components/ui/language";
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
@@ -268,7 +269,11 @@ export function IssueStatusPanel({
 
   const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
   const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
-  const localeIcon = <TranslateIcon aria-hidden className="text-subtle-foreground" />;
+  const localeIcon = issue.targetLocale ? (
+    <LanguageFlag locale={issue.targetLocale} />
+  ) : (
+    <TranslateIcon aria-hidden className="text-subtle-foreground" />
+  );
   const stringLinked = Boolean(issue.key || issue.translationKeyId || issue.segmentId);
   const externalLink =
     issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)

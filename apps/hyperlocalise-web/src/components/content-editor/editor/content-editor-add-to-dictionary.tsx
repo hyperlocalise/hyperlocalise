@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Language } from "@/components/ui/language";
 
 import { contentEditorAddToDictionaryMessages as messages } from "./content-editor-add-to-dictionary.messages";
 
@@ -70,7 +71,10 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
       </Box>
       <PopoverContent align="start" width="lg" spacing="1.5u">
         <Text size="small" weight="semibold">
-          <FormattedMessage {...messages.title} values={{ word, locale: dictionary.locale }} />
+          <FormattedMessage
+            {...messages.title}
+            values={{ word, locale: <Language locale={dictionary.locale} show="code" /> }}
+          />
         </Text>
         {dictionary.dictionaries.length > 1 ? (
           <RadioGroup

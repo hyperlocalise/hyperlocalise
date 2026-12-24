@@ -32,7 +32,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import {
@@ -108,6 +108,7 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -760,9 +761,12 @@ export function ContentEditorDocumentEditorPane({
                   codeMode ? "mb-2 ps-6" : "mb-4 ps-14",
                 )}
               >
-                {intl.formatMessage(contentEditorFileViewMessages.sourceHeading, {
-                  locale: sourceLocale,
-                })}
+                <FormattedMessage
+                  {...contentEditorFileViewMessages.sourceHeading}
+                  values={{
+                    locale: <Language locale={sourceLocale} show="code" />,
+                  }}
+                />
               </p>
               {codeMode ? (
                 <Box paddingX="3u">
@@ -813,9 +817,12 @@ export function ContentEditorDocumentEditorPane({
                   paddingY="2u"
                 >
                   <p className="text-xs font-medium tracking-wide text-muted-foreground">
-                    {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
-                      locale: targetLocale,
-                    })}
+                    <FormattedMessage
+                      {...contentEditorFileViewMessages.targetHeading}
+                      values={{
+                        locale: <Language locale={targetLocale} show="code" />,
+                      }}
+                    />
                   </p>
                   <Textarea
                     value={body}
@@ -849,9 +856,12 @@ export function ContentEditorDocumentEditorPane({
             >
               {splitView ? (
                 <p className="mb-4 ps-14 text-xs font-medium tracking-wide text-muted-foreground">
-                  {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
-                    locale: targetLocale,
-                  })}
+                  <FormattedMessage
+                    {...contentEditorFileViewMessages.targetHeading}
+                    values={{
+                      locale: <Language locale={targetLocale} show="code" />,
+                    }}
+                  />
                 </p>
               ) : null}
               <DocumentEditor

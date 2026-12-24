@@ -147,8 +147,8 @@ export function templateSourceStep(
 
 function ruleConditions(intl: IntlShape, rule: VisualAssignmentRule): string {
   const parts: string[] = [];
-  const locales = listLocales(intl, rule.locales);
-  if (locales.length > 0) parts.push(locales.join(", "));
+  const languages = listLocales(intl, rule.locales);
+  if (languages.length > 0) parts.push(languages.join(", "));
   if (rule.jobTypes.length > 0) {
     parts.push(
       rule.jobTypes

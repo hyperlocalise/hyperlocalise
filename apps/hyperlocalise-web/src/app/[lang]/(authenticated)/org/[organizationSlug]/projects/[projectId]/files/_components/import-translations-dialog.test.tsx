@@ -313,7 +313,7 @@ describe("ImportTranslationsDialog", () => {
     );
     await chooseFiles([new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff")]);
 
-    expect(await screen.findByText("fr-FR · from file")).toBeTruthy();
+    expect(await screen.findByText("French (France)")).toBeTruthy();
     expect(screen.getByText("checkout/acme-checkout.xliff")).toBeTruthy();
     expect(screen.getByText("1 of 2 units translated")).toBeTruthy();
 
@@ -346,9 +346,9 @@ describe("ImportTranslationsDialog", () => {
     );
     await chooseFiles([new File([catalog], "Localizable.xcstrings")]);
 
-    expect(await screen.findByText("de-DE · from file")).toBeTruthy();
-    expect(screen.getByText("fr-FR · from file")).toBeTruthy();
-    expect(screen.queryByText("ja-JP · from file")).toBeNull();
+    expect(await screen.findByText("German (Germany)")).toBeTruthy();
+    expect(screen.getByText("French (France)")).toBeTruthy();
+    expect(screen.queryByText("Japanese (Japan)")).toBeNull();
 
     // One catalog is one file, imported once per locale.
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));

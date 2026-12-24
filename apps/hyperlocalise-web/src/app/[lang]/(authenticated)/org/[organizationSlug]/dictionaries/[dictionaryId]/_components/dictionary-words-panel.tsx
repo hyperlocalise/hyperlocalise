@@ -35,6 +35,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { SearchField } from "@/components/ui/search-field";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
@@ -159,7 +160,7 @@ export function DictionaryWordsPanel({
         title={
           <FormattedMessage
             {...(loadError.more ? messages.loadMoreFailed : messages.loadFailed)}
-            values={{ locale }}
+            values={{ locale: <Language locale={locale} show="code" /> }}
           />
         }
         retrying={loadError.retrying}
@@ -202,7 +203,10 @@ export function DictionaryWordsPanel({
         textAlign="center"
       >
         <Text size="small" weight="semibold">
-          <FormattedMessage {...messages.emptyWords} values={{ locale }} />
+          <FormattedMessage
+            {...messages.emptyWords}
+            values={{ locale: <Language locale={locale} show="code" /> }}
+          />
         </Text>
         {canEdit ? (
           <TypographyP size="small" tone="subtle">
@@ -292,7 +296,10 @@ export function DictionaryWordsPanel({
           textSize="small"
           textWeight="semibold"
         >
-          <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
+          <FormattedMessage
+            {...messages.localeWordCount}
+            values={{ count: localeTotal, locale: <Language locale={locale} show="code" /> }}
+          />
         </Box>
         <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {words.map((word) => (
@@ -518,7 +525,7 @@ export function DictionaryWordsPanel({
                     key={target}
                     onClick={() => void runBulk(() => onBulkMove(selectedIds, target))}
                   >
-                    {target}
+                    <Language locale={target} />
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>

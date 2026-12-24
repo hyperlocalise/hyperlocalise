@@ -21,7 +21,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
-import { LocaleNameList } from "@/components/locale-name/locale-name";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +38,7 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
@@ -427,7 +427,7 @@ export function GuidelineDocumentsSection({
       width: "compact",
       overflow: "wrap",
       cell: (document) => (
-        <LocaleNameList
+        <LanguageList
           locales={guidelineDocumentLocales(document)}
           empty={<FormattedMessage {...messages.allLocales} />}
         />

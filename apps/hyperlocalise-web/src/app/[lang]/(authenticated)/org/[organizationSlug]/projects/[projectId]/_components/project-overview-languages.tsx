@@ -62,11 +62,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { localeBadgeCode } from "@/lib/projects/locale-progress/project-locale-progress";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { LanguageFlag } from "@/components/ui/language";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
@@ -203,25 +202,6 @@ function filterLabel(filter: LanguageStatusFilter, intl: IntlShape) {
     default:
       return assertNever(filter);
   }
-}
-
-export function LocaleFlag({ locale }: { locale: string }) {
-  const flag = getLocaleFlagEmoji(locale);
-  if (flag) {
-    return (
-      <span aria-hidden className="inline-flex w-5 shrink-0 justify-center text-base leading-none">
-        {flag}
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
-    >
-      {localeBadgeCode(locale)}
-    </span>
-  );
 }
 
 /** Approved in green, translated-but-unapproved in blue, on one track. */
@@ -371,7 +351,7 @@ function LanguageRow({
         ) : null}
         <TableRowHeader>
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-            <LocaleFlag locale={row.locale} />
+            <LanguageFlag locale={row.locale} />
             {canExpand ? (
               <button
                 type="button"
@@ -449,7 +429,7 @@ function MobileLanguageRow({
   const checked = selecting?.selected.has(model.row.locale) ?? false;
   const body = (
     <>
-      <LocaleFlag locale={model.row.locale} />
+      <LanguageFlag locale={model.row.locale} />
       <Box
         tagName="span"
         display="flex"

@@ -52,11 +52,11 @@ import { ContentEditorDensityPrompt } from "@/components/content-editor/workspac
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -73,15 +73,10 @@ function LocaleTag({ locale }: { locale?: string }) {
   if (!locale) {
     return null;
   }
-  const flag = getLocaleFlagEmoji(locale);
+
   return (
     <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      {flag ? (
-        <Text tagName="span" size="inherit" aria-hidden="true">
-          {flag}
-        </Text>
-      ) : null}
-      {locale}
+      <Language locale={locale} show="code" />
     </span>
   );
 }

@@ -36,6 +36,7 @@ import {
 } from "@/lib/projects/files/translation-import-client";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 
@@ -244,7 +245,8 @@ export function TranslationImportResults({
                 size="xsmall"
                 tone="content"
               >
-                {basename(row.started.sourcePath)} · {row.started.locale}
+                {basename(row.started.sourcePath)} ·{" "}
+                <Language locale={row.started.locale} show="code" />
               </Text>
               {imported ? (
                 <Link

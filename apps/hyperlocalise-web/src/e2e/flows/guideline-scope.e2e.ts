@@ -50,7 +50,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const listMessages = guidelineDocumentsSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -208,7 +208,7 @@ describe("Guideline scope", () => {
       await page
         .getByPlaceholder(uiText(guidelineUploadMessages.localesSearchPlaceholder))
         .fill("fr-FR");
-      await page.getByRole("checkbox", { name: "fr-FR" }).click();
+      await page.getByRole("checkbox", { name: languageOptionText("fr-FR") }).click();
       await page.keyboard.press("Escape");
       await openScope(page, "projectScopeLabel");
       await chooseProjectScope(page, "projectScopeAll");

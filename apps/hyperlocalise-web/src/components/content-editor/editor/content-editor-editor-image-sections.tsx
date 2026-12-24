@@ -25,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -75,7 +76,7 @@ export const ContentEditorEditorImageSourceSection = observer(
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
-              values={{ locale: segment.sourceLocale }}
+              values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
             />
           </Title>
         </Rows>
@@ -177,7 +178,7 @@ export const ContentEditorEditorImageTargetSection = observer(
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
-            values={{ locale: segment.targetLocale }}
+            values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
 

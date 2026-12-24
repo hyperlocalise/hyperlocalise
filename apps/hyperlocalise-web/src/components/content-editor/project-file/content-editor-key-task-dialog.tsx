@@ -44,6 +44,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -370,7 +371,7 @@ export function ContentEditorKeyTaskDialog({
                         )
                       }
                     />
-                    {locale}
+                    <Language locale={locale} />
                   </Label>
                 ))}
               </Row>

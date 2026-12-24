@@ -91,6 +91,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
   catalogItemByType,
@@ -5605,12 +5606,7 @@ function RuleLocalesField({
               paddingY="0.25u"
               textSize="xsmall"
             >
-              <Text tagName="span" size="inherit">
-                {localeName(intl, code)}
-              </Text>
-              <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
-                {code}
-              </Text>
+              <Language locale={code} />
               <Button
                 type="button"
                 variant="quiet"

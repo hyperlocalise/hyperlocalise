@@ -31,6 +31,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Language } from "@/components/ui/language";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   getOriginBadgeMessage,
   getOriginFilterMessage,
@@ -454,8 +456,12 @@ export function WorkspaceFilesFilterBar({
                 <FormattedMessage {...messages.allLocales} />
               </SelectItem>
               {localeOptions.map((locale) => (
-                <SelectItem key={locale} value={locale} label={locale}>
-                  {locale}
+                <SelectItem
+                  key={locale}
+                  value={locale}
+                  label={formatLocaleDisplayName(intl, locale)}
+                >
+                  <Language locale={locale} />
                 </SelectItem>
               ))}
             </SelectContent>

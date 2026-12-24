@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
@@ -260,12 +261,7 @@ export function GlossaryLanguagesMenu({
               closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
-              <Box tagName="span" flexSize="grow">
-                {language.name}
-              </Box>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {language.locale}
-              </Text>
+              <Language locale={language.locale} />
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
@@ -434,10 +430,15 @@ export function GlossaryConceptStatusTable({
             ) : null}
             {/* With no target languages, the source column takes the free width. */}
             <TableHead width={targetLanguages.length > 0 ? "third" : "fill"}>
-              {intl.formatMessage(messages.sourceTermColumn, { locale: sourceLanguage.locale })}
+              <FormattedMessage
+                {...messages.sourceTermColumn}
+                values={{ locale: <Language locale={sourceLanguage.locale} show="code" /> }}
+              />
             </TableHead>
             {targetLanguages.map((language) => (
-              <TableHead key={language.locale}>{language.name}</TableHead>
+              <TableHead key={language.locale}>
+                <Language locale={language.locale} show="name" />
+              </TableHead>
             ))}
             <TableHead width="narrow">
               <FormattedMessage {...messages.reviewColumn} />
@@ -643,12 +644,7 @@ export function GlossaryConceptBulkBar({
           {languages.map((language) => (
             <DropdownMenuSub key={language.locale}>
               <DropdownMenuSubTrigger>
-                <Box tagName="span" flexSize="grow">
-                  {language.name}
-                </Box>
-                <Text tagName="span" size="xsmall" tone="subtle">
-                  {language.locale}
-                </Text>
+                <Language locale={language.locale} />
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent minWidth="xs">
                 <DropdownMenuGroup>

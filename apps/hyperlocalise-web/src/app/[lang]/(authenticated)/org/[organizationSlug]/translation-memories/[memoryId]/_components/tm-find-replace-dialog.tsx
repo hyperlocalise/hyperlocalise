@@ -48,11 +48,11 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
+import { Language, LanguageRoute } from "@/components/ui/language";
 import type {
   MemoryEntryReplacePreview,
   MemoryEntryReplaceRequest,
 } from "@/lib/go-svc/go-svc-client.types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -289,7 +289,7 @@ export function TmFindReplaceDialog({
                       </SelectItem>
                       {locales.map((option) => (
                         <SelectItem key={option} value={option}>
-                          {formatLocaleOptionLabel(intl, option)}
+                          <Language locale={option} />
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -389,7 +389,11 @@ export function TmFindReplaceDialog({
                           <Box key={sample.id} tagName="li" paddingX="1.5u" paddingY="1u">
                             <Rows spacing="0.25u">
                               <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
-                                {`${sample.sourceLocale} → ${sample.targetLocale}`}
+                                <LanguageRoute
+                                  source={sample.sourceLocale}
+                                  targets={[sample.targetLocale]}
+                                  show="code"
+                                />
                                 {found.request.field === "target" ? ` · ${sample.sourceText}` : ""}
                                 {found.request.field === "source" ? ` · ${sample.targetText}` : ""}
                               </Text>

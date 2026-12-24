@@ -469,7 +469,7 @@ export const ConceptDetail: Story = {
     await userEvent.type(sourceTermInput, "Agency updated");
     await expect(primaryTermInput).toHaveValue("Agency updated");
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
-    await expect(await canvas.findByText("vi-VN")).toBeInTheDocument();
+    await expect(await canvas.findAllByText("vi-VN")).not.toHaveLength(0);
     await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
     await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
     const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });

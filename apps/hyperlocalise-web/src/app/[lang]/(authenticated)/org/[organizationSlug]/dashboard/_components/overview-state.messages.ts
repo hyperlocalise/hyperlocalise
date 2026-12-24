@@ -323,11 +323,6 @@ export const overviewStateMessages = defineMessages({
     id: "oCjy6xWvsG",
     description: "Notice under the assignments that did load",
   },
-  localeRoute: {
-    defaultMessage: "{source} → {target}",
-    id: "koanodXDNj",
-    description: "Language pair of an assignment",
-  },
   wordsLeft: {
     defaultMessage: "{count, plural, one {# word left} other {# words left}}",
     id: "0LDjeNShdM",

@@ -150,12 +150,12 @@ describe("DownloadTranslationsDialog", () => {
       </IntlProvider>
     );
     const { rerender } = render(dialog());
-    fireEvent.click(screen.getByRole("radio", { name: "de-DE" }));
+    fireEvent.click(screen.getByRole("radio", { name: "German (Germany) de-DE" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
 
     rerender(dialog());
 
-    expect(screen.getByRole("radio", { name: "de-DE" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "German (Germany) de-DE" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
   });
@@ -298,11 +298,11 @@ describe("DownloadTranslationsDialog", () => {
     expect(
       screen.getAllByRole("listitem", { hidden: true }).map((item) => item.textContent),
     ).toEqual([
-      "a.json (de-DE)",
-      "b.json (de-DE)",
-      "c.json (de-DE)",
-      "d.json (de-DE)",
-      "e.json (de-DE)",
+      "a.json (🇩🇪de-DEGerman (Germany))",
+      "b.json (🇩🇪de-DEGerman (Germany))",
+      "c.json (🇩🇪de-DEGerman (Germany))",
+      "d.json (🇩🇪de-DEGerman (Germany))",
+      "e.json (🇩🇪de-DEGerman (Germany))",
       "and 2 more",
     ]);
   });

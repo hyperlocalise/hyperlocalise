@@ -15,6 +15,7 @@
 import { useId } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Language, LanguageList } from "@/components/ui/language";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
@@ -148,14 +149,25 @@ export function DictionaryWordPopover({
             <FormattedMessage {...messages.appliesTo} />
           </Text>
           <Text tagName="span" tone="subtle" size="inherit">
-            {sharedVariants === null
-              ? intl.formatMessage(messages.appliesToLocale, { locale: word.locale })
-              : sharedVariants.length === 0
-                ? intl.formatMessage(messages.appliesToAnyVariant, { locale: word.locale })
-                : intl.formatMessage(messages.appliesToVariants, {
-                    locale: word.locale,
-                    variants: intl.formatList(sharedVariants, { type: "unit" }),
-                  })}
+            {sharedVariants === null ? (
+              <FormattedMessage
+                {...messages.appliesToLocale}
+                values={{ locale: <Language locale={word.locale} show="code" /> }}
+              />
+            ) : sharedVariants.length === 0 ? (
+              <FormattedMessage
+                {...messages.appliesToAnyVariant}
+                values={{ locale: <Language locale={word.locale} show="code" /> }}
+              />
+            ) : (
+              <FormattedMessage
+                {...messages.appliesToVariants}
+                values={{
+                  locale: <Language locale={word.locale} show="code" />,
+                  variants: <LanguageList locales={sharedVariants} show="code" />,
+                }}
+              />
+            )}
           </Text>
         </Box>
       </PopoverContent>

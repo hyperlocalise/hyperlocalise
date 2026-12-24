@@ -37,6 +37,7 @@ import {
   ViewToolbarFilterMenu,
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -217,10 +218,7 @@ export function GlossaryConceptHistoryPage({
                   {
                     id: "locale",
                     label: languageField,
-                    options: languages.map((value) => ({
-                      value,
-                      label: formatLocaleDisplayName(intl, value),
-                    })),
+                    options: languages.map((value) => languageFilterOption(intl, value)),
                   },
                 ]}
                 selectedValues={locale ? { locale: [locale] } : {}}

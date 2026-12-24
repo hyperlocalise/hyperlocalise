@@ -89,6 +89,7 @@ import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Language } from "@/components/ui/language";
 
 import { qaProjectMessages as messages } from "../qa-project.messages";
 import { useQaProjectUiStore } from "../store/qa-project-store-context";
@@ -750,16 +751,9 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                     : levelLabel(option as QaCheckLevelChoice, intl);
                 return (
                   <Row key={locale} spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                    <Rows tagName="span" spacing="0" minWidth="0" textSize="xsmall">
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {name}
-                      </Text>
-                      {name !== locale ? (
-                        <Text tagName="span" size="xxsmall" tone="subtle">
-                          {locale}
-                        </Text>
-                      ) : null}
-                    </Rows>
+                    <Text tagName="span" minWidth="0" size="xsmall">
+                      <Language locale={locale} />
+                    </Text>
                     <Select
                       value={value}
                       disabled={disabled}

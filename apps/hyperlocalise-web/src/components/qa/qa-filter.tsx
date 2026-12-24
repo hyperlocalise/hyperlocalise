@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
@@ -26,12 +26,13 @@ import {
   ViewToolbarFilterMenu,
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
+import { LanguageFlag } from "@/components/ui/language";
 import { QA_FILTER_ALL } from "./qa-filters-store";
 import type { QaSearchStore } from "./qa-search-store";
 import { useQaSearchCommit } from "./use-qa-search-commit";
 import { qaMessages as m } from "./qa.messages";
 
-export type QaFilterOption = { value: string; label: string };
+export type QaFilterOption = { value: string; label: string; icon?: ReactNode };
 
 /** A small set of mutually exclusive options shown as pressed buttons. */
 export function QaSegmentedControl({
@@ -143,7 +144,10 @@ export const QaFindingFilterBar = observer(function QaFindingFilterBar({
       id: "locale",
       label: intl.formatMessage(m.language),
       value: values.locale,
-      options: locales,
+      options: locales.map((option) => ({
+        ...option,
+        icon: <LanguageFlag locale={option.value} />,
+      })),
     },
     ...(projects
       ? [
@@ -199,6 +203,7 @@ export const QaFindingFilterBar = observer(function QaFindingFilterBar({
                 options: field.options.map((option) => ({
                   value: option.value,
                   label: option.label,
+                  icon: option.icon,
                   badge: option.count === undefined ? undefined : intl.formatNumber(option.count),
                 })),
               }))}

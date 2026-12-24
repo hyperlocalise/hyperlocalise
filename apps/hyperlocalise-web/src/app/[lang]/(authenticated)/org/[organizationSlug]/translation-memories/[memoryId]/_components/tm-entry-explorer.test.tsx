@@ -605,9 +605,9 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canReview: true });
 
     await waitFor(() => {
-      expect(screen.getByText("Source · en-US")).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: /^Source · English/ })).toBeInTheDocument();
     });
-    expect(screen.getByText("Translation · fr-FR")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^Translation · French/ })).toBeInTheDocument();
     expect(screen.queryByText(/English \(United States\).*→/)).not.toBeInTheDocument();
   });
 

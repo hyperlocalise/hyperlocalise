@@ -44,6 +44,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { List, ListItem } from "@/components/ui/list";
+import { Language, LanguageFlag } from "@/components/ui/language";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
@@ -133,6 +134,7 @@ export function GlossarySettingsTab({
                 key={locale}
                 tone="neutral"
                 disabled={disabled}
+                icon={<LanguageFlag locale={locale} />}
                 removeLabel={intl.formatMessage(messages.removeLanguage, {
                   language: languageName(locale),
                 })}
@@ -147,7 +149,7 @@ export function GlossarySettingsTab({
                     : undefined
                 }
               >
-                {languageName(locale)}
+                {formatLocaleDisplayName(intl, locale)}
               </RemovableChip>
             ))}
             {canManage ? (
@@ -301,7 +303,6 @@ function AddLanguageMenu({
                 })}
               >
                 {(locale) => {
-                  const name = formatLocaleDisplayName(intl, locale);
                   return (
                     <CommandItem
                       key={locale}
@@ -311,12 +312,7 @@ function AddLanguageMenu({
                         onAdd(locale);
                       }}
                     >
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {name}
-                      </Text>
-                      <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
-                        {locale}
-                      </Box>
+                      <Language locale={locale} />
                     </CommandItem>
                   );
                 }}

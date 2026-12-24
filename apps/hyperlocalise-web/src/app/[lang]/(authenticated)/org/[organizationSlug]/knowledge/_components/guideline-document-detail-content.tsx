@@ -23,7 +23,7 @@ import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { LocaleNameList } from "@/components/locale-name/locale-name";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +39,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Title, TypographyP } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import {
   guidelineDocumentLocales,
@@ -203,7 +204,7 @@ export function GuidelineDocumentDetailContent({
           <>
             {" "}
             {document.filename} ·{" "}
-            <LocaleNameList
+            <LanguageList
               locales={guidelineDocumentLocales(document)}
               empty={intl.formatMessage(messages.allLocales)}
             />{" "}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import {
   BrowsersIcon,
   DotsThreeIcon,
@@ -26,7 +27,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -441,6 +442,7 @@ function CaptureGroupCard({
         <ChoiceRow
           label={messages.localeLabel}
           options={group.locales}
+          renderOption={(locale) => <Language locale={locale} show="code" />}
           value={shown.locale}
           onChange={choose("locale")}
         />
@@ -504,9 +506,12 @@ function ChoiceRow({
   options,
   value,
   onChange,
+  renderOption,
 }: {
   label: MessageDescriptor;
   options: string[];
+  /** What people see for an option, when it is more than its text. */
+  renderOption?: (option: string) => ReactNode;
   value: string;
   onChange: (values: string[]) => void;
 }) {
@@ -527,7 +532,7 @@ function ChoiceRow({
       >
         {options.map((option) => (
           <ToggleGroupItem key={option} value={option}>
-            {option}
+            {renderOption ? renderOption(option) : option}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
