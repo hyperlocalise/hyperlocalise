@@ -72,6 +72,8 @@ export type ImportNotionPagesResult = {
   limited: boolean;
   jobsCreated: number;
   jobIds: string[];
+  /** Jobs that AI could not start on. They stay in the project for a person to start. */
+  jobsNotStarted: string[];
 };
 
 /** Whether nobody can have edited the page since it was imported. */
@@ -161,6 +163,7 @@ export async function runImportNotionPages(input: {
     limited: false,
     jobsCreated: 0,
     jobIds: [],
+    jobsNotStarted: [],
   };
   const leftOutBlocks = new Set<string>();
   const reached = new Set<string>();
@@ -257,7 +260,17 @@ export async function runImportNotionPages(input: {
         result.jobsCreated += 1;
         result.jobIds.push(job.jobId);
         if (automation.toolConfig.assignTranslateWithAgent?.enabled) {
-          await enqueueExistingFileTranslationJob({ organizationId, jobId: job.jobId, jobQueue });
+          const { jobId } = job;
+          const started = await enqueueExistingFileTranslationJob({
+            organizationId,
+            jobId,
+            jobQueue,
+          });
+          // Failing the page would add a second job at the next import.
+          if (!started.ok) {
+            result.jobsNotStarted.push(jobId);
+            logger.warn({ jobId, code: started.code }, "notion_import_job_not_started");
+          }
         }
       }
     }
@@ -301,6 +314,10 @@ export async function runImportNotionPages(input: {
     }
   };
 
+  const isInTargetLanguage = (page: NotionPage) =>
+    hasTitleWithLocale(page.title, targetLocales) ||
+    isTranslatedRow(page, sourceLocale, targetLocales);
+
   const importTree = async (roots: NotionPendingImport[]) => {
     let level = roots;
     while (level.length > 0) {
@@ -313,12 +330,12 @@ export async function runImportNotionPages(input: {
           if (page.trashed) {
             throw new NotionError("notion_not_found", "The page is in the trash in Notion.");
           }
-          if (hasTitleWithLocale(page.title, targetLocales)) {
-            result.skippedOtherLanguage += 1;
-            return;
-          }
           if (page.dataSourceId) {
             page = await client.getPage(id, (await dataSource(page.dataSourceId)).propertyIds);
+          }
+          if (isInTargetLanguage(page)) {
+            result.skippedOtherLanguage += 1;
+            return;
           }
           const inside = await importPage(page, databaseTitle);
           next.push(
@@ -354,10 +371,7 @@ export async function runImportNotionPages(input: {
       for await (const { rows, next } of rowsFrom(client, database, entry.cursor)) {
         await mapWithConcurrency(rows, NOTION_IMPORT_CONCURRENCY, async (row) => {
           if (row.trashed) return;
-          if (
-            isTranslatedRow(row, sourceLocale, targetLocales) ||
-            hasTitleWithLocale(row.title, targetLocales)
-          ) {
+          if (isInTargetLanguage(row)) {
             if (!ownPageIds.has(row.id)) result.skippedOtherLanguage += 1;
             return;
           }

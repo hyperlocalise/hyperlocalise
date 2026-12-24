@@ -32,6 +32,16 @@ import { runPushNotionTranslations } from "./push-notion-translations";
 
 const mocks = vi.hoisted(() => ({ client: {} as object, files: new Map<string, string>() }));
 
+vi.mock("@/lib/projects/jobs/enqueue-file-translation-job", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/jobs/enqueue-file-translation-job")>()),
+  createFileTranslationJob: async () => ({ ok: true, jobId: "job_1", projectId: "p" }),
+  enqueueExistingFileTranslationJob: async () => ({
+    ok: false,
+    code: "queue_unavailable",
+    message: "The queue is down.",
+  }),
+}));
+
 vi.mock("./client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./client")>()),
   loadNotionClient: async () => mocks.client,
@@ -284,6 +294,23 @@ describe("an import that is cut short", () => {
     expect(await runImportNotionPages(input)).toMatchObject({ skipped: 1, limited: false });
     expect(await forget(input.automation.id)).toHaveLength(0);
   });
+});
+
+it("skips a chosen row that is in a target language", async () => {
+  const id = notion.add("Guide", "Texte", { Language: "French" });
+  notion.rows = [id];
+  const input = await automationWith([chosen(id)]);
+  expect(await runImportNotionPages(input)).toMatchObject({ imported: 0, skippedOtherLanguage: 1 });
+});
+
+it("names a job that AI could not start on, and makes no second one", async () => {
+  const input = await automationWith([chosen(notion.add("Guide", "Text"))]);
+  Object.assign(input.automation.toolConfig, {
+    createNativeTmsJob: { enabled: true },
+    assignTranslateWithAgent: { enabled: true },
+  });
+  expect(await runImportNotionPages(input)).toMatchObject({ jobsNotStarted: ["job_1"] });
+  expect(await runImportNotionPages(input)).toMatchObject({ jobsCreated: 0, skipped: 1 });
 });
 
 describe("a push", () => {
