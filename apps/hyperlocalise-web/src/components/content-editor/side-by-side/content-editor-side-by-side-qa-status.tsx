@@ -92,7 +92,7 @@ export function ContentEditorSideBySideQaStatus({
             type="button"
             variant="ghost"
             size={status ? "xs" : "icon-xs"}
-            className={status ? "min-w-6 px-1.5" : undefined}
+
             aria-label={label}
             data-status={status ?? "pass"}
             onClick={onActivate}

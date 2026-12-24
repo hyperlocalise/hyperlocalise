@@ -198,10 +198,10 @@ export function RewritePopover({
               <Button
                 key={item.key}
                 variant="ghost"
-                size="sm"
+
                 width="full"
                 align="start"
-                className="h-9 gap-2"
+
                 onClick={() => void ask(item)}
               >
                 {item.key === "retranslate" ? (

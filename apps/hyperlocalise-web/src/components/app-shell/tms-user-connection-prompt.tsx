@@ -58,13 +58,14 @@ export function TmsUserConnectionErrorPanel({
         </Box>
       ) : null}
       {resolved?.showConnectCta ? (
-        <TmsUserConnectButton
-          organizationSlug={organizationSlug}
-          providerKind={resolved.providerKind}
-          providerDisplayName={resolved.providerDisplayName}
-          connectMethod={resolved.connectMethod}
-          className="mt-4 flex"
-        />
+        <Box paddingTop="2u">
+          <TmsUserConnectButton
+            organizationSlug={organizationSlug}
+            providerKind={resolved.providerKind}
+            providerDisplayName={resolved.providerDisplayName}
+            connectMethod={resolved.connectMethod}
+          />
+        </Box>
       ) : null}
     </div>
   );

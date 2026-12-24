@@ -12,15 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Text } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -105,9 +104,7 @@ export function JobsListToolbar({
 
         {showStatusFilter ? (
           <Popover>
-            <PopoverTrigger
-              render={<Button type="button" variant="outline" size="sm" className="gap-1.5" />}
-            >
+            <PopoverTrigger render={<Button type="button" variant="outline" size="sm" />}>
               <FunnelSimpleIcon className="size-3.5" />
               {filterChipCount > 0 ? (
                 <FormattedMessage
@@ -175,32 +172,23 @@ export function JobsListToolbar({
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
-              <Badge key={chip.key} variant="secondary">
-                <Text tagName="span" size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  shape="pill"
-                  className="size-[18px]"
-                  aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
-                  onClick={() => {
-                    if (chip.key === "search") {
-                      onSearchDraftChange("");
-                      return;
-                    }
-                    if (chip.key === "available") {
-                      onAvailableOnlyChange?.(false);
-                      return;
-                    }
-                    onStatusFilterChange("all");
-                  }}
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              </Badge>
+              <RemovableChip
+                key={chip.key}
+                removeLabel={intl.formatMessage(messages.removeChipAriaLabel, { label })}
+                onRemove={() => {
+                  if (chip.key === "search") {
+                    onSearchDraftChange("");
+                    return;
+                  }
+                  if (chip.key === "available") {
+                    onAvailableOnlyChange?.(false);
+                    return;
+                  }
+                  onStatusFilterChange("all");
+                }}
+              >
+                {label}
+              </RemovableChip>
             );
           })}
           <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>

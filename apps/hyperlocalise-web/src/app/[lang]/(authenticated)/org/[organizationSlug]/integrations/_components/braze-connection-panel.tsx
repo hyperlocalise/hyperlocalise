@@ -312,13 +312,13 @@ function BrazeRestEndpointSelect({
             render={
               <Button
                 type="button"
-                variant="outline"
+                variant="field"
                 disabled={disabled}
                 aria-expanded={open}
                 aria-haspopup="listbox"
                 width="full"
-                align="between"
-                className="h-auto min-h-9 gap-1.5 border-input bg-input/30 py-2 font-normal"
+
+                height="content"
               />
             }
           />

@@ -175,7 +175,7 @@ export function IssueCommentComposer({
             size="icon-compact"
             shape="pill"
             tone="muted"
-            className="disabled:opacity-40"
+
             disabled={!canSubmit}
             aria-label={intl.formatMessage(messages.send)}
             onClick={() => void handleSubmit()}
@@ -233,7 +233,7 @@ export function IssueCommentComposer({
           size="icon-compact"
           shape="pill"
           tone="muted"
-          className="disabled:opacity-40"
+
           disabled={!canSubmit}
           aria-label={intl.formatMessage(messages.send)}
           onClick={() => void handleSubmit()}

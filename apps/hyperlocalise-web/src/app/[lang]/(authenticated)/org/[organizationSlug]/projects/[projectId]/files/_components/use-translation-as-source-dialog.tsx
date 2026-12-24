@@ -459,7 +459,7 @@ export function UseTranslationAsSourceDialog({
           </Button>
           <Button
             type="button"
-            className="min-w-0 shrink"
+            width="shrink"
             aria-describedby={replacing ? noticeId : undefined}
             pending={sendMutation.isPending}
             // Sent only on what the person sees now of the chosen project's file.

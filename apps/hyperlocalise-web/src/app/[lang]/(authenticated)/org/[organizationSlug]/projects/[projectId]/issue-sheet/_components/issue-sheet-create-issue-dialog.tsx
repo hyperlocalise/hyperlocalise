@@ -924,11 +924,10 @@ export function IssueSheetCreateIssueDialog({
                     render={
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-sm"
+                        variant="quiet"
+                        size="icon-compact"
                         aria-label={intl.formatMessage(messages.moreProperties)}
                         disabled={createIssue.isPending}
-                        className={propertyTriggerClassName}
                       />
                     }
                   >

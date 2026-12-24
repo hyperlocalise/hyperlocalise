@@ -132,9 +132,8 @@ function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-2xs"
                   aria-label={intl.formatMessage(style.label)}
-                  className="size-5 rounded-md hover:bg-foreground/5"
                 />
               }
             >

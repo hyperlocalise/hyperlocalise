@@ -134,8 +134,6 @@ function Prose({ children }: { children: ReactNode }) {
   );
 }
 
-const pillClassName = "h-8 max-w-xs rounded-lg";
-
 /** A select styled like the other inline controls, caret included. */
 function PillSelectTrigger({ children, ...props }: React.ComponentProps<typeof SelectTrigger>) {
   return (
@@ -241,12 +239,10 @@ function BranchPatternSelector({
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="field"
             aria-label={`${intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}: ${formatBranchPatternLabel(intl, branches)}`}
-            className={cn(
-              pillClassName,
-              "justify-between gap-2 border-input bg-input/30 px-3 text-sm font-normal text-foreground hover:bg-input/50",
-            )}
+            size="sm"
+            width="shrink"
           />
         }
       >
@@ -478,7 +474,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
             )}
             value={form.scheduledTimezone}
             disabled={disabled}
-            className={cn(pillClassName, "min-w-0")}
+            width="shrink"
             onValueChange={(value) => onChange({ ...form, scheduledTimezone: value })}
           />
         </>
@@ -919,10 +915,10 @@ function TriggerMenu({
         render={
           <Button
             type="button"
-            variant="outline"
-            align="between"
+            variant="field"
+
             size="sm"
-            className="max-w-full gap-2 border-input bg-input/30 font-medium text-foreground hover:bg-input/50"
+            width="shrink"
           />
         }
       >

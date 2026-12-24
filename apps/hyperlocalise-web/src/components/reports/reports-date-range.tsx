@@ -122,7 +122,7 @@ export function ReportsDateRange({
               variant="pill"
               size="compact"
               aria-labelledby={`${labelId} ${valueId}`}
-              className="max-w-full min-w-0 shrink gap-1.5 text-sm [&_svg]:size-3.5"
+              width="shrink"
             />
           }
         >
@@ -158,7 +158,7 @@ export function ReportsDateRange({
                     aria-pressed={state.range === preset}
                     width="full"
                     align="start"
-                    className="font-normal aria-pressed:bg-muted aria-pressed:font-medium"
+                    weight="regular"
                     onClick={() => {
                       onChange({ range: preset });
                       setOpen(false);

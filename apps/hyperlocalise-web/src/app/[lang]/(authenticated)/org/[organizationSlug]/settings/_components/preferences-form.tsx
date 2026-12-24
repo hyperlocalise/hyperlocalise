@@ -230,7 +230,7 @@ export function PreferencesForm() {
           <Button
             type="button"
             variant="quiet"
-            className="gap-2 px-1"
+
             disabled={isSaving}
             aria-label={intl.formatMessage(messages.languageTitle)}
             aria-haspopup="dialog"

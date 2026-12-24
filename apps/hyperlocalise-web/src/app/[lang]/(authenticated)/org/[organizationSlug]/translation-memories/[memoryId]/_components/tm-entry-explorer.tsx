@@ -691,7 +691,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 size="sm"
                 variant="outline"
                 tone="critical"
-                className="border-destructive-border hover:bg-destructive-muted"
+
                 disabled={bulkBusy}
                 onClick={() => store.setConfirmBulkDeleteOpen(true)}
               >
@@ -870,7 +870,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         type="button"
                         variant="link"
                         align="start"
-                        className="max-w-full wrap-break-word whitespace-normal text-foreground"
+                        width="shrink"
+                        height="content"
+                        tone="content"
                         data-entry-id={entry.id}
                         aria-current={isSelected ? "true" : undefined}
                         onClick={(event) => {

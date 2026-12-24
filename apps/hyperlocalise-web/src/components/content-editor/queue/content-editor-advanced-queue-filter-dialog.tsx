@@ -131,11 +131,11 @@ function LabelMultiSelect({
               render={
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="field"
                   size="sm"
                   width="full"
                   align="start"
-                  className="min-w-0 font-normal tabular-nums"
+
                   aria-label={intl.formatMessage(messages.selectLabels)}
                 />
               }

@@ -41,7 +41,6 @@ import type {
   GlossaryImportInspection,
 } from "@/lib/go-svc/go-svc-client.types";
 import { canonicalizeLocale, getLocaleLabel } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   GLOSSARY_IMPORT_COLUMN_FIELDS,
@@ -198,12 +197,9 @@ function ColumnTargetPicker({
         render={
           <Button
             type="button"
-            variant="outline"
-            className={cn(
-              "w-full justify-between gap-2 bg-background px-3 font-normal",
-              !target && "border-warning-border text-warning",
-              target?.kind === "ignore" && "text-muted-foreground",
-            )}
+            variant="field"
+            width="full"
+            tone={!target ? "warning" : target.kind === "ignore" ? "muted" : undefined}
             aria-label={intl.formatMessage(messages.targetPickerLabel, {
               column: header,
               target: label,

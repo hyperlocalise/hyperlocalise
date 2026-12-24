@@ -205,12 +205,14 @@ function AppShellHeaderStoryBar({
         <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
           <AppShellHeaderActions />
           {showTmsConnect ? (
-            <TmsUserConnectButton
-              organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}
-              providerKind="crowdin"
-              providerDisplayName="Crowdin"
-              connectMethod="oauth"
-            />
+            <Box hideBelow="small">
+              <TmsUserConnectButton
+                organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}
+                providerKind="crowdin"
+                providerDisplayName="Crowdin"
+                connectMethod="oauth"
+              />
+            </Box>
           ) : null}
           <NavUser
             organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}

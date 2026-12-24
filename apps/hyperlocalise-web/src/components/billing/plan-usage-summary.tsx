@@ -177,7 +177,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button variant="secondary" size="compact" className="gap-2.25 px-2">
+          <Button variant="secondary" size="compact">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FooterLabel hideBelow="small">
                 <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />

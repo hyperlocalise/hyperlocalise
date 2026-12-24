@@ -94,12 +94,7 @@ export function NavUser({
             render={
               <DropdownMenuTrigger
                 render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    shape="pill"
-                    className="p-0 data-open:bg-accent"
-                  >
+                  <Button variant="outline" size="icon-sm" shape="pill">
                     <Avatar size="md">
                       <AvatarImage src={user.avatar} alt={user.name} />
                       <AvatarFallback>{initials}</AvatarFallback>

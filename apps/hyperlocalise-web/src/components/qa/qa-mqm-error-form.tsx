@@ -356,8 +356,8 @@ export function QaMqmErrorForm({
                 <Button
                   type="button"
                   variant="quiet"
-                  size="icon-xs"
-                  className="size-4 rounded-sm"
+                  size="icon-2xs"
+
                   aria-label={intl.formatMessage(m.clearSelection)}
                   onClick={() => marked.clear()}
                 >

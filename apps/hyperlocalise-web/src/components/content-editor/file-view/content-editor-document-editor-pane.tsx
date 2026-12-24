@@ -623,7 +623,7 @@ export function ContentEditorDocumentEditorPane({
                       size="xs"
                       variant="ghost"
                       aria-pressed={assistantOpen}
-                      className={cn(assistantOpen && "bg-muted")}
+
                       onClick={() => setAssistantOpen((open) => !open)}
                     />
                   }

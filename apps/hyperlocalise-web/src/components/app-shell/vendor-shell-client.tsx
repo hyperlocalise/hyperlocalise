@@ -221,12 +221,7 @@ export function VendorShellClient({
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
-                        <Button
-                          variant="outline"
-                          size="icon-sm"
-                          shape="pill"
-                          className="p-0 data-open:bg-accent"
-                        >
+                        <Button variant="outline" size="icon-sm" shape="pill">
                           <Avatar size="md">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
                             <AvatarFallback>{initials}</AvatarFallback>

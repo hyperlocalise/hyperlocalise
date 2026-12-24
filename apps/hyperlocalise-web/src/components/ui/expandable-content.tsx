@@ -40,10 +40,10 @@ function ShowMoreFade({
     >
       <Button
         type="button"
-        variant="outline"
+        variant="floating"
         size="compact"
         shape="pill"
-        className="bg-background px-3 shadow-resting"
+
         aria-expanded={false}
         onClick={onClick}
       >

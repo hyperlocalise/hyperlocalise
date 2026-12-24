@@ -322,7 +322,6 @@ function ReportsStatus({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.aboutFigures)}
               shape="pill"
-              className="text-subtle-foreground"
             />
           }
         >

@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchField } from "@/components/ui/search-field";
-import { cn } from "@/lib/primitives/cn";
 import {
   filterIssueSheetColumnIcons,
   type IssueSheetColumnIconId,
@@ -109,7 +108,7 @@ export function IssueColumnIconPicker({
                       variant={isSelected ? "secondary" : "ghost"}
                       aria-label={iconId}
                       aria-pressed={isSelected}
-                      className={cn(isSelected && "ring-1 ring-border")}
+
                       onClick={() => {
                         onChange(iconId);
                         setOpen(false);

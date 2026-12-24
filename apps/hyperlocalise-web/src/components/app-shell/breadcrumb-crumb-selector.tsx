@@ -30,7 +30,6 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
 import { OrgNavLink } from "./org-nav-link";
@@ -103,12 +102,9 @@ export function BreadcrumbCrumbSelector({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon-xs"
-              className={cn(
-                "shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground",
-                isLast ? "text-foreground" : undefined,
-              )}
+              tone={isLast ? "content" : undefined}
             />
           }
         >
