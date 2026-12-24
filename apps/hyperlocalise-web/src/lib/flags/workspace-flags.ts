@@ -34,6 +34,7 @@ import {
   WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
+  WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
@@ -104,6 +105,13 @@ export const workspaceFileTranslationPipelineFlag = flag<boolean, WorkosFlagEnti
   key: WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
   defaultValue: false,
   description: "File translation jobs run on the queued Go pipeline instead of the sandbox.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceQaValidateLambdaFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
+  defaultValue: false,
+  description: "QA scans run their rule checks in the qa-validate Lambda instead of the sandbox.",
   adapter: workosAdapter(),
 });
 
@@ -323,6 +331,13 @@ export async function resolveWorkspaceDecideMediaFlag(input: {
   organizationId: string;
 }): Promise<boolean> {
   return resolveOrganizationWorkspaceFlag(workspaceDecideMediaFlag, input);
+}
+
+/** Whether a QA scan runs its rule checks in the qa-validate Lambda. */
+export async function resolveWorkspaceQaValidateLambdaFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceQaValidateLambdaFlag, input);
 }
 
 /** Whether a QA scan may send bound screenshots with its quality estimate. */

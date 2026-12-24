@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
+	"github.com/hyperlocalise/hyperlocalise/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"golang.org/x/text/unicode/norm"
 )
