@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
+import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
 import {
   contentEditorGlossaryChecksMessages,
   contentEditorIntelligencePanelMessages,
@@ -263,6 +264,75 @@ describe("glossary and translation memory help in the editor", () => {
           async () => expect(await targetText(couponRow)).toBe("Appliquer les codes promo"),
           SHOWN,
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.type.words
+    it(
+      "lists words while typing: Tab takes the first, Enter one picked with the arrows, Escape none",
+      async () => {
+        const COUPON = "Apply the coupon code";
+        const { page, project, file } = await asAdmin([
+          { key: "words.checkout", sourceText: GO_TO_CHECKOUT },
+          {
+            key: "words.coupon",
+            sourceText: COUPON,
+            text: "Appliquer le code panier",
+            status: "needs_review",
+          },
+        ]);
+        await seedEditorGlossary(project, [
+          CHECKOUT_CONCEPT,
+          // Banned: it is never offered, although it starts with the same letters.
+          {
+            primaryTerm: "go",
+            terms: [
+              { locale: "en-US", term: "go" },
+              { locale: "fr-FR", term: "paiera", status: "not_recommended", forbidden: true },
+            ],
+          },
+        ]);
+        await seedEditorMemory(project, { [GO_TO_CHECKOUT]: "Passer au paiement" });
+
+        await openContentEditor(page, project, file.sourcePath);
+        const row = editorRow(page, GO_TO_CHECKOUT);
+        await openRow(row);
+        await openEditorTool(page, "glossary");
+        await conceptCard(page, "checkout").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await openEditorTool(page, "tm");
+        await waitForTmMatch(page, "Passer au paiement");
+
+        const words = page.getByRole("listbox", { name: uiText(wordCompletionMessages.listLabel) });
+        const offered = () =>
+          words
+            .getByRole("option")
+            .evaluateAll((options) =>
+              options.map((option) => option.querySelector("bdi")?.textContent),
+            );
+        await targetBox(row).click();
+        await page.keyboard.type("pa");
+        // The glossary's word, the memory's and one of the other string's translation.
+        await vi.waitFor(async () => {
+          expect((await offered()).toSorted()).toEqual(["paiement", "panier", "Passer"].toSorted());
+        }, SHOWN);
+
+        await page.keyboard.press("Escape");
+        await words.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect(await targetText(row)).toBe("pa");
+        await page.keyboard.type("i");
+        await words.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.keyboard.press("Tab");
+        await vi.waitFor(async () => expect(await targetText(row)).toBe("paiement"), SHOWN);
+
+        await page.keyboard.type(" pan");
+        await words.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await vi.waitFor(async () => expect(await targetText(row)).toBe("paiement panier"), SHOWN);
+        expect(await readTranslations(project.projectId)).toMatchObject({
+          "words.coupon": { text: "Appliquer le code panier" },
+        });
       },
       TEST_TIMEOUT_MS,
     );

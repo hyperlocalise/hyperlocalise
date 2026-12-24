@@ -79,6 +79,7 @@ import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,
 } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
@@ -343,6 +344,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: segment.targetLocale,
+  });
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
   // The person pressed the translation to open the row, or went on to it from the row before with
@@ -1370,6 +1375,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightTokens={highlightTokens}
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
+                            completion={completion}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1405,6 +1411,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightTokens={highlightTokens}
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
+                                completion={completion}
                                 onChange={onTargetChange}
                               />
                             )}
