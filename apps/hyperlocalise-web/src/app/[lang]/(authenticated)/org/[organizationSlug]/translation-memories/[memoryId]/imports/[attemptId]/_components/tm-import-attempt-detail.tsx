@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
@@ -751,7 +752,7 @@ export function TmImportAttemptDetail({
                       </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="content">
-                      {sample.sourceText}
+                      <MessageText text={sample.sourceText} />
                     </Text>
                   </Row>
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -761,7 +762,7 @@ export function TmImportAttemptDetail({
                       </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="subtle">
-                      {sample.targetText}
+                      <MessageText text={sample.targetText} />
                     </Text>
                   </Row>
                 </Box>

@@ -18,11 +18,29 @@ const MAX_DIFF_CELLS = 250_000;
 
 const TOKEN_PATTERN = /\s+|[^\s]+/g;
 
+const HIDDEN_START = String.fromCharCode(0x1e);
+const HIDDEN_END = String.fromCharCode(0x1f);
+
+/**
+ * Placeholders such as `{name}`, tags such as `</b>`, and the control characters that stand for
+ * hidden formatting. Each is one token, so a change never cuts one in two.
+ */
+const WHOLE_PATTERN = new RegExp(
+  String.raw`(\{\{[^{}]*\}\}|\{[\w.-]+\}|</?[a-z][^<>]*>|${HIDDEN_START}[^${HIDDEN_END}]*${HIDDEN_END})`,
+  "i",
+);
+
 /**
  * With a language, words come from its own rules, so Japanese or Thai text, which has no spaces, is
  * compared word by word too, and a comma is not part of the word before it.
  */
 function tokenize(text: string, locale?: string): string[] {
+  return text
+    .split(WHOLE_PATTERN)
+    .flatMap((piece, index) => (index % 2 === 1 ? [piece] : tokenizeWords(piece, locale)));
+}
+
+function tokenizeWords(text: string, locale?: string): string[] {
   if (locale) {
     try {
       const segmenter = new Intl.Segmenter(locale, { granularity: "word" });

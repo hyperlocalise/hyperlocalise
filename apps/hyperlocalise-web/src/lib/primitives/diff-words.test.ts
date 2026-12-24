@@ -30,6 +30,20 @@ describe("diffWords", () => {
     ]);
   });
 
+  it("never cuts a placeholder or a tag in two", () => {
+    expect(diffWords("Hi {user}, <b>go</b>", "Hi {name}, <i>go</i>", "en")).toEqual([
+      { kind: "same", text: "Hi " },
+      { kind: "removed", text: "{user}" },
+      { kind: "added", text: "{name}" },
+      { kind: "same", text: ", " },
+      { kind: "removed", text: "<b>" },
+      { kind: "added", text: "<i>" },
+      { kind: "same", text: "go" },
+      { kind: "removed", text: "</b>" },
+      { kind: "added", text: "</i>" },
+    ]);
+  });
+
   it("shows a first version as all added", () => {
     expect(diffWords("", "Bonjour")).toEqual([{ kind: "added", text: "Bonjour" }]);
   });

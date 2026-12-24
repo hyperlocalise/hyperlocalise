@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useState, useTransition } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -209,7 +210,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                         ) : null}
                       </Row>
                       <Text size="xsmall" preserveWhitespace tone="subtle">
-                        {sourceText}
+                        <MessageText text={sourceText} />
                       </Text>
                       <ContentEditorPresenceField
                         segmentIds={[segment.id]}

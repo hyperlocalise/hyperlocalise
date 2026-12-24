@@ -12,6 +12,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
@@ -454,7 +455,7 @@ export function ContentEditorFindReplaceDialog({
                   </Box>
                 </Row>
                 <Text size="small" tone="subtle">
-                  {current.sourceText}
+                  <MessageText text={current.sourceText} />
                 </Text>
                 {previewInput?.findIn === "target" && current.replacedText !== undefined ? (
                   <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
@@ -465,7 +466,9 @@ export function ContentEditorFindReplaceDialog({
                     />
                   </Text>
                 ) : current.targetText ? (
-                  <Text size="small">{current.targetText}</Text>
+                  <Text size="small">
+                    <MessageText text={current.targetText} />
+                  </Text>
                 ) : null}
                 {current.skip ? (
                   <Box>

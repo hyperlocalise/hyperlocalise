@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -112,7 +113,7 @@ function SampleTranslation({ sample }: { sample: MemoryImportSampleChange }) {
   return (
     <Rows spacing="0.5u">
       <Text tagName="span" size="small">
-        {sample.targetText}
+        <MessageText text={sample.targetText} />
       </Text>
       {sample.change === "skipped" ? (
         <Text tagName="span" size="small" tone="subtle">
@@ -167,7 +168,7 @@ export function TmImportSampleChanges({ samples }: { samples: MemoryImportSample
                   overflow="anywhere"
                   label={<FormattedMessage {...messages.sourceColumn} />}
                 >
-                  {sample.sourceText}
+                  <MessageText text={sample.sourceText} />
                 </TableCell>
                 <TableCell
                   overflow="anywhere"
