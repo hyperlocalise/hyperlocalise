@@ -418,6 +418,38 @@
               ]
             },
             {
+              "id": "connect.cms.notion",
+              "title": "Translate Notion pages and databases",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.notion.translate",
+                  "title": "Choose a page, approve its translation and push it to a page of its own",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.again",
+                  "title": "The page changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.changed",
+                  "title": "Someone changed or deleted the translated page, or the source page is gone",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.subpages",
+                  "title": "Translate the pages inside a page, with the links between them",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.database",
+                  "title": "Translate the rows of a database into rows of their own",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
               "id": "connect.cms.zendesk",
               "title": "Translate Zendesk help center articles",
               "who": "Manager",

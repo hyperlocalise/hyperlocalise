@@ -271,6 +271,7 @@
                       "platform/connections/linear",
                       "platform/connections/jira",
                       "platform/connections/notion",
+                      "platform/connections/notion-pages",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/design-tools",

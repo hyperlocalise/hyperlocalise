@@ -995,6 +995,7 @@ services:
           - login.mailchimp.com
           - us21.api.mailchimp.com
           - api.notion.com
+          - prod-files-secure.s3.us-west-2.amazonaws.com
           - harbour-e2e.zendesk.com
           - harbour-shop-e2e.zendesk.com
           - vacant-e2e.zendesk.com

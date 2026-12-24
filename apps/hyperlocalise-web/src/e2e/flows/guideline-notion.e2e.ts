@@ -29,6 +29,7 @@ import { guidelineTextDocumentDialogMessages as editMessages } from "@/app/[lang
 import { knowledgeUploadSectionMessages as uploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.messages";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { guidelineSourceMessages as sourceMessages } from "@/components/guideline-source/guideline-source.messages";
+import { notionPagePickerMessages as pagePickerMessages } from "@/components/notion-page-picker/notion-page-picker.messages";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import { organizationPath } from "../constants";
@@ -122,7 +123,7 @@ describe("Guidelines from Notion", () => {
       // Without a connection the picker says where to make one.
       const picker = await openNotionPicker(page, world);
       await picker
-        .getByRole("link", { name: uiText(pickerMessages.openIntegrations), exact: true })
+        .getByRole("link", { name: uiText(pagePickerMessages.openIntegrations), exact: true })
         .waitFor(VISIBLE);
       await connectNotion(world.identity, account);
 

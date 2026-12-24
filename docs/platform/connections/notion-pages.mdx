@@ -1,0 +1,83 @@
+---
+title: "Translate Notion pages"
+description: "Use automations to import Notion pages and databases into a native project, translate them in Jobs, and push approved translations back to Notion."
+---
+
+Use a saved automation to import Notion pages into a native project, translate them in [Jobs](/platform/translation/jobs), then write approved translations back to Notion. Your own pages are never changed: each translation is a page of its own. **Push to Notion** is a separate action.
+
+To use a page as a style guide instead, see [Use Notion pages as guidelines](/platform/connections/notion).
+
+## Before you start
+
+1. [Connect Notion](/platform/connections/notion#connect-notion) under **Integrations**, and share the pages and databases to translate. If you connected Notion before Hyperlocalise could write to it, disconnect and connect it again.
+2. Create or choose a [native project](/platform/projects/create-project), then set **source** and **target** locales under [project Settings → Locales](/platform/projects/languages). The source locale is the language your pages are written in.
+
+An automation reads and writes with the Notion account of the person who last saved it.
+
+## Create the automation
+
+1. Open workspace **Automations** and select **New Automation**.
+2. Apply the **Translate Notion pages** template, or add that skill from **Add Skill**.
+3. Attach the native project.
+4. Choose a **scheduled** or **manual** trigger. A schedule imports what changed. It does not push translations.
+5. Under **Notion pages**, select **Choose pages or databases** and tick what to translate. Search by title, or paste a link.
+6. To follow a whole section of your workspace, choose the page at its top and turn on **Translate the pages inside them too**. Pages that are added later are found on the next import.
+7. Save the automation.
+
+One run reads up to 1,000 pages and stops after about four minutes, because Notion limits how fast pages can be read. The run is marked as **limited** when it stopped early. Use several automations for a very large workspace.
+
+## Import pages
+
+**Run now** or wait for the schedule. Import writes one file for each page:
+
+| Content | File |
+| --- | --- |
+| Page | `notion/{title}-{id}.html`, with the title and the content |
+| Row of a database | `notion/{database}/{title}-{id}.html`, with the title, the text properties and the content |
+
+A file keeps its name and its translations when you rename or move the page in Notion. Later imports bring in only what changed, and only changed text needs a new translation.
+
+Import skips:
+
+- Pages that a push made, and other pages with a target locale at the end of their title, such as "Returns (fr-FR)".
+- Rows whose **Language** or **Locale** property names one of the target languages.
+- Pages without text.
+
+## Review and push translations
+
+1. Translate and [approve](/platform/cat) every string of a page for a locale.
+2. Open an imported file in the Content editor and select **Push to Notion**.
+3. Choose the pages to update and confirm.
+
+Where a translation goes:
+
+| Source | Translation |
+| --- | --- |
+| Page | A page inside the source page, with the locale after its title, such as "Retours (fr-FR)" |
+| Row of a database | A new row in the same database, with the values of the source row. If the database has a **Language** or **Locale** property, it is set to the language and the title stays plain. If it has a relation named **Translation of**, it leads to the source row. |
+
+The next push updates the same page, also after you move it. Links to pages that are translated by the same automation lead to their translations.
+
+- A translated page that someone changed in Notion since the last push is skipped, unless **Replace translated pages that were changed in Notion** is on.
+- When the source page changed after the last import, push skips it. Run the import again, translate the changes, then push.
+- When a translated page was deleted, the next push makes a new one.
+- A push of many pages can stop after about four minutes. It is then marked as **limited**. Push again to go on with the rest.
+
+## What a translated page has
+
+Headings, lists, to-dos, toggles, callouts, quotes, tables, columns, code, equations, links, colors, images and files come along. Code and equations are not translated.
+
+- Pictures and files that were uploaded to Notion are copied, up to 20 MB each.
+- When only texts changed, they are edited in place, so comments on the rest stay. When blocks were added, moved or removed, the whole content is replaced and comments on it are lost.
+- Subpages are mentioned instead of copied.
+- Text properties of a row lose their formatting.
+- Meeting notes, link previews, folders and blocks from other apps can't be copied. The run names the kinds that were left out.
+
+## If import or push does not run
+
+- Confirm that the person who last saved the automation is still connected to Notion, and that the automation is **Active**.
+- A run lists pages that were deleted or are no longer shared as **unavailable**. In Notion, open the page and add Hyperlocalise under **Connections**.
+- If **Push to Notion** is missing, open a file imported from Notion. The action is hidden on other files.
+- Open **Run History** to see what happened to each page and language.
+
+See [Automation troubleshooting](/platform/help/automations) and [Connection troubleshooting](/platform/help/connections).

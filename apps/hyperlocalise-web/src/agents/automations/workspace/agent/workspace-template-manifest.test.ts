@@ -123,6 +123,7 @@ describe("workspace template manifest", () => {
       "translate-webflow-items",
       "translate-storyblok-stories",
       "translate-zendesk-articles",
+      "translate-notion-pages",
       "translate-sanity-documents",
       "translate-google-drive-files",
       "translate-braze-email-templates",

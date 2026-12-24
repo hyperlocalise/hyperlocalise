@@ -12,38 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { FileTextIcon } from "@phosphor-icons/react";
-import { siNotion } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import {
   guidelineSourceProblem,
   isGuidelineSourceErrorCode,
 } from "@/components/guideline-source/guideline-source";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
-import { LoadError } from "@/components/ui/load-error";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { SearchField } from "@/components/ui/search-field";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -51,111 +30,19 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
 
+import {
+  NotionPageList,
+  NotionPagePicker,
+  UntitledNotionPage,
+  useNotionPages,
+  type ChosenNotionPage,
+} from "@/components/notion-page-picker/notion-page-picker";
 import { guidelineNotionDialogMessages as messages } from "./guideline-notion-dialog.messages";
 
-const SEARCH_DELAY_MS = 300;
-const CONNECTION_ERRORS = new Set(["pipes_not_connected", "pipes_needs_reauthorization"]);
-
-type ChosenPage = { id: string; title: string };
-type ListedPage = ChosenPage & { icon?: string | null; lastEditedAt?: string };
-type FailedPage = { page: ChosenPage; error: unknown };
+type FailedPage = { page: ChosenNotionPage; error: unknown };
 
 function errorCode(error: unknown): string | null {
   return error instanceof GoSvcClientError ? error.code : null;
-}
-
-function isConnectionError(error: unknown): boolean {
-  return CONNECTION_ERRORS.has(errorCode(error) ?? "");
-}
-
-function useDelayed(value: string): string {
-  const [delayed, setDelayed] = useState(value);
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setDelayed(value), SEARCH_DELAY_MS);
-    return () => window.clearTimeout(timeout);
-  }, [value]);
-  return delayed;
-}
-
-function PageList({
-  label,
-  pages,
-  chosen,
-  disabled,
-  onToggle,
-}: {
-  label: string;
-  pages: ListedPage[];
-  chosen: ChosenPage[];
-  disabled: boolean;
-  onToggle: (page: ChosenPage, checked: boolean) => void;
-}) {
-  return (
-    <List variant="rows" aria-label={label}>
-      {pages.map((page) => (
-        <ListItem key={page.id}>
-          <label className="flex cursor-pointer items-start gap-2.5 has-data-disabled:cursor-not-allowed">
-            <Checkbox
-              align="text"
-              checked={chosen.some(({ id }) => id === page.id)}
-              disabled={disabled}
-              onCheckedChange={(checked) => onToggle(page, checked === true)}
-            />
-            <Text tagName="span" size="small" tone="subtle" aria-hidden="true">
-              {page.icon || <FileTextIcon className="mt-0.5 size-4" />}
-            </Text>
-            <Box tagName="span" minWidth="0" flexSize="grow">
-              <Text tagName="span" display="block" size="small" breakBehavior="anywhere">
-                {page.title || <FormattedMessage {...messages.untitled} />}
-              </Text>
-              {page.lastEditedAt ? (
-                <Text tagName="span" display="block" size="xsmall" tone="subtle">
-                  <FormattedMessage
-                    {...messages.edited}
-                    values={{
-                      time: <RelativeTime value={page.lastEditedAt} showTooltip={false} />,
-                    }}
-                  />
-                </Text>
-              ) : null}
-            </Box>
-          </label>
-        </ListItem>
-      ))}
-    </List>
-  );
-}
-
-function ConnectNotion({
-  organizationSlug,
-  reconnect,
-}: {
-  organizationSlug: string;
-  reconnect: boolean;
-}) {
-  return (
-    <Empty size="compact">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <SimpleBrandIcon icon={siNotion} colored />
-        </EmptyMedia>
-        <EmptyTitle>
-          <FormattedMessage {...(reconnect ? messages.reconnectTitle : messages.connectTitle)} />
-        </EmptyTitle>
-        <EmptyDescription>
-          <FormattedMessage {...messages.connectHint} />
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button
-          size="sm"
-          render={<Link href={buildOrganizationPath(organizationSlug, "integrations")} />}
-        >
-          <FormattedMessage {...messages.openIntegrations} />
-        </Button>
-      </EmptyContent>
-    </Empty>
-  );
 }
 
 function FailedPages({
@@ -204,7 +91,7 @@ function FailedPages({
           {failures.map(({ page, error }) => (
             <ListItem key={page.id}>
               <Text tagName="span" size="inherit" weight="medium" breakBehavior="anywhere">
-                {page.title || <FormattedMessage {...messages.untitled} />}
+                {page.title || <UntitledNotionPage />}
               </Text>{" "}
               {reason(error)}
             </ListItem>
@@ -242,35 +129,22 @@ function OpenGuidelineNotionDialog({
   onLinked,
 }: GuidelineNotionDialogProps) {
   const intl = useIntl();
-  const { client, loading } = useGoSvcClient();
-  const [search, setSearch] = useState("");
-  const query = useDelayed(search.trim());
-  const [chosen, setChosen] = useState<ChosenPage[]>([]);
+  const { client } = useGoSvcClient();
+  const picker = useNotionPages({ organizationSlug, kind: "page" });
+  const [chosen, setChosen] = useState<ChosenNotionPage[]>([]);
   const [failures, setFailures] = useState<FailedPage[]>([]);
   /** The guidelines made so far, and the pages they come from. */
   const [linked, setLinked] = useState<{ documentId: string; pageId: string }[]>([]);
   /** Set in the second step: the pages inside the ones that were added. */
-  const [subpages, setSubpages] = useState<ChosenPage[] | null>(null);
+  const [subpages, setSubpages] = useState<ChosenNotionPage[] | null>(null);
   const linkRun = useBulkRun<"link">();
-
-  const pagesQuery = useInfiniteQuery({
-    queryKey: ["notion-pages", organizationSlug, query],
-    enabled: !loading,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      client.notion.listPages(organizationSlug, { query, cursor: pageParam }, { signal }),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    retry: (count, error) => !isConnectionError(error) && count < 2,
-  });
-  const pages = pagesQuery.data?.pages.flatMap((page) => page.pages) ?? [];
-  const disconnected = isConnectionError(pagesQuery.error);
 
   const finish = (made: typeof linked) => {
     onOpenChange(false);
     if (made.length > 0) onLinked(made.map(({ documentId }) => documentId));
   };
 
-  const toggle = (page: ChosenPage, checked: boolean) => {
+  const toggle = (page: ChosenNotionPage, checked: boolean) => {
     setChosen((current) => {
       const others = current.filter(({ id }) => id !== page.id);
       return checked ? [...others, { id: page.id, title: page.title }] : others;
@@ -285,7 +159,7 @@ function OpenGuidelineNotionDialog({
     setFailures([]);
     const made = [...linked];
     const failed: FailedPage[] = [];
-    const inside = new Map<string, ChosenPage>();
+    const inside = new Map<string, ChosenNotionPage>();
     await linkRun.run("link", {
       items: chosen,
       run: async ([page]) => {
@@ -323,77 +197,6 @@ function OpenGuidelineNotionDialog({
     }
   };
 
-  // Enter in the search field looks for pages. It must not add the chosen ones.
-  const keepEnterInSearch = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) event.preventDefault();
-  };
-
-  const pageList = () => {
-    if (disconnected) {
-      return (
-        <ConnectNotion
-          organizationSlug={organizationSlug}
-          reconnect={errorCode(pagesQuery.error) === "pipes_needs_reauthorization"}
-        />
-      );
-    }
-    if (pagesQuery.isError && pages.length === 0) {
-      return (
-        <LoadError
-          size="compact"
-          title={<FormattedMessage {...messages.loadFailed} />}
-          onRetry={() => void pagesQuery.refetch()}
-        />
-      );
-    }
-    if (loading || pagesQuery.isPending) {
-      return (
-        <Rows spacing="1u" aria-busy="true">
-          <Skeleton height={8} width="full" />
-          <Skeleton height={8} width="full" />
-          <Skeleton height={8} width="full" />
-        </Rows>
-      );
-    }
-    if (pages.length === 0) {
-      return (
-        <Empty size="compact">
-          <EmptyHeader>
-            <EmptyTitle>
-              <FormattedMessage {...messages.noPages} />
-            </EmptyTitle>
-            <EmptyDescription>
-              <FormattedMessage {...messages.noPagesHint} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      );
-    }
-    return (
-      <Rows spacing="1u">
-        <PageList
-          label={intl.formatMessage(messages.pages)}
-          pages={pages}
-          chosen={chosen}
-          disabled={linkRun.isRunning}
-          onToggle={toggle}
-        />
-        {pagesQuery.hasNextPage ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            width="content"
-            pending={pagesQuery.isFetchingNextPage}
-            onClick={() => void pagesQuery.fetchNextPage()}
-          >
-            <FormattedMessage {...messages.showMore} />
-          </Button>
-        ) : null}
-      </Rows>
-    );
-  };
-
   return (
     <FormDialog
       open
@@ -404,7 +207,7 @@ function OpenGuidelineNotionDialog({
       description={
         <FormattedMessage {...(subpages ? messages.subpagesHint : messages.description)} />
       }
-      note={disconnected ? undefined : <FormattedMessage {...messages.note} />}
+      note={picker.disconnected ? undefined : <FormattedMessage {...messages.note} />}
       submitLabel={
         subpages && chosen.length === 0 ? (
           <FormattedMessage {...messages.skipSubpages} />
@@ -424,7 +227,7 @@ function OpenGuidelineNotionDialog({
           <Text size="small" tone="subtle" wrapStyle="pretty">
             <FormattedMessage {...messages.subpagesHint} />
           </Text>
-          <PageList
+          <NotionPageList
             label={intl.formatMessage(messages.subpages)}
             pages={subpages}
             chosen={chosen}
@@ -433,20 +236,13 @@ function OpenGuidelineNotionDialog({
           />
         </>
       ) : (
-        <>
-          {disconnected ? null : (
-            <SearchField
-              autoFocus
-              value={search}
-              onValueChange={setSearch}
-              onKeyDown={keepEnterInSearch}
-              label={intl.formatMessage(messages.search)}
-              placeholder={intl.formatMessage(messages.search)}
-              pending={pagesQuery.isFetching && !pagesQuery.isFetchingNextPage}
-            />
-          )}
-          {pageList()}
-        </>
+        <NotionPagePicker
+          picker={picker}
+          label={intl.formatMessage(messages.pages)}
+          chosen={chosen}
+          disabled={linkRun.isRunning}
+          onToggle={toggle}
+        />
       )}
     </FormDialog>
   );

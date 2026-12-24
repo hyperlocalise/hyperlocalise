@@ -668,6 +668,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "ANt828unlD",
     description: "Name of the Zendesk integration in the hint on a skill that needs it connected",
   },
+  skillIntegrationNotion: {
+    defaultMessage: "Notion",
+    id: "d9MtRZSIe1",
+    description: "Name of the Notion integration in the hint on a skill that needs it connected",
+  },
   skillIntegrationGoogleDrive: {
     defaultMessage: "Google Drive",
     id: "mCZ6rjBj9L",
@@ -1542,6 +1547,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "7oO8t63sCP",
     description: "Name of the automation tool that syncs content with Zendesk",
   },
+  syncNotionTitle: {
+    defaultMessage: "Notion pages",
+    id: "GI8Vq8tVzB",
+    description: "Name of the automation tool that syncs content with Notion",
+  },
   syncBrazeTitle: {
     defaultMessage: "Braze Email Templates",
     id: "alcdxP5j6w",
@@ -1658,6 +1668,17 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "hsg9ZCY6y6",
     description:
       "Screen reader name of the button that takes the Zendesk tool out of an automation",
+  },
+  syncNotionDescription: {
+    defaultMessage:
+      "Import pages and databases on a schedule, translate in Jobs, then push approved translations to pages of their own.",
+    id: "mPu56x/Tc/",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncNotion: {
+    defaultMessage: "Remove Notion",
+    id: "TmfS3uKxM9",
+    description: "Screen reader name of the button that takes the Notion tool out of an automation",
   },
   syncBrazeDescription: {
     defaultMessage:
