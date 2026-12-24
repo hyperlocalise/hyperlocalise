@@ -163,13 +163,7 @@ function WorkflowTemplateCardBody({
         constrainChildren={false}
         width="auto"
       >
-        <Title
-          tagName="span"
-          id={`workflow-template-${templateId}-title`}
-          typographyRole="card-title"
-          tone="content"
-          wrapStyle="balance"
-        >
+        <Title tagName="span" typographyRole="card-title" tone="content" wrapStyle="balance">
           <FormattedMessage {...workflow.title} />
         </Title>
         {recommended ? (
@@ -178,13 +172,7 @@ function WorkflowTemplateCardBody({
           </Badge>
         ) : null}
       </Row>
-      <Text
-        tagName="span"
-        id={`workflow-template-${templateId}-description`}
-        size="small"
-        wrapStyle="pretty"
-        tone="subtle"
-      >
+      <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
         <FormattedMessage {...workflow.description} />
       </Text>
       <FlowStrip steps={workflow.steps} />
@@ -256,8 +244,6 @@ export function WorkflowTemplateCards({
                   )}
                   disabled={disabled}
                   aria-busy={creating}
-                  aria-labelledby={`workflow-template-${templateId}-title`}
-                  aria-describedby={`workflow-template-${templateId}-description`}
                   onClick={() => onCreate(templateId)}
                 >
                   <WorkflowTemplateCardBody
