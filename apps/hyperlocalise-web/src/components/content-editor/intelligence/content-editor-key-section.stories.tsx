@@ -186,7 +186,7 @@ export const AskWithoutContext: Story = {
   decorators: ReadOnly.decorators,
   play: async ({ canvas, args }) => {
     await expect(canvas.queryByRole("button", { name: "Add context" })).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Ask a question" }));
+    await userEvent.click(canvas.getByRole("button", { name: "New query" }));
     await expect(args.stringQueries?.onAsk).toHaveBeenCalled();
   },
 };
@@ -196,7 +196,7 @@ export const AskOrAddContext: Story = {
   args: { ...AskWithoutContext.args, onSetMaxLength: fn() },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Add context" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Ask a question" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "New query" })).toBeEnabled();
   },
 };
 
@@ -208,7 +208,7 @@ export const AlreadyAsked: Story = {
     stringQueries: { openCount: 1, onOpen: fn(), onAsk: fn() },
   },
   play: async ({ canvas, args }) => {
-    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "New query" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "1 open query" }));
     await expect(args.stringQueries?.onOpen).toHaveBeenCalled();
   },
@@ -222,7 +222,7 @@ export const NoAskWithContext: Story = {
     stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "New query" })).not.toBeInTheDocument();
   },
 };
 
@@ -304,12 +304,12 @@ export const VendorAsks: Story = {
   args: VENDOR_ARGS,
   ...throughTask([]),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
-    const field = canvas.getByRole("textbox", { name: "Your question" });
+    await userEvent.click(await canvas.findByRole("button", { name: "New query" }));
+    const field = canvas.getByRole("textbox", { name: "Your query" });
     await expect(field).toHaveFocus();
-    await expect(canvas.getByRole("button", { name: "Send question" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Create query" })).toBeDisabled();
     await userEvent.type(field, "Is this a button or a heading?");
-    await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Create query" }));
     await expect(await canvas.findByText("Is this a button or a heading?")).toBeVisible();
     await expect(canvas.getByText("Waiting for an answer")).toBeVisible();
     await expect(canvas.queryByRole("textbox")).not.toBeInTheDocument();
@@ -320,7 +320,7 @@ export const VendorWritesQuestion: Story = {
   args: VENDOR_ARGS,
   ...throughTask([]),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "New query" }));
     await userEvent.type(canvas.getByRole("textbox"), "Is this a button or a heading?");
   },
 };
@@ -331,9 +331,10 @@ export const VendorReadsAnswers: Story = {
   ...throughTask([WAITING, ANSWERED]),
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Answered")).toBeVisible();
+    await expect(canvas.getByText("WEB-38")).toBeVisible();
     await expect(await canvas.findByText(/The customer is charged/)).toBeVisible();
-    await expect(canvas.getByText("Sofia Marino")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Ask a question" })).toBeEnabled();
+    await expect(canvas.getByText(/Sofia Marino/)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "New query" })).toBeEnabled();
   },
 };
 
@@ -342,10 +343,10 @@ export const VendorQuestionNotSent: Story = {
   args: VENDOR_ARGS,
   ...throughTask([], { ask: async () => Promise.reject(new Error("offline")) }),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "New query" }));
     await userEvent.type(canvas.getByRole("textbox"), "Which screen?");
-    await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("was not sent");
+    await userEvent.click(canvas.getByRole("button", { name: "Create query" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("was not created");
     await expect(canvas.getByRole("textbox")).toHaveValue("Which screen?");
   },
 };
@@ -355,7 +356,7 @@ export const VendorCannotAsk: Story = {
   args: VENDOR_ARGS,
   ...throughTask([], { load: async () => ({ questions: [], canAsk: false }) }),
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.queryByText("Your questions")).not.toBeInTheDocument());
-    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+    await waitFor(() => expect(canvas.queryByText("Your queries")).not.toBeInTheDocument());
+    await expect(canvas.queryByRole("button", { name: "New query" })).not.toBeInTheDocument();
   },
 };

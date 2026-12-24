@@ -17,14 +17,17 @@ import { ChatCircleDotsIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusIcon, StatusPanelTitle, type StatusPanelStatus } from "@/components/ui/status-panel";
+import { StatusPanelTitle } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -123,7 +126,7 @@ function StringQuestions({
         </Row>
       ) : null}
       {asked.length > 0 ? (
-        <List spacing="1.5u">
+        <List spacing="1u">
           {asked.map((question) => (
             <Question key={question.id} question={question} />
           ))}
@@ -165,60 +168,86 @@ function isUnavailable(error: unknown) {
 }
 
 function questionStatus(question: CatSegmentQuestion): {
-  icon: StatusPanelStatus;
+  badge: "success" | "warning" | "secondary";
   message: (typeof messages)[keyof typeof messages];
 } {
   switch (question.status) {
     case "resolved":
-      return { icon: "passed", message: messages.statusResolved };
+      return { badge: "success", message: messages.statusResolved };
     case "wont_fix":
-      return { icon: "stopped", message: messages.statusClosed };
+      return { badge: "secondary", message: messages.statusClosed };
     default:
       return question.answers.length > 0
-        ? { icon: "passed", message: messages.statusAnswered }
-        : { icon: "waiting", message: messages.statusWaiting };
+        ? { badge: "success", message: messages.statusAnswered }
+        : { badge: "warning", message: messages.statusWaiting };
   }
 }
 
+/**
+ * One query as a card with the icon and number Queries shows it with, and its answers under it.
+ * An answer starts with what it says and ends with who said it, so it doesn't read as a comment.
+ */
 function Question({ question }: { question: CatSegmentQuestion }) {
   const status = questionStatus(question);
   return (
     <ListItem>
-      <Rows spacing="0.5u">
-        <Text size="small" weight="medium" breakBehavior="anywhere" preserveWhitespace>
-          {question.text}
-        </Text>
-        <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <StatusIcon status={status.icon} size="small" />
-          <Text tagName="span" size="xsmall">
-            <FormattedMessage {...status.message} />
-          </Text>
-          <Text tagName="span" size="xsmall" tone="subtle">
-            <FormattedMessage
-              {...messages.askedAt}
-              values={{ time: <RelativeTime value={question.createdAt} /> }}
-            />
-          </Text>
-        </Row>
-        {question.answers.map((answer) => (
-          <Box key={answer.id} background="muted" borderRadius="standard" padding="1u">
-            <Rows spacing="0.5u">
-              <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-                {answer.fromAgent ? (
-                  <UnicornIcon className="size-3.5 shrink-0" aria-hidden />
-                ) : null}
-                <Text tagName="span" size="xsmall" weight="medium">
-                  {answer.author ?? <FormattedMessage {...messages.unknownAuthor} />}
+      <Box border="standard" borderRadius="medium" background="surface" padding="1.5u">
+        <Rows spacing="1.5u">
+          <Rows spacing="0.5u">
+            <Row
+              spacing="1u"
+              alignY="center"
+              alignX="spaceBetween"
+              wrap="wrap"
+              constrainChildren={false}
+            >
+              <Box display="flex" alignY="center" spacing="0.5u">
+                <IssueStatusIcon status={question.status} />
+                <Text tagName="span" font="mono" size="xsmall" numeric="tabular">
+                  {question.identifier}
                 </Text>
-                <Text tagName="span" size="xsmall" tone="subtle">
-                  <RelativeTime value={answer.createdAt} />
+              </Box>
+              <Badge variant={status.badge}>
+                <FormattedMessage {...status.message} />
+              </Badge>
+            </Row>
+            <Text size="small" weight="medium" breakBehavior="anywhere" preserveWhitespace>
+              {question.text}
+            </Text>
+            <Text size="xsmall" tone="subtle">
+              <FormattedMessage
+                {...messages.createdAt}
+                values={{ time: <RelativeTime value={question.createdAt} /> }}
+              />
+            </Text>
+          </Rows>
+          {question.answers.map((answer) => (
+            <Rows key={answer.id} spacing="1.5u">
+              <Separator />
+              <Rows spacing="0.5u">
+                <Text size="xsmall" weight="medium">
+                  <FormattedMessage {...messages.answer} />
                 </Text>
-              </Row>
-              <AnswerText text={answer.text} />
+                <AnswerText text={answer.text} />
+                <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  {answer.fromAgent ? (
+                    <UnicornIcon className="size-3.5 shrink-0" aria-hidden />
+                  ) : null}
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    <FormattedMessage
+                      {...messages.answeredBy}
+                      values={{
+                        name: answer.author ?? <FormattedMessage {...messages.unknownAuthor} />,
+                        time: <RelativeTime value={answer.createdAt} />,
+                      }}
+                    />
+                  </Text>
+                </Row>
+              </Rows>
             </Rows>
-          </Box>
-        ))}
-      </Rows>
+          ))}
+        </Rows>
+      </Box>
     </ListItem>
   );
 }
@@ -265,7 +294,7 @@ function QuestionForm({
         submit();
       }}
     >
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         <VisuallyHidden>
           <label htmlFor={fieldId}>
             <FormattedMessage {...messages.questionLabel} />

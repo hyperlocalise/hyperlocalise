@@ -95,7 +95,7 @@ import {
 } from "../../../../_components/issue-detail/issue-locale-picker";
 import { issueLocalePickerMessages } from "../../../../_components/issue-detail/issue-locale-picker.messages";
 import { IssuePriorityIcon } from "../../../../_components/issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "../../../../_components/issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
 import { isIssueSheetColumnVisible } from "../../../../_components/issue-detail/issue-sheet-column-utils";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
