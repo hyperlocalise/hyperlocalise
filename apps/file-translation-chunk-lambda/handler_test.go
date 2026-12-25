@@ -14,6 +14,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -77,7 +78,7 @@ func (q *fakeQueue) Send(_ context.Context, groupID string, bodies []string) err
 }
 
 func init() {
-	sleepWithContext = func(context.Context, time.Duration) error { return nil }
+	chunktranslate.Sleep = func(context.Context, time.Duration) error { return nil }
 }
 
 func testWork() chunkWork {
@@ -388,8 +389,8 @@ func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
 	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || got.FailureCode != "validation_failed" || !outcome.Final {
 		t.Fatalf("expected the string to fail and the chunk to settle, got %+v", outcome)
 	}
-	if calls.Load() != translationValidationMaxAttempts {
-		t.Fatalf("expected %d attempts, got %d", translationValidationMaxAttempts, calls.Load())
+	if calls.Load() != chunktranslate.MaxValidationAttempts {
+		t.Fatalf("expected %d attempts, got %d", chunktranslate.MaxValidationAttempts, calls.Load())
 	}
 }
 
@@ -444,9 +445,9 @@ func TestHandleFailsAtOnceWhenAskingAgainCannotHelp(t *testing.T) {
 }
 
 func TestHandleKeepsTheModelsErrorWhenTimeRunsOutWaiting(t *testing.T) {
-	sleep := sleepWithContext
-	sleepWithContext = func(context.Context, time.Duration) error { return context.DeadlineExceeded }
-	defer func() { sleepWithContext = sleep }()
+	sleep := chunktranslate.Sleep
+	chunktranslate.Sleep = func(context.Context, time.Duration) error { return context.DeadlineExceeded }
+	defer func() { chunktranslate.Sleep = sleep }()
 	store := &fakeStore{work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}}, result: settleResult{Lease: true}}
 	var logs bytes.Buffer
 	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
@@ -518,10 +519,10 @@ func TestShouldReportProgress(t *testing.T) {
 }
 
 func TestEntryKeyContextStripsControlCharacters(t *testing.T) {
-	if got := entryKeyContext("  menu.\x00title "); got != "Entry key: menu.title" {
+	if got := chunktranslate.EntryKeyContext("  menu.\x00title "); got != "Entry key: menu.title" {
 		t.Fatalf("got %q", got)
 	}
-	if got := entryKeyContext(" "); got != "" {
+	if got := chunktranslate.EntryKeyContext(" "); got != "" {
 		t.Fatalf("got %q", got)
 	}
 }

@@ -1,4 +1,4 @@
-package main
+package chunktranslate
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
-// chunkResult is what translating and checking a chunk's pending strings produced.
-type chunkResult struct {
-	Decisions []segmentDecision
+// Result is what translating and checking a chunk's pending strings produced.
+type Result struct {
+	Decisions []Decision
 	// Feedback is the chunk's retry feedback when strings were sent back; nil when unchanged.
 	Feedback []string
 	// Unanswered strings are still pending: another delivery may answer them.
@@ -24,16 +24,16 @@ type chunkResult struct {
 	OutputTokens int
 }
 
-// translateAndReview asks the model for a chunk's pending strings and checks each answer against
+// Run asks the model for a chunk's pending strings and checks each answer against
 // the chunk's glossary terms and the custom placeholders, as the web app's review round did.
 // An answer that breaks one goes back to the model once with feedback; its second answer is
 // final. Strings already sent back once (attempts > 0) go straight to that second ask.
-func translateAndReview(ctx context.Context, translate translateFunc, work chunkWork, items []pendingString, concurrency int) chunkResult {
-	var result chunkResult
-	decisions := map[string]segmentDecision{}
+func Run(ctx context.Context, translate Func, work Work, items []PendingString, concurrency int) Result {
+	var result Result
+	decisions := map[string]Decision{}
 	order := make([]string, 0, len(items))
-	sources := map[string]pendingString{}
-	var first, retry []pendingString
+	sources := map[string]PendingString{}
+	var first, retry []PendingString
 	for _, item := range items {
 		order = append(order, item.Key)
 		sources[item.Key] = item
@@ -52,7 +52,7 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 		review := reviewAnswers(work, answers.Translated, sources, false)
 		result.noteFailures(answers)
 		for key, code := range answers.Rejected {
-			decisions[key] = segmentDecision{Key: key, Status: promptctx.SegmentFailed, FailureCode: code, Asked: 1}
+			decisions[key] = Decision{Key: key, Status: promptctx.SegmentFailed, FailureCode: code, Asked: 1}
 		}
 		for _, decision := range review.decisions {
 			decision.Asked = 1
@@ -88,7 +88,7 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 		result.noteFailures(answers)
 		for key, code := range answers.Rejected {
 			previous := decisions[key]
-			decisions[key] = segmentDecision{
+			decisions[key] = Decision{
 				Key: key, Status: promptctx.SegmentFailed, FailureCode: code, Asked: previous.Asked + 1,
 				GlossaryRetried: sources[key].GlossaryRetried,
 			}
@@ -113,7 +113,7 @@ func translateAndReview(ctx context.Context, translate translateFunc, work chunk
 }
 
 // noteFailures keeps why strings went unanswered. The second ask's reason replaces the first's.
-func (r *chunkResult) noteFailures(answers chunkAnswers) {
+func (r *Result) noteFailures(answers chunkAnswers) {
 	for key, code := range answers.Unanswered {
 		if r.UnansweredCodes == nil {
 			r.UnansweredCodes = map[string]string{}
@@ -124,11 +124,11 @@ func (r *chunkResult) noteFailures(answers chunkAnswers) {
 }
 
 type reviewed struct {
-	decisions []segmentDecision
+	decisions []Decision
 	feedback  []string
 }
 
-func reviewAnswers(work chunkWork, translated map[string]string, sources map[string]pendingString, final bool) reviewed {
+func reviewAnswers(work Work, translated map[string]string, sources map[string]PendingString, final bool) reviewed {
 	rows := make([]promptctx.AnswerRow, 0, len(translated))
 	for key, text := range translated {
 		item := sources[key]
@@ -140,7 +140,7 @@ func reviewAnswers(work chunkWork, translated map[string]string, sources map[str
 	review := promptctx.ReviewAnswers(rows, final, work.Prompt.Context.GlossaryTerms, work.Prompt.PlaceholderPatterns, work.StrictTerminology)
 	out := reviewed{feedback: review.FeedbackByLocale[work.Locale]}
 	for _, outcome := range review.Outcomes {
-		decision := segmentDecision{Key: outcome.Key, Status: outcome.Status, GlossaryRetried: outcome.GlossaryRetried}
+		decision := Decision{Key: outcome.Key, Status: outcome.Status, GlossaryRetried: outcome.GlossaryRetried}
 		switch {
 		case outcome.Text != nil:
 			decision.Text, decision.FromSource = *outcome.Text, true
