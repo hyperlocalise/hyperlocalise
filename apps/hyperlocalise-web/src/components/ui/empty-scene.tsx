@@ -50,6 +50,12 @@ const SCENES = {
     // Turned round, to look at the sign.
     unicorn: "translate(232 26) scale(-1.5 1.5)",
   },
+  /** Two bubbles whose plug came out: the person is offline. */
+  offline: { image: "/images/empty-scenes/offline.svg" },
+  /** A sleeping cloud with a plaster: our servers don't answer. */
+  outage: { image: "/images/empty-scenes/outage.svg" },
+  /** The plug is back in. */
+  back: { image: "/images/empty-scenes/back.svg" },
 } satisfies Record<string, Scene>;
 
 export type EmptySceneName = keyof typeof SCENES;
