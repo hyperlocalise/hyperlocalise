@@ -20,14 +20,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   ContentEditorPresenceStore,
   presenceFileKey,
-} from "@/components/content-editor/presence/content-editor-presence-store";
+} from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
@@ -80,15 +80,13 @@ describe("ContentEditorFileViewPanel", () => {
     ]);
     render(
       <ContentEditorTestProviders>
-        <ContentEditorLiveSyncContext.Provider
-          value={{ presence } as unknown as ContentEditorLiveSync}
-        >
+        <ContentEditorLiveSyncProvider value={{ presence } as unknown as ContentEditorLiveSync}>
           <ContentEditorFileViewPanel
             segment={imageSegment({ id: "guide.md", contentKind: "document" })}
             selectedSegmentId="heading"
             viewerId="markdown"
           />
-        </ContentEditorLiveSyncContext.Provider>
+        </ContentEditorLiveSyncProvider>
       </ContentEditorTestProviders>,
     );
     expect(screen.getByText("Grace Hopper is on this string")).toBeInTheDocument();
@@ -107,16 +105,14 @@ describe("ContentEditorFileViewPanel", () => {
     ]);
     render(
       <ContentEditorTestProviders>
-        <ContentEditorLiveSyncContext.Provider
-          value={{ presence } as unknown as ContentEditorLiveSync}
-        >
+        <ContentEditorLiveSyncProvider value={{ presence } as unknown as ContentEditorLiveSync}>
           <ContentEditorFileViewPanel
             segment={imageSegment({ id: "file-1", contentKind: "document" })}
             selectedSegmentId="heading"
             viewerId="markdown"
             isWholeDocument
           />
-        </ContentEditorLiveSyncContext.Provider>
+        </ContentEditorLiveSyncProvider>
       </ContentEditorTestProviders>,
     );
     expect(

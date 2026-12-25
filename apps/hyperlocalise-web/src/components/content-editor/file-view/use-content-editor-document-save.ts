@@ -17,12 +17,12 @@ import {
   failureReason,
   useContentEditorFailures,
 } from "@/packages/content-editor/showing-failures/failures";
-import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
+import { contentEditorConflictNoticeMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import type { DocumentDraftBase } from "@/packages/documents/editing-documents/document-autosave";
 
 /**

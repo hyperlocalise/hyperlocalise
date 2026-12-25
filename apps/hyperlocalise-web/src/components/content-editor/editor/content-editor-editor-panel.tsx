@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";

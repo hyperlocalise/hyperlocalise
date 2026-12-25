@@ -24,7 +24,7 @@ import {
   VideoIcon,
 } from "@phosphor-icons/react";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
-import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
@@ -40,8 +40,8 @@ import {
   ContentEditorDifferentTranslationsBadge,
   ContentEditorGroupVariantsGate,
 } from "../groups/content-editor-group-variants";
-import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
@@ -148,8 +148,8 @@ import {
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,

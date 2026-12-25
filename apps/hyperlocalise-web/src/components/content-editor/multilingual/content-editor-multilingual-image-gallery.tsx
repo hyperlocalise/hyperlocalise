@@ -39,9 +39,9 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Language } from "@/components/ui/language";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";

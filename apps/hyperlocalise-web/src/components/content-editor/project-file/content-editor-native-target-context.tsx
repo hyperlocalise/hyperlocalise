@@ -18,11 +18,11 @@ import {
   ContentEditorFailuresContext,
   type ContentEditorFailures,
 } from "@/packages/content-editor/showing-failures/failures";
-import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "./live-sync/content-editor-live-sync-context";
 import {
   ContentEditorRefusedSavesContext,
   type ContentEditorRefusedSaves,
-} from "./content-editor-refused-saves";
+} from "@/packages/content-editor/working-together/refused-saves";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   createTargetBatcher,
@@ -81,13 +81,13 @@ export function NativeTargetProvider({
 }) {
   return (
     <NativeTargetContext.Provider value={loader}>
-      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
         <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
           <ContentEditorFailuresContext.Provider value={failures}>
             {children}
           </ContentEditorFailuresContext.Provider>
         </ContentEditorRefusedSavesContext.Provider>
-      </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorLiveSyncProvider>
     </NativeTargetContext.Provider>
   );
 }

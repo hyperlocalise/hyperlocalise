@@ -14,27 +14,27 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
-import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
-import { ContentEditorLiveSyncContext } from "../project-file/live-sync/content-editor-live-sync-context";
-import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
-import { ContentEditorPresenceField } from "./content-editor-presence-field";
-import { useReportPresenceEdited } from "./content-editor-presence-edited";
-import { ContentEditorPresenceStore, presenceFileKey } from "./content-editor-presence-store";
+import type { ContentEditorLiveEditing } from "./live-editing";
+import { ContentEditorConflictsStore } from "./conflicts-store";
+import { ContentEditorLiveEditingContext } from "./live-editing";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import { ContentEditorPresenceField } from "./presence-field";
+import { useReportPresenceEdited } from "./presence-edited";
+import { ContentEditorPresenceStore, presenceFileKey } from "./presence-store";
 
 const focusString = vi.fn();
 const leaveString = vi.fn();
-const edits = new ContentEditorEditsStore(() => Promise.resolve());
+const edits = { conflicts: new ContentEditorConflictsStore() };
 let presence: ContentEditorPresenceStore;
 
 const field = (segmentId: string) => (
-  <ContentEditorLiveSyncContext.Provider
-    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+  <ContentEditorLiveEditingContext.Provider
+    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveEditing}
   >
     <ContentEditorPresenceField segmentIds={[segmentId]} targetLocale="fr">
       <textarea aria-label="Translation" />
     </ContentEditorPresenceField>
-  </ContentEditorLiveSyncContext.Provider>
+  </ContentEditorLiveEditingContext.Provider>
 );
 const graceIsOn = (keyId: string, editing: boolean) =>
   act(() =>
@@ -53,8 +53,8 @@ const documentField = ({
   canEdit = true,
   savesStrings = false,
 } = {}) => (
-  <ContentEditorLiveSyncContext.Provider
-    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+  <ContentEditorLiveEditingContext.Provider
+    value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveEditing}
   >
     <ContentEditorPresenceField
       segmentIds={[segmentId, fileId]}
@@ -65,7 +65,7 @@ const documentField = ({
     >
       <DocumentEditor hasChanges={hasChanges} />
     </ContentEditorPresenceField>
-  </ContentEditorLiveSyncContext.Provider>
+  </ContentEditorLiveEditingContext.Provider>
 );
 const graceEditsDocument = (editing: boolean) =>
   act(() =>
@@ -85,7 +85,7 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("adds nothing around the input without live sync", () => {
-    const { container } = renderWithContentEditorProviders(
+    const { container } = renderWithIntl(
       <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" className="flex-1">
         <textarea aria-label="Translation" />
       </ContentEditorPresenceField>,
@@ -98,7 +98,7 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("names the person on the string, and follows them to another", () => {
-    renderWithContentEditorProviders(field("a"));
+    renderWithIntl(field("a"));
     graceIsOn("a", false);
     expect(screen.getByText("Grace Hopper")).toBeTruthy();
     expect(screen.getByText("Grace Hopper is on this string")).toBeTruthy();
@@ -107,14 +107,14 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("counts an open image as being on it, also while nothing in it has the focus", () => {
-    const { unmount } = renderWithContentEditorProviders(
-      <ContentEditorLiveSyncContext.Provider
-        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+    const { unmount } = renderWithIntl(
+      <ContentEditorLiveEditingContext.Provider
+        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveEditing}
       >
         <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" isOpen>
           <button type="button">Upload</button>
         </ContentEditorPresenceField>
-      </ContentEditorLiveSyncContext.Provider>,
+      </ContentEditorLiveEditingContext.Provider>,
     );
     const focus = { segmentIds: ["a"], targetLocale: "fr", editing: false };
     expect(focusString).toHaveBeenLastCalledWith(expect.anything(), focus);
@@ -126,14 +126,14 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("puts no marker over a whole panel, but still reports it", () => {
-    renderWithContentEditorProviders(
-      <ContentEditorLiveSyncContext.Provider
-        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+    renderWithIntl(
+      <ContentEditorLiveEditingContext.Provider
+        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveEditing}
       >
         <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" isOpen isPane>
           <p>Document</p>
         </ContentEditorPresenceField>
-      </ContentEditorLiveSyncContext.Provider>,
+      </ContentEditorLiveEditingContext.Provider>,
     );
     graceIsOn("a", false);
     expect(screen.queryByText("Grace Hopper is on this string")).toBeNull();
@@ -145,7 +145,7 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("warns only while both are in the string and the other has typed", () => {
-    renderWithContentEditorProviders(field("a"));
+    renderWithIntl(field("a"));
     const input = screen.getByRole("textbox");
     graceIsOn("a", true);
     expect(screen.queryByRole("status")).toBeNull();
@@ -156,7 +156,7 @@ describe("ContentEditorPresenceField", () => {
   });
 
   it("reports the focus, the first keystroke and leaving", () => {
-    renderWithContentEditorProviders(field("a"));
+    renderWithIntl(field("a"));
     const input = screen.getByRole("textbox");
     act(() => input.focus());
     fireEvent.input(input, { target: { value: "B" } });
@@ -172,7 +172,7 @@ describe("ContentEditorPresenceField", () => {
 
   describe("around a whole document", () => {
     it("warns about someone who changed it anywhere, and says what a save does", () => {
-      const { rerender } = renderWithContentEditorProviders(documentField());
+      const { rerender } = renderWithIntl(documentField());
       graceEditsDocument(false);
       expect(screen.getByRole("status").textContent).toBe("");
       graceEditsDocument(true);
@@ -186,7 +186,7 @@ describe("ContentEditorPresenceField", () => {
     });
 
     it("says the person is editing once the document changed, until another one opens", () => {
-      const { rerender } = renderWithContentEditorProviders(documentField());
+      const { rerender } = renderWithIntl(documentField());
       fireEvent.input(screen.getByRole("textbox"), { target: { value: "x" } });
       expect(lastEditing()).toBe(false);
       rerender(documentField({ hasChanges: true }));

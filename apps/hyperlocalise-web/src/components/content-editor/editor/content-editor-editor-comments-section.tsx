@@ -37,7 +37,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
-import { ContentEditorCommentAvatar } from "@/components/content-editor/editor/content-editor-comment-avatar";
+import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
 import { ContentEditorCommentMentionComposer } from "@/components/content-editor/editor/content-editor-comment-mention-composer";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import {

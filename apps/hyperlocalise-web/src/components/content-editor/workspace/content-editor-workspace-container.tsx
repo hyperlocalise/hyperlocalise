@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorPageFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { ContentEditorWorkspacePageFailure } from "@/components/content-editor/failures/content-editor-workspace-page-failure";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ContentEditorRowMenuProvider,
@@ -403,7 +403,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
             findReplace={findReplace}
           />
         </ContentEditorPanelErrorBoundary>
-        <ContentEditorPageFailure />
+        <ContentEditorWorkspacePageFailure />
 
         <ContentEditorPanelErrorBoundary
           scope="workspace"

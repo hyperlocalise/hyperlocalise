@@ -29,7 +29,7 @@ import {
   getCatShortcutLabel,
   type ContentEditorShortcutId,
 } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -176,7 +176,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         spacing="1u"
       >
         <ContentEditorSyncStatus />
-        <ContentEditorPresenceHeaderAvatars />
+        <ContentEditorPresenceHeaderAvatars
+          presence={workspace.presence}
+          targetLocale={workspace.page.targetLocale}
+        />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />

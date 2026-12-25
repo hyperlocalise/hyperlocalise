@@ -26,10 +26,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
-import { useContentEditorRefusedSaves } from "../project-file/content-editor-refused-saves";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { contentEditorConflictNoticeMessages as messages } from "./content-editor-conflict-notice.messages";
+import type { ContentEditorCellNotice } from "./conflicts-store";
+import { useContentEditorRefusedSaves } from "./refused-saves";
+import { useContentEditorLiveEditing } from "./live-editing";
+import { contentEditorConflictNoticeMessages as messages } from "./conflict-notice.messages";
 
 /**
  * Under a translation input: what someone else did to its string while the person was working on
@@ -44,7 +44,7 @@ export const ContentEditorConflictNotice = observer(function ContentEditorConfli
 }) {
   // Reads the store through a method: the React Compiler would cache its answer.
   "use no memo";
-  const liveSync = useContentEditorLiveSync();
+  const liveSync = useContentEditorLiveEditing();
   const refusedSaves = useContentEditorRefusedSaves();
   const conflicts = liveSync ? liveSync.edits.conflicts : refusedSaves?.conflicts;
   const notice = conflicts?.noticeOn(segmentIds, targetLocale);
@@ -75,7 +75,7 @@ const DeletedNotice = observer(function DeletedNotice({
 }) {
   "use no memo";
   const intl = useIntl();
-  const text = useContentEditorLiveSync()?.edits.conflicts.unsavedText(notice);
+  const text = useContentEditorLiveEditing()?.edits.conflicts.unsavedText(notice);
   return (
     <NoticeFrame>
       <Text role="alert" wrapStyle="pretty" size="inherit">
@@ -98,7 +98,7 @@ function ChangedNotice({
   notice: Extract<ContentEditorCellNotice, { theirs: string }>;
 }) {
   const intl = useIntl();
-  const liveSync = useContentEditorLiveSync();
+  const liveSync = useContentEditorLiveEditing();
   const refusedSaves = useContentEditorRefusedSaves();
   const labelId = useId();
   const [isOpen, setIsOpen] = useState(notice.kind === "conflict");

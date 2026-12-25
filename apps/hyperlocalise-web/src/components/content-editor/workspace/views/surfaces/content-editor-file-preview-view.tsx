@@ -19,8 +19,8 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
-import { findPreviewSegment } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { isParseBackDocumentPath } from "@/components/content-editor/project-file/content-editor-document-parse-back";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";

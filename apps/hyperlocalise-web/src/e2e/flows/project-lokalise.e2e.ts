@@ -18,7 +18,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
+import { contentEditorConflictNoticeMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { db, schema } from "@/lib/database/client";
 import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";

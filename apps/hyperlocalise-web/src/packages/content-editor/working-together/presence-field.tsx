@@ -17,12 +17,12 @@ import { useIntl } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
-import { ContentEditorConflictNotice } from "../conflicts/content-editor-conflict-notice";
-import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { PresenceEditedContext } from "./content-editor-presence-edited";
-import { ContentEditorPresenceMarker } from "./content-editor-presence-marker";
-import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
+import { ContentEditorConflictNotice } from "./conflict-notice";
+import type { ContentEditorLiveEditing } from "./live-editing";
+import { useContentEditorLiveEditing } from "./live-editing";
+import { PresenceEditedContext } from "./presence-edited";
+import { ContentEditorPresenceMarker } from "./presence-marker";
+import { contentEditorPresenceMessages as messages } from "./presence.messages";
 import { usePresenceNames } from "./use-presence-names";
 
 export type PresenceDocument = {
@@ -52,7 +52,7 @@ type FieldProps = {
 
 /** Without live sync, only says when the server refused a save because someone saved first. */
 export function ContentEditorPresenceField(props: FieldProps) {
-  const liveSync = useContentEditorLiveSync();
+  const liveSync = useContentEditorLiveEditing();
   if (liveSync) return <LiveField {...props} liveSync={liveSync} />;
   return (
     <>
@@ -79,7 +79,7 @@ const LiveField = observer(function LiveField({
   className,
   children,
   liveSync,
-}: FieldProps & { liveSync: ContentEditorLiveSync }) {
+}: FieldProps & { liveSync: ContentEditorLiveEditing }) {
   // Reads the store through a method: the React Compiler would cache its answer.
   "use no memo";
   const intl = useIntl();

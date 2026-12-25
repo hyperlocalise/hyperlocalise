@@ -12,8 +12,6 @@
  */
 import { makeAutoObservable, observable } from "mobx";
 
-import type { ScopePeer } from "@/lib/harmonia/harmonia-client";
-
 /** Someone else in the open file. Their name can be empty. */
 export type ContentEditorPresencePerson = {
   userId: string;
@@ -22,7 +20,15 @@ export type ContentEditorPresencePerson = {
   editing: boolean;
 };
 
-type FilePeers = { targetLocale: string; peers: readonly ScopePeer[] };
+/** One open tab of someone else, and the string it is on. */
+export type ContentEditorPresencePeer = {
+  userId: string;
+  userName: string;
+  keyId: string;
+  editing: boolean;
+};
+
+type FilePeers = { targetLocale: string; peers: readonly ContentEditorPresencePeer[] };
 
 /** Who else is in the open list's files, and on which string. Live sync writes it. */
 export class ContentEditorPresenceStore {
@@ -39,7 +45,7 @@ export class ContentEditorPresenceStore {
   }
 
   /** `fileKey` names one file in one language: see {@link presenceFileKey}. */
-  setPeers(fileKey: string, targetLocale: string, peers: readonly ScopePeer[]) {
+  setPeers(fileKey: string, targetLocale: string, peers: readonly ContentEditorPresencePeer[]) {
     if (peers.length > 0) this.files.set(fileKey, { targetLocale, peers });
     else this.files.delete(fileKey);
   }
@@ -49,7 +55,7 @@ export class ContentEditorPresenceStore {
   }
 
   private get byString() {
-    const strings = new Map<string, ScopePeer[]>();
+    const strings = new Map<string, ContentEditorPresencePeer[]>();
     for (const { targetLocale, peers } of this.files.values()) {
       for (const peer of peers) {
         if (!peer.keyId) continue;
@@ -103,7 +109,7 @@ const compare = (left: string, right: string) => (left < right ? -1 : left > rig
 
 /** One entry for each person, however many tabs they have open, in an order that stays put. */
 function uniquePeople(
-  peers: readonly ScopePeer[],
+  peers: readonly ContentEditorPresencePeer[],
   order = (left: ContentEditorPresencePerson, right: ContentEditorPresencePerson) =>
     Number(right.editing) - Number(left.editing) || compare(left.userId, right.userId),
 ) {

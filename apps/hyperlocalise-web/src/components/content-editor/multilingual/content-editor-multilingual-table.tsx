@@ -51,8 +51,8 @@ import type {
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
@@ -91,8 +91,8 @@ import type {
 } from "./store/content-editor-image-generation-controller";
 import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
-import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { Meter } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";

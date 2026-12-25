@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isSaveFailureCheck } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { reaction, type IReactionDisposer } from "mobx";
@@ -19,6 +20,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { saveFailureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import type {
   ContentEditorAiRecommendationResult,
   ContentEditorBulkApproveResult,
@@ -49,10 +51,7 @@ import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
-import {
-  glossaryTermsForSegment,
-  isSaveFailureCheck,
-} from "../store/content-editor-workspace-store-utils";
+import { glossaryTermsForSegment } from "../store/content-editor-workspace-store-utils";
 
 const SEGMENT_VALIDATION_DEBOUNCE_MS = 300;
 
@@ -793,9 +792,7 @@ export class ContentEditorReviewController {
     const message =
       error instanceof Error
         ? error.message
-        : this.ports.intl.formatMessage(
-            contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-          );
+        : this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed);
     this.workspace.addSaveFailureCheck(
       segmentId,
       message,
@@ -807,9 +804,7 @@ export class ContentEditorReviewController {
       !(error instanceof ContentEditorSessionExpiredError)
     ) {
       this.ports.failures.showOnPage({
-        title: this.ports.intl.formatMessage(
-          contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-        ),
+        title: this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed),
         reason: message,
         segmentId,
       });

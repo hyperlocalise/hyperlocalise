@@ -16,9 +16,9 @@ import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useState, useTransition } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { ContentEditorOccurrenceBadge } from "@/components/content-editor/groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";

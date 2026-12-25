@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { storedFileIdFromAssetSrc } from "./content-editor-file-save";
+import { storedFileIdFromAssetSrc } from "./file-save";
 
 describe("storedFileIdFromAssetSrc", () => {
   it.each([

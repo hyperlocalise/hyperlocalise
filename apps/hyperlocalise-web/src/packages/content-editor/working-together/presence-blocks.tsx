@@ -19,9 +19,9 @@ import {
   findSegmentBlocks,
   previewTextBlocks,
   type PreviewSegmentCandidate,
-} from "../file-view/content-editor-preview-segment-link";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { ContentEditorPresenceMarker } from "./content-editor-presence-marker";
+} from "@/packages/strings/describing-strings/string-in-page";
+import { useContentEditorLiveEditing } from "./live-editing";
+import { ContentEditorPresenceMarker } from "./presence-marker";
 
 /** Typing changes the document many times a second. The marks can wait for a pause. */
 const FIND_DELAY_MS = 150;
@@ -54,7 +54,7 @@ export const ContentEditorPresenceBlocks = observer(function ContentEditorPresen
   // Reads the store through a method: the React Compiler would cache its answer.
   "use no memo";
   const strings =
-    useContentEditorLiveSync()?.presence.stringsWithPeople(
+    useContentEditorLiveEditing()?.presence.stringsWithPeople(
       document.fileId,
       document.targetLocale,
     ) ?? [];

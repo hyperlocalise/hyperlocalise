@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorRepeatCount } from "./content-editor-repeat-count";
+import { contentEditorRepeatCount } from "./repeat-count";
 
 describe("contentEditorRepeatCount", () => {
   it("prefers a grouped row's occurrences", () => {

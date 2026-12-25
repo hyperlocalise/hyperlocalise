@@ -20,13 +20,14 @@ import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 
-import { useContentEditorRefusedSaves } from "../project-file/content-editor-refused-saves";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { contentEditorWorkspaceContainerMessages } from "../shared/content-editor.messages";
-import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
-import { isSaveFailureCheck } from "../workspace/store/content-editor-workspace-store-utils";
-import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
-import { contentEditorFailuresMessages as messages } from "./content-editor-failures.messages";
+import { useContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
+import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
+import { saveFailureMessages } from "./failures.messages";
+import {
+  isSaveFailureCheck,
+  type ContentEditorFormatCheck,
+} from "@/packages/strings/describing-strings/string-types";
+import { contentEditorFailuresMessages as messages } from "./failures.messages";
 import {
   ContentEditorFailuresContext,
   type ContentEditorFailure,
@@ -87,7 +88,7 @@ export const ContentEditorStringFailure = observer(function ContentEditorStringF
   "use no memo";
   const intl = useIntl();
   const failures = useContext(ContentEditorFailuresContext);
-  const liveSync = useContentEditorLiveSync();
+  const liveSync = useContentEditorLiveEditing();
   const refusedSaves = useContentEditorRefusedSaves();
   const [closedSave, setClosedSave] = useState<ContentEditorFormatCheck>();
   useEffect(() => failures?.addPlace(segmentId), [failures, segmentId]);
@@ -107,7 +108,7 @@ export const ContentEditorStringFailure = observer(function ContentEditorStringF
   ) : (
     <Notice
       failure={{
-        title: intl.formatMessage(contentEditorWorkspaceContainerMessages.saveTranslationFailed),
+        title: intl.formatMessage(saveFailureMessages.saveTranslationFailed),
         reason: failedSave?.message,
       }}
       onDismiss={isFloating ? () => setClosedSave(failedSave) : undefined}
@@ -127,15 +128,21 @@ export const ContentEditorStringFailure = observer(function ContentEditorStringF
 });
 
 /** Above the list: what failed for many strings at once, or for the whole file. */
-export const ContentEditorPageFailure = observer(function ContentEditorPageFailure() {
+export const ContentEditorPageFailure = observer(function ContentEditorPageFailure({
+  hasString,
+  onShowString,
+}: {
+  /** Whether a string is in the list, so that the failure can lead to it. */
+  hasString?: (segmentId: string) => boolean;
+  onShowString?: (segmentId: string) => void;
+} = {}) {
   const failures = useContext(ContentEditorFailuresContext);
-  const workspace = useOptionalCatWorkspace();
   useEffect(() => failures?.addPlace(), [failures]);
 
   const failure = failures?.page;
   if (!failures || !failure) return null;
   const { segmentId } = failure;
-  const canShowString = !failure.action && segmentId && workspace?.queue.segmentMeta.has(segmentId);
+  const canShowString = !failure.action && segmentId && hasString?.(segmentId);
   return (
     <Box paddingX="1.5u" paddingY="1u" flexSize="fixed">
       <Notice
@@ -145,7 +152,7 @@ export const ContentEditorPageFailure = observer(function ContentEditorPageFailu
                 ...failure,
                 action: {
                   label: <FormattedMessage {...messages.showString} />,
-                  onClick: () => workspace?.setSelectedSegmentId(segmentId),
+                  onClick: () => onShowString?.(segmentId),
                 },
               }
             : failure

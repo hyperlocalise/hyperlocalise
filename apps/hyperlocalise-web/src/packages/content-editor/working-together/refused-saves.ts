@@ -16,8 +16,8 @@ import {
   ContentEditorConflictsStore,
   type ContentEditorCell,
   type ContentEditorCellNotice,
-} from "./live-sync/content-editor-conflicts-store";
-import type { ContentEditorLiveDrafts } from "./live-sync/content-editor-live-sync";
+} from "./conflicts-store";
+import type { ContentEditorLiveDrafts } from "./live-editing";
 
 /**
  * Shows the newer text next to the person's own after a save was refused, in an editor without

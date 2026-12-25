@@ -15,7 +15,7 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { contentEditorFailuresMessages as failureMessages } from "@/components/content-editor/failures/content-editor-failures.messages";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
 import {

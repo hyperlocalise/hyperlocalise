@@ -17,6 +17,7 @@ import { Row } from "@/components/ui/layout/row";
 
 import { ContentEditorHiddenStringBadge } from "./hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "./locked-string-badge";
+import { ContentEditorOccurrenceBadge } from "./occurrence-badge";
 import { ContentEditorOutsideTaskBadge } from "./outside-task-badge";
 import { ContentEditorSourceChangedBadge } from "./source-changed-badge";
 import {
@@ -69,4 +70,14 @@ export const ApprovingSource: Story = {
 /** Everyone else sees why they have to wait. */
 export const SourceReviewByOthers: Story = {
   render: () => <ContentEditorSourceReviewNotice segment={waiting} />,
+};
+
+/** A row that stands for several strings with the same source text. */
+export const Occurrences: Story = {
+  render: () => (
+    <Row spacing="1u">
+      <ContentEditorOccurrenceBadge count={3} />
+      <ContentEditorOccurrenceBadge count={3} divergent />
+    </Row>
+  ),
 };

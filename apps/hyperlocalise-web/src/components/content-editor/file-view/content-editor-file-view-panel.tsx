@@ -46,8 +46,8 @@ import {
   type ContentEditorFileSaveOptions,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
@@ -72,7 +72,7 @@ import { cn } from "@/lib/primitives/cn";
 import {
   ContentEditorPresenceDocumentAvatars,
   ContentEditorPresenceRowAvatars,
-} from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -113,7 +113,7 @@ import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
 import type {
   PreviewBlockClick,
   PreviewSegmentCandidate,
-} from "./content-editor-preview-segment-link";
+} from "@/packages/strings/describing-strings/string-in-page";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>

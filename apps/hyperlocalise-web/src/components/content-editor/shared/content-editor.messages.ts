@@ -490,11 +490,6 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     id: "orq/QuS79V",
     description: "Fallback error when TMS visual context preview fails to load",
   },
-  saveTranslationFailed: {
-    defaultMessage: "Couldn't save the translation.",
-    id: "V50ircXRip",
-    description: "Fallback error when approving or saving a CAT translation fails",
-  },
   unsavedPageNavigationTitle: {
     defaultMessage: "Leave page with unsaved changes?",
     id: "mctwKXU94p",

@@ -14,7 +14,7 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import {
   ContentEditorStaleFileError,
   storedFileIdFromAssetSrc,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 

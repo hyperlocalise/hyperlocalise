@@ -15,7 +15,7 @@
 import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
-import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import { ContentEditorPresenceRowAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
@@ -38,8 +38,8 @@ import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strin
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { Box } from "@/components/ui/layout/box";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 

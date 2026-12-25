@@ -14,31 +14,28 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
-import {
-  ContentEditorRefusedSaves,
-  ContentEditorRefusedSavesContext,
-} from "../project-file/content-editor-refused-saves";
-import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
-import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "../project-file/live-sync/content-editor-live-sync-context";
-import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
-import { ContentEditorConflictNotice } from "./content-editor-conflict-notice";
+import { ContentEditorConflictsStore } from "./conflicts-store";
+import { ContentEditorRefusedSaves, ContentEditorRefusedSavesContext } from "./refused-saves";
+import type { ContentEditorCellNotice } from "./conflicts-store";
+import type { ContentEditorLiveEditing } from "./live-editing";
+import { ContentEditorLiveEditingContext } from "./live-editing";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import { ContentEditorConflictNotice } from "./conflict-notice";
 
 const cell = { sourcePath: "en.json", targetLocale: "fr", segmentId: "a" };
 const keepMine = vi.fn(() => Promise.resolve(true));
 const takeTheirs = vi.fn();
 const writeText = vi.fn((_text: string) => Promise.resolve());
-let edits: ContentEditorEditsStore;
+let edits: { conflicts: ContentEditorConflictsStore };
 let mine: string | undefined;
 
 function show(notice: ContentEditorCellNotice) {
-  renderWithContentEditorProviders(
-    <ContentEditorLiveSyncContext.Provider
-      value={{ edits, keepMine, takeTheirs } as unknown as ContentEditorLiveSync}
+  renderWithIntl(
+    <ContentEditorLiveEditingContext.Provider
+      value={{ edits, keepMine, takeTheirs } as unknown as ContentEditorLiveEditing}
     >
       <ContentEditorConflictNotice segmentIds={["a"]} targetLocale="fr" />
-    </ContentEditorLiveSyncContext.Provider>,
+    </ContentEditorLiveEditingContext.Provider>,
   );
   act(() => edits.conflicts.show(notice));
 }
@@ -51,7 +48,7 @@ describe("ContentEditorConflictNotice", () => {
   beforeEach(() => {
     mine = "Salut";
     vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
-    edits = new ContentEditorEditsStore(() => Promise.resolve());
+    edits = { conflicts: new ContentEditorConflictsStore() };
     edits.conflicts.setDrafts({
       isDirty: () => true,
       subscribe: () => () => {},
@@ -101,7 +98,7 @@ describe("ContentEditorConflictNotice", () => {
       },
       discard,
     });
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
         <ContentEditorConflictNotice segmentIds={["a"]} targetLocale="fr" />
       </ContentEditorRefusedSavesContext.Provider>,

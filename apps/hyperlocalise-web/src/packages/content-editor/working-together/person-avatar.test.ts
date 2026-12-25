@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   contentEditorCommentAuthorInitials,
   contentEditorCommentAuthorTint,
-} from "./content-editor-comment-avatar";
+} from "./person-avatar";
 
 describe("comment avatars", () => {
   it("uses up to two initials", () => {

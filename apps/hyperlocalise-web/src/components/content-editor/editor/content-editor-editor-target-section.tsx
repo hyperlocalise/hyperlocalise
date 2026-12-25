@@ -31,7 +31,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 

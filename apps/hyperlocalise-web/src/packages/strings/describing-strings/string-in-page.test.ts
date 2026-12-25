@@ -18,7 +18,7 @@ import {
   findSegmentBlocks,
   previewTextBlocks,
   readPreviewBlockClick,
-} from "./content-editor-preview-segment-link";
+} from "./string-in-page";
 
 const rows = [
   { id: "title", texts: ["Bienvenue", "Welcome"] },

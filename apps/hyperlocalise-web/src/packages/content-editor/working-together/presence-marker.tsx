@@ -17,9 +17,9 @@ import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import { contentEditorPersonTint } from "../editor/content-editor-comment-avatar";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
+import { contentEditorPersonTint } from "./person-avatar";
+import { useContentEditorLiveEditing } from "./live-editing";
+import { contentEditorPresenceMessages as messages } from "./presence.messages";
 import { usePresenceNames } from "./use-presence-names";
 
 /**
@@ -50,7 +50,7 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
   "use no memo";
   const intl = useIntl();
   const { nameOf, namesOf } = usePresenceNames();
-  const liveSync = useContentEditorLiveSync();
+  const liveSync = useContentEditorLiveEditing();
   const people = liveSync?.presence.peopleOn(segmentIds, targetLocale) ?? [];
   const highlight = liveSync?.edits.conflicts.isHighlighted(segmentIds, targetLocale) ? (
     <div

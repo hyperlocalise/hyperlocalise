@@ -27,7 +27,7 @@ import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branc
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
-import { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import {
   ContentEditorFailures,
@@ -210,8 +210,8 @@ import {
   storedFileIdFromAssetSrc,
   type ContentEditorFileSaveOptions,
   type ContentEditorFileSaveResult,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";

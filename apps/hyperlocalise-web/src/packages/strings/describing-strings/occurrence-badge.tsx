@@ -17,7 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { groupMessages as m } from "./content-editor-groups.messages";
+import { occurrenceBadgeMessages } from "./occurrence-badge.messages";
 
 /** Marks a grouped row whose translation is saved to several identical strings. */
 export function ContentEditorOccurrenceBadge({
@@ -29,7 +29,10 @@ export function ContentEditorOccurrenceBadge({
   divergent?: boolean;
 }) {
   const intl = useIntl();
-  const label = intl.formatMessage(divergent ? m.occurrencesDivergent : m.occurrences, { count });
+  const label = intl.formatMessage(
+    divergent ? occurrenceBadgeMessages.occurrencesDivergent : occurrenceBadgeMessages.occurrences,
+    { count },
+  );
   return (
     <Tooltip>
       <TooltipTrigger
@@ -43,7 +46,7 @@ export function ContentEditorOccurrenceBadge({
           />
         }
       >
-        <FormattedMessage {...m.occurrenceBadge} values={{ count }} />
+        <FormattedMessage {...occurrenceBadgeMessages.occurrenceBadge} values={{ count }} />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

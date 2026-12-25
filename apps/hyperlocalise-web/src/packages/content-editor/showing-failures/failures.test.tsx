@@ -16,12 +16,9 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
-import {
-  ContentEditorPageFailure,
-  ContentEditorStringFailure,
-} from "@/components/content-editor/failures/content-editor-failure-notices";
+import { ContentEditorPageFailure, ContentEditorStringFailure } from "./failure-notices";
 import {
   ContentEditorFailures,
   ContentEditorFailuresContext,
@@ -38,7 +35,7 @@ const saveFailed: ContentEditorFormatCheck = {
 };
 
 function show(failures: ContentEditorFailures, checks?: ContentEditorFormatCheck[]) {
-  renderWithContentEditorProviders(
+  renderWithIntl(
     <ContentEditorFailuresContext.Provider value={failures}>
       <ContentEditorPageFailure />
       <ul>

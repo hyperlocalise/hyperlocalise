@@ -16,14 +16,14 @@ import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
-import type { ContentEditorStaleFile } from "@/components/content-editor/shared/content-editor-file-save";
+import type { ContentEditorStaleFile } from "./file-save";
 import { Text } from "@/components/ui/typography";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 
-import { contentEditorConflictNoticeMessages } from "./content-editor-conflict-notice.messages";
-import { contentEditorStaleFileNoticeMessages as messages } from "./content-editor-stale-file-notice.messages";
+import { contentEditorConflictNoticeMessages } from "./conflict-notice.messages";
+import { contentEditorStaleFileNoticeMessages as messages } from "./stale-file-notice.messages";
 
 /**
  * Over a file whose save was refused because someone else saved it first. The person's edits stay

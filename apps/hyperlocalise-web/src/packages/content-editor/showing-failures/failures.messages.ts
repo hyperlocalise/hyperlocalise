@@ -26,3 +26,11 @@ export const contentEditorFailuresMessages = defineMessages({
       "Content editor: under a string, when the AI explanation of a guideline check on it fails",
   },
 });
+
+export const saveFailureMessages = defineMessages({
+  saveTranslationFailed: {
+    defaultMessage: "Couldn't save the translation.",
+    id: "V50ircXRip",
+    description: "Fallback error when approving or saving a CAT translation fails",
+  },
+});

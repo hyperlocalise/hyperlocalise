@@ -12,6 +12,8 @@ someone can't translate it.
 - `locked-string-badge.tsx`, `hidden-string-badge.tsx`, `outside-task-badge.tsx`,
   `source-changed-badge.tsx`, `source-review.tsx`: why a string can't be translated, or needs another
   look. `isContentEditorSegmentReadOnly` in `read-only.ts` is the rule behind them
+- `occurrence-badge.tsx` and `repeat-count.ts`: how many identical strings a row stands for
+- `string-in-page.ts`: finds a string's text in a rendered document, and the string behind a click
 - `format-check-tone.ts`: the color of a check
 - `share-link.ts`: the address that opens one string
 

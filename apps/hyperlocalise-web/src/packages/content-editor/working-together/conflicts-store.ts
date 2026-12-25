@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable, observable, observableRef } from "mobx";
 
-import type { ContentEditorLiveDrafts } from "./content-editor-live-sync";
+import type { ContentEditorLiveDrafts } from "./live-editing";
 
 /** One string in one language, in one file. */
 export type ContentEditorCell = {

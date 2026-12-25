@@ -12,8 +12,8 @@
  */
 import { useIntl } from "react-intl";
 
-import type { ContentEditorPresencePerson } from "./content-editor-presence-store";
-import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
+import type { ContentEditorPresencePerson } from "./presence-store";
+import { contentEditorPresenceMessages as messages } from "./presence.messages";
 
 export function usePresenceNames() {
   const intl = useIntl();

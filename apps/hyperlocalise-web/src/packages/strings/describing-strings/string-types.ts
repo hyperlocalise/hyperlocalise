@@ -427,3 +427,7 @@ export type ContentEditorWorkspaceShell = Omit<
   ContentEditorWorkspaceState,
   "queueSegments" | "segments"
 >;
+
+/** The check that keeps a failed save on a string until its text is saved. */
+export const isSaveFailureCheck = (check: ContentEditorFormatCheck) =>
+  check.id.startsWith("save-failed-");

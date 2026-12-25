@@ -21,11 +21,10 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { ContentEditorCommentAvatar } from "../editor/content-editor-comment-avatar";
-import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { useContentEditorWorkspace } from "../workspace/content-editor-workspace-context";
-import type { ContentEditorPresencePerson } from "./content-editor-presence-store";
-import { contentEditorPresenceMessages as messages } from "./content-editor-presence.messages";
+import { ContentEditorCommentAvatar } from "./person-avatar";
+import { useContentEditorLiveEditing } from "./live-editing";
+import type { ContentEditorPresencePerson, ContentEditorPresenceStore } from "./presence-store";
+import { contentEditorPresenceMessages as messages } from "./presence.messages";
 import { usePresenceNames } from "./use-presence-names";
 
 const HEADER_AVATARS = 3;
@@ -79,28 +78,31 @@ function LabelledAvatars({
 
 /** Everyone else in the open file and language, in the editor's header. */
 export const ContentEditorPresenceHeaderAvatars = observer(
-  function ContentEditorPresenceHeaderAvatars() {
+  function ContentEditorPresenceHeaderAvatars({
+    presence,
+    targetLocale,
+  }: {
+    /** Null in an editor that isn't connected live. */
+    presence: ContentEditorPresenceStore | null;
+    targetLocale: string;
+  }) {
     // Reads the store through a method: the React Compiler would cache its answer.
     "use no memo";
     const intl = useIntl();
     const { nameOf, namesOf } = usePresenceNames();
-    const { page, presence } = useContentEditorWorkspace();
-    const people = presence?.peopleIn(page.targetLocale) ?? [];
+    const people = presence?.peopleIn(targetLocale) ?? [];
     if (people.length === 0) return null;
     return (
       <Tooltip>
         <TooltipTrigger
           render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-
-              aria-label={intl.formatMessage(messages.inFile, { names: namesOf(people) })}
-            />
+            <Button type="button" variant="ghost" size="sm" />
           }
         >
           <PresenceAvatarGroup people={people} limit={HEADER_AVATARS} />
+          <VisuallyHidden>
+            {intl.formatMessage(messages.inFile, { names: namesOf(people) })}
+          </VisuallyHidden>
         </TooltipTrigger>
         <TooltipContent side="bottom">
           <List spacing="0">
@@ -128,7 +130,7 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
   "use no memo";
   const intl = useIntl();
   const { namesOf } = usePresenceNames();
-  const people = useContentEditorLiveSync()?.presence.peopleOn([segmentId], targetLocale) ?? [];
+  const people = useContentEditorLiveEditing()?.presence.peopleOn([segmentId], targetLocale) ?? [];
   if (people.length === 0) return null;
   const label = intl.formatMessage(messages.onString, {
     names: namesOf(people),
@@ -150,7 +152,7 @@ export const ContentEditorPresenceDocumentAvatars = observer(
     "use no memo";
     const intl = useIntl();
     const { namesOf } = usePresenceNames();
-    const people = useContentEditorLiveSync()?.presence.peopleInFile(fileId, targetLocale) ?? [];
+    const people = useContentEditorLiveEditing()?.presence.peopleInFile(fileId, targetLocale) ?? [];
     if (people.length === 0) return null;
     const label = intl.formatMessage(messages.onDocument, {
       names: namesOf(people),

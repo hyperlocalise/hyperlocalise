@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { ContentEditorPresenceStore, presenceFileKey } from "./content-editor-presence-store";
+import { ContentEditorPresenceStore, presenceFileKey } from "./presence-store";
 
 const peer = (userId: string, keyId = "", editing = false) => ({
   userId,
