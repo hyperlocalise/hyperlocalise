@@ -151,15 +151,19 @@ export function selectInScopeBrazeMappings<
   input: {
     templateIds?: readonly string[] | null;
     contentBlockIds?: readonly string[] | null;
+    /** Without anything chosen of a kind, nothing of it is in scope, instead of all of it. */
+    onlyChosen?: boolean;
   },
 ): T[] {
   const templateIds = new Set((input.templateIds ?? []).filter((id) => id.trim()));
   const contentBlockIds = new Set((input.contentBlockIds ?? []).filter((id) => id.trim()));
   return mappings.filter((mapping) => {
     if (mapping.resourceKind === "email_template") {
-      return templateIds.size === 0 || templateIds.has(mapping.sourceId);
+      return (!input.onlyChosen && templateIds.size === 0) || templateIds.has(mapping.sourceId);
     }
-    return contentBlockIds.size === 0 || contentBlockIds.has(mapping.sourceId);
+    return (
+      (!input.onlyChosen && contentBlockIds.size === 0) || contentBlockIds.has(mapping.sourceId)
+    );
   });
 }
 
@@ -174,6 +178,8 @@ export function selectInScopeBrazeCampaignMappings<
   input: {
     campaignIds?: readonly string[] | null;
     canvasIds?: readonly string[] | null;
+    /** Without anything chosen of a kind, nothing of it is in scope, instead of all of it. */
+    onlyChosen?: boolean;
   },
 ): T[] {
   const campaignIds = new Set((input.campaignIds ?? []).filter((id) => id.trim()));
@@ -181,12 +187,13 @@ export function selectInScopeBrazeCampaignMappings<
   return mappings.filter((mapping) => {
     if (mapping.resourceKind === "campaign") {
       return (
-        campaignIds.size === 0 ||
+        (!input.onlyChosen && campaignIds.size === 0) ||
         (mapping.campaignId != null && campaignIds.has(mapping.campaignId))
       );
     }
     return (
-      canvasIds.size === 0 || (mapping.workflowId != null && canvasIds.has(mapping.workflowId))
+      (!input.onlyChosen && canvasIds.size === 0) ||
+      (mapping.workflowId != null && canvasIds.has(mapping.workflowId))
     );
   });
 }

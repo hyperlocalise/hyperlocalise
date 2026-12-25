@@ -21,6 +21,7 @@ import {
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -364,6 +365,8 @@ export async function runPushHubspotContent(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
   client?: HubspotContentClient;
 }): Promise<PushHubspotContentResult> {
   const hubspot = input.automation.toolConfig.hubspot;
@@ -419,10 +422,13 @@ export async function runPushHubspotContent(input: {
   if (input.sourcePaths && input.sourcePaths.length > 0) {
     filters.push(inArray(schema.hubspotContentSyncStates.sourcePath, input.sourcePaths));
   }
-  const mappings = await db
+  const saved = await db
     .select()
     .from(schema.hubspotContentSyncStates)
     .where(and(...filters));
+  // What was taken out of a sync isn't sent any more.
+  const chosen = new Set([...hubspot.emailIds, ...hubspot.formIds, ...hubspot.blogPostIds]);
+  const mappings = input.sync ? saved.filter(({ sourceId }) => chosen.has(sourceId)) : saved;
 
   const result: PushHubspotContentResult = {
     pushedLocales: 0,
@@ -447,6 +453,7 @@ export async function runPushHubspotContent(input: {
     }
     const assignment = assignHubspotLocales(locales, mapping.resourceKind);
     for (const locale of assignment.unmapped) {
+      input.sync?.onSkipped("locale_unmapped", locale);
       pushWarning(`${mapping.resourceKind}: ${locale} has no HubSpot language code`);
     }
     for (const collision of assignment.collisions) {
@@ -508,7 +515,11 @@ export async function runPushHubspotContent(input: {
               approvedTranslationsOnly: true,
               readyTranslationsOnly: true,
             });
-        if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
+        if (
+          waitsForApproval(input.sync, approved, locale) ||
+          approved.translatedKeyCount === 0 ||
+          approved.loadedKeyCount === 0
+        ) {
           result.skippedLocales += 1;
           continue;
         }
@@ -615,6 +626,7 @@ export async function runPushHubspotContent(input: {
           })
         ) {
           result.skippedLocales += 1;
+          input.sync?.onSkipped("remote_newer", locale);
           pushWarning(
             `${label} [${locale}]: left as it is, because the copy was changed in HubSpot after the last push.`,
           );
@@ -811,6 +823,7 @@ export async function runPushHubspotContent(input: {
         const message = error instanceof Error ? error.message : "push_failed";
         if (isMissingBlogLanguageMessage(message)) {
           result.skippedLocales += 1;
+          input.sync?.onSkipped("locale_unmapped", locale);
           pushWarning(`${label}: skipped ${locale} (${HUBSPOT_BLOG_LANGUAGE_HINT})`);
           continue;
         }

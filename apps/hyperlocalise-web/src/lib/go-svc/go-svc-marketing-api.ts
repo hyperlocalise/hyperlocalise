@@ -156,6 +156,14 @@ export class GoSvcMarketingApi {
     }>(orgPath(organizationSlug, "iterable", "library"), { ...options, query });
   }
 
+  loopsLibrary(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{
+      transactional: MarketingLibraryItem[];
+      campaigns: MarketingLibraryItem[];
+      workflows: MarketingLibraryItem[];
+    }>(orgPath(organizationSlug, "loops", "library"), options);
+  }
+
   hubspotLibrary(organizationSlug: string, options: GoSvcRequestOptions = {}) {
     return this.request.json<{ library: HubspotLibrary }>(
       orgPath(organizationSlug, "hubspot", "library"),

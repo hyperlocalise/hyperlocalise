@@ -44,6 +44,13 @@ type LoadInput = {
   signal: AbortSignal;
 };
 
+function itemsOf(
+  kind: SyncContentItem["kind"],
+  items: readonly { id: string; name: string }[],
+): SyncContentItem[] {
+  return items.map(({ id, name }) => ({ kind, id, title: name }));
+}
+
 /** Loads what the connected service chosen in the form has to bring in. */
 export function useSyncContent({
   organizationSlug,
@@ -164,6 +171,76 @@ export function useSyncContent({
         title: name,
         description: fullSlug,
       }));
+    },
+    // The API key may not read campaigns, or nothing but campaigns.
+    braze: async ({ signal }) => {
+      const [library, drafts] = await Promise.allSettled([
+        client.marketing.brazeLibrary(organizationSlug, {}, { signal }),
+        client.marketing.brazeCampaigns(organizationSlug, { signal }),
+      ]);
+      if (library.status === "rejected" && drafts.status === "rejected") {
+        throw library.reason;
+      }
+      return [
+        ...(library.status === "fulfilled"
+          ? [
+              ...itemsOf("template", library.value.templates),
+              ...itemsOf("content_block", library.value.contentBlocks),
+            ]
+          : []),
+        ...(drafts.status === "fulfilled"
+          ? [
+              ...itemsOf("campaign", drafts.value.campaigns),
+              ...itemsOf("canvas", drafts.value.canvases),
+            ]
+          : []),
+      ];
+    },
+    iterable: async ({ signal }) => {
+      const { templates, snippets } = await client.marketing.iterableLibrary(
+        organizationSlug,
+        {},
+        { signal },
+      );
+      return [...itemsOf("template", templates), ...itemsOf("snippet", snippets)];
+    },
+    customer_io: async ({ signal }) => {
+      const { marketing } = client;
+      const [campaigns, broadcasts, newsletters, transactional] = await Promise.all([
+        marketing.customerIoResources(organizationSlug, "campaigns", { signal }),
+        marketing.customerIoResources(organizationSlug, "broadcasts", { signal }),
+        marketing.customerIoResources(organizationSlug, "newsletters", { signal }),
+        marketing.customerIoResources(organizationSlug, "transactional", { signal }),
+      ]);
+      return [
+        ...itemsOf("campaign", campaigns.campaigns),
+        ...itemsOf("broadcast", broadcasts.broadcasts),
+        ...itemsOf("newsletter", newsletters.newsletters),
+        ...itemsOf("transactional", transactional.transactionalMessages),
+      ];
+    },
+    loops: async ({ signal }) => {
+      const { transactional, campaigns, workflows } = await client.marketing.loopsLibrary(
+        organizationSlug,
+        { signal },
+      );
+      return [
+        ...itemsOf("transactional", transactional),
+        ...itemsOf("campaign", campaigns),
+        ...itemsOf("workflow", workflows),
+      ];
+    },
+    hubspot: async ({ signal }) => {
+      const { library } = await client.marketing.hubspotLibrary(organizationSlug, { signal });
+      return [
+        ...itemsOf("email", library.emails),
+        ...itemsOf("blog_post", library.blogPosts),
+        ...itemsOf("form", library.forms),
+      ];
+    },
+    mailchimp: async ({ signal }) => {
+      const { library } = await client.marketing.mailchimpLibrary(organizationSlug, { signal });
+      return [...itemsOf("campaign", library.campaigns), ...itemsOf("template", library.templates)];
     },
   };
 

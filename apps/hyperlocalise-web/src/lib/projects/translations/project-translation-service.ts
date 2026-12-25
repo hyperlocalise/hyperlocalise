@@ -1313,6 +1313,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     loadedKeyCount: number;
     maxKeyCount: number;
     translatedKeyCount: number;
+    /** Visible strings that have no translation of the wanted kind yet. */
+    openKeyCount: number;
     /** Source text of each split or joined segment the file has now, for `foldEditedSegments`. */
     editedSegmentSources: Record<string, string>;
   }> {
@@ -1326,6 +1328,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount: 0,
+      openKeyCount: 0,
     };
     let sourceFileId: string | null;
     if (input.jobId?.trim()) {
@@ -1375,6 +1378,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
+    let openKeyCount = 0;
     let offset = 0;
 
     while (true) {
@@ -1435,6 +1439,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
           }
           continue;
         }
+        if (!canPrefill && key.hiddenBySyncAt === null) {
+          openKeyCount += 1;
+        }
 
         // A job may not translate it again before its source text is approved.
         const waiting = Boolean(input.jobId?.trim()) && key.awaitsSourceReview;
@@ -1493,6 +1500,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount,
+      openKeyCount,
       editedSegmentSources,
     };
   }

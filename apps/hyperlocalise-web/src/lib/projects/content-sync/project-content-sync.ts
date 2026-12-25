@@ -31,6 +31,7 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
+  isSameSyncItem,
   isServiceSyncProvider,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
@@ -162,8 +163,16 @@ function itemsOverlap(left: ContentSyncConfig, right: ContentSyncConfig) {
     isSamePlace &&
     (!left.items?.length ||
       !right.items?.length ||
-      // A folder of Storyblok has its path as an id, and brings in the folders inside it.
-      left.items.some((item) => right.items!.some((other) => foldersOverlap(item.id, other.id))))
+      left.items.some((item) =>
+        right.items!.some(
+          (other) =>
+            isSameSyncItem(item, other) ||
+            // A folder of Storyblok has its path as an id, and brings in the folders inside it.
+            (item.kind === "folder" &&
+              other.kind === "folder" &&
+              foldersOverlap(item.id, other.id)),
+        ),
+      ))
   );
 }
 

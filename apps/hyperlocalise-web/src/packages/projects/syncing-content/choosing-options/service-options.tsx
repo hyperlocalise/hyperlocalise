@@ -12,14 +12,26 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import {
+  ArticleIcon,
+  BracketsCurlyIcon,
   DatabaseIcon,
+  EnvelopeIcon,
   FileIcon,
   FileTextIcon,
+  FlowArrowIcon,
   FolderSimpleIcon,
   type Icon,
+  LayoutIcon,
   LifebuoyIcon,
   ListBulletsIcon,
+  MegaphoneIcon,
+  NewspaperIcon,
+  PathIcon,
+  PuzzlePieceIcon,
+  ReceiptIcon,
   StackIcon,
+  TextboxIcon,
+  TreeStructureIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -28,6 +40,7 @@ import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option
 import { PropertyMenu, type PropertyMenuGroup } from "@/components/ui/property-menu";
 import {
   CONTENT_SYNC_MAX_ITEMS,
+  isSameSyncItem,
   SERVICE_SYNC_SETUP,
   type ContentSyncItem,
   type ServiceSyncProvider,
@@ -48,7 +61,37 @@ const ITEM_ICONS = {
   file: FileIcon,
   collection: StackIcon,
   document_type: FileTextIcon,
+  template: LayoutIcon,
+  content_block: PuzzlePieceIcon,
+  campaign: PathIcon,
+  canvas: TreeStructureIcon,
+  snippet: BracketsCurlyIcon,
+  broadcast: MegaphoneIcon,
+  newsletter: NewspaperIcon,
+  transactional: ReceiptIcon,
+  workflow: FlowArrowIcon,
+  email: EnvelopeIcon,
+  form: TextboxIcon,
+  blog_post: ArticleIcon,
 } satisfies Record<ContentSyncItem["kind"], unknown>;
+
+/** What stands above the things of a kind, in the services that have several kinds. */
+const KIND_HEADINGS: Partial<Record<ContentSyncItem["kind"], MessageDescriptor>> = {
+  page: messages.notionPages,
+  database: messages.notionDatabases,
+  template: messages.kindTemplates,
+  content_block: messages.kindContentBlocks,
+  campaign: messages.kindCampaigns,
+  canvas: messages.kindCanvases,
+  snippet: messages.kindSnippets,
+  broadcast: messages.kindBroadcasts,
+  newsletter: messages.kindNewsletters,
+  transactional: messages.kindTransactional,
+  workflow: messages.kindWorkflows,
+  email: messages.kindEmails,
+  form: messages.kindForms,
+  blog_post: messages.kindBlogPosts,
+};
 
 type ContainerWords = {
   icon: Icon;
@@ -117,6 +160,54 @@ const CHOICES = {
     search: messages.storyblokFoldersSearch,
     none: messages.storyblokFoldersNone,
   },
+  braze: {
+    icon: EnvelopeIcon,
+    label: messages.messagesLabel,
+    placeholder: messages.messagesPlaceholder,
+    help: messages.brazeMessagesHelp,
+    search: messages.messagesSearch,
+    none: messages.brazeMessagesNone,
+  },
+  iterable: {
+    icon: EnvelopeIcon,
+    label: messages.messagesLabel,
+    placeholder: messages.messagesPlaceholder,
+    help: messages.iterableMessagesHelp,
+    search: messages.messagesSearch,
+    none: messages.iterableMessagesNone,
+  },
+  customer_io: {
+    icon: EnvelopeIcon,
+    label: messages.messagesLabel,
+    placeholder: messages.messagesPlaceholder,
+    help: messages.customerIoMessagesHelp,
+    search: messages.messagesSearch,
+    none: messages.customerIoMessagesNone,
+  },
+  loops: {
+    icon: EnvelopeIcon,
+    label: messages.messagesLabel,
+    placeholder: messages.loopsMessagesAll,
+    help: messages.loopsMessagesHelp,
+    search: messages.messagesSearch,
+    none: messages.loopsMessagesNone,
+  },
+  hubspot: {
+    icon: EnvelopeIcon,
+    label: messages.hubspotContentLabel,
+    placeholder: messages.hubspotContentPlaceholder,
+    help: messages.hubspotContentHelp,
+    search: messages.messagesSearch,
+    none: messages.hubspotContentNone,
+  },
+  mailchimp: {
+    icon: EnvelopeIcon,
+    label: messages.mailchimpMessagesLabel,
+    placeholder: messages.mailchimpMessagesAll,
+    help: messages.mailchimpMessagesHelp,
+    search: messages.messagesSearch,
+    none: messages.mailchimpMessagesNone,
+  },
 } satisfies Record<ServiceSyncProvider, unknown>;
 
 /** What holds the content of the services where people choose that first. */
@@ -171,6 +262,12 @@ const SWITCHES = {
     },
   ],
   google_drive: [],
+  braze: [],
+  iterable: [],
+  customer_io: [],
+  loops: [],
+  hubspot: [],
+  mailchimp: [],
 } as const satisfies Record<ServiceSyncProvider, unknown>;
 
 /** The first choice of Intercom and Sanity: the Help Center or the dataset that has the content. */
@@ -256,19 +353,18 @@ export function ServiceOptions({
   const label = intl.formatMessage(choice.label);
   const connectionLabel = intl.formatMessage(messages.contentfulConnectionLabel);
   const ChoiceIcon = choice.icon;
-  const chosen = new Set(values.items.map(({ id }) => id));
+  const isChosen = (item: ContentSyncItem) =>
+    values.items.some((other) => isSameSyncItem(other, item));
   // What was chosen before still shows when the service doesn't list it now.
   const items: SyncContentItem[] = [
-    ...values.items.filter(({ id }) => !content.items.some((item) => item.id === id)),
+    ...values.items.filter((item) => !content.items.some((other) => isSameSyncItem(other, item))),
     ...content.items,
   ];
   const nameOf = (item: SyncContentItem) => item.title || intl.formatMessage(messages.untitledItem);
-  const headingOf = (item: SyncContentItem) =>
-    item.kind === "page"
-      ? intl.formatMessage(messages.notionPages)
-      : item.kind === "database"
-        ? intl.formatMessage(messages.notionDatabases)
-        : (item.place ?? "");
+  const headingOf = (item: SyncContentItem) => {
+    const heading = KIND_HEADINGS[item.kind];
+    return heading ? intl.formatMessage(heading) : (item.place ?? "");
+  };
   const headings = [...new Set(items.map(headingOf))];
   const groups: PropertyMenuGroup[] = headings.map((heading) => ({
     id: `items-${heading}`,
@@ -279,16 +375,17 @@ export function ServiceOptions({
         const ItemIcon = ITEM_ICONS[item.kind];
         const { kind, id, title } = item;
         return {
-          value: id,
+          // Some services number each kind of message on its own.
+          value: `${kind}:${id}`,
           label: nameOf(item),
           keywords: item.query ? [id, item.query] : [id],
           description: item.description,
           icon: item.emoji ? <Text>{item.emoji}</Text> : <ItemIcon />,
-          checked: chosen.has(id),
+          checked: isChosen(item),
           onSelect: () =>
             update({
-              items: chosen.has(id)
-                ? values.items.filter((other) => other.id !== id)
+              items: isChosen(item)
+                ? values.items.filter((other) => !isSameSyncItem(other, item))
                 : [...values.items, { kind, id, title }],
             }),
         };
@@ -405,7 +502,7 @@ export function ServiceOptions({
           width="xl"
           name={label}
           icon={<ChoiceIcon />}
-          empty={chosen.size === 0 && setup.needsItems}
+          empty={values.items.length === 0 && setup.needsItems}
           loading={content.isLoading && form.canManage}
           value={
             values.items.length > 0 ? (
@@ -418,7 +515,7 @@ export function ServiceOptions({
           searchPlaceholder={intl.formatMessage(choice.search)}
           onSearchChange={content.onSearchChange}
           emptyMessage={intl.formatMessage(choice.none)}
-          onClear={chosen.size > 0 ? () => update({ items: [] }) : undefined}
+          onClear={values.items.length > 0 ? () => update({ items: [] }) : undefined}
           groups={groups}
         />
       </OptionRow>

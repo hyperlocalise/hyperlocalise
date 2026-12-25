@@ -143,6 +143,12 @@ export const connections: SyncConnections = {
       status: "connected",
       connections: [{ id: "space-3", name: "Harbour space", detail: "284716" }],
     },
+    braze: { status: "connected", connections: [] },
+    iterable: { status: "connected", connections: [] },
+    customer_io: { status: "connected", connections: [] },
+    loops: { status: "connected", connections: [] },
+    hubspot: { status: "connected", connections: [] },
+    mailchimp: { status: "connected", connections: [] },
   },
   account: null,
 };
@@ -230,6 +236,62 @@ export const storyblokContent: SyncContentLoad = {
     { kind: "folder", id: "news", title: "News", description: "news" },
     { kind: "folder", id: "places/harbour", title: "Harbour", description: "places/harbour" },
     { kind: "folder", id: "archive/harbour", title: "Harbour", description: "archive/harbour" },
+  ],
+};
+
+export const brazeContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "template", id: "t-1", title: "Welcome" },
+    { kind: "template", id: "t-2", title: "Booking confirmed, with directions to the harbour" },
+    { kind: "content_block", id: "b-1", title: "Footer" },
+    { kind: "campaign", id: "c-1", title: "Summer sale" },
+    { kind: "canvas", id: "v-1", title: "Win back" },
+  ],
+};
+
+export const iterableContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "template", id: "101", title: "Welcome" },
+    { kind: "snippet", id: "footer", title: "footer" },
+  ],
+};
+
+/** Customer.io numbers each kind of message on its own. */
+export const customerIoContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "campaign", id: "3", title: "Onboarding" },
+    { kind: "broadcast", id: "3", title: "New timetable" },
+    { kind: "newsletter", id: "7", title: "Harbour news" },
+    { kind: "transactional", id: "3", title: "Receipt" },
+  ],
+};
+
+export const loopsContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "transactional", id: "tr-1", title: "Reset password" },
+    { kind: "campaign", id: "ca-1", title: "Spring sale" },
+    { kind: "workflow", id: "wo-1", title: "Welcome series" },
+  ],
+};
+
+export const hubspotContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "email", id: "9001", title: "Launch" },
+    { kind: "blog_post", id: "9101", title: "How we rebuilt the pier" },
+    { kind: "form", id: "f-1", title: "Newsletter sign-up" },
+  ],
+};
+
+export const mailchimpContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "campaign", id: "ab12", title: "Spring sale" },
+    { kind: "template", id: "4401", title: "Monthly letter" },
   ],
 };
 

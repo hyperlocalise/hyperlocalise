@@ -266,6 +266,12 @@ describe("project content sync routes", () => {
         sanity: { status: "not_connected", connections: [] },
         webflow: { status: "not_connected", connections: [] },
         storyblok: { status: "not_connected", connections: [] },
+        braze: { status: "not_connected", connections: [] },
+        iterable: { status: "not_connected", connections: [] },
+        customer_io: { status: "not_connected", connections: [] },
+        loops: { status: "not_connected", connections: [] },
+        hubspot: { status: "not_connected", connections: [] },
+        mailchimp: { status: "not_connected", connections: [] },
       },
       account: null,
     });
@@ -1204,6 +1210,39 @@ describe("project content sync routes", () => {
       const everything = await save(helpCenter);
       expect(everything.status).toBe(409);
       expect(await everything.json()).toMatchObject({ error: "content_sync_items_taken" });
+    });
+
+    it("tells a Customer.io campaign from a broadcast with the same number", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const save = (kind: string) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              { provider: "customer_io", items: [{ kind, id: "1", title: "Ferry welcome" }] },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      expect((await save("campaign")).status).toBe(201);
+      expect((await save("broadcast")).status).toBe(201);
+      const again = await save("campaign");
+      expect(again.status).toBe(409);
+      expect(await again.json()).toMatchObject({ error: "content_sync_items_taken" });
+    });
+
+    it("names a sync that brings in everything after its service", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const saved = await routeFor().$post(
+        { param, json: bodyOf({ provider: "loops", items: [] }, "daily") },
+        { headers },
+      );
+      expect(await saved.json()).toMatchObject({
+        sync: { syncConfig: { resourceKey: "Loops", projectFolder: "loops" } },
+      });
     });
 
     it("saves Storyblok folders, and refuses a folder inside one that comes in already", async () => {

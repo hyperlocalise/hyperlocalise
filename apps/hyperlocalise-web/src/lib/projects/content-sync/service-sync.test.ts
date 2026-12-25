@@ -31,6 +31,20 @@ const {
   pushWebflow,
   importStoryblok,
   pushStoryblok,
+  importBraze,
+  pushBraze,
+  importBrazeCampaigns,
+  pushBrazeCampaigns,
+  importIterable,
+  pushIterable,
+  importCustomerIo,
+  pushCustomerIo,
+  importLoops,
+  pushLoops,
+  importHubspot,
+  pushHubspot,
+  importMailchimp,
+  pushMailchimp,
   loadHelpCenter,
   detectTypes,
 } = vi.hoisted(() => ({
@@ -48,6 +62,20 @@ const {
   pushWebflow: vi.fn(),
   importStoryblok: vi.fn(),
   pushStoryblok: vi.fn(),
+  importBraze: vi.fn(),
+  pushBraze: vi.fn(),
+  importBrazeCampaigns: vi.fn(),
+  pushBrazeCampaigns: vi.fn(),
+  importIterable: vi.fn(),
+  pushIterable: vi.fn(),
+  importCustomerIo: vi.fn(),
+  pushCustomerIo: vi.fn(),
+  importLoops: vi.fn(),
+  pushLoops: vi.fn(),
+  importHubspot: vi.fn(),
+  pushHubspot: vi.fn(),
+  importMailchimp: vi.fn(),
+  pushMailchimp: vi.fn(),
   loadHelpCenter: vi.fn(),
   detectTypes: vi.fn(),
 }));
@@ -84,6 +112,34 @@ vi.mock("@/lib/storyblok/import-storyblok-stories", () => ({
 vi.mock("@/lib/storyblok/push-storyblok-translations", () => ({
   runPushStoryblokTranslations: pushStoryblok,
 }));
+vi.mock("@/lib/braze/import-braze-templates", () => ({ runImportBrazeTemplates: importBraze }));
+vi.mock("@/lib/braze/push-braze-templates", () => ({ runPushBrazeTemplates: pushBraze }));
+vi.mock("@/lib/braze/import-braze-campaigns", () => ({
+  runImportBrazeCampaigns: importBrazeCampaigns,
+}));
+vi.mock("@/lib/braze/push-braze-campaigns", () => ({ runPushBrazeCampaigns: pushBrazeCampaigns }));
+vi.mock("@/lib/iterable/import-iterable-templates", () => ({
+  runImportIterableTemplates: importIterable,
+}));
+vi.mock("@/lib/iterable/push-iterable-templates", () => ({
+  runPushIterableTemplates: pushIterable,
+}));
+vi.mock("@/lib/customer-io/import-customer-io-campaigns", () => ({
+  runImportCustomerIoCampaigns: importCustomerIo,
+}));
+vi.mock("@/lib/customer-io/push-customer-io-campaigns", () => ({
+  runPushCustomerIoCampaigns: pushCustomerIo,
+}));
+vi.mock("@/lib/loops/import-loops-emails", () => ({ runImportLoopsEmails: importLoops }));
+vi.mock("@/lib/loops/push-loops-emails", () => ({ runPushLoopsEmails: pushLoops }));
+vi.mock("@/lib/hubspot/import-hubspot-content", () => ({ runImportHubspotContent: importHubspot }));
+vi.mock("@/lib/hubspot/push-hubspot-content", () => ({ runPushHubspotContent: pushHubspot }));
+vi.mock("@/lib/mailchimp/import-mailchimp-content", () => ({
+  runImportMailchimpContent: importMailchimp,
+}));
+vi.mock("@/lib/mailchimp/push-mailchimp-content", () => ({
+  runPushMailchimpContent: pushMailchimp,
+}));
 vi.mock("@/lib/intercom/help-center", () => ({ loadIntercomHelpCenter: loadHelpCenter }));
 vi.mock("@/lib/intercom/pipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/intercom/pipes")>()),
@@ -111,6 +167,7 @@ import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import { saveProjectContentSync } from "./project-content-sync";
 import { executeServiceContentSync, nameOfItems } from "./service-sync";
+import type { SyncPush } from "./sync-push";
 
 const ITEM_IDS = [
   "0b8f5c2e-6a1d-4e3f-9c7b-2d4a8e6f1b01",
@@ -187,6 +244,7 @@ async function createSync(
       organizationId: organization.id,
       projectId: project!.id,
       syncId: saved.value.id,
+      runId: randomUUID(),
       provider: config.provider as ServiceSyncProvider,
     });
 }
@@ -395,6 +453,157 @@ describe("executeServiceContentSync", () => {
     expect(importStoryblok.mock.calls[0]![0].automation.toolConfig.storyblok).toMatchObject({
       folderSlugs: [],
       overwriteRemoteChanges: false,
+    });
+  });
+
+  it("reads only the kinds of Braze content that were chosen, and counts what waits", async () => {
+    importBraze.mockResolvedValue({ imported: 1, skipped: 2, failed: 0 });
+    importBrazeCampaigns.mockResolvedValue({ imported: 3, skipped: 0, failed: 1 });
+    pushBraze.mockImplementation(async ({ sync }: { sync: SyncPush }) => {
+      sync.onSkipped("incomplete_translations", "fr-FR");
+      sync.onSkipped("remote_newer", "fr-FR");
+      sync.onSkipped("locale_unmapped", "vi-VN");
+      sync.onSkipped("locale_unmapped", "vi-VN");
+      return { pushedLocales: 2, failedLocales: 1 };
+    });
+    pushBrazeCampaigns.mockResolvedValue({ pushedLocales: 1, failedLocales: 0 });
+    const template = { kind: "template" as const, id: "ferry", title: "Ferry welcome" };
+    const templates = await createSync({
+      provider: "braze",
+      connectionId: "user_ada",
+      items: [template],
+    });
+    expect(await templates()).toMatchObject({
+      ok: true,
+      value: {
+        // The import stored no new version of a file, so the text hadn't changed.
+        pulled: { uploaded: 0, skipped: 1, leftOut: 2, failed: 0 },
+        pushed: { written: 2, failed: 1, heldBack: 1, kept: 1, missingLocales: ["vi-VN"] },
+      },
+    });
+    // Campaigns need more rights of the key, and no template chosen would mean every template.
+    expect(importBrazeCampaigns).not.toHaveBeenCalled();
+    expect(pushBrazeCampaigns).not.toHaveBeenCalled();
+    expect(importBraze.mock.calls[0]![0]).toMatchObject({
+      onlyChosen: true,
+      automation: {
+        toolConfig: {
+          braze: {
+            workosUserId: "user_ada",
+            templateIds: ["ferry"],
+            contentBlockIds: [],
+            sourceLocale: "en-US",
+            overwriteWhenRemoteNewer: false,
+          },
+        },
+      },
+    });
+
+    const both = await createSync({
+      provider: "braze",
+      connectionId: "user_ada",
+      items: [template, { kind: "canvas", id: "tour", title: "Harbour tour" }],
+    });
+    expect(await both()).toMatchObject({
+      ok: true,
+      value: { pulled: { skipped: 4, leftOut: 2, failed: 1 }, pushed: { written: 3, failed: 1 } },
+    });
+    expect(importBrazeCampaigns.mock.calls[0]![0].automation.toolConfig).toMatchObject({
+      brazeCampaigns: { canvasIds: ["tour"], campaignIds: [], overwriteWhenRemoteNewer: false },
+    });
+  });
+
+  it.each([
+    {
+      provider: "iterable" as const,
+      runs: [importIterable, pushIterable],
+      items: [
+        { kind: "template" as const, id: "7001", title: "Ferry welcome" },
+        { kind: "snippet" as const, id: "5", title: "Footer" },
+      ],
+      settings: {
+        iterable: { templateIds: ["7001"], snippetIds: ["5"], sourceLocale: "en-US" },
+      },
+    },
+    {
+      provider: "customer_io" as const,
+      runs: [importCustomerIo, pushCustomerIo],
+      // Customer.io numbers each kind on its own.
+      items: [
+        { kind: "campaign" as const, id: "1", title: "Ferry welcome" },
+        { kind: "broadcast" as const, id: "1", title: "Storm warning" },
+        { kind: "newsletter" as const, id: "2", title: "Harbour news" },
+        { kind: "transactional" as const, id: "3", title: "Receipt" },
+      ],
+      settings: {
+        customerIo: {
+          campaignIds: ["1"],
+          broadcastIds: ["1"],
+          newsletterIds: ["2"],
+          transactionalMessageIds: ["3"],
+          overwriteWhenRemoteNewer: false,
+        },
+      },
+    },
+    {
+      provider: "loops" as const,
+      runs: [importLoops, pushLoops],
+      items: [],
+      settings: {
+        loops: { transactionalIds: [], campaignIds: [], workflowIds: [], sourceLocale: "en-US" },
+      },
+    },
+    {
+      provider: "hubspot" as const,
+      runs: [importHubspot, pushHubspot],
+      items: [
+        { kind: "email" as const, id: "100", title: "Ferry welcome" },
+        { kind: "form" as const, id: "contact", title: "Contact" },
+        { kind: "blog_post" as const, id: "300", title: "Harbour history" },
+      ],
+      settings: {
+        hubspot: {
+          emailIds: ["100"],
+          formIds: ["contact"],
+          blogPostIds: ["300"],
+          sourceLocale: "en-US",
+          overwriteWhenRemoteNewer: false,
+        },
+      },
+    },
+    {
+      provider: "mailchimp" as const,
+      runs: [importMailchimp, pushMailchimp],
+      items: [{ kind: "campaign" as const, id: "ferry1", title: "Ferry welcome" }],
+      settings: {
+        mailchimp: {
+          campaignIds: ["ferry1"],
+          templateIds: [],
+          overwriteWhenRemoteNewer: false,
+        },
+      },
+    },
+  ])("runs $provider with what was chosen", async ({ provider, runs, items, settings }) => {
+    const [pull, push] = runs;
+    pull!.mockResolvedValue({ imported: 1, skipped: 0, failed: 0 });
+    push!.mockResolvedValue({ pushedLocales: 1, failedLocales: 0 });
+    const run = await createSync({ provider, connectionId: "user_ada", items });
+    expect(await run()).toMatchObject({
+      ok: true,
+      value: { pulled: { skipped: 1 }, pushed: { written: 1 } },
+    });
+    expect(pull!.mock.calls[0]![0].automation.toolConfig).toMatchObject(settings);
+    expect(push!.mock.calls[0]![0].sync).toBeDefined();
+  });
+
+  it("finds the reason in an error that names it apart from its message", async () => {
+    importMailchimp.mockRejectedValue(
+      new Error("Reconnect Mailchimp.", { cause: "mailchimp_pipes_needs_reauthorization" }),
+    );
+    const run = await createSync({ provider: "mailchimp", connectionId: "user_ada" });
+    expect(await run()).toMatchObject({
+      ok: false,
+      error: { code: "content_sync_service_needs_reconnect" },
     });
   });
 

@@ -18,6 +18,7 @@ import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
   CONTENT_SYNC_MAX_ITEMS,
   defaultContentSyncProjectFolder,
+  isSameSyncItem,
   isServiceSyncProvider,
   SERVICE_SYNC_PROVIDERS,
   SERVICE_SYNC_SETUP,
@@ -87,7 +88,7 @@ function draftsEqual(a: SyncDraft, b: SyncDraft) {
     a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)) &&
     a.container?.id === b.container?.id &&
     a.items.length === b.items.length &&
-    a.items.every(({ id }) => b.items.some((item) => item.id === id)) &&
+    a.items.every((item) => b.items.some((other) => isSameSyncItem(other, item))) &&
     a.includeDrafts === b.includeDrafts &&
     a.publishTranslations === b.publishTranslations &&
     a.includeSubpages === b.includeSubpages &&

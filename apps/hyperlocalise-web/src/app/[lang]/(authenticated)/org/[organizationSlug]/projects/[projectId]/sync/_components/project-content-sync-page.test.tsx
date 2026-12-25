@@ -45,6 +45,11 @@ const goSvc = vi.hoisted(() => ({
     getStoryblokConnection: vi.fn(),
     discoverStoryblok: vi.fn(),
   },
+  marketing: {
+    brazeLibrary: vi.fn(),
+    brazeCampaigns: vi.fn(),
+    customerIoResources: vi.fn(),
+  },
 }));
 
 const leaveTo = vi.hoisted(() => vi.fn());
@@ -69,6 +74,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       notion: { listPages: goSvc.listPages },
       googleDrive: { listFolders: goSvc.listFolders },
       cms: goSvc.cms,
+      marketing: goSvc.marketing,
     },
   }),
 }));
@@ -241,6 +247,12 @@ function renderPanel(
         sanity: { status: "not_connected", connections: [] },
         webflow: { status: "not_connected", connections: [] },
         storyblok: { status: "not_connected", connections: [] },
+        braze: { status: "not_connected", connections: [] },
+        iterable: { status: "not_connected", connections: [] },
+        customer_io: { status: "not_connected", connections: [] },
+        loops: { status: "not_connected", connections: [] },
+        hubspot: { status: "not_connected", connections: [] },
+        mailchimp: { status: "not_connected", connections: [] },
         ...input.services,
       },
       account: null,
@@ -603,6 +615,47 @@ describe("ProjectContentSyncPage", () => {
       { connectionId: "c1", spaceId: "284" },
       expect.anything(),
     );
+  });
+
+  it("lists the Braze templates when the key may not read campaigns", async () => {
+    const user = userEvent.setup();
+    goSvc.marketing.brazeLibrary.mockResolvedValue({
+      templates: [{ id: "t1", name: "Ferry welcome" }],
+      contentBlocks: [{ id: "b1", name: "footer" }],
+    });
+    goSvc.marketing.brazeCampaigns.mockRejectedValue(new Error("forbidden"));
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { braze: { status: "connected", connections: [] } },
+    });
+    await user.click(await screen.findByRole("button", { name: /^Messages:/ }));
+    expect(await screen.findByRole("option", { name: /Ferry welcome/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("keeps apart Customer.io messages that have the same number", async () => {
+    const user = userEvent.setup();
+    goSvc.marketing.customerIoResources.mockImplementation(async (_slug, kind) => ({
+      campaigns: kind === "campaigns" ? [{ id: "1", name: "Ferry welcome" }] : [],
+      broadcasts: kind === "broadcasts" ? [{ id: "1", name: "Storm warning" }] : [],
+      newsletters: [],
+      transactionalMessages: [],
+    }));
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { customer_io: { status: "connected", connections: [] } },
+    });
+    await user.click(await screen.findByRole("button", { name: /^Messages:/ }));
+    await user.click(await screen.findByRole("option", { name: /Storm warning/ }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add sync" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]![0].json.syncConfig).toMatchObject({
+      provider: "customer_io",
+      items: [{ kind: "broadcast", id: "1", title: "Storm warning" }],
+    });
   });
 
   it("starts a run with Sync now", async () => {
