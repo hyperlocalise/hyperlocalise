@@ -149,7 +149,7 @@ export function ChangeProblem({
                 {...messages.stillLiveAt}
                 values={{
                   url: (
-                    <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+                    <Text tagName="span" font="mono" size="xsmall" breakBehavior="anywhere">
                       {liveManifestUrl}
                     </Text>
                   ),

@@ -191,7 +191,7 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
           textSize="small"
           textTone="subtle"
         >
-          <ImageIcon className="size-6 opacity-60" aria-hidden />
+          <ImageIcon className="size-6" aria-hidden />
           <Text tagName="span" size="inherit">
             {intl.formatMessage(messages.missing)}
           </Text>

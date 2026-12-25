@@ -87,7 +87,7 @@ export const AssignmentRow = observer(function AssignmentRow({
         width="auto"
       >
         <Field width="lg">
-          <FieldLabel htmlFor={id} breakBehavior="all">
+          <FieldLabel htmlFor={id} breakBehavior="anywhere">
             {name}
           </FieldLabel>
           <Input

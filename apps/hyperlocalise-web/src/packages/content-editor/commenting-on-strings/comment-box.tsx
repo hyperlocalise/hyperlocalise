@@ -43,11 +43,7 @@ export function ContentEditorCommentMentionComposer({
   return (
     <div
       data-cat-comment-input={focusTarget ? "true" : undefined}
-      className={cn(
-        "rounded-lg border border-border bg-background px-3 py-2",
-        disabled && "opacity-60",
-        className,
-      )}
+      className={cn("rounded-lg border border-border bg-background px-3 py-2", className)}
     >
       <MarkdownEditor
         value={value}

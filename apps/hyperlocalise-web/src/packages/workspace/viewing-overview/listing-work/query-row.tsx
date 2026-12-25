@@ -42,11 +42,7 @@ export function OverviewQueryRow({
       "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-accent-muted",
     children: (
       <>
-        <IssuePriorityIcon
-          priority={issue.priority}
-          size="sm"
-          className={issue.priority === "P1" ? "bg-warning-solid text-2xs" : "text-2xs"}
-        />
+        <IssuePriorityIcon priority={issue.priority} size="sm" />
         <Tooltip whenTruncated>
           <TooltipTrigger
             render={

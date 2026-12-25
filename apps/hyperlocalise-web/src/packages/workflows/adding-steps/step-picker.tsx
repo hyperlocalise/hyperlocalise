@@ -153,7 +153,7 @@ function PickerRow({
       className={cn(
         "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-accent-muted",
         disabled
-          ? "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent"
+          ? "cursor-not-allowed disabled:opacity-50 hover:border-transparent hover:bg-transparent"
           : null,
       )}
     >

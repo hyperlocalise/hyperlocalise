@@ -198,13 +198,13 @@ function QaFailureStatus({
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(qaScanMessages.failureCode)}
             </Text>
-            <code className="break-all">{report.errorCode ?? "qa_scan_failed"}</code>
+            <code className="wrap-anywhere">{report.errorCode ?? "qa_scan_failed"}</code>
           </Row>
           <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(qaScanMessages.runId)}
             </Text>
-            <code className="select-all break-all">{report.id}</code>
+            <code className="select-all wrap-anywhere">{report.id}</code>
             <CopyButton value={report.id}>
               {intl.formatMessage(qaScanMessages.copyRunId)}
             </CopyButton>

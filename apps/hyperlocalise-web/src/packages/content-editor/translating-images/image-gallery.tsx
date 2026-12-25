@@ -141,7 +141,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
               />
             ) : (
               <ImageFrame aspectRatio={aspectRatio}>
-                <ImageIcon className="size-6 text-muted-foreground opacity-60" aria-hidden />
+                <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
               </ImageFrame>
             )}
           </GalleryCard>

@@ -12,6 +12,7 @@ formatted text, and plural messages split into their forms.
   another text lacks
 - `message-format.ts`: `analyzeCatMessageFormat` and `compareCatMessageFormats`, which compare the
   placeholders of a source and its translation. `message-format-i18n.ts` has the words for each problem
+- `unity-smart-string.ts`: the placeholders of a Unity Smart String, which is not ICU
 - `plural-forms.ts`: splits an ICU plural into the forms a language needs, and puts it back together
 - `term-ranges.ts`: where a glossary term is in a text
 - `internal-markup.ts`, `markdown-markup.ts`, `markdown-display.ts`, `office-runs.ts`: the marks that

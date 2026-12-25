@@ -316,7 +316,7 @@ function RowHeader({
           width="auto"
           minWidth="0"
         >
-          <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
+          <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="anywhere">
             {keyName}
           </Text>
           <Badge variant="outline">

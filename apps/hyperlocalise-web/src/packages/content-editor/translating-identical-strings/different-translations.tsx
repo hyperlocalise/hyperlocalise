@@ -526,7 +526,7 @@ const VariantEditor = observer(function VariantEditor({
       className={cn(
         "transition-colors",
         compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5",
-        group.focusedVariantId === variant.id && "bg-muted/40",
+        group.focusedVariantId === variant.id && "bg-muted-faint",
       )}
       onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
