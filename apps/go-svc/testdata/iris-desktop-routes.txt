@@ -406,6 +406,8 @@ GET /v1/orgs/{}/saved-views
 POST /v1/orgs/{}/saved-views
 DELETE /v1/orgs/{}/saved-views/{}
 PATCH /v1/orgs/{}/saved-views/{}
+GET /v1/orgs/{}/sign-in
+POST /v1/orgs/{}/sign-in/portal-link
 GET /v1/orgs/{}/teams
 POST /v1/orgs/{}/teams
 GET /v1/orgs/{}/teams/member-directory
