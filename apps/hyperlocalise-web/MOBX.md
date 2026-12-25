@@ -54,7 +54,7 @@ dictionaries/                            the list page
   overtaken by a newer run, or needs a timer.
 - **Work that keeps nothing between runs can be one function** instead of a controller class, named
   after what it does and in the same `store/` folder:
-  [`save-multilingual-draft.ts`](src/components/content-editor/multilingual/store/save-multilingual-draft.ts).
+  [`save-draft.ts`](src/packages/content-editor/keeping-drafts/save-draft.ts).
 
 ### What a store may import
 

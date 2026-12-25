@@ -36,13 +36,11 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
-import {
-  ContentEditorDifferentTranslationsBadge,
-  ContentEditorGroupVariantsGate,
-} from "../groups/content-editor-group-variants";
+import { ContentEditorDifferentTranslationsBadge } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
 import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
-import { groupMessages } from "../groups/content-editor-groups.messages";
+import { differentTranslationsMessages } from "@/packages/content-editor/translating-identical-strings/different-translations.messages";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { Button } from "@/components/ui/button";
@@ -531,7 +529,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <TooltipContent>
         {[
           isTargetLoading ? null : getSegmentStatusMessage(segment.status),
-          hasTranslationVariants ? groupMessages.differentTranslations : null,
+          hasTranslationVariants ? differentTranslationsMessages.differentTranslations : null,
           segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
           segment.isLocked ? contentEditorLockedStringMessages.locked : null,
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,

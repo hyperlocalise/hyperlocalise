@@ -10,17 +10,35 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { CatGroupOccurrence, CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
+
+/** One of the identical strings that a merged row stands for. */
+export type StringCopy = {
+  id: string;
+  key: string;
+  sourcePath: string;
+  isLocked: boolean;
+  /** Set when the string has a character limit; missing or not positive means none. */
+  maxLength?: number | null;
+  /** The string's context note. Copies of one source text can carry different notes. */
+  context?: string | null;
+};
+
+/** One translation, and the copies that have it. */
+export type CopiesTranslation = {
+  text: string;
+  isApproved: boolean;
+  occurrences: StringCopy[];
+};
 
 /** Copies of a merged row that share one context note. */
 export type ContentEditorCopyNoteGroup = {
   /** The trimmed note, or `null` for copies without one. */
   note: string | null;
-  copies: CatGroupOccurrence[];
+  copies: StringCopy[];
 };
 
 /** Every copy behind a merged row, ordered by file then key. */
-export function flattenCatGroupCopies(variants: readonly CatGroupVariant[]): CatGroupOccurrence[] {
+export function flattenStringCopies(variants: readonly CopiesTranslation[]): StringCopy[] {
   return variants
     .flatMap((variant) => variant.occurrences)
     .sort(
@@ -36,9 +54,9 @@ export function flattenCatGroupCopies(variants: readonly CatGroupVariant[]): Cat
  * order their first copy appears in; copies without a note come last.
  */
 export function groupCopiesByContextNote(
-  copies: readonly CatGroupOccurrence[],
+  copies: readonly StringCopy[],
 ): ContentEditorCopyNoteGroup[] {
-  const groups = new Map<string | null, CatGroupOccurrence[]>();
+  const groups = new Map<string | null, StringCopy[]>();
   for (const copy of copies) {
     const note = copy.context?.trim() || null;
     const group = groups.get(note);
@@ -56,7 +74,7 @@ export function groupCopiesByContextNote(
 }
 
 /** A copy's character limit, when it has one. */
-export function copyCharacterLimit(copy: CatGroupOccurrence): number | undefined {
+export function copyCharacterLimit(copy: StringCopy): number | undefined {
   return copy.maxLength != null && copy.maxLength > 0 ? copy.maxLength : undefined;
 }
 

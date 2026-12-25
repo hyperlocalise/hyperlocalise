@@ -88,9 +88,9 @@ import {
   type ContentEditorLayoutFamily,
 } from "./views/content-editor-workspace-layout-model";
 
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
-import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { ContentEditorGroupVariantsRegistry } from "@/packages/content-editor/translating-identical-strings/group-variants-registry";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
 import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
 import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";

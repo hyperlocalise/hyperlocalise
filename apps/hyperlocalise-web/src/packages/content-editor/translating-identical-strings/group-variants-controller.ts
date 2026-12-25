@@ -10,25 +10,24 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { CatGroupOccurrence, CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
+import type { StringCopy, CopiesTranslation } from "./string-copies";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegment,
 } from "@/packages/strings/describing-strings/string-types";
-import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
-import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
-import { saveMultilingualDraft } from "../../multilingual/store/save-multilingual-draft";
+import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
 import {
   ContentEditorGroupVariants,
   occurrenceMaxLength,
   type ContentEditorGroupVariant,
   type ContentEditorGroupVariantAction,
   type ContentEditorGroupVariantsPermissions,
-} from "./content-editor-group-variants-store";
+} from "./group-variants-store";
 
 const FORMAT_CHECK_DELAY_MS = 300;
 const FORMAT_CHECK_CONCURRENCY = 3;
@@ -38,17 +37,34 @@ export type ContentEditorGroupVariantSaveInput = {
   segment: ContentEditorSegment;
   locale: string;
   /** Unlocked occurrences to write; other occurrences keep their translation. */
-  occurrences: CatGroupOccurrence[];
+  occurrences: StringCopy[];
   text: string;
   approve: boolean;
   /** Checks already shown for this translation, including guideline findings. */
   formatChecks?: readonly ContentEditorFormatCheck[];
 };
 
-export type ContentEditorGroupVariantsServices = Pick<
-  ContentEditorWorkspaceServices,
-  "validateFormat" | "runGuidelineCheck" | "runGuidelineExplain"
-> & {
+type CheckOptions = { signal?: AbortSignal };
+
+/** The checks that the app can run. A check that is missing is not made. */
+export type ContentEditorGroupVariantsServices = {
+  validateFormat?: (
+    segment: ContentEditorSegment,
+    value: string,
+    glossaryTerms?: ContentEditorGlossaryTerm[],
+    options?: CheckOptions,
+  ) => Promise<ContentEditorFormatCheck[]>;
+  runGuidelineCheck?: (
+    segment: ContentEditorSegment,
+    value: string,
+    options?: CheckOptions,
+  ) => Promise<ContentEditorFormatCheck[]>;
+  runGuidelineExplain?: (
+    segment: ContentEditorSegment,
+    value: string,
+    check: ContentEditorFormatCheck,
+    options?: CheckOptions,
+  ) => Promise<ContentEditorFormatCheck[]>;
   glossaryTerms?: (segmentId: string) => ContentEditorGlossaryTerm[];
 };
 
@@ -61,7 +77,7 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function variantQaContexts(occurrences: CatGroupOccurrence[], fallback: ContentEditorSegment) {
+function variantQaContexts(occurrences: StringCopy[], fallback: ContentEditorSegment) {
   const seen = new Set<string>();
   const contexts: { sourcePath: string; maxLength?: number }[] = [];
   for (const occurrence of occurrences) {
@@ -155,7 +171,7 @@ export class ContentEditorGroupVariantsController {
     segment: ContentEditorSegment;
     locale: string;
     projectId: string;
-    variants: CatGroupVariant[];
+    variants: CopiesTranslation[];
     drafts: MultilingualDrafts;
     ports: ContentEditorGroupVariantsPorts;
     /** Read when a check runs, so it always uses the workspace's current services. */
@@ -185,7 +201,7 @@ export class ContentEditorGroupVariantsController {
   }
 
   /** Takes the server's variants, and stops the checks of those that are gone. */
-  sync(variants: CatGroupVariant[]) {
+  sync(variants: CopiesTranslation[]) {
     this.store.sync(variants);
     const current = new Set(this.store.variants);
     for (const [variant, requests] of this.requests) {

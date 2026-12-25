@@ -12,19 +12,14 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorGroupVariantsRegistry } from "./content-editor-group-variants-registry";
-import {
-  createGroup,
-  occurrence,
-  segment,
-  variants,
-} from "./content-editor-group-variants.fixture";
+import { ContentEditorGroupVariantsRegistry } from "./group-variants-registry";
+import { createGroup, occurrence, segment, variants } from "./group-variants.fixture";
 
 afterEach(() => {
   vi.useRealTimers();

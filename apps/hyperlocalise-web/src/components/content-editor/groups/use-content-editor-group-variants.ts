@@ -21,7 +21,7 @@ import {
 } from "@/packages/strings/describing-strings/repeat-count";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 
-import { flattenCatGroupCopies } from "./content-editor-group-copies";
+import { flattenStringCopies } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 
 export function useHasGroupTranslationVariants(segment: GroupedSegment, locale: string) {
@@ -97,7 +97,7 @@ export function useContentEditorGroupCopies(input: {
     enabled,
   });
   const copies = useMemo(
-    () => (query.data ? flattenCatGroupCopies(query.data) : undefined),
+    () => (query.data ? flattenStringCopies(query.data) : undefined),
     [query.data],
   );
   return {

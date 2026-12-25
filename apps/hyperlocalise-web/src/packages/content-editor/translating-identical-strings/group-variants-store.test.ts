@@ -14,14 +14,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
-import { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
-import { ContentEditorGroupVariants } from "./content-editor-group-variants-store";
-import {
-  createGroup,
-  occurrence,
-  segment,
-  variants,
-} from "./content-editor-group-variants.fixture";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { ContentEditorGroupVariants } from "./group-variants-store";
+import { createGroup, occurrence, segment, variants } from "./group-variants.fixture";
 
 const check = (id: string): ContentEditorFormatCheck => ({
   id,

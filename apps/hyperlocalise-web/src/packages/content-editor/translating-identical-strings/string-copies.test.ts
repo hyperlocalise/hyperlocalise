@@ -12,16 +12,16 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CatGroupOccurrence } from "@/lib/go-svc/go-svc-cat-groups.types";
+import type { StringCopy } from "./string-copies";
 
 import {
   copyCharacterLimit,
-  flattenCatGroupCopies,
+  flattenStringCopies,
   groupCopiesByContextNote,
   strictestMaxLength,
-} from "./content-editor-group-copies";
+} from "./string-copies";
 
-const copy = (id: string, key: string, extra: Partial<CatGroupOccurrence> = {}) => ({
+const copy = (id: string, key: string, extra: Partial<StringCopy> = {}) => ({
   id,
   key,
   sourcePath: "a.json",
@@ -29,9 +29,9 @@ const copy = (id: string, key: string, extra: Partial<CatGroupOccurrence> = {}) 
   ...extra,
 });
 
-describe("flattenCatGroupCopies", () => {
+describe("flattenStringCopies", () => {
   it("lists every copy across variants by file then key", () => {
-    const copies = flattenCatGroupCopies([
+    const copies = flattenStringCopies([
       { text: "A", isApproved: false, occurrences: [copy("2", "z", { sourcePath: "b.json" })] },
       { text: "", isApproved: false, occurrences: [copy("1", "y"), copy("3", "x")] },
     ]);

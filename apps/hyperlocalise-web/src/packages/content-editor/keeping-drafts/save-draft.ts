@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { MultilingualDraft } from "./content-editor-multilingual-drafts-store";
+import type { MultilingualDraft } from "./drafts-store";
 
 /**
  * Writes the draft's text. Writes for one cell never overlap: a save asked for while another is

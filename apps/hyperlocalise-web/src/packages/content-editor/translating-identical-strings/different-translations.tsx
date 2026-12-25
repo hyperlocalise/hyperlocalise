@@ -12,7 +12,6 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
@@ -28,10 +27,9 @@ import {
 import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,8 +49,7 @@ import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
-import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
-import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
+import type { CopiesTranslation } from "./string-copies";
 import { cn } from "@/lib/primitives/cn";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
@@ -64,27 +61,21 @@ import type {
 
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
-import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
-import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
 import { GenerateAiSuggestionButton } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
 import { ContentEditorSideBySideInlineQa } from "@/packages/content-editor/showing-checks/row-checks";
 import {
   qaHighlightTokens,
   replacesQaTermAsWholeWord,
 } from "@/packages/content-editor/showing-checks/check-fixes";
-import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
-import { useContentEditorGrouping } from "./content-editor-grouping-context";
-import { groupMessages as m } from "./content-editor-groups.messages";
+import { differentTranslationsMessages } from "./different-translations.messages";
 import { occurrenceBadgeMessages } from "@/packages/strings/describing-strings/occurrence-badge.messages";
+import type { ContentEditorGroupVariantsRegistry } from "./group-variants-registry";
 import {
   ContentEditorGroupVariantsController,
   type ContentEditorGroupVariantsPorts,
-} from "./store/content-editor-group-variants-controller";
-import type { ContentEditorGroupVariant } from "./store/content-editor-group-variants-store";
-import {
-  useContentEditorGroupVariants,
-  useHasGroupTranslationVariants,
-} from "./use-content-editor-group-variants";
+} from "./group-variants-controller";
+import type { ContentEditorGroupVariant } from "./group-variants-store";
 
 const VISIBLE_OCCURRENCE_KEYS = 3;
 const SKELETON_VARIANT_COUNT = 2;
@@ -99,62 +90,29 @@ export type ContentEditorGroupVariantsAi = {
   onGenerateAiRecommendation?: () => void;
 };
 
-/**
- * Shows one target input per distinct translation when the identical strings behind a
- * grouped row disagree. Otherwise renders `children`, the layout's normal target input,
- * which saves to every occurrence.
- */
-export function ContentEditorGroupVariantsGate({
-  segment,
-  locale,
-  ai,
-  actions,
-  compact = false,
-  children,
-  className,
-}: {
-  segment: ContentEditorSegment;
-  locale: string;
-  ai?: ContentEditorGroupVariantsAi;
-  /** Row-level controls (e.g. the string menu) shown at the end of the variants header. */
-  actions?: ReactNode;
-  /** Dense layout for Compact rows: the header sits on the row's first line. */
-  compact?: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  const divergent = useHasGroupTranslationVariants(segment, locale);
-  if (!divergent) return children;
-  return (
-    <GroupVariantsContent
-      segment={segment}
-      locale={locale}
-      ai={ai}
-      actions={actions}
-      compact={compact}
-      className={className}
-    >
-      {children}
-    </GroupVariantsContent>
-  );
-}
+/** What the app does for the translations of a merged row. */
+export type ContentEditorGroupVariantsNeeds = {
+  /** Runs an action on the string, and says under it if it fails. */
+  attempt: (title: MessageDescriptor, run: () => Promise<void>) => void;
+  /** The field of one translation, for an app that completes words in it. */
+  renderTranslationField?: (props: ComponentProps<typeof ContentEditorTargetEditor>) => ReactNode;
+};
 
 /**
- * Multilingual cells are one line tall, so a divergent cell shows a summary and opens its
- * translations in a popover while the cell is active.
+ * The cell of a merged row in the table of all languages. Cells are one line tall, so it shows
+ * a summary and opens its translations in a popover while the cell is active.
  */
-export function ContentEditorGroupVariantsCell({
-  segment,
-  locale,
+export function ContentEditorDifferentTranslationsCell({
   active,
   onActivate,
   onClose,
+  children,
 }: {
-  segment: ContentEditorSegment;
-  locale: string;
   active: boolean;
   onActivate: () => void;
   onClose: () => void;
+  /** The translations. */
+  children: ReactNode;
 }) {
   return (
     <Popover
@@ -181,9 +139,7 @@ export function ContentEditorGroupVariantsCell({
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
       <PopoverContent align="start" width="2xl" overflow="auto">
-        <GroupVariantsContent segment={segment} locale={locale}>
-          {null}
-        </GroupVariantsContent>
+        {children}
       </PopoverContent>
     </Popover>
   );
@@ -192,82 +148,33 @@ export function ContentEditorGroupVariantsCell({
 export function ContentEditorDifferentTranslationsBadge() {
   return (
     <Badge variant="warning" size="sm" weight="regular">
-      <FormattedMessage {...m.differentTranslations} />
+      <FormattedMessage {...differentTranslationsMessages.differentTranslations} />
     </Badge>
   );
 }
 
-function GroupVariantsContent({
-  segment,
-  locale,
-  ai,
-  actions,
-  compact = false,
+/** Shown instead of the translations when they couldn't be loaded. */
+export function ContentEditorGroupVariantsLoadFailed({
+  onRetry,
   className,
-  children,
 }: {
-  segment: ContentEditorSegment;
-  locale: string;
-  ai?: ContentEditorGroupVariantsAi;
-  actions?: ReactNode;
-  compact?: boolean;
+  onRetry: () => void;
   className?: string;
-  children: ReactNode;
 }) {
-  const workspace = useOptionalCatWorkspace();
-  const variants = useContentEditorGroupVariants({ segment, locale });
-  const hideSingleTarget =
-    variants.isPending || variants.isError || (variants.data?.length ?? 0) > 1;
-
-  useEffect(() => {
-    if (!workspace) return;
-    return () => {
-      workspace.groupVariants.dropHeld(segment.id, locale);
-    };
-  }, [workspace, segment.id, locale]);
-
-  useEffect(() => {
-    if (!workspace) return;
-    if (hideSingleTarget) {
-      return workspace.groupVariants.expect(segment.id, locale);
-    }
-    const held = workspace.groupVariants.takeHeldText(segment.id, locale);
-    if (held) workspace.setTargetText(segment.id, held);
-  }, [workspace, hideSingleTarget, segment.id, locale]);
-
-  if (variants.isPending) {
-    return <GroupVariantsSkeleton compact={compact} className={className} />;
-  }
-  if (variants.isError) {
-    return (
-      <div className={cn("flex flex-wrap items-center gap-2 text-sm", className)}>
-        <Text tagName="span" tone="critical" size="inherit">
-          <FormattedMessage {...m.loadFailed} />
-        </Text>
-        <Button type="button" variant="outline" size="sm" onClick={() => void variants.refetch()}>
-          <FormattedMessage {...m.retry} />
-        </Button>
-      </div>
-    );
-  }
-  // The queue summary can be stale after another save; trust the fresh variant list.
-  if (variants.data.length <= 1) return children;
   return (
-    <ContentEditorGroupVariantList
-      key={`${segment.id}:${locale}`}
-      className={className}
-      segment={segment}
-      locale={locale}
-      variants={variants.data}
-      ai={ai}
-      actions={actions}
-      compact={compact}
-    />
+    <div className={cn("flex flex-wrap items-center gap-2 text-sm", className)}>
+      <Text tagName="span" tone="critical" size="inherit">
+        <FormattedMessage {...differentTranslationsMessages.loadFailed} />
+      </Text>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        <FormattedMessage {...differentTranslationsMessages.retry} />
+      </Button>
+    </div>
   );
 }
 
 /** Mirrors the loaded list's structure so the row does not jump when variants arrive. */
-function GroupVariantsSkeleton({
+export function ContentEditorGroupVariantsSkeleton({
   compact = false,
   className,
 }: {
@@ -299,39 +206,56 @@ function GroupVariantsSkeleton({
 export const ContentEditorGroupVariantList = observer(function ContentEditorGroupVariantList({
   segment,
   locale,
+  projectId = "",
   variants,
+  canEdit,
+  canApprove,
+  saveVariant,
+  registry,
+  drafts,
   ai,
+  upgradeButton,
   actions,
   compact = false,
   className,
-}: {
-  segment: ContentEditorSegment;
-  locale: string;
-  variants: CatGroupVariant[];
-  ai?: ContentEditorGroupVariantsAi;
-  actions?: ReactNode;
-  compact?: boolean;
-  className?: string;
-}) {
+  attempt,
+  renderTranslationField,
+}: ContentEditorGroupVariantsNeeds &
+  Omit<ContentEditorGroupVariantsPorts, "saveFailedMessage"> & {
+    segment: ContentEditorSegment;
+    locale: string;
+    projectId?: string;
+    variants: CopiesTranslation[];
+    /** Lets the panels put text in the translation that is being edited. */
+    registry?: ContentEditorGroupVariantsRegistry;
+    /** Where unsaved text is kept. Without it, the text is lost once the list goes away. */
+    drafts?: MultilingualDrafts;
+    ai?: ContentEditorGroupVariantsAi;
+    /** Shown in place of the AI suggestion where the plan has no AI. */
+    upgradeButton?: ReactNode;
+    /** Row-level controls (e.g. the string menu) shown at the end of the variants header. */
+    actions?: ReactNode;
+    /** Dense layout for Compact rows: the header sits on the row's first line. */
+    compact?: boolean;
+    className?: string;
+  }) {
   const intl = useIntl();
-  const workspace = useOptionalCatWorkspace();
-  const grouping = useContentEditorGrouping();
   const ports: ContentEditorGroupVariantsPorts = {
-    canEdit: Boolean(grouping?.canEdit),
-    canApprove: grouping?.canApprove,
-    saveVariant: grouping?.saveVariant,
-    saveFailedMessage: intl.formatMessage(m.saveFailed),
+    canEdit,
+    canApprove,
+    saveVariant,
+    saveFailedMessage: intl.formatMessage(differentTranslationsMessages.saveFailed),
   };
   const [controller] = useState(
     () =>
       new ContentEditorGroupVariantsController({
         segment,
         locale,
-        projectId: grouping?.projectId ?? "",
+        projectId,
         variants,
-        drafts: workspace?.multilingualDrafts ?? new MultilingualDrafts(),
+        drafts: drafts ?? new MultilingualDrafts(),
         ports,
-        services: () => workspace?.groupVariants.services ?? {},
+        services: () => registry?.services ?? {},
       }),
   );
   const group = controller.store;
@@ -344,9 +268,9 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
     controller.attach();
     return () => controller.release();
   }, [controller, variants]);
-  useEffect(() => workspace?.groupVariants.register(controller), [workspace, controller]);
+  useEffect(() => registry?.register(controller), [registry, controller]);
 
-  const hint = intl.formatMessage(m.variantsHint);
+  const hint = intl.formatMessage(differentTranslationsMessages.variantsHint);
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2", className)}>
@@ -355,7 +279,10 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
         className={cn("flex items-center gap-1", compact ? "h-(--editor-line-height)" : "min-h-8")}
       >
         <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
-          <FormattedMessage {...m.variantsHeading} values={{ count: group.variants.length }} />
+          <FormattedMessage
+            {...differentTranslationsMessages.variantsHeading}
+            values={{ count: group.variants.length }}
+          />
         </p>
         <Tooltip>
           <TooltipTrigger
@@ -374,11 +301,13 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
         <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
-          {ai ? <GroupVariantsAiTrigger controller={controller} ai={ai} /> : null}
+          {ai
+            ? (upgradeButton ?? <GroupVariantsAiTrigger controller={controller} ai={ai} />)
+            : null}
           {actions}
         </div>
       </div>
-      {ai ? <GroupVariantsAiSuggestion controller={controller} ai={ai} /> : null}
+      {ai && !upgradeButton ? <GroupVariantsAiSuggestion controller={controller} ai={ai} /> : null}
       {group.applyError ? (
         <Text tone="critical" size="xsmall">
           {group.applyError}
@@ -392,6 +321,8 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
               controller={controller}
               variant={variant}
               compact={compact}
+              attempt={attempt}
+              renderTranslationField={renderTranslationField}
             />
           ))}
         </Rows>
@@ -409,16 +340,6 @@ const GroupVariantsAiTrigger = observer(function GroupVariantsAiTrigger({
   ai: ContentEditorGroupVariantsAi;
 }) {
   const group = controller.store;
-  const upgradeHref = useAiFeaturesUpgradeHref();
-  if (upgradeHref) {
-    return (
-      <UpgradePlanButton
-        organizationSlug={upgradeHref.organizationSlug}
-        variant="ghost"
-        size="xs"
-      />
-    );
-  }
   const hasSuggestion = Boolean(ai.intelligence.aiSuggestion?.trim());
   if (hasSuggestion || ai.isLoading || ai.error || !group.canEdit) return null;
   if (!ai.onGenerateAiRecommendation) return null;
@@ -434,9 +355,8 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 }) {
   const group = controller.store;
   const intl = useIntl();
-  const upgradeHref = useAiFeaturesUpgradeHref();
   const suggestion = ai.intelligence.aiSuggestion?.trim() ?? "";
-  if (upgradeHref || (!suggestion && !ai.isLoading && !ai.error)) return null;
+  if (!suggestion && !ai.isLoading && !ai.error) return null;
 
   const hasEditableVariant = group.variants.some((variant) => variant.canEdit);
   const onRegenerate = group.canEdit ? ai.onGenerateAiRecommendation : undefined;
@@ -484,7 +404,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               onClick={() => void controller.applyTextToAll(suggestion)}
             >
               <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
-              <FormattedMessage {...m.applySuggestionToAll} />
+              <FormattedMessage {...differentTranslationsMessages.applySuggestionToAll} />
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -497,7 +417,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                   />
                 }
               >
-                <FormattedMessage {...m.useInVariant} />
+                <FormattedMessage {...differentTranslationsMessages.useInVariant} />
                 <CaretDownIcon className="size-3" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" width="md">
@@ -510,9 +430,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                     >
                       <Text tagName="span" lineClamp={1} size="inherit">
                         <FormattedMessage
-                          {...m.useInVariantItem}
+                          {...differentTranslationsMessages.useInVariantItem}
                           values={{
-                            text: variant.savedText || intl.formatMessage(m.untranslated),
+                            text:
+                              variant.savedText ||
+                              intl.formatMessage(differentTranslationsMessages.untranslated),
                             count: variant.variant.occurrences.length,
                           }}
                         />
@@ -553,7 +475,10 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
         <OperationProgress
           layout="inline"
           label={
-            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+            <FormattedMessage
+              {...differentTranslationsMessages.applyingToAll}
+              values={{ count: group.allUnlocked.length }}
+            />
           }
         />
       ) : null}
@@ -565,7 +490,9 @@ const VariantEditor = observer(function VariantEditor({
   controller,
   variant,
   compact,
-}: {
+  attempt,
+  renderTranslationField = (props) => <ContentEditorTargetEditor {...props} />,
+}: ContentEditorGroupVariantsNeeds & {
   controller: ContentEditorGroupVariantsController;
   variant: ContentEditorGroupVariant;
   compact: boolean;
@@ -573,27 +500,18 @@ const VariantEditor = observer(function VariantEditor({
   const group = controller.store;
   const intl = useIntl();
   const isMac = useIsMac();
-  const attemptOnString = useAttemptOnString();
   const { segment } = group;
   const { occurrences } = variant.variant;
   const unlockedCount = variant.unlocked.length;
   const hidden = occurrences.length - VISIBLE_OCCURRENCE_KEYS;
   const firstIssue = variant.isCheckingFormat ? undefined : variant.qaIssues[0];
   const text = variant.text;
-  const grouping = useContentEditorGrouping();
-  const completion = useWordCompletionSource({
-    segmentId: segment.id,
-    targetLocale: group.locale,
-    queueLocale: segment.targetLocale,
-    organizationSlug: grouping?.organizationSlug,
-    projectId: grouping?.projectId,
-  });
   const highlightTokens = useMemo(() => qaHighlightTokens(firstIssue, text), [firstIssue, text]);
   const showInlineQa = variant.isCheckingFormat || variant.qaIssues.length > 0;
   const occurrencesLabel = intl.formatMessage(occurrenceBadgeMessages.occurrences, {
     count: occurrences.length,
   });
-  const lockedLabel = intl.formatMessage(m.locked);
+  const lockedLabel = intl.formatMessage(differentTranslationsMessages.locked);
 
   return (
     <div
@@ -628,11 +546,11 @@ const VariantEditor = observer(function VariantEditor({
           </Text>
           {!variant.variant.text ? (
             <Badge variant="outline">
-              <FormattedMessage {...m.untranslated} />
+              <FormattedMessage {...differentTranslationsMessages.untranslated} />
             </Badge>
           ) : variant.variant.isApproved ? (
             <Badge variant="secondary">
-              <FormattedMessage {...m.approved} />
+              <FormattedMessage {...differentTranslationsMessages.approved} />
             </Badge>
           ) : null}
           {unlockedCount === 0 ? <Badge variant="warning">{lockedLabel}</Badge> : null}
@@ -694,7 +612,10 @@ const VariantEditor = observer(function VariantEditor({
           ))}
           {hidden > 0 ? (
             <Box tagName="li">
-              <FormattedMessage {...m.moreOccurrences} values={{ count: hidden }} />
+              <FormattedMessage
+                {...differentTranslationsMessages.moreOccurrences}
+                values={{ count: hidden }}
+              />
             </Box>
           ) : null}
         </List>
@@ -703,21 +624,20 @@ const VariantEditor = observer(function VariantEditor({
         segmentIds={occurrences.map((occurrence) => occurrence.id)}
         targetLocale={group.locale}
       >
-        <ContentEditorTargetEditor
-          sourceText={segment.sourceText}
-          value={text}
-          maxLength={variant.editorMaxLength}
-          messageFormat={segment.messageFormat}
-          placeholderPatterns={segment.placeholderPatterns}
-          compact
-          disabled={!variant.canEdit || variant.pending}
-          ariaLabel={occurrencesLabel}
-          highlightTokens={highlightTokens}
-          highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
-          highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
-          completion={completion}
-          onChange={(value) => variant.change(value)}
-        />
+        {renderTranslationField({
+          sourceText: segment.sourceText,
+          value: text,
+          maxLength: variant.editorMaxLength,
+          messageFormat: segment.messageFormat,
+          placeholderPatterns: segment.placeholderPatterns,
+          compact: true,
+          disabled: !variant.canEdit || variant.pending,
+          ariaLabel: occurrencesLabel,
+          highlightTokens,
+          highlightStatus: firstIssue?.status === "fail" ? "fail" : "warn",
+          highlightWholeTerm: replacesQaTermAsWholeWord(firstIssue),
+          onChange: (value) => variant.change(value),
+        })}
       </ContentEditorPresenceField>
       {showInlineQa ? (
         <ContentEditorSideBySideInlineQa
@@ -727,9 +647,7 @@ const VariantEditor = observer(function VariantEditor({
           onFix={variant.canEdit && !variant.pending ? (value) => variant.change(value) : undefined}
           explainingCheckId={variant.explainingGuidelineCheckId}
           onExplain={(check) => {
-            attemptOnString(segment.id, failureMessages.explain, () =>
-              controller.explainGuideline(variant, check),
-            );
+            attempt(failureMessages.explain, () => controller.explainGuideline(variant, check));
           }}
         />
       ) : null}
@@ -748,7 +666,7 @@ const VariantEditor = observer(function VariantEditor({
               disabled={!variant.canApprove}
               onClick={() => void controller.approve(variant)}
             >
-              <FormattedMessage {...m.approve} />
+              <FormattedMessage {...differentTranslationsMessages.approve} />
               {compact ? null : (
                 <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
               )}
@@ -762,7 +680,7 @@ const VariantEditor = observer(function VariantEditor({
             disabled={!variant.canSave}
             onClick={() => void controller.saveDraft(variant)}
           >
-            <FormattedMessage {...m.saveDraft} />
+            <FormattedMessage {...differentTranslationsMessages.saveDraft} />
           </Button>
           <Button
             type="button"
@@ -773,7 +691,7 @@ const VariantEditor = observer(function VariantEditor({
             disabled={!variant.canApplyToAll}
             onClick={() => void controller.applyToAll(variant)}
           >
-            <FormattedMessage {...m.applyToAll} />
+            <FormattedMessage {...differentTranslationsMessages.applyToAll} />
           </Button>
         </div>
       ) : null}
@@ -781,7 +699,10 @@ const VariantEditor = observer(function VariantEditor({
         <OperationProgress
           layout="inline"
           label={
-            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+            <FormattedMessage
+              {...differentTranslationsMessages.applyingToAll}
+              values={{ count: group.allUnlocked.length }}
+            />
           }
         />
       ) : null}

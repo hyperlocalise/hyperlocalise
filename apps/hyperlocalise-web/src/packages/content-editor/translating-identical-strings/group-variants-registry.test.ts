@@ -12,8 +12,8 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorGroupVariantsRegistry } from "./content-editor-group-variants-registry";
-import { createGroup, occurrence } from "./content-editor-group-variants.fixture";
+import { ContentEditorGroupVariantsRegistry } from "./group-variants-registry";
+import { createGroup, occurrence } from "./group-variants.fixture";
 
 describe("ContentEditorGroupVariantsRegistry", () => {
   it("finds a mounted group by row and locale until it unregisters", () => {

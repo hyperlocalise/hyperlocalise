@@ -15,7 +15,7 @@
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
-import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
+import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
