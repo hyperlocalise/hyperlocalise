@@ -341,7 +341,7 @@ const DATA_PORT_EDGE_CLASS = { input: "-left-3!", output: "-right-3!" };
 
 // A label beside an execution handle, inside the card at the handle's row.
 const EXECUTION_LABEL_CLASS =
-  "pointer-events-none absolute flex -translate-y-1/2 items-center gap-1 text-2xs font-medium text-muted-foreground";
+  "pointer-events-none absolute flex -translate-y-1/2 items-center gap-1 text-xs font-medium text-muted-foreground";
 
 const PORT_VALUE_PREVIEW_LENGTH = 80;
 
@@ -381,7 +381,7 @@ function DataPortLabel({
           <div
             data-testid={`visual-workflow-port-${port.id}`}
             className={cn(
-              "relative flex min-h-6 items-center gap-1.5 text-2xs",
+              "relative flex min-h-6 items-center gap-1.5 text-xs",
               direction === "output" ? "justify-end text-right" : null,
             )}
           />
@@ -841,7 +841,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
           <Rows spacing="0.5u" minWidth="0">
-            <p className="text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -862,7 +862,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
           </Rows>
 
           <Rows spacing="0.5u" minWidth="0">
-            <p className="text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -898,7 +898,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       ) : null}
 
       {summary.rows.length > 0 ? (
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-2xs">
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-xs">
           <Text tagName="span" size="inherit" tone={settingsToSet > 0 ? "critical" : "subtle"}>
             {settingsToSet > 0
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
@@ -912,7 +912,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       ) : showPorts || data.lastOutput || (data.runStatus && data.runStatus !== "idle") ? null : (
         <span
           aria-hidden
-          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
         >
           <PencilSimpleIcon className="size-3" />
           {intl.formatMessage(summaryMessages.editSettings)}
@@ -920,8 +920,8 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       )}
 
       {data.lastOutput && Object.keys(data.lastOutput).length > 0 ? (
-        <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-2xs text-muted-foreground">
-          <Text lineClamp={3} font="mono" breakBehavior="all" size="inherit">
+        <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-xs text-muted-foreground">
+          <Text lineClamp={3} font="mono" breakBehavior="anywhere" size="inherit">
             {JSON.stringify(data.lastOutput)}
           </Text>
         </div>

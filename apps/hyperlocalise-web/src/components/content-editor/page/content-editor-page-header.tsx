@@ -33,6 +33,7 @@ import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -224,7 +225,7 @@ function ContentEditorPanelToggle({
         <Text tagName="span" size="inherit">
           {label}
         </Text>
-        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
+        <Kbd>{getCatShortcutLabel(isMac, shortcut)}</Kbd>
       </TooltipContent>
     </Tooltip>
   );

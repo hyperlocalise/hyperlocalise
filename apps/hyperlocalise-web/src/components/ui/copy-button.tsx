@@ -120,7 +120,7 @@ function CopyField({ label, value, copyLabel, onCopied }: CopyFieldProps) {
     <div data-slot="copy-field" className="grid gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex min-w-0 items-center justify-between gap-1 rounded-lg border border-border py-1 ps-3 pe-1 has-data-[variant=default]:gap-3">
-        <span className="min-w-0 font-mono text-xs break-all select-all" dir="ltr">
+        <span className="min-w-0 font-mono text-xs wrap-anywhere select-all" dir="ltr">
           {value}
         </span>
         <CopyButton

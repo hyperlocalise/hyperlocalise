@@ -232,7 +232,7 @@ function TriggerMenu({
         <Text tagName="span" lineClamp={1} size="inherit">
           <FormattedMessage {...selected.label} />
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
+        <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent width="md" align="start" sideOffset={4}>
         {entries}

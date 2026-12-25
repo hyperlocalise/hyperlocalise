@@ -38,6 +38,7 @@ import {
 } from "@/lib/i18n/message-format";
 import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 
+import { unitySmartStringArguments } from "./unity-smart-string";
 import {
   extractInternalMarkupSpans,
   stripLeakedInternalMarkupFromStoredMessage,
@@ -80,6 +81,8 @@ export interface ContentEditorMessageAnalysis {
   tokens: ContentEditorMessageToken[];
   placeholders: ContentEditorMessageToken[];
   icuBlocks: ContentEditorIcuBlockSummary[];
+  /** Names used by the plurals of a Unity Smart String. Their number differs between languages. */
+  formNames?: ReadonlySet<string>;
   parseError?: {
     message: string;
     start: number;
@@ -375,6 +378,27 @@ function analyzeBuiltInMessageFormat(
       }
     }
 
+    // Unity's plurals are not ICU. The format check on the server reads their forms.
+    const smartString = format === "auto" ? unitySmartStringArguments(message) : null;
+    if (smartString) {
+      const tokens = mergeMessageTokens(
+        markupTokens,
+        smartString.arguments.map((argument, index) => ({
+          id: `argument-${argument.name}-${argument.start}-${index}`,
+          kind: "argument" as const,
+          literal: message.slice(argument.start, argument.end),
+          ...argument,
+        })),
+      );
+      return {
+        message,
+        tokens,
+        placeholders: placeholderTokens(tokens),
+        icuBlocks: [],
+        formNames: smartString.formNames,
+      };
+    }
+
     const parserError = error as {
       message?: string;
       location?: Location;
@@ -472,6 +496,19 @@ function findMissingTokens(
   return missing;
 }
 
+/** The tokens a translation must repeat as often as its source. */
+function countedTokens(
+  tokens: ContentEditorMessageToken[],
+  source: ContentEditorMessageAnalysis,
+  target: ContentEditorMessageAnalysis,
+) {
+  return tokens.filter(
+    (token) =>
+      token.kind !== "argument" ||
+      !(source.formNames?.has(token.name) || target.formNames?.has(token.name)),
+  );
+}
+
 function markupTokensInOrder(tokens: ContentEditorMessageToken[]) {
   return tokens.filter((token) => token.kind === "markup");
 }
@@ -530,7 +567,9 @@ export function compareCatMessageFormats(
     return issues;
   }
 
-  const missingPlaceholders = findMissingTokens(source.placeholders, target.placeholders);
+  const sourcePlaceholders = countedTokens(source.placeholders, source, target);
+  const targetPlaceholders = countedTokens(target.placeholders, source, target);
+  const missingPlaceholders = findMissingTokens(sourcePlaceholders, targetPlaceholders);
   if (missingPlaceholders.length > 0) {
     const labels = uniqueSorted(missingPlaceholders.map(tokenDisplayName));
     issues.push({
@@ -539,7 +578,7 @@ export function compareCatMessageFormats(
     });
   }
 
-  const extraPlaceholders = findMissingTokens(target.placeholders, source.placeholders);
+  const extraPlaceholders = findMissingTokens(targetPlaceholders, sourcePlaceholders);
   if (extraPlaceholders.length > 0) {
     const labels = uniqueSorted(extraPlaceholders.map(tokenDisplayName));
     issues.push({
@@ -601,5 +640,8 @@ export function missingCatMessageTokensFromAnalysis(
       ? target.tokens.filter((token) => token.kind === "markup")
       : target.tokens;
 
-  return findMissingTokens(sourceTokens, targetTokens).filter((token) => token.kind !== "pound");
+  return findMissingTokens(
+    countedTokens(sourceTokens, source, target),
+    countedTokens(targetTokens, source, target),
+  ).filter((token) => token.kind !== "pound");
 }

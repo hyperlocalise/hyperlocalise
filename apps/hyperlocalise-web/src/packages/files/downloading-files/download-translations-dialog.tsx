@@ -106,7 +106,7 @@ function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale:
     <List spacing="0">
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
         <ListItem key={`${locale}:${sourcePath}`}>
-          <Text tagName="span" breakBehavior="all" size="inherit">
+          <Text tagName="span" breakBehavior="anywhere" size="inherit">
             <FormattedMessage
               {...messages.buildLeftOutFile}
               values={{ sourcePath, locale: <Language locale={locale} show="code" /> }}

@@ -92,7 +92,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
                 {groupHeading ? (
                   <p
                     role="presentation"
-                    className="px-2 pt-2 pb-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
+                    className="px-2 pt-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0.5"
                   >
                     {groupHeading}
                   </p>

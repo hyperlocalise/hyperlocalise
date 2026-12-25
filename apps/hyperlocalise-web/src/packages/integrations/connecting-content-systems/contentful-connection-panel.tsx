@@ -322,7 +322,7 @@ export function ContentfulConnectionPanel({
               ) : null}
               {webhookSecret ? (
                 <DescriptionItem label={<FormattedMessage {...messages.webhookSecretLabel} />}>
-                  <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                  <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
                     {webhookSecret}
                   </Text>
                   <Text size="inherit" tone="subtle">

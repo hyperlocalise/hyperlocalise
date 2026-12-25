@@ -48,6 +48,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
   Whole sentences are 14px, also help under a field. So are translations, sources and messages about them. 12px is for labels, dates, counts and the second line of a row.
   Why: translators read the app all day, and grey small text costs them time on every string.
+  Lint: `hyperlocalise/small-text` for 11px, and `hyperlocalise/no-faded-content` for text and controls made paler with opacity.
   <!-- 2026-12-24: same request as the type pairs, then "Matches and help text" for the 14px sentence -->
 
 - **Keys and code are one size smaller than the text beside them.**
@@ -68,6 +69,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **Lines break the way the language does: Korean between words, Japanese between phrases. Never add a hyphen to a source or a translation.**
   Why: a translator can't tell a hyphen we added from one in the text.
+  Lint: `hyperlocalise/no-break-all`, which also stops `break-all`. `wrap-anywhere` cuts only a word that doesn't fit on a line.
   <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
 
 - **Text that is cut off is cut at its end, never above or below. Use `lineClamp={1}` or `truncate`, not `overflow-hidden` with a tight line.**
@@ -231,7 +233,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Wrap the form in [`ViewOnlyFields`](apps/hyperlocalise-web/src/components/ui/view-only-fields.tsx), which does this for every field, and put the buttons people can't use in `EditOnly`, which leaves them out. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
   Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
   Not for: a button that can't be used yet because a field is empty or something is running (`disabled`, `pending`), and a locked branch or a private item, which say so in their own words.
-  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks. Nothing checks the faded controls.
+  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks, and `hyperlocalise/no-faded-content` stops content that is faded by hand.
   Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
   <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
 
@@ -522,9 +524,11 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
   Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
+  Lint: `hyperlocalise/motion-tokens`, which also stops loaders made by hand.
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
+  Lint: `hyperlocalise/motion-tokens` for smooth scrolling.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**

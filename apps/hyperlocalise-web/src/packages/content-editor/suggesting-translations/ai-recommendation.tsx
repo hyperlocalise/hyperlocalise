@@ -66,7 +66,6 @@ export function ContentEditorEditorAiRecommendation({
     <aside
       className={cn(
         "overflow-hidden rounded-2xl bg-muted-faint px-3.5 py-3 ring-1 ring-inset ring-border-faint",
-        isLoading && "opacity-80",
         className,
       )}
       aria-busy={isLoading}

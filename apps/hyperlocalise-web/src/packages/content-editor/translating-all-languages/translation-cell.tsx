@@ -246,6 +246,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
       className={cn(
         "relative row-span-full grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-2 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
+        // oxlint-disable-next-line hyperlocalise/no-faded-content -- People asked to look at the other cells.
         dimmed && "opacity-35",
       )}
       aria-description={cellStatusLabel(intl, status)}
