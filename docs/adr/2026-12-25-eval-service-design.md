@@ -49,6 +49,6 @@ It is one function rather than one per step, as file translation has. The steps 
 - Runs cost real model calls: four per string at least. The API gives the number of calls, not their price. Runs are not billed to the customer yet.
 - Glossary terms and guidelines may have been written with the test strings in mind. Both versions get the same, so the comparison stays fair, but absolute numbers may look better than on new text.
 - A file's own placeholder patterns and import settings are not used, only the project's.
-- File jobs send up to three examples when the project's **Show AI your past translations** setting is on (`projecttm.SimilarTranslations`, the same search). It is off by default. An eval of a version with three examples shows whether to turn it on for a project.
+- File jobs in the Lambda pipeline send up to three examples when the project's **Show AI your past translations** setting is on (`projecttm.SimilarTranslations`, the same search). It is off by default. An eval of a version with three examples shows whether to turn it on for a project.
 - Only models of the AI Gateway can be compared. Tuned models on Bedrock need the provider added to the worker.
 - The pages are in `src/packages/ai/comparing-versions` of the web app, at `/org/{slug}/evals`, and people reach them from AI Engine. Blind review has a page of its own that never shows the versions or the result.
