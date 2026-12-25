@@ -42,7 +42,7 @@ vi.mock("react-resizable-panels", () => ({
   usePanelRef: () => panel.ref,
 }));
 
-import { useContentEditorCollapsiblePanel } from "./use-content-editor-collapsible-panel";
+import { useContentEditorCollapsiblePanel } from "./use-collapsible-panel";
 
 function size(asPercentage: number) {
   return { asPercentage, inPixels: asPercentage };

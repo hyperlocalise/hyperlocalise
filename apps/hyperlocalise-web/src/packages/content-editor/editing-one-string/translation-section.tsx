@@ -14,7 +14,7 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
@@ -30,18 +30,16 @@ import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-f
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
-import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
-import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorIcuStructureSummary } from "@/packages/content-editor/writing-translations/icu-structure";
+import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { ContentEditorKeyPluralStackedForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
 import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
-import { useWordCompletionSource } from "./word-completion/use-word-completion-source";
 
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
@@ -53,6 +51,9 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
   onPluralFormChange,
   onCopySource,
   onClearTarget,
+  completion,
+  changesButton,
+  changes,
 }: {
   segment: ContentEditorSegment;
   canEditTarget: boolean;
@@ -64,11 +65,13 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
   onPluralFormChange?: (formId: string, value: string) => void;
   onCopySource: () => void;
   onClearTarget: () => void;
+  /** Where the text box finds words to complete. */
+  completion?: WordCompletionSource;
+  /** Shows or hides what changed since a saved version. */
+  changesButton?: ReactNode;
+  /** What changed since a saved version. */
+  changes?: ReactNode;
 }) {
-  const completion = useWordCompletionSource({
-    segmentId: segment.id,
-    targetLocale: segment.targetLocale,
-  });
   const sourceMessageAnalysis = useMemo(
     () =>
       analyzeCatMessageFormat(segment.sourceText, {
@@ -99,7 +102,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           </Box>
         ) : null}
         <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <ContentEditorShowChangesButton segment={segment} />
+          {changesButton}
           {canEditTarget ? (
             <>
               <Button
@@ -171,7 +174,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
-      {isLoading ? null : <ContentEditorTranslationChangesSection segment={segment} />}
+      {isLoading ? null : changes}
     </Rows>
   );
 });

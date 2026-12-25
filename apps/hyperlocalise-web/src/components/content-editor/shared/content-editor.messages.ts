@@ -302,31 +302,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
 });
 
 export const contentEditorEditorPanelMessages = defineMessages({
-  previousSegmentAria: {
-    defaultMessage: "Previous segment",
-    id: "fXIJvHCrL6",
-    description: "Accessible label for the previous segment navigation button",
-  },
-  nextSegmentAria: {
-    defaultMessage: "Next segment",
-    id: "7+I/+6Aeqq",
-    description: "Accessible label for the next segment navigation button",
-  },
-  previousSegmentTitle: {
-    defaultMessage: "Previous segment ({shortcut})",
-    id: "VGayu+ZFkL",
-    description: "Tooltip for the previous segment navigation button",
-  },
-  nextSegmentTitle: {
-    defaultMessage: "Next segment ({shortcut})",
-    id: "kHLqanH9yi",
-    description: "Tooltip for the next segment navigation button",
-  },
-  segmentPosition: {
-    defaultMessage: "{position} / {total}",
-    id: "uadZLjPGYZ",
-    description: "Current segment index and total count in the CAT editor header",
-  },
   previous: {
     defaultMessage: "Previous",
     id: "tTTsndxkMz",
@@ -361,11 +336,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Couldn't resolve the issue. Try again.",
     id: "9cgm8s1Wvy",
     description: "Error message when resolving a Crowdin issue comment fails",
-  },
-  unsavedChanges: {
-    defaultMessage: "Unsaved",
-    id: "RSN+J7hbqE",
-    description: "Badge shown when the current segment has unsaved target edits",
   },
   shareSegment: {
     defaultMessage: "Copy link",

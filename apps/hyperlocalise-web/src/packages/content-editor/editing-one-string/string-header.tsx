@@ -16,6 +16,7 @@ import { Box } from "@/components/ui/layout/box";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -24,13 +25,12 @@ import { Button } from "@/components/ui/button";
 
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
-import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
 import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "@/packages/strings/describing-strings/string-status";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringHeaderMessages } from "./string-header.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -44,7 +44,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   segmentPosition,
   totalSegments,
   isTargetDirty,
-  segmentShareUrl,
+  actionsMenu,
   hasPreviousSegment,
   hasNextSegment,
   isMac,
@@ -53,13 +53,13 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   isNavigationBlocked = false,
   canEditTranslations = false,
   onToggleLocked,
-  onAddToIssueSheet,
 }: {
   segment: ContentEditorSegment;
   segmentPosition: number;
   totalSegments: number;
   isTargetDirty: boolean;
-  segmentShareUrl: string | null;
+  /** The string's "..." menu, which the app fills. */
+  actionsMenu?: ReactNode;
   hasPreviousSegment: boolean;
   hasNextSegment: boolean;
   isMac: boolean;
@@ -68,7 +68,6 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   isNavigationBlocked?: boolean;
   canEditTranslations?: boolean;
   onToggleLocked?: () => void | Promise<void>;
-  onAddToIssueSheet?: () => void;
 }) {
   const intl = useIntl();
 
@@ -87,7 +86,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
-            {...contentEditorEditorPanelMessages.segmentPosition}
+            {...stringHeaderMessages.segmentPosition}
             values={{
               position: String(segmentPosition).padStart(2, "0"),
               total: String(totalSegments).padStart(2, "0"),
@@ -103,7 +102,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
         {isTargetDirty ? (
           <Badge variant="unsaved">
-            <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
+            <FormattedMessage {...stringHeaderMessages.unsavedChanges} />
           </Badge>
         ) : null}
       </Row>
@@ -116,18 +115,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             disabled={isNavigationBlocked}
           />
         ) : null}
-        <ContentEditorWorkspaceSegmentActionsMenu
-          segment={segment}
-          segmentShareUrl={segmentShareUrl}
-          onAddToIssueSheet={onAddToIssueSheet}
-          isAddToIssueSheetDisabled={isNavigationBlocked}
-          activity={{
-            segmentId: segment.id,
-            sourcePath: segment.sourcePath,
-            targetLocale: segment.targetLocale,
-            label: segment.key,
-          }}
-        />
+        {actionsMenu}
         <Tooltip>
           <TooltipTrigger
             render={
@@ -137,9 +125,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
 
                 onClick={onPrevious}
                 disabled={isNavigationBlocked || !hasPreviousSegment}
-                aria-label={intl.formatMessage(
-                  contentEditorEditorPanelMessages.previousSegmentAria,
-                )}
+                aria-label={intl.formatMessage(stringHeaderMessages.previousSegmentAria)}
               />
             }
           >
@@ -147,7 +133,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             <ContentEditorShortcutHint shortcut="previous" placement="below" />
           </TooltipTrigger>
           <TooltipContent>
-            {intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentTitle, {
+            {intl.formatMessage(stringHeaderMessages.previousSegmentTitle, {
               shortcut: getCatShortcutLabel(isMac, "previous"),
             })}
           </TooltipContent>
@@ -161,7 +147,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
 
                 onClick={onNext}
                 disabled={isNavigationBlocked || !hasNextSegment}
-                aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
+                aria-label={intl.formatMessage(stringHeaderMessages.nextSegmentAria)}
               />
             }
           >
@@ -169,7 +155,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             <ContentEditorShortcutHint shortcut="next" placement="below" />
           </TooltipTrigger>
           <TooltipContent>
-            {intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentTitle, {
+            {intl.formatMessage(stringHeaderMessages.nextSegmentTitle, {
               shortcut: getCatShortcutLabel(isMac, "next"),
             })}
           </TooltipContent>

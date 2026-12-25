@@ -122,7 +122,7 @@ export function PluralFormCard({
         "min-w-0 space-y-2 rounded-2xl border bg-background p-3 shadow-resting",
         hasError ? "border-destructive-border" : "border-border",
         "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
-        disabled && "opacity-60",
+        disabled && "bg-muted-faint",
       )}
     >
       {children}

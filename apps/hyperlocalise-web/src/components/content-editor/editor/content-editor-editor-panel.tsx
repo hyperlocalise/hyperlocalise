@@ -25,6 +25,8 @@ import { observer } from "mobx-react-lite";
 import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
+import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
@@ -32,14 +34,14 @@ import { translationActionsMessages } from "@/packages/content-editor/writing-tr
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { Box } from "@/components/ui/layout/box";
 
-import { ContentEditorEditorActions } from "./content-editor-editor-actions";
+import { ContentEditorEditorActions } from "@/packages/content-editor/editing-one-string/translation-buttons";
 import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
 import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
-import { ContentEditorEditorHeader } from "./content-editor-editor-header";
+import { ContentEditorEditorHeader } from "@/packages/content-editor/editing-one-string/string-header";
 import { ContentEditorEditorMqmErrorSection } from "@/packages/content-editor/showing-checks/mark-error-section";
-import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
-import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
+import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import { ContentEditorEditorShortcutHintBar } from "@/packages/content-editor/using-shortcuts/shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
@@ -49,8 +51,8 @@ import {
   ContentEditorEditorVideoTargetSection,
 } from "@/packages/content-editor/translating-media/video-sections";
 import type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";
-import { ContentEditorEditorSourceSection } from "./content-editor-editor-source-section";
-import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
+import { ContentEditorEditorSourceSection } from "@/packages/content-editor/editing-one-string/source-section";
+import { ContentEditorWorkspaceTranslationSection } from "@/components/content-editor/editor/content-editor-workspace-translation-section";
 
 function isImageEditorSegment(segment: ContentEditorEditorPanelProps["segment"]) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -128,6 +130,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const intl = useIntl();
   const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
+  const ui = useOptionalCatWorkspace()?.ui;
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
     primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
@@ -190,6 +193,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
     onCopySource,
     onClearTarget,
     onAskQuestion,
+    onSearchSelection: ui ? (text) => ui.requestTmSearch(text) : undefined,
   });
 
   return (
@@ -200,7 +204,20 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
           segmentPosition={segmentPosition}
           totalSegments={totalSegments}
           isTargetDirty={isTargetDirty}
-          segmentShareUrl={segmentShareUrl}
+          actionsMenu={
+            <ContentEditorWorkspaceSegmentActionsMenu
+              segment={segment}
+              segmentShareUrl={segmentShareUrl}
+              onAddToIssueSheet={onAddToIssueSheet}
+              isAddToIssueSheetDisabled={isApproving || isSavingDraft}
+              activity={{
+                segmentId: segment.id,
+                sourcePath: segment.sourcePath,
+                targetLocale: segment.targetLocale,
+                label: segment.key,
+              }}
+            />
+          }
           hasPreviousSegment={hasPreviousSegment}
           hasNextSegment={hasNextSegment}
           isMac={isMac}
@@ -209,7 +226,6 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
           isNavigationBlocked={isApproving || isSavingDraft}
           canEditTranslations={canEditTranslations}
           onToggleLocked={onToggleLocked}
-          onAddToIssueSheet={onAddToIssueSheet}
         />
       </ContentEditorSectionErrorBoundary>
 
@@ -297,7 +313,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                     : undefined
                 }
               >
-                <ContentEditorEditorTargetSection
+                <ContentEditorWorkspaceTranslationSection
                   segment={segment}
                   canEditTarget={actionState.canEditTarget}
                   isLoading={isSegmentTargetLoading}

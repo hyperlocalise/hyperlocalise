@@ -44,10 +44,6 @@
   "src/components/app-shell/vendor-shell-client.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog"
   ],
-  "src/components/content-editor/files/content-editor-files-sidebar.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages"
-  ],
   "src/components/content-editor/guideline/use-content-editor-guidance.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
   ],
@@ -58,9 +54,6 @@
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
-  ],
-  "src/components/content-editor/page/content-editor-page-header.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers"
   ],
   "src/components/marketing/content-ops/content-ops-flow-panel.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas",

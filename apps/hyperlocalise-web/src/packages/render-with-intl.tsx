@@ -10,11 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { render } from "@testing-library/react";
+import { render, type RenderOptions } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 
-function EnglishText({ children }: { children: ReactNode }) {
+/** The English texts around a component, for tests that render without `renderWithIntl`. */
+export function EnglishText({ children }: { children: ReactNode }) {
   return (
     <IntlProvider locale="en" messages={{}}>
       {children}
@@ -23,6 +24,6 @@ function EnglishText({ children }: { children: ReactNode }) {
 }
 
 /** For the tests of a package: renders a component with its English texts. */
-export function renderWithIntl(ui: ReactElement) {
-  return render(ui, { wrapper: EnglishText });
+export function renderWithIntl(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">) {
+  return render(ui, { ...options, wrapper: EnglishText });
 }

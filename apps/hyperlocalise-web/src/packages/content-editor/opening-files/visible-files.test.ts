@@ -12,15 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { hasHiddenContentEditorFiles, resolveVisibleContentEditorFiles } from "./visible-files";
 
-import {
-  hasHiddenContentEditorFiles,
-  resolveVisibleContentEditorFiles,
-} from "./content-editor-visible-files";
-
-function file(sourcePath: string, isHidden?: boolean): ProjectFileRecord {
-  return { sourcePath, ...(isHidden === undefined ? {} : { isHidden }) } as ProjectFileRecord;
+function file(sourcePath: string, isHidden?: boolean) {
+  return { sourcePath, ...(isHidden === undefined ? {} : { isHidden }) };
 }
 
 const files = [file("a.json"), file("hidden.json", true), file("other-hidden.json", true)];

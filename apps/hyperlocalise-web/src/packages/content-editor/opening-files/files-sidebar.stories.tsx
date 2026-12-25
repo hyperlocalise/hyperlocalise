@@ -21,10 +21,10 @@ import {
   WORST_FILES,
 } from "@/packages/files/browsing-files/project-files-samples.fixture";
 
-import { ContentEditorFilesSidebar } from "./content-editor-files-sidebar";
+import { ContentEditorFilesSidebar } from "./files-sidebar";
 
 const meta = {
-  title: "Content Editor/Files Panel",
+  title: "Packages/Content editor/Opening files/Files sidebar",
   component: ContentEditorFilesSidebar,
   parameters: { layout: "fullscreen" },
   args: {
