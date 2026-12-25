@@ -26,8 +26,15 @@ const FEATURE_NAME = /^[a-z]+ing(-[a-z0-9]+)*$/;
 const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
-  /^src\/hooks\/use-(is-mac|mobile|range-selection)$/,
+  /^src\/components\/workspace-list-header(\.messages)?$/,
+  /^src\/components\/locale-menu\//,
+  /^src\/components\/projects-menu\//,
+  /^src\/hooks\/use-(bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
+  // Which locales there are, and their names.
+  /^src\/lib\/i18n\/locales$/,
+  // What counts as a dictionary word, by the same rules as go-svc.
+  /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
