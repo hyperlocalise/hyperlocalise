@@ -12,6 +12,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Estimate } from "@/components/ui/estimate";
 import { NoValue } from "@/components/ui/no-value";
 
 import { formatUsd } from "./report-format";
@@ -20,4 +21,20 @@ import { formatUsd } from "./report-format";
 export function UsdAmount({ value }: { value: string | null }) {
   const intl = useIntl();
   return value === null ? <NoValue /> : formatUsd(intl, value);
+}
+
+/**
+ * An amount that isn't spent yet, or a total that includes one, with the sign for an estimate. It
+ * keeps its cents, because it has to match the quote.
+ */
+export function EstimatedUsd({ value }: { value: string | null }) {
+  return value === null ? (
+    <NoValue />
+  ) : (
+    <Estimate
+      value={Number(value)}
+      precision="exact"
+      format={{ style: "currency", currency: "USD" }}
+    />
+  );
 }

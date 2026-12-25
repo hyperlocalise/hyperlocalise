@@ -73,6 +73,12 @@ export const qaOverviewMessages = defineMessages({
     id: "1cO9bQ1Q+8",
     description: "QA overview: metric card label for the average AI quality estimate of the scan",
   },
+  estimateSource: {
+    defaultMessage: "Estimated by AI · {detail}",
+    id: "UEf/vDfHy9",
+    description:
+      "QA overview: under the estimated quality metric. {detail} is how many segments scored low, such as 12 segments below 70",
+  },
   estimateDetail: {
     defaultMessage:
       "{count, plural, =0 {No segments below {threshold}} one {# segment below {threshold}} other {# segments below {threshold}}}",

@@ -104,6 +104,7 @@ import {
 import {
   captureWork,
   downloadPaid,
+  expectEstimate,
   expectFigure,
   moveTodayTo,
   openReport,
@@ -609,7 +610,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       await openReport(page, project.organizationSlug, "estimate", {
         tasks: `${postEdit.id},${proofread.id}`,
       });
-      await expectFigure(page, uiText(costEstimateTabMessages.estimatedCost), dollars(total));
+      await expectEstimate(page, uiText(costEstimateTabMessages.estimatedCost), dollars(total));
       expect(await readEstimateTable(page)).toEqual(ESTIMATE);
 
       const quote = await openDialog(

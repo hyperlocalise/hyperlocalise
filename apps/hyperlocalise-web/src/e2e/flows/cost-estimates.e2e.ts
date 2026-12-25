@@ -40,6 +40,7 @@ import { requestAs } from "../helpers/person-task-fixture";
 import { addRateCards, setTaskPricing } from "../helpers/rate-card-fixture";
 import {
   captureWork,
+  expectEstimate,
   expectFigure,
   openReport,
   readEstimateRows,
@@ -221,10 +222,10 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
               weighted: "15",
               rate: uiText(reportFormatMessages.perBasis_word, { rate }),
               pricedBy: chosenHere(card),
-              cost,
+              cost: `~${cost}`,
             },
           ]);
-        await expectFigure(page, uiText(messages.estimatedCost), cost);
+        await expectEstimate(page, uiText(messages.estimatedCost), cost);
         await expectFigure(page, uiText(messages.memorySavings), "24%");
         await expectFigure(
           page,
@@ -287,7 +288,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
             weighted: "8",
             rate: uiText(reportFormatMessages.perBasis_word, { rate: "$0.20" }),
             pricedBy: chosenHere(STANDARD),
-            cost: "$1.66",
+            cost: "~$1.66",
           },
           {
             language: FRENCH,
@@ -298,7 +299,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
             cost: "—",
           },
         ]);
-      await expectFigure(page, uiText(messages.estimatedCost), "$51.66");
+      await expectEstimate(page, uiText(messages.estimatedCost), "$51.66");
       expect(await downloadQuote(page)).toEqual({
         lines: [
           [FRENCH, STANDARD.name, "per word", 0.2, 13, 8.3, 1.66],
