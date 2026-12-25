@@ -19,7 +19,9 @@ import {
   ensureAiFeaturesAllowed,
 } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
+import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { readBoundedResponseBody, withPublicHttpFetch } from "@/lib/security/public-http-fetch";
 
 import type { CanonicalVisualWorkflowNode } from "../schema/types";
@@ -71,6 +73,9 @@ export type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
 import { and, eq } from "drizzle-orm";
 import { WORKFLOW_LIMITS } from "./limits";
+
+const logger = createLogger("visual-workflow-execute-node");
+
 const MAX_HTTP_BODY_CHARS = 8_000;
 
 /** The gate of a step that sends its input to a model, whichever projects the input came from. */
@@ -93,8 +98,12 @@ async function ensureStepMayUseAi(input: {
     return disabledBy
       ? err({ code: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) })
       : ok(undefined);
-  } catch {
+  } catch (error) {
     // The database error names the query; the run only shows that the check failed.
+    logger.error(
+      { runId: input.visualWorkflowRunId, ...safeErrorLogFields(error) },
+      "workflow AI access check failed",
+    );
     return err({
       code: AI_FEATURES_CHECK_FAILED_CODE,
       message: "Unable to verify AI feature access.",
