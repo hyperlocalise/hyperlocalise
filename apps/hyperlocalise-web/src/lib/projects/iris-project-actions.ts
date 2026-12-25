@@ -42,10 +42,6 @@ import {
   defaultTranslationImportStatus,
   translationImportStatusSchema,
 } from "@/lib/projects/files/translation-file-import-state-schema";
-import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
-import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
 import { buildTranslationAsSource } from "@/lib/projects/files/translation-as-source";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import {
@@ -54,29 +50,20 @@ import {
   OVERWRITE_APPROVED_FORBIDDEN,
   overwriteApprovedForbiddenMessage,
 } from "@/lib/projects/files/translation-import-policy";
-import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
+import {
+  createTranslationBuild,
+  deleteFile,
+  downloadFile,
+  grantAllowsTranslationBuild,
+  moveFile,
+  readTranslationBuild,
+  readTranslationBuildArchive,
+} from "@/lib/projects/iris-file-actions";
+import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import type { TranslationBuildQueue } from "@/lib/workflow/types";
 import { isErr } from "@/lib/primitives/result/results";
 import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
 import type { ContentEditorAiRecommendationError } from "@/lib/translation/domain";
-import {
-  loadProjectDeliveryRequirement,
-  requiresApproval,
-} from "@/lib/projects/delivery/delivery-requirement";
-
-type ActionResult = { status: number; body: Record<string, unknown> };
-
-function fail(
-  status: number,
-  code: string,
-  message: string,
-  details?: Record<string, unknown>,
-): ActionResult {
-  return { status, body: { error: code, message, ...(details ? { details } : {}) } };
-}
-
-function ok(body: Record<string, unknown>, status = 200): ActionResult {
-  return { status, body: { result: body } };
-}
 
 type NativeProjectRow = typeof schema.projects.$inferSelect;
 
@@ -166,7 +153,15 @@ function grantAllowsProjectAction(
   payload: Record<string, unknown>,
 ): boolean {
   switch (action) {
+    case "translation_build_create":
+      return grantAllowsTranslationBuild(scope, payload);
+    // Someone limited to some languages only sees the builds they started.
+    case "translation_build_get":
+    case "translation_build_archive":
+      return grantScopeAllowsAny(scope, "read");
     case "download_file": {
+      // A pseudo-translation has only source text, which everyone who can read a language can read.
+      if (payload.pseudo === true) return grantScopeAllowsAny(scope, "read");
       // A translation download is for one language, which the grants must cover.
       const locale = asString(payload.locale);
       return locale
@@ -187,13 +182,12 @@ function grantAllowsProjectAction(
   }
 }
 
-function asString(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+export type IrisProjectActionDeps = { translationBuildQueue: TranslationBuildQueue };
 
 export async function runIrisProjectAction(
   action: string,
   payload: Record<string, unknown>,
+  deps: IrisProjectActionDeps,
 ): Promise<ActionResult> {
   const organizationId = asString(payload.organizationId);
   const userId = asString(payload.userId);
@@ -213,6 +207,11 @@ export async function runIrisProjectAction(
     case "translation_as_source_build":
     case "queue_source_ingest":
     case "editor_suggestion":
+    case "translation_build_create":
+    case "translation_build_get":
+    case "translation_build_archive":
+    case "delete_file":
+    case "move_file":
       break;
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
@@ -233,13 +232,35 @@ export async function runIrisProjectAction(
     return fail(403, "forbidden", "Your role cannot import translations.");
   }
 
+  if (
+    (action === "delete_file" || action === "move_file") &&
+    !hasCapability(role, "projects:write")
+  ) {
+    return fail(403, "forbidden", "Your role cannot change the files of this project.");
+  }
+
   if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
     return fail(403, "forbidden", "Your role cannot ask for suggestions.");
   }
 
+  const caller = {
+    project,
+    userId,
+    scope: accessible.access.kind === "grant" ? accessible.access.scope : null,
+  };
   switch (action) {
     case "download_file":
-      return download(organizationId, projectId, payload);
+      return downloadFile(caller, payload);
+    case "translation_build_create":
+      return createTranslationBuild(caller, payload, deps.translationBuildQueue);
+    case "translation_build_get":
+      return readTranslationBuild(caller, payload);
+    case "translation_build_archive":
+      return readTranslationBuildArchive(caller, payload);
+    case "delete_file":
+      return deleteFile(caller, payload);
+    case "move_file":
+      return moveFile(caller, payload);
     case "import_bilingual":
       return importBilingual(organizationId, userId, project, payload, {
         role,
@@ -337,97 +358,6 @@ async function queueSourceIngest(
   });
   return ok({ sourceFileVersionId: version.id, workflowRunIds: queued.workflowRunIds }, 202);
 }
-
-async function download(
-  organizationId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const locale = asString(payload.locale);
-  if (!sourcePath || !locale)
-    return fail(400, "invalid_request_body", "source path and locale are required");
-  const approvedTranslationsOnly = requiresApproval(
-    await loadProjectDeliveryRequirement({ organizationId, projectId }),
-  );
-  const office = await loadProjectOfficeTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    approvedTranslationsOnly,
-  });
-  if (!isErr(office) && office.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(office.value.content).toString("base64"),
-    });
-  }
-  const pdf = await loadProjectPdfTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    approvedTranslationsOnly,
-  });
-  if (!isErr(pdf) && pdf.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(pdf.value.content).toString("base64"),
-    });
-  }
-  const source = await loadProjectSourceFormatTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    approvedTranslationsOnly,
-  });
-  if (source?.kind === "file") {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(source.content).toString("base64"),
-    });
-  }
-  const result = await loadProjectTranslationsAsPrefilledEntries({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    approvedTranslationsOnly,
-    includeAllSourceKeys: true,
-  });
-  if (result.loadedKeyCount === 0) {
-    return fail(404, "translation_not_found", "No translations found for this locale");
-  }
-  if (source?.kind === "unavailable") {
-    return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
-  }
-  const lottieDownload = await loadProjectLottieTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    prefilled: result.prefilled,
-  });
-  if (isErr(lottieDownload)) {
-    return fail(
-      500,
-      "lottie_export_failed",
-      "Could not write translations into the Lottie animation.",
-    );
-  }
-  if (lottieDownload.value) {
-    const basename = sourcePath.split("/").pop() ?? "download";
-    return ok({
-      filename: basename,
-      contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
-    });
-  }
-  return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
-}
-
-const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
-  "The translations could not be written into this source file. Upload the source file again, then retry.";
 
 async function importBilingual(
   organizationId: string,

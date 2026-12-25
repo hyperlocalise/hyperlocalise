@@ -519,6 +519,31 @@ export type ProjectTranslationBuildArchiveError =
   | { code: "build_not_finished" }
   | { code: "build_failed" };
 
+/** A finished build and the stored file of its zip. */
+async function getFinishedBuild(
+  input: Parameters<typeof getBuildRow>[0],
+): Promise<Result<{ row: BuildRow; storedFileId: string }, ProjectTranslationBuildArchiveError>> {
+  const row = await getBuildRow(input);
+  if (!row) {
+    return err({ code: "build_not_found" });
+  }
+  if (row.status === "failed") {
+    return err({ code: "build_failed" });
+  }
+  if (row.status !== "finished" || !row.storedFileId) {
+    return err({ code: "build_not_finished" });
+  }
+  return ok({ row, storedFileId: row.storedFileId });
+}
+
+/** The ID of the stored file that holds a finished build's zip. */
+export async function getProjectTranslationBuildStoredFileId(
+  input: Parameters<typeof getBuildRow>[0],
+): Promise<Result<string, ProjectTranslationBuildArchiveError>> {
+  const build = await getFinishedBuild(input);
+  return isErr(build) ? build : ok(build.value.storedFileId);
+}
+
 /** A finished build's zip, streamed from storage. */
 export async function loadProjectTranslationBuildArchive(input: {
   organizationId: string;
@@ -532,20 +557,15 @@ export async function loadProjectTranslationBuildArchive(input: {
     ProjectTranslationBuildArchiveError
   >
 > {
-  const row = await getBuildRow(input);
-  if (!row) {
-    return err({ code: "build_not_found" });
+  const build = await getFinishedBuild(input);
+  if (isErr(build)) {
+    return build;
   }
-  if (row.status === "failed") {
-    return err({ code: "build_failed" });
-  }
-  if (row.status !== "finished" || !row.storedFileId) {
-    return err({ code: "build_not_finished" });
-  }
+  const { row, storedFileId } = build.value;
   const stored = await getStoredFileStream({
     organizationId: row.organizationId,
     projectId: row.projectId,
-    fileId: row.storedFileId,
+    fileId: storedFileId,
     adapter: input.fileStorageAdapter,
   });
   return ok({

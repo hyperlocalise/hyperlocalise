@@ -168,6 +168,10 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	// An action that runs in the web app, which may take longer than a query here.
+	routeWorkflow := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectWorkflowTimeout))
+	}
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
@@ -189,7 +193,12 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
 	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
-	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	routeWorkflow("DELETE "+project+"/files", bindActor(api, (*projectAPI).deleteFileHandler))
+	routeWorkflow("POST "+project+"/files/move", bindActor(api, (*projectAPI).moveFileHandler))
+	routeWorkflow("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	routeWorkflow("POST "+project+"/files/translations/builds", bindActor(api, (*projectAPI).createTranslationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}", bindActor(api, (*projectAPI).translationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}/download", bindActor(api, (*projectAPI).translationBuildDownloadHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
