@@ -85,7 +85,7 @@ export function IssueMarkdownField({
       className={cn(
         CONTENT_FIELD_CLASS_NAME,
         "cursor-text outline-none",
-        disabled && "cursor-not-allowed opacity-60",
+        disabled && "cursor-not-allowed",
       )}
       tabIndex={disabled ? -1 : 0}
       aria-label={ariaLabel}

@@ -417,7 +417,7 @@ function ComparisonChanges({
                   />
                 }
               >
-                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
                   {exportPath}
                 </Text>
               </TableGroupRow>
@@ -429,7 +429,7 @@ function ComparisonChanges({
                       display="block"
                       font="mono"
                       size="xsmall"
-                      breakBehavior="all"
+                      breakBehavior="anywhere"
                     >
                       {change.key}
                     </Text>

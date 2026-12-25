@@ -76,6 +76,9 @@ export type IrisSyncActionDeps = {
 
 const INVALID_SYNC = fail(400, "invalid_request_body", "The sync's settings are invalid");
 
+// The form knows this code from the web app's own route.
+const INVALID_SAVE = fail(400, "invalid_content_sync_payload", "The sync's settings are invalid");
+
 const zendeskSectionsSchema = z.object({ connectionId: z.string().uuid() });
 
 function syncFailure({ status, code, message, details }: SyncRequestError): ActionResult {
@@ -138,7 +141,7 @@ export async function runIrisSyncAction(
     case "content_sync_update": {
       const body = saveProjectContentSyncBodySchema.safeParse(payload);
       const user = await loadSyncUser(caller.userId);
-      if (!body.success || !user) return INVALID_SYNC;
+      if (!body.success || !user) return INVALID_SAVE;
       const adds = action === "content_sync_create";
       const input = { ...target, body: body.data, user, origin: deps.origin };
       const saved = await (adds ? addProjectSync(input) : changeProjectSync(input));

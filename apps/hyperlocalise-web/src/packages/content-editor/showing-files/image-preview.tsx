@@ -55,7 +55,7 @@ export function ContentEditorImagePreview({
           paddingX="2u"
           textAlign="center"
         >
-          <ImageIcon className="size-6 opacity-60" aria-hidden />
+          <ImageIcon className="size-6" aria-hidden />
           <Text tagName="span" size="inherit">
             {emptyLabel ?? <FormattedMessage {...mediaPreviewMessages.imageEmpty} />}
           </Text>

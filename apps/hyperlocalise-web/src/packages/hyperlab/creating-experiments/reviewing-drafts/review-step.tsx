@@ -118,7 +118,7 @@ export const ReviewStep = observer(function ReviewStep({
                       {hasOwnAudiences ? ` · ${audienceName(variant.audienceId)}` : null}
                     </Text>
                     {variant.flags.map((flag) => (
-                      <code key={flag.id} className="text-xs break-all">
+                      <code key={flag.id} className="text-xs wrap-anywhere">
                         {flag.isNew
                           ? flag.newFlagKey
                           : flags.find((item) => item.id === flag.flagId)?.key}

@@ -959,7 +959,7 @@ export function JobContentEditorPageContent({
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
             <Box paddingBottom="1u">
-              <TypographyP breakBehavior="all" size="small" tone="content">
+              <TypographyP breakBehavior="anywhere" size="small" tone="content">
                 {missingFileName}
               </TypographyP>
             </Box>

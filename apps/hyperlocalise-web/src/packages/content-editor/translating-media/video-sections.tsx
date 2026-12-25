@@ -86,7 +86,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
             emptyLabel={intl.formatMessage(translatingMediaMessages.videoSourceEmpty)}
           />
         ) : (
-          <p className="break-all text-pretty text-base leading-relaxed text-foreground lg:text-lg">
+          <p className="wrap-anywhere text-pretty text-base leading-relaxed text-foreground lg:text-lg">
             <MessageText text={segment.sourceText} />
           </p>
         )}
@@ -204,7 +204,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
           {onUpload && canEdit ? (
             <label
               className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                isBusy ? "pointer-events-none opacity-50" : ""
+                isBusy ? "pointer-events-none text-muted-foreground" : ""
               }`}
             >
               <UploadSimpleIcon className="size-3" aria-hidden />

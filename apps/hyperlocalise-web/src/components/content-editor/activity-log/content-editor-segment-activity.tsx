@@ -351,7 +351,7 @@ function ActivityPanel({
               {entries.map((entry) => (
                 <Box key={entry.id} paddingTop="1.5u">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    <Text tagName="span" breakBehavior="all" size="xsmall">
+                    <Text tagName="span" breakBehavior="anywhere" size="xsmall">
                       {typeof entry.payload.sourcePath === "string" ? entry.payload.sourcePath : ""}
                     </Text>
                     {selection.groupId &&

@@ -121,6 +121,10 @@ func ValidateSegment(req Request) []Check {
 	if formatErr == nil && strings.TrimSpace(req.TargetText) != "" {
 		if check, include := missingPluralCheck(req.TargetLocale, req.TargetText); include {
 			checks = append(checks, check)
+		} else if kind == FormatICUInvariant {
+			if check, include := gamePluralCheck(format, req.TargetLocale, req.SourceText, req.TargetText); include {
+				checks = append(checks, check)
+			}
 		}
 	}
 
@@ -269,7 +273,9 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		if err = translationfileparser.ValidateUnrealRichTextPlaceholders(source, translated); err != nil {
 			return false, err
 		}
-		hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		if hasICUTokens, err = validateGameMessageWithTokens(format, source, translated); !hasICUTokens {
+			hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		}
 	}
 	if err != nil {
 		return false, err

@@ -21,7 +21,6 @@ import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-e
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
 import type { IssueCommentActions } from "../issue-comment-actions";
@@ -106,7 +105,7 @@ export function IssueCommentComposer({
 
   if (variant === "inline") {
     return (
-      <div className={cn("flex items-start gap-2", disabled && "opacity-60")}>
+      <div className="flex items-start gap-2">
         <Avatar size="sm">
           {writer.avatarUrl ? <AvatarImage src={writer.avatarUrl} alt="" /> : null}
           <AvatarFallback>{initials(displayName)}</AvatarFallback>
@@ -156,12 +155,7 @@ export function IssueCommentComposer({
   }
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card shadow-resting",
-        disabled && "opacity-60",
-      )}
-    >
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-resting">
       <div className="px-3.5 pt-3 pb-1.5">
         <MarkdownEditor
           key={`${restored}:${editorKey}`}

@@ -223,7 +223,7 @@ function ExperimentAssignments({
               flash={done.labelAt(variant.id) !== null}
             >
               <HyperlabTableCell>
-                <span className="flex flex-wrap items-center gap-2 break-all">
+                <span className="flex flex-wrap items-center gap-2 wrap-anywhere">
                   {variant.key}
                   {variant.isControl ? (
                     <Badge variant="outline">

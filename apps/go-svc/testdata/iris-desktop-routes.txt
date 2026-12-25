@@ -27,11 +27,13 @@ POST /v1/orgs/{}/billing/checkout
 GET /v1/orgs/{}/billing/invoices
 POST /v1/orgs/{}/billing/portal
 POST /v1/orgs/{}/billing/topup
+GET /v1/orgs/{}/bitbucket/repositories
 GET /v1/orgs/{}/braze/campaigns
 GET /v1/orgs/{}/braze/library
 GET /v1/orgs/{}/cdn-destinations
 POST /v1/orgs/{}/cdn-destinations
 DELETE /v1/orgs/{}/cdn-destinations/{}
+GET /v1/orgs/{}/customer-io/actions
 GET /v1/orgs/{}/customer-io/broadcasts
 GET /v1/orgs/{}/customer-io/campaigns
 GET /v1/orgs/{}/customer-io/newsletters
@@ -489,6 +491,7 @@ POST /v1/orgs/{}/sample-workspace
 GET /v1/orgs/{}/sanity/projects
 GET /v1/orgs/{}/sanity/projects/{}/datasets
 GET /v1/orgs/{}/sanity/projects/{}/datasets/{}/document-types
+GET /v1/orgs/{}/sanity/projects/{}/datasets/{}/locales
 GET /v1/orgs/{}/sanity/projects/{}/datasets/{}/types
 GET /v1/orgs/{}/saved-views
 POST /v1/orgs/{}/saved-views
@@ -496,6 +499,7 @@ DELETE /v1/orgs/{}/saved-views/{}
 PATCH /v1/orgs/{}/saved-views/{}
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
+GET /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections/discover
 GET /v1/orgs/{}/storyblok-connections/{}
 GET /v1/orgs/{}/teams
@@ -562,6 +566,7 @@ POST /v1/orgs/{}/visual-workflows/{}/runs
 GET /v1/orgs/{}/visual-workflows/{}/runs/{}
 POST /v1/orgs/{}/visual-workflows/{}/test
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
+GET /v1/orgs/{}/webflow-connections
 POST /v1/orgs/{}/webflow-connections/discover
 GET /v1/orgs/{}/webhook-endpoints
 POST /v1/orgs/{}/webhook-endpoints

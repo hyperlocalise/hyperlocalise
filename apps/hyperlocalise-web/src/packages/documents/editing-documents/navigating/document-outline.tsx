@@ -189,7 +189,7 @@ export function DocumentEditorOutline({
                     active
                       ? "bg-foreground"
                       : entry.flagged
-                        ? "bg-warning-solid/80"
+                        ? "bg-warning-solid"
                         : "bg-muted-foreground/35",
                     hoveredPos === entry.pos && !active && "bg-muted-foreground",
                   )}

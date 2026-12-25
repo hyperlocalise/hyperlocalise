@@ -205,7 +205,10 @@ describe("runIrisProjectAction content_sync", () => {
       status: 409,
       body: { message: expect.any(String) },
     });
-    expect(await seeded.run("create", { schedule: "hourly" })).toMatchObject({ status: 400 });
+    expect(await seeded.run("create", { schedule: "hourly" })).toMatchObject({
+      status: 400,
+      body: { error: "invalid_content_sync_payload" },
+    });
     expect(await seeded.run("get", { syncId: "first" })).toMatchObject({ status: 400 });
   });
 

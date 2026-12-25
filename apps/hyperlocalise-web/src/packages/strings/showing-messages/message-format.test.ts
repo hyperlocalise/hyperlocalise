@@ -419,3 +419,32 @@ describe("custom placeholder patterns", () => {
     expect(analyzeCatMessageFormat("Hello [[name]]").tokens).toEqual([]);
   });
 });
+
+describe("Unity Smart Strings", () => {
+  const items = "{0:plural:{} item in {bag}|{} items in {bag}}";
+
+  it("reads a plural without a syntax error", () => {
+    const analysis = analyzeCatMessageFormat(`{name} has ${items} for {price:N2}`);
+
+    expect(analysis.parseError).toBeUndefined();
+    expect(analysis.placeholders.map((token) => token.literal)).toEqual(["{name}", "{price:N2}"]);
+  });
+
+  it("accepts the forms another language needs", () => {
+    expect(compare(items, "{0:plural:{} a w {bag}|{} b w {bag}|{} c w {bag}}")).toEqual([]);
+    expect(compare(items, "{bag}にアイテム{0}個")).toEqual([]);
+  });
+
+  it("reports a lost placeholder and a lost brace", () => {
+    expect(compare(`{name}: ${items}`, items)).toEqual([
+      { kind: "missing-token", tokens: ["{name}"] },
+    ]);
+    expect(compare(items, items.slice(0, -1))).toEqual([
+      expect.objectContaining({ kind: "parse-error", parseTarget: "target" }),
+    ]);
+  });
+
+  it("does not take prose in braces for one", () => {
+    expect(analyzeCatMessageFormat("{note: optional}").parseError).toBeDefined();
+  });
+});
