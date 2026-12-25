@@ -241,6 +241,8 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/context
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/design-url
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/join-next
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/max-length
+GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/questions
+POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/questions
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/revisions
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/revisions/{}/restore
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/send-back
@@ -252,6 +254,7 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/treat-as-video
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/variants
 POST /v1/orgs/{}/projects/{}/files/detail/cat/strings/hidden
 POST /v1/orgs/{}/projects/{}/files/detail/cat/strings/locked
+POST /v1/orgs/{}/projects/{}/files/detail/cat/strings/source-approved
 POST /v1/orgs/{}/projects/{}/files/detail/cat/strings/tags
 POST /v1/orgs/{}/projects/{}/files/detail/cat/targets
 POST /v1/orgs/{}/projects/{}/files/detail/cat/tm-best-matches
