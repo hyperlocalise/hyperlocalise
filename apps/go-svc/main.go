@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
@@ -27,6 +28,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v11"
 )
@@ -154,9 +156,11 @@ func main() {
 	if visualContextMatchErr != nil {
 		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
-	evalQueue, evalQueueErr := newEvalPublisher(context.Background())
+	evalQueue, evalQueueErr := evals.PublisherFromEnv(context.Background())
 	if evalQueueErr != nil {
 		slog.Warn("configure eval publisher failed", "error", evalQueueErr)
+	} else if evalQueue == nil {
+		slog.Warn("eval_publisher_disabled", "reason", "missing_queue_url", "environment_variable", evals.QueueURLEnv)
 	}
 	h.evalQueue = evalQueue
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
@@ -215,8 +219,9 @@ func main() {
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
-		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
+		h.workspace.flags = workosflags.Checker{Client: workosClient}
 		h.issueSheets.flags = h.workspace.flags
+		h.apiKeys.flags = h.workspace.flags
 		h.workspace.pipes = workosPipeTokens{client: workosClient}
 		h.pipes.accounts = livePipesAccounts{client: workosClient}
 	}

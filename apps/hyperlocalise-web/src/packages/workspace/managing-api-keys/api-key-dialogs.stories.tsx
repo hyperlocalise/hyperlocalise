@@ -42,11 +42,40 @@ export const Create: Story = {
   play: async ({ args, userEvent }) => {
     await userEvent.type(await screen.findByRole("textbox", { name: "Key name" }), "Staging CI");
     await expect(screen.getByRole("checkbox", { name: "reports:read" })).toBeDisabled();
+    await expect(screen.queryByRole("checkbox", { name: "evals:read" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Create key" }));
     await expect(args.onCreate).toHaveBeenCalledWith({
       name: "Staging CI",
       permissions: available,
     });
+  },
+};
+
+/** A manager's dialog in a workspace with evals, which has a line for them. */
+export const WithEvals: Story = {
+  args: {
+    available: [...available, "memories:write", "reports:read", "evals:read", "evals:write"],
+  },
+  play: async () => {
+    await expect(await screen.findByRole("checkbox", { name: "evals:write" })).toBeChecked();
+  },
+};
+
+/** The line of evals stays while someone takes them away, though they can't be given here. */
+export const EditTakesEvalsAway: Story = {
+  render: () => (
+    <EditApiKeyDialog
+      apiKey={{ ...apiKey, permissions: ["jobs:read", "evals:read"] }}
+      available={available}
+      onClose={fn()}
+      onSave={fn(async () => {})}
+    />
+  ),
+  play: async ({ userEvent }) => {
+    const evals = await screen.findByRole("checkbox", { name: "evals:read" });
+    await userEvent.click(evals);
+    await expect(evals).not.toBeChecked();
+    await expect(evals).toBeInTheDocument();
   },
 };
 

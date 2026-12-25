@@ -12,11 +12,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
@@ -37,6 +40,14 @@ func main() {
 		slog.Error("public API stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+// newFlagChecker reads WorkOS feature flags. Without a key every flag is off.
+func newFlagChecker(workosAPIKey string) workosflags.Checker {
+	if workosAPIKey == "" {
+		return workosflags.Checker{}
+	}
+	return workosflags.Checker{Client: workos.NewClient(workosAPIKey, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))}
 }
 
 func run(ctx context.Context) error {
@@ -111,12 +122,20 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	evalQueue, err := evals.PublisherFromEnv(ctx)
+	if err != nil {
+		return fmt.Errorf("configure eval queue: %w", err)
+	}
+	if evalQueue == nil {
+		slog.Warn("starting evals disabled", "reason", evals.QueueURLEnv+" not configured")
+	}
 	options := []handlerOption{
 		withReports(newPostgresReports(pool)), withAPIPool(pool), withPublicConsumers(consumerPool),
 		withPlatform(newPlatformClientFromEnv()),
 		withSourceIngestQueue(newSourceIngestQueueFromEnv()),
 		withUploadLimit(concurrentUploads),
 		withRateLimit(requestsPerMinute),
+		withEvals(pool, evalQueue, newFlagChecker(os.Getenv("WORKOS_API_KEY"))),
 	}
 	store.webhookSecrets = newWebhookSecretMinterFromEnv()
 	server := &http.Server{

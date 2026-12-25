@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -78,7 +80,30 @@ func (api *apiKeyAPI) listAPIKeysHandler(r *http.Request, actor organizationActo
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"apiKeys": keys, "grantablePermissions": authz.GrantableAPIKeyScopes(actor.Role)}, http.StatusOK, nil
+	return map[string]any{"apiKeys": keys, "grantablePermissions": api.offeredScopes(r.Context(), actor)}, http.StatusOK, nil
+}
+
+// offeredScopes are the scopes a person may give a key, without those of a feature that is not on
+// for their workspace.
+func (api *apiKeyAPI) offeredScopes(ctx context.Context, actor organizationActor) []string {
+	scopes := authz.GrantableAPIKeyScopes(actor.Role)
+	if !slices.Contains(scopes, "evals:read") || api.evalsEnabled(ctx, actor) {
+		return scopes
+	}
+	return slices.DeleteFunc(scopes, func(scope string) bool { return strings.HasPrefix(scope, "evals:") })
+}
+
+func (api *apiKeyAPI) evalsEnabled(ctx context.Context, actor organizationActor) bool {
+	claims, ok := ctx.Value(authContextKey{}).(AuthClaims)
+	if api.flags == nil || !ok {
+		return false
+	}
+	var workosOrganizationID string
+	if err := api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id = $1`, actor.OrganizationID).Scan(&workosOrganizationID); err != nil {
+		return false
+	}
+	enabled, err := api.flags.Enabled(ctx, workosOrganizationID, claims.UserID, workspaceEvalsFlag)
+	return err == nil && enabled
 }
 
 func (api *apiKeyAPI) listAPIKeys(ctx context.Context, actor organizationActor) ([]apiKeySummary, error) {
@@ -219,7 +244,7 @@ func (api *apiKeyAPI) createAPIKeyHandler(r *http.Request, actor organizationAct
 
 func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor, req createAPIKeyRequest) (createdAPIKey, error) {
 	var created createdAPIKey
-	grantable := authz.GrantableAPIKeyScopes(actor.Role)
+	grantable := api.offeredScopes(ctx, actor)
 	requested := grantable
 	if req.permissions != nil {
 		requested = req.permissions

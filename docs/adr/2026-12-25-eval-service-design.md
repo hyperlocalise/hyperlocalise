@@ -28,7 +28,7 @@ People check the judge. They see pairs in a hidden, changing order and choose. A
 
 ### The work
 
-go-svc has the API (`/v1/orgs/{organizationSlug}/evals`) and writes runs. `apps/eval-lambda` does the work, fed by one SQS queue:
+go-svc has the web app's API (`/v1/orgs/{organizationSlug}/evals`), the public API has `/v1/evals` for API keys with `evals:read` or `evals:write`, and both write runs through `internal/evals`. `apps/eval-lambda` does the work, fed by one SQS queue:
 
 - A `prepare` message reads the project's part of the prompt and splits the test set into chunks of 20 strings.
 - A `chunk` message translates, checks and judges its strings. What was answered is saved even if something is missing, and the next delivery asks only for the rest. The chunk that settles last writes the result in the same transaction.
