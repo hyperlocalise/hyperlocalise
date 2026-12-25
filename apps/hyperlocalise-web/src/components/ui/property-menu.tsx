@@ -99,7 +99,7 @@ export type PropertyMenuOption = {
   /** A word or two after the name. */
   detail?: ReactNode;
   /** A second line under the name: what choosing it does, or a person's email. */
-  description?: string;
+  description?: ReactNode;
   /** Left out for a row that is an action, not a value. */
   checked?: boolean;
   onSelect: () => void;

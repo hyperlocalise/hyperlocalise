@@ -502,7 +502,7 @@ function AssignmentDialog({
                     value: item.id,
                     label: item.name,
                     icon: <FlaskIcon className="size-4" />,
-                    detail: <HyperlabStatusBadge experiment={item} />,
+                    description: <HyperlabStatusBadge experiment={item} />,
                     checked: item.id === experimentId,
                     onSelect: () => {
                       setExperimentId(item.id);
@@ -558,7 +558,7 @@ function AssignmentDialog({
           </OptionRow>
         </>
       )}
-      <OptionRow label={<FormattedMessage {...messages.columnFlag} />}>
+      <OptionRow label={<FormattedMessage {...messages.columnFlagValue} />}>
         <OptionSelect
           label={intl.formatMessage(messages.assignmentEnabled)}
           value={enabled ? "on" : "off"}
