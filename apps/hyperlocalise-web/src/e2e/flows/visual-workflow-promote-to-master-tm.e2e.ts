@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { stepSummaryMessages as summaryMessages } from "@/packages/workflows/arranging-steps/step-summary.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
 import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
 import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
 import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
@@ -482,7 +483,10 @@ describe("the Promote to Master TM workflow step", () => {
       await nodeCard(page, "promote").click();
       await page.getByRole("tab", { name: uiText(messages.testTab) }).click();
       await page
-        .getByRole("button", { name: uiText(messages.testDataFillExamples), exact: true })
+        .getByRole("button", {
+          name: uiText(testingStepsMessages.testDataFillExamples),
+          exact: true,
+        })
         .click();
       run = await runTest(page, workflowId, { mocked: true });
       expect(run.mode).toBe("mock");

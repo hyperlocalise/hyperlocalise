@@ -23,29 +23,37 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { WorkflowCredentialField } from "./workflow-credential-field";
-import { WorkflowJsonValue, WorkflowDataPanel } from "./workflow-data-panel";
+import { WorkspaceCredentialField } from "./workspace-credential-field";
+import {
+  WorkflowJsonValue,
+  StepDataPanel,
+} from "@/packages/workflows/setting-up-steps/step-data-panel";
 import { DecideFields } from "@/packages/workflows/setting-up-steps/decide-fields";
 import {
   PortMark,
   WorkflowBoundField,
   type BoundPort,
 } from "@/packages/workflows/using-earlier-steps/bound-field";
-import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
-import { TaskClaimAccessNote, TaskOpensAfterField, TaskSplitField } from "./task-division-fields";
+import { WorkspaceTestDataPanel } from "./workspace-test-data-panel";
+import {
+  TaskClaimAccessNote,
+  TaskOpensAfterField,
+} from "@/packages/workflows/choosing-work/task-fields";
+import { WorkspaceTaskSplitField } from "./workspace-task-split-field";
 import { workStepScope } from "@/packages/workflows/choosing-work/work-scope";
 import { workScopeMessages } from "@/packages/workflows/choosing-work/work-scope.messages";
-import { WorkWhatConvertButton, WorkWhatLine } from "./work-what-line";
+import { WorkWhatConvertButton } from "@/packages/workflows/choosing-work/work-what-line";
+import { WorkspaceWorkWhatLine } from "./workspace-work-what-line";
 import {
   ConcatenateConfig,
   TextTemplateConfig,
 } from "@/packages/workflows/setting-up-steps/text-step-fields";
-import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
+import { WorkspaceSourceUploadFields } from "./workspace-source-upload-fields";
 import {
   NotifySendFields,
   NotifySlackSendFields,
 } from "@/packages/workflows/setting-up-steps/notify-send-fields";
-import { SlackChannelField } from "./slack-channel-field";
+import { WorkspaceStepChannelField } from "./workspace-step-channel-field";
 import { WorkflowMessageField } from "@/packages/workflows/using-earlier-steps/message-field";
 import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
@@ -561,7 +569,7 @@ export function VisualWorkflowConfigPanel({
         <>
           {hasTestTab && onChangeTestData ? (
             <TabsContent value="test" padding="2u" overflow="auto">
-              <WorkflowTestDataPanel
+              <WorkspaceTestDataPanel
                 node={node}
                 value={testData}
                 missing={missingTestValues}
@@ -575,11 +583,10 @@ export function VisualWorkflowConfigPanel({
             </TabsContent>
           ) : null}
           <TabsContent value="outputs" padding="2u" overflow="auto">
-            <WorkflowDataPanel
+            <StepDataPanel
               section="outputs"
               node={node}
               edges={edges}
-              organizationSlug={organizationSlug}
               onChange={onChangeContract}
             />
           </TabsContent>
@@ -701,7 +708,7 @@ export function VisualWorkflowConfigPanel({
             {(config.auth?.type ?? "none") !== "none" ? (
               <>
                 {organizationSlug ? (
-                  <WorkflowCredentialField
+                  <WorkspaceCredentialField
                     organizationSlug={organizationSlug}
                     value={config.auth?.credentialId}
                     onChange={(credentialId) =>
@@ -2720,7 +2727,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.notify_slack" ? (
           <>
-            <SlackChannelField
+            <WorkspaceStepChannelField
               // Typed or list is one step's choice; another Slack step starts from its own value.
               key={node.id}
               id="vw-slack-channel"
@@ -3049,7 +3056,7 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {workStepScope(config) ? (
-          <WorkWhatLine
+          <WorkspaceWorkWhatLine
             key={`what-${node.id}`}
             node={node}
             nodes={nodes}
@@ -3747,7 +3754,7 @@ export function VisualWorkflowConfigPanel({
               }}
             />
             {config.scope ? (
-              <TaskSplitField
+              <WorkspaceTaskSplitField
                 config={config}
                 nodes={nodes}
                 organizationSlug={organizationSlug}
@@ -4331,11 +4338,17 @@ export function VisualWorkflowConfigPanel({
           />
         ))}
         {onChangeContract ? (
-          <WorkflowDataPanel
+          <StepDataPanel
             section="settings"
             node={node}
             edges={edges}
-            organizationSlug={organizationSlug}
+            credentialField={
+              organizationSlug
+                ? (field) => (
+                    <WorkspaceCredentialField organizationSlug={organizationSlug} {...field} />
+                  )
+                : undefined
+            }
             onChange={onChangeContract}
           />
         ) : null}
@@ -6673,7 +6686,7 @@ function SourceUploadTriggerSettings({
     [projects],
   );
   return (
-    <SourceUploadTriggerFields
+    <WorkspaceSourceUploadFields
       config={config}
       onChangeConfig={onChangeConfig}
       projects={nativeProjects}

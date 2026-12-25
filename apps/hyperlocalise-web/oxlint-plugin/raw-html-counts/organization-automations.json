@@ -1,11 +1,6 @@
 {
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor-page-content.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/source-upload-file-picker-dialog.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/source-upload-trigger-fields.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-config-panel.tsx": 9,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-executions-panel.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/work-what-line.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-run-details.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.tsx": 7
 }

@@ -1,8 +1,15 @@
 # Choosing work
 
-What a step works on: which files, languages and strings, and how it puts that into words.
+What a step works on: which files, languages and strings.
 
-- `work-scope.ts`: `describeWorkWhatRows` and others that describe a choice, `scopeFromStepFields` and others that read it from a step's settings
-- `work-scope.messages.ts`: the words for it
+- `work-what-line.tsx`: `WorkWhatLine`, the choice as one sentence with its count; `WorkWhatConvertButton` for older steps
+- `task-fields.tsx`: how the work is divided into tasks and what they wait for
+- `language-groups-dialog.tsx`: `LanguageGroupsDialog`, named sets of languages
+- `work-scope.ts`: `describeWorkWhatRows` and others that put a choice into words or read it from a step
+- `work-options.ts`: what the app loads for these fields
 
-Nothing here loads data. The names of projects, files and language groups are passed in.
+```tsx
+<WorkWhatLine node={node} nodes={nodes} edges={edges} count={count} groups={groups} {...rest} />
+```
+
+Nothing here loads data. The app does that in `workspace-work-what-line.tsx` and the files next to it.
