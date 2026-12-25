@@ -341,6 +341,8 @@ describe("asking AI about a selected passage", () => {
       expect(await popoverButton(page, aiMessages.apply).count()).toBe(0);
       await popoverButton(page, aiMessages.dismiss).click();
       expect(await documentText(page)).toContain("Never answer MOCK_AI_FAIL this one.");
+      // The toolbar of the selection covers the paragraph above it.
+      await page.keyboard.press("ArrowRight");
 
       // The app itself asks three times, and the third one is still turned away.
       await clickParagraph(page, MD, "Please wait");

@@ -305,7 +305,8 @@ describe("Editor side panels", () => {
       await page.context().clearCookies();
       await loginAsIdentity(page, fixer.identity);
       await openContentEditor(page, project, file.sourcePath);
-      const row = editorRow(page, sourceText);
+      // Screen readers hear more beside a placeholder that the translation lacks.
+      const row = editorRow(page, "Welcome back,");
       await openRow(row);
       await page.getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) }).click();
 

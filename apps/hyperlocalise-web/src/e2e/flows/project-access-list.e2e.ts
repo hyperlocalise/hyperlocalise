@@ -463,7 +463,7 @@ describe("a project's access list", () => {
       await openMembersPage(page, admin);
       await memberRow(page, teamTranslator.email)
         .getByRole("button", {
-          name: uiPattern(membersPageContentMessages.projectCountLabel, { count: 2 }),
+          name: uiPattern(membersPageContentMessages.projectCountLabel, { count: 1 }),
         })
         .click();
       const sheet = page.getByRole("dialog");

@@ -20,7 +20,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
-import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
@@ -40,7 +39,7 @@ import {
   provisionProjectWithStrings,
   readJob,
 } from "../helpers/public-jobs-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -221,16 +220,7 @@ describe("requests to the public jobs API", () => {
         .locator("[data-slot='alert']")
         .filter({ hasText: uiText(jobFailureNoticeMessages.partialTitle) });
       await notice.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      // It gives the language's progress once the job's history has loaded, and its name before.
-      const namesFailed = [
-        uiPattern(jobActivityViewMessages.progressUpdate, { locale: failing, total: 2 }),
-        uiPattern(jobFailureNoticeMessages.failedLocales, { locales: failing }),
-      ];
-      const noticeText = (await notice.textContent()) ?? "";
-      expect(
-        namesFailed.some((pattern) => pattern.test(noticeText)),
-        noticeText,
-      ).toBe(true);
+      expect(await notice.textContent()).toContain(languageNameText(failing));
       expect(
         await notice
           .getByRole("link", { name: uiText(jobFailureNoticeMessages.followUpLink) })

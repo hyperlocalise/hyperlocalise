@@ -26,6 +26,7 @@ import { contentEditorSegmentActionsMessages } from "../../packages/content-edit
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
@@ -514,7 +515,8 @@ export async function openRow(row: Locator) {
   const closedTranslation = buttons
     .filter({ has: page.locator('[data-slot="segment-text"]') })
     .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }))
-    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }));
+    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }))
+    .or(buttons.filter({ hasText: uiText(contentEditorOutsideTaskMessages.badge) }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }
