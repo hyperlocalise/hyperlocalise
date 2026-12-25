@@ -28,6 +28,8 @@ const (
 // the projects that someone follows with what was going on a moment ago, in one query for all of
 // them. It asks nothing while nobody follows a project.
 type StatusWatcher struct {
+	// key names what a scope follows: its project here, a list in NewListWatcher.
+	key      func(*harmoniav1.Scope) string
 	read     func(ctx context.Context, projects []string) (statusReading, error)
 	interval time.Duration
 	wake     chan struct{}
@@ -47,7 +49,7 @@ func NewStatusWatcher(db contenteditor.DB) *StatusWatcher {
 
 func newStatusWatcher(read func(context.Context, []string) (statusReading, error), interval time.Duration) *StatusWatcher {
 	return &StatusWatcher{
-		read: read, interval: interval, wake: make(chan struct{}, 1), projects: map[string]*watchedProject{},
+		key: (*harmoniav1.Scope).GetProjectId, read: read, interval: interval, wake: make(chan struct{}, 1), projects: map[string]*watchedProject{},
 	}
 }
 
@@ -105,7 +107,7 @@ func (s *statusSubscription) Close() {
 // everything that changes after it returns is delivered: read the snapshot after it.
 func (w *StatusWatcher) Watch(ctx context.Context, scope *harmoniav1.Scope) (harmoniagateway.FeedSubscription, error) {
 	s := &statusSubscription{
-		watcher: w, projectID: scope.GetProjectId(),
+		watcher: w, projectID: w.key(scope),
 		batches: make(chan harmoniafeed.Batch, statusBuffer), ended: make(chan struct{}),
 	}
 	w.mu.Lock()
@@ -140,6 +142,18 @@ func (w *StatusWatcher) Watch(ctx context.Context, scope *harmoniav1.Scope) (har
 	w.mu.Unlock()
 	context.AfterFunc(ctx, s.Close)
 	return s, nil
+}
+
+// current is the last reading of what a key names. It has one from when Watch returns until the
+// last subscription to it ends.
+func (w *StatusWatcher) current(key string) (marks map[statusKey]string, cursor string, ok bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	project := w.projects[key]
+	if project == nil || !project.isReady() {
+		return nil, "", false
+	}
+	return project.marks, project.cursor, true
 }
 
 // Run polls until ctx is done, then ends every subscription with ErrClosed.

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/subscribe.proto.
  */
 export const file_harmonia_v1_subscribe: GenFile = /*@__PURE__*/
-  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIosBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZCJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCSqJAQoJU2NvcGVLaW5kEhoKFlNDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlTQ09QRV9LSU5EX1BST0pFQ1RfU1RBVFVTEAESHgoaU0NPUEVfS0lORF9QUk9KRUNUX1FVRVJJRVMQAhIhCh1TQ09QRV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxADQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw");
+  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIosBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZCJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCSrKAQoJU2NvcGVLaW5kEhoKFlNDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlTQ09QRV9LSU5EX1BST0pFQ1RfU1RBVFVTEAESHgoaU0NPUEVfS0lORF9QUk9KRUNUX1FVRVJJRVMQAhIhCh1TQ09QRV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxADEiEKHVNDT1BFX0tJTkRfV09SS1NQQUNFX1BST0pFQ1RTEAQSHAoYU0NPUEVfS0lORF9QUk9KRUNUX0ZJTEVTEAVCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z");
 
 /**
  * Scope is the set of rows a subscription covers. Without a kind it is one
@@ -26,6 +26,8 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
   organizationId: string;
 
   /**
+   * Every kind but workspace projects.
+   *
    * @generated from field: string project_id = 2;
    */
   projectId: string;
@@ -155,6 +157,20 @@ export enum ScopeKind {
    * @generated from enum value: SCOPE_KIND_LANGUAGE_RESOURCES = 3;
    */
   LANGUAGE_RESOURCES = 3,
+
+  /**
+   * Whether the workspace's list of projects changed. It leaves out project_id too.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_PROJECTS = 4;
+   */
+  WORKSPACE_PROJECTS = 4,
+
+  /**
+   * Whether a project's list of files changed.
+   *
+   * @generated from enum value: SCOPE_KIND_PROJECT_FILES = 5;
+   */
+  PROJECT_FILES = 5,
 }
 
 /**

@@ -91,7 +91,7 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_token_rejected` | Why a session token was not accepted |
 | `harmonia_feed_poll_failed`, `harmonia_feed_recovered` | The change log could not be read, and for how long |
 | `harmonia_feed_join_failed` | What someone missed could not be read. It is tried again, and after two timeouts the client loads the file again. |
-| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active could not be read. Pages that follow them catch up once it recovers. |
+| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active, or which lists changed, could not be read. Pages that follow them catch up once it recovers. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
 | `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
 
@@ -106,6 +106,12 @@ A project's queries sync only when the workspace's plan includes them. Harmonia 
 ## Glossaries and dictionaries
 
 A project's approved terms and accepted words sync one language at a time, for people who may read that language in the project. Vendors, and people who only own a task, look them up over REST. A project with more than 5000 concepts syncs its accepted words but no terms; when it has fewer again, clients load the language again. An import or a change of a project's glossaries makes clients load the language again.
+
+## Project and file lists
+
+Lists of projects and files do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them, and a page shows that when it next reads. Vendors do not follow these lists.
+
+Every open page of a workspace with Harmonia follows its projects, and one connection for each open tab is normal.
 
 ## Metrics
 

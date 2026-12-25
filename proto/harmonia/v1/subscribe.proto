@@ -17,6 +17,10 @@ enum ScopeKind {
   SCOPE_KIND_PROJECT_QUERIES = 2;
   // The glossary terms and dictionary words that apply to a project in one target locale.
   SCOPE_KIND_LANGUAGE_RESOURCES = 3;
+  // Whether the workspace's list of projects changed. It leaves out project_id too.
+  SCOPE_KIND_WORKSPACE_PROJECTS = 4;
+  // Whether a project's list of files changed.
+  SCOPE_KIND_PROJECT_FILES = 5;
 }
 
 // Scope is the set of rows a subscription covers. Without a kind it is one
@@ -24,6 +28,7 @@ enum ScopeKind {
 // file.
 message Scope {
   string organization_id = 1;
+  // Every kind but workspace projects.
   string project_id = 2;
   // Project version branch, for example "main". Files only.
   string branch = 3;

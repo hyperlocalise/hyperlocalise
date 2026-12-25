@@ -192,6 +192,19 @@ accepted words are complete. The terms leave out what only the REST lookup knows
 status, so the editor shows them only offline: online, a changed term makes it look the open string up
 again.
 
+`WORKSPACE_PROJECTS` and `PROJECT_FILES` say when the workspace's list of projects, or a project's list of
+files, changed. Each holds one row with a mark, which is another one after every change and says nothing
+else, so REST goes on deciding what a person sees. `SyncedLists` in the app shell follows them for every
+page, so the connection now opens with the app and not first in the editor. Harmonia compares the marks
+every two seconds (`internal/harmoniaservice/lists.go`), over a WebSocket only.
+
+`SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
+next visit until REST answers again. To keep another query, add the first part of its key to
+`SAVED_QUERIES`, with the workspace's slug as the second part. Raise `SAVED_ANSWERS_VERSION` when the data
+of a kept query changes its shape: a browser can hold an answer from an older version of the app.
+A form that starts from a kept query must take over newer data that arrives while it is open, or send only
+what the person changed (`toProjectChanges`): it may have started from an old answer.
+
 To store another kind of row, add it to `CacheRows` and `ROW_ID` in
 `replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
 browsers hold rows under it.

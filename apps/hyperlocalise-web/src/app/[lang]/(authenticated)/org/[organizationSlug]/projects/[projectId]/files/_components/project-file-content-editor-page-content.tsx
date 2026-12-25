@@ -60,6 +60,7 @@ import {
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -241,9 +242,19 @@ function ProjectFileContentEditorPageContentInner({
   );
 
   const canUseAllFiles = contentEditorAllFilesEnabled;
+  // With Harmonia, a page starts with what an earlier visit loaded. That is good to look at, but not
+  // to choose a file or a language by, or to say that a file is missing.
+  const keepsAnswers = useHarmoniaReads() !== null;
+  const isProjectUnconfirmed =
+    keepsAnswers && projectQuery.isFetching && !projectQuery.isFetchedAfterMount;
+  const areFilesUnconfirmed =
+    keepsAnswers && filesQuery.isFetching && !filesQuery.isFetchedAfterMount;
 
   useEffect(() => {
     if (!allFiles || canUseAllFiles || !projectQuery.data) {
+      return;
+    }
+    if (isProjectUnconfirmed || areFilesUnconfirmed) {
       return;
     }
 
@@ -266,11 +277,13 @@ function ProjectFileContentEditorPageContentInner({
     }
   }, [
     allFiles,
+    areFilesUnconfirmed,
     branch,
     canUseAllFiles,
     contentEditorFiles,
     filesHref,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -286,7 +299,7 @@ function ProjectFileContentEditorPageContentInner({
   });
 
   useEffect(() => {
-    if (!allFiles || highlightLocale || !projectQuery.data) {
+    if (!allFiles || highlightLocale || !projectQuery.data || isProjectUnconfirmed) {
       return;
     }
 
@@ -306,6 +319,7 @@ function ProjectFileContentEditorPageContentInner({
     allFiles,
     branch,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -331,7 +345,14 @@ function ProjectFileContentEditorPageContentInner({
     );
   }
 
-  if (projectQuery.isLoading || (!canOpenFromUrlIdentity && filesQuery.isLoading)) {
+  const mayBeNewFile =
+    areFilesUnconfirmed &&
+    !allFiles &&
+    !filesQuery.data?.some((entry) => entry.sourcePath === sourcePath);
+  if (
+    projectQuery.isLoading ||
+    (!canOpenFromUrlIdentity && (filesQuery.isLoading || mayBeNewFile))
+  ) {
     return (
       <ContentEditorPageRoot
         initialState={createContentEditorLoadingWorkspaceState({

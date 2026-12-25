@@ -68,6 +68,10 @@ export type HarmoniaReads = {
     locale: string,
     listener: (view: ScopeView) => void,
   ) => () => void;
+  /** Follows whether the workspace's list of projects changed. */
+  subscribeToProjectList: (listener: (view: ScopeView) => void) => () => void;
+  /** Follows whether a project's list of files changed. */
+  subscribeToFileList: (projectId: string, listener: (view: ScopeView) => void) => () => void;
   /** Whether {@link editQueries} can take an edit now. When it cannot, save over REST. */
   canEditQueries: (projectId: string) => boolean;
   /** Queues an edit to a project's queries, as {@link edit} does. */
@@ -217,6 +221,13 @@ function HarmoniaConnection({
           }),
           listener,
         ),
+      subscribeToProjectList: (listener) =>
+        connected().subscribe(
+          create(ScopeSchema, { organizationId, kind: ScopeKind.WORKSPACE_PROJECTS }),
+          listener,
+        ),
+      subscribeToFileList: (projectId, listener) =>
+        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_FILES), listener),
       canEditQueries: (projectId) =>
         client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
       editQueries: (projectId, intent) =>

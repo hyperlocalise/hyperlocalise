@@ -36,6 +36,10 @@ const (
 	ScopeKind_SCOPE_KIND_PROJECT_QUERIES ScopeKind = 2
 	// The glossary terms and dictionary words that apply to a project in one target locale.
 	ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES ScopeKind = 3
+	// Whether the workspace's list of projects changed. It leaves out project_id too.
+	ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS ScopeKind = 4
+	// Whether a project's list of files changed.
+	ScopeKind_SCOPE_KIND_PROJECT_FILES ScopeKind = 5
 )
 
 // Enum value maps for ScopeKind.
@@ -45,12 +49,16 @@ var (
 		1: "SCOPE_KIND_PROJECT_STATUS",
 		2: "SCOPE_KIND_PROJECT_QUERIES",
 		3: "SCOPE_KIND_LANGUAGE_RESOURCES",
+		4: "SCOPE_KIND_WORKSPACE_PROJECTS",
+		5: "SCOPE_KIND_PROJECT_FILES",
 	}
 	ScopeKind_value = map[string]int32{
 		"SCOPE_KIND_UNSPECIFIED":        0,
 		"SCOPE_KIND_PROJECT_STATUS":     1,
 		"SCOPE_KIND_PROJECT_QUERIES":    2,
 		"SCOPE_KIND_LANGUAGE_RESOURCES": 3,
+		"SCOPE_KIND_WORKSPACE_PROJECTS": 4,
+		"SCOPE_KIND_PROJECT_FILES":      5,
 	}
 )
 
@@ -87,7 +95,8 @@ func (ScopeKind) EnumDescriptor() ([]byte, []int) {
 type Scope struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	ProjectId      string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	// Every kind but workspace projects.
+	ProjectId string `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	// Project version branch, for example "main". Files only.
 	Branch string `protobuf:"bytes,3,opt,name=branch,proto3" json:"branch,omitempty"`
 	// Files only.
@@ -301,12 +310,14 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\x05scope\x18\x02 \x01(\v2\x12.harmonia.v1.ScopeR\x05scope\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"6\n" +
 	"\vUnsubscribe\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\x89\x01\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\xca\x01\n" +
 	"\tScopeKind\x12\x1a\n" +
 	"\x16SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SCOPE_KIND_PROJECT_STATUS\x10\x01\x12\x1e\n" +
 	"\x1aSCOPE_KIND_PROJECT_QUERIES\x10\x02\x12!\n" +
-	"\x1dSCOPE_KIND_LANGUAGE_RESOURCES\x10\x03BEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"\x1dSCOPE_KIND_LANGUAGE_RESOURCES\x10\x03\x12!\n" +
+	"\x1dSCOPE_KIND_WORKSPACE_PROJECTS\x10\x04\x12\x1c\n" +
+	"\x18SCOPE_KIND_PROJECT_FILES\x10\x05BEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_subscribe_proto_rawDescOnce sync.Once

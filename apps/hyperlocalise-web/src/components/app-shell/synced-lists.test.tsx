@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { SyncedLists } from "./synced-lists";
+
+const page = vi.hoisted(() => ({
+  pathname: "/org/acme/projects",
+  reads: null as { owner: { userId: string; organizationId: string } } | null,
+  follows: [] as {
+    list: string;
+    projectId?: string;
+    enabled?: boolean;
+    onChange: () => Promise<unknown>;
+  }[],
+}));
+vi.mock("next/navigation", () => ({ usePathname: () => page.pathname }));
+vi.mock("@/lib/harmonia/harmonia-provider", () => ({ useHarmoniaReads: () => page.reads }));
+const keep = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
+vi.mock("@/lib/harmonia/saved-answers", async (load) => ({
+  ...(await load<typeof import("@/lib/harmonia/saved-answers")>()),
+  keepAnswers: keep.start.mockReturnValue(keep.stop),
+}));
+vi.mock("@/lib/harmonia/use-list-changes", () => ({
+  useListChanges: (follow: (typeof page.follows)[number]) => void page.follows.push(follow),
+}));
+
+const KEYS = [
+  ["translation-projects", "acme", "native"],
+  ["translation-projects", "acme", "tms-live"],
+  ["translation-project", "acme", "a"],
+  ["translation-project", "acme", "ext:crowdin:7"],
+  ["project-files", "acme", "a", 501],
+  ["project-files", "acme", "b", 501],
+  ["project-file-progress", "acme", "a", "fr", null],
+];
+
+function open(pathname: string) {
+  page.pathname = pathname;
+  page.follows = [];
+  const queryClient = new QueryClient();
+  for (const key of KEYS) queryClient.setQueryData(key, []);
+  const { unmount } = render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en">
+        <SyncedLists organizationSlug="acme" />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+  const [projects, files] = page.follows;
+  const readAgain = () => KEYS.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
+  return { projects, files, readAgain, queryClient, unmount };
+}
+
+describe("SyncedLists", () => {
+  beforeEach(() => {
+    page.reads = null;
+    keep.start.mockClear();
+    keep.stop.mockClear();
+  });
+
+  it("keeps answers only in a workspace with Harmonia, while the app is open", () => {
+    open("/org/acme/projects");
+    expect(keep.start).not.toHaveBeenCalled();
+    page.reads = { owner: { userId: "alice", organizationId: "org" } };
+    const { queryClient, unmount } = open("/org/acme/projects");
+    expect(keep.start).toHaveBeenCalledTimes(1);
+    expect(keep.start).toHaveBeenCalledWith(
+      expect.objectContaining({ queryClient, organizationSlug: "acme", uiLocale: "en" }),
+    );
+    unmount();
+    expect(keep.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads once more after a read that was under way", async () => {
+    const { projects, queryClient } = open("/org/acme/projects");
+    const answers: ((names: string[]) => void)[] = [];
+    const queryFn = vi.fn(() => new Promise<string[]>((resolve) => answers.push(resolve)));
+    const observer = new QueryObserver<string[]>(queryClient, { queryKey: KEYS[0], queryFn });
+    const stop = observer.subscribe(() => {});
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    const done = projects.onChange();
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    answers[0](["Before the change"]);
+    await vi.waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    answers[1](["After the change"]);
+    await done;
+    expect(queryClient.getQueryData(KEYS[0])).toEqual(["After the change"]);
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("reads the project lists again, without another system's", async () => {
+    const { projects, files, readAgain } = open("/org/acme/projects");
+    expect(files.enabled).toBe(false);
+    await projects.onChange();
+    expect(readAgain()).toEqual([KEYS[0], KEYS[2]]);
+  });
+
+  it("reads again what it shows of the open project's files", async () => {
+    const { files, readAgain } = open("/org/acme/projects/a/files");
+    expect(files).toMatchObject({ list: "files", projectId: "a", enabled: true });
+    await files.onChange();
+    expect(readAgain()).toEqual([KEYS[4], KEYS[6]]);
+  });
+
+  it("does not follow a project of another system", () => {
+    expect(open("/org/acme/projects/ext%3Acrowdin%3A7/files").files.enabled).toBe(false);
+  });
+});

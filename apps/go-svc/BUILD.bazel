@@ -642,6 +642,7 @@ go_integration_test(
         "harmonia-gateway_test.go",
         "harmonia-mutator_test.go",
         "harmonia-language_test.go",
+        "harmonia-lists_test.go",
         "harmonia-queries_test.go",
         "harmonia-status_test.go",
         "hyperlab-lifecycle_test.go",

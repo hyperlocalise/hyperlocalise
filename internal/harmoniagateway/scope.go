@@ -57,12 +57,14 @@ func scopeSources(cfg Config) (map[harmoniav1.ScopeKind]ScopeSource, error) {
 	return sources, nil
 }
 
-// scopeFields names the fields each kind of scope sets, besides the organization and project.
+// scopeFields names the fields each kind of scope sets, besides the organization.
 var scopeFields = map[harmoniav1.ScopeKind][]string{
-	kindFile: {"branch", "file_id", "locale"},
-	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS:     {},
-	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:    {},
-	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES: {"locale"},
+	kindFile: {"project_id", "branch", "file_id", "locale"},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS:     {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:    {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES: {"project_id", "locale"},
+	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS: {},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:      {"project_id"},
 }
 
 // source returns what serves a scope, or an error for a scope the client got wrong.
@@ -83,7 +85,7 @@ func (g *Gateway) source(scope *harmoniav1.Scope) (ScopeSource, error) {
 		{"locale", scope.GetLocale()},
 	}
 	for i, field := range fields {
-		isUsed := i < 2 || slices.Contains(used, field.name)
+		isUsed := i == 0 || slices.Contains(used, field.name)
 		if isUsed && field.value == "" {
 			return ScopeSource{}, fmt.Errorf("scope.%s is required", field.name)
 		}

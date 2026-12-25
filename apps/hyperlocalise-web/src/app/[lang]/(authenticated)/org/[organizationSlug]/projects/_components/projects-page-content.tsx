@@ -27,7 +27,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { toProjectPayload } from "@/packages/projects/editing-projects/project-form";
+import {
+  toProjectChanges,
+  toProjectPayload,
+} from "@/packages/projects/editing-projects/project-form";
 import type {
   ProjectListLinks,
   ProjectListRow,
@@ -143,19 +146,16 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         );
         return body.project;
       }}
-      onEdit={(project, values) => {
+      onEdit={async (project, values) => {
         const isNative = project.source === "native";
-        return withGoSvcErrorReason(
-          goSvcClient.project.update(
-            organizationSlug,
-            project.id,
-            toProjectPayload(values, {
-              mode: "edit",
-              includeLocales: isNative,
-              includeMetadata: isNative,
-              includeDueAt: isNative,
-            }),
-          ),
+        const changes = toProjectChanges(project, values, {
+          includeLocales: isNative,
+          includeMetadata: isNative,
+          includeDueAt: isNative,
+        });
+        if (!changes) return;
+        await withGoSvcErrorReason(
+          goSvcClient.project.update(organizationSlug, project.id, changes),
         );
       }}
       onDelete={({ projectId, confirmName }) =>

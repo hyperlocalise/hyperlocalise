@@ -116,6 +116,14 @@ func TestScopeSourceOfAScope(t *testing.T) {
 			require.ErrorContains(t, err, test.want, test.name)
 		}
 	}
+	projects := harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS
+	h.gateway.sources[projects] = languageSource(&fakeAuthorizer{})
+	_, err := h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: projects})
+	require.NoError(t, err, "the workspace's projects are of no project")
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: projects})
+	require.ErrorContains(t, err, "scope.project_id does not belong")
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: kindLanguage, Locale: "fr"})
+	require.ErrorContains(t, err, "scope.project_id is required")
 	require.Equal(t, "org-1/project-1/main/file-1/fr", scopeKey(testScope), "nodes of both versions share a file's presence key")
 	require.NotEqual(t, scopeKey(languageScope()), scopeKey(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Locale: "fr"}))
 }

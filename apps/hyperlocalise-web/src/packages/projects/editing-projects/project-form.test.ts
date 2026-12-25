@@ -20,6 +20,7 @@ import {
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
   reconcileProjectForm,
+  toProjectChanges,
   toProjectPayload,
   toProjectSectionPayload,
   validateProjectForm,
@@ -125,6 +126,35 @@ describe("project form helpers", () => {
       translationContext: "Keep it crisp.",
       sourceLocale: "en",
       targetLocales: ["fr-FR", "de-DE"],
+    });
+  });
+
+  it("sends only what a person changed, so an old row undoes nothing", () => {
+    const row = {
+      id: "project_1",
+      name: "Docs",
+      identifier: "DOCS",
+      descriptionValue: "Product docs",
+      translationContextValue: "Crisp.",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      dueAt: "2027-01-10T00:00:00.000Z",
+    } as unknown as Parameters<typeof toProjectChanges>[0];
+    const options = { includeLocales: true, includeMetadata: true, includeDueAt: true };
+    const values = createProjectFormFromRow(row);
+    expect(toProjectChanges(row, values, options)).toBeNull();
+    expect(toProjectChanges(row, { ...values, name: "Guides" }, options)).toEqual({
+      name: "Guides",
+    });
+    expect(
+      toProjectChanges(row, { ...values, dueAt: null, targetLocales: ["fr-FR", "vi-VN"] }, options),
+    ).toEqual({ dueAt: null, targetLocales: ["fr-FR", "vi-VN"] });
+
+    const withoutLocales = { ...row, sourceLocale: null, targetLocales: [] };
+    const suggested = createProjectFormFromRow(withoutLocales);
+    expect(toProjectChanges(withoutLocales, suggested, options)).toEqual({
+      sourceLocale: suggested.sourceLocale,
+      targetLocales: suggested.targetLocales,
     });
   });
 

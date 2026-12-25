@@ -23,8 +23,14 @@ const (
 )
 
 // Scopes serves the kinds of scope besides files.
-func Scopes(files Authorizer, statuses *StatusWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
+func Scopes(files Authorizer, statuses, lists *StatusWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
 	language := LanguageStore{Pool: files.Pool}
+	list := harmoniagateway.ScopeSource{
+		Authorizer: ListAuthorizer{Files: files},
+		Store:      ListStore{Watcher: lists},
+		Kinds:      []harmoniafeed.EntityKind{kindList},
+		Watch:      lists.Watch,
+	}
 	return map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource{
 		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS: {
 			Authorizer: StatusAuthorizer{Files: files},
@@ -45,6 +51,8 @@ func Scopes(files Authorizer, statuses *StatusWatcher, queriesAllowed PlanCheck)
 			Family:     harmoniafeed.FamilyLanguage,
 			Topics:     language.Topics,
 		},
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS: list,
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:      list,
 	}
 }
 
@@ -62,19 +70,29 @@ func (a StatusAuthorizer) Authorize(ctx context.Context, identity harmoniagatewa
 	if !actor.CanRead() {
 		return harmoniagateway.ErrPermissionDenied
 	}
-	project, err := (&contenteditor.Editor{Pool: a.Files.Pool}).OwnedProject(ctx, actor, scope.GetProjectId())
-	var missing *contenteditor.Error
-	switch {
-	case errors.As(err, &missing) && missing.Code == "project_not_found":
-		return harmoniagateway.ErrNotFound
-	case err != nil:
+	project, err := a.Files.nativeProject(ctx, actor, scope.GetProjectId())
+	if err != nil {
 		return err
-	case project.ID != scope.GetProjectId() || project.Source != "native":
-		return harmoniagateway.ErrNotFound
-	case !project.ViaTeam && !actor.HasOrgWideProjectAccess():
+	}
+	if !project.ViaTeam && !actor.HasOrgWideProjectAccess() {
 		return harmoniagateway.ErrPermissionDenied
 	}
 	return nil
+}
+
+// nativeProject is a native project that the person can open, or ErrNotFound.
+func (a Authorizer) nativeProject(ctx context.Context, actor contenteditor.Actor, projectID string) (contenteditor.Project, error) {
+	project, err := (&contenteditor.Editor{Pool: a.Pool}).OwnedProject(ctx, actor, projectID)
+	var missing *contenteditor.Error
+	switch {
+	case errors.As(err, &missing) && missing.Code == "project_not_found":
+		return contenteditor.Project{}, harmoniagateway.ErrNotFound
+	case err != nil:
+		return contenteditor.Project{}, err
+	case project.ID != projectID || project.Source != "native":
+		return contenteditor.Project{}, harmoniagateway.ErrNotFound
+	}
+	return project, nil
 }
 
 // StatusStore reads where a project's jobs, QA scans and source file imports stand.

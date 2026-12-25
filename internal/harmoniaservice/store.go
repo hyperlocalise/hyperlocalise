@@ -349,6 +349,8 @@ func recordID(record *harmoniav1.Record) string {
 		return entity.GlossaryConcept.GetId()
 	case *harmoniav1.Record_LanguageResources:
 		return entity.LanguageResources.GetId()
+	case *harmoniav1.Record_ListStatus:
+		return entity.ListStatus.GetId()
 	default:
 		return ""
 	}
@@ -385,6 +387,8 @@ func entityKind(kind harmoniafeed.EntityKind) harmoniav1.EntityKind {
 		return harmoniav1.EntityKind_ENTITY_KIND_GLOSSARY_CONCEPT
 	case harmoniafeed.KindDictionary:
 		return harmoniav1.EntityKind_ENTITY_KIND_LANGUAGE_RESOURCES
+	case kindList:
+		return harmoniav1.EntityKind_ENTITY_KIND_LIST_STATUS
 	default:
 		return harmoniav1.EntityKind_ENTITY_KIND_UNSPECIFIED
 	}

@@ -19,6 +19,7 @@ enum EntityKind {
   ENTITY_KIND_QUERY_REPLY = 9;
   ENTITY_KIND_GLOSSARY_CONCEPT = 10;
   ENTITY_KIND_LANGUAGE_RESOURCES = 11;
+  ENTITY_KIND_LIST_STATUS = 12;
 }
 
 // Record is one synced row.
@@ -35,6 +36,7 @@ message Record {
     QueryReply query_reply = 9;
     GlossaryConcept glossary_concept = 10;
     LanguageResources language_resources = 11;
+    ListStatus list_status = 12;
   }
 }
 
@@ -197,6 +199,16 @@ message SourceImportStatus {
   string file_id = 2;
   // As the REST API names it, for example "ingesting".
   string state = 3;
+}
+
+// ListStatus is the one row of a workspace projects or project files scope. It
+// says that the list changed, and nothing about what is in it: the page reads
+// the list again over REST, which decides what the person may see.
+message ListStatus {
+  // "projects" or "files".
+  string id = 1;
+  // Another value after each change. Only compare it.
+  string mark = 2;
 }
 
 // The two messages below are the rows of a project queries scope. The last one

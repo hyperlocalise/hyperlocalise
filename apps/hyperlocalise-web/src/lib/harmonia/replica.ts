@@ -18,6 +18,7 @@ import {
   EntityKind,
   type GlossaryConcept,
   type LanguageResources,
+  type ListStatus,
   TranslationOrigin,
   TranslationSchema,
   TranslationStatus,
@@ -58,6 +59,8 @@ export type CacheRows = {
   concepts: GlossaryConcept;
   /** The one row that a language resources scope always has, with its accepted words. */
   languageResources: LanguageResources;
+  /** Whether a list that REST answers has changed. */
+  lists: ListStatus;
 };
 export type CacheKind = keyof CacheRows;
 /** What each kind of row is found by in the cache, and stored by in the browser. */
@@ -73,6 +76,7 @@ export const ROW_ID: { [K in CacheKind]: (row: CacheRows[K]) => string } = {
   queryReplies: (row) => row.id,
   concepts: (row) => row.id,
   languageResources: (row) => row.id,
+  lists: (row) => row.id,
 };
 export const CACHE_KINDS = Object.keys(ROW_ID) as CacheKind[];
 /** One scope's synced rows. Never change a row in place: readers compare them by reference. */
@@ -129,8 +133,14 @@ export function scopeKey({ organizationId, projectId, branch, fileId, locale, ki
   return JSON.stringify(parts);
 }
 
+const SIGNAL_KINDS: readonly ScopeKind[] = [
+  ScopeKind.PROJECT_STATUS,
+  ScopeKind.WORKSPACE_PROJECTS,
+  ScopeKind.PROJECT_FILES,
+];
+
 /** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
-export const isStored = ({ kind }: Scope) => kind !== ScopeKind.PROJECT_STATUS;
+export const isStored = ({ kind }: Scope) => !SIGNAL_KINDS.includes(kind);
 
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
@@ -409,6 +419,9 @@ export function applyRecord(cache: Cache, { entity }: EntityRecord) {
       return;
     case "languageResources":
       cache.languageResources.set(entity.value.id, entity.value);
+      return;
+    case "listStatus":
+      cache.lists.set(entity.value.id, entity.value);
       return;
     // A status has no version: the last one received is the newest.
     case "jobStatus":

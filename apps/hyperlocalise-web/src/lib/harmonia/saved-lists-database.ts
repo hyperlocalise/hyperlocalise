@@ -16,12 +16,18 @@ import type { Owner } from "./replica";
 /** Where the editor keeps the first page of the lists a person opened. */
 export const SAVED_LISTS_DATABASE = "content-editor";
 export const SAVED_LISTS_STORE = "queues";
+/** What REST last answered for the lists outside the editor. */
+export const SAVED_ANSWERS_STORE = "answers";
+const STORES = [SAVED_LISTS_STORE, SAVED_ANSWERS_STORE];
 
 export function openSavedLists(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SAVED_LISTS_DATABASE, 1);
+    const request = indexedDB.open(SAVED_LISTS_DATABASE, 2);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore(SAVED_LISTS_STORE).createIndex("savedAt", "savedAt");
+      const db = request.result;
+      for (const name of STORES)
+        if (!db.objectStoreNames.contains(name))
+          db.createObjectStore(name).createIndex("savedAt", "savedAt");
     };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
@@ -37,12 +43,14 @@ export async function clearSavedLists(except?: Owner) {
   const db = await openSavedLists();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(SAVED_LISTS_STORE, "readwrite");
+      const tx = db.transaction(STORES, "readwrite");
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      const store = tx.objectStore(SAVED_LISTS_STORE);
-      if (!except) store.clear();
-      else for (const range of rowsOfOthers(except)) store.delete(range);
+      for (const name of STORES) {
+        const store = tx.objectStore(name);
+        if (!except) store.clear();
+        else for (const range of rowsOfOthers(except)) store.delete(range);
+      }
     });
   } finally {
     db.close();

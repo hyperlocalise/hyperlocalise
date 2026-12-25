@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "access.go",
         "language.go",
+        "lists.go",
         "mutate-queries.go",
         "mutator.go",
         "queries.go",
@@ -37,6 +38,7 @@ go_test(
     name = "harmoniaservice_test",
     srcs = [
         "language_test.go",
+        "lists_test.go",
         "queries_test.go",
         "status-watch_test.go",
     ],
