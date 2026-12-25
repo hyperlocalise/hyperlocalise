@@ -39,10 +39,7 @@ import { useDetailsHeadingTag } from "./details-sections";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import type { AgentContextAnswer } from "./split-agent-context";
 
-type AgentContextIntelligence = Pick<
-  ContentEditorSegmentIntelligence,
-  "agentContext" | "intent" | "locationBreadcrumb" | "componentName" | "filePath"
->;
+type AgentContextIntelligence = Pick<ContentEditorSegmentIntelligence, "agentContext" | "intent">;
 
 /** The search is one request with nothing to count, so it says what people can do meanwhile. */
 function SlowSearchHint() {
@@ -154,12 +151,7 @@ export function ContentEditorAgentContext({
     }
   }, [isLookingUp]);
 
-  const hasAnswer = Boolean(
-    intelligence.agentContext?.trim() ||
-    intelligence.locationBreadcrumb ||
-    intelligence.componentName ||
-    intelligence.filePath,
-  );
+  const hasAnswer = Boolean(intelligence.agentContext?.trim());
 
   const status = isLookingUp
     ? messages.searching

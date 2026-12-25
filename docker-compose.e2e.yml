@@ -1203,6 +1203,7 @@ services:
       # Not a real key: dataforseo-mock takes any. It wins over a real key in .env.e2e.
       DATAFORSEO_API_KEY: e2e-mock
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
+      EVAL_QUEUE_URL: http://floci:4566/000000000000/eval
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
       MEMORY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/memory-interchange

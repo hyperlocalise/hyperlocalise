@@ -135,13 +135,17 @@ prepare_env = {
     "FILE_TRANSLATION_FINISH_QUEUE_URL": f"{queue_base_url}/file-translation-finish",
     "FILE_TRANSLATION_PREPARE_MAX_RECEIVES": "2",
 }
-chunk_env = {
-    **database_env,
+# The AI Gateway, for the functions that docker/floci-e2e/forward starts.
+ai_gateway_env = {
     "AI_GATEWAY_ARN": ai_gateway_arn,
     "AI_GATEWAY_KEY": "API_KEY",
     "AI_GATEWAY_BASE_URL": "http://localhost:4010/v1",
     "E2E_FORWARD_LISTEN": "127.0.0.1:4010",
     "E2E_FORWARD_TARGET": env["E2E_AI_MOCK_ADDRESS"],
+}
+chunk_env = {
+    **database_env,
+    **ai_gateway_env,
     "FILE_TRANSLATION_FINISH_QUEUE_URL": f"{queue_base_url}/file-translation-finish",
     "FILE_TRANSLATION_CHUNK_MAX_RECEIVES": "3",
 }
@@ -150,6 +154,19 @@ finish_env = {
     "ACTIVITY_LOG_QUEUE_URL": f"{queue_base_url}/activity-log",
     "FILE_TRANSLATION_PREPARE_QUEUE_URL": f"{queue_base_url}/file-translation-prepare",
     "FILE_TRANSLATION_FINISH_MAX_RECEIVES": "2",
+}
+# Compares two versions of an AI translation. It sends its own queue the parts of an eval.
+eval_env = {
+    **database_env,
+    **ai_gateway_env,
+    "AUTUMN_API_KEY_ARN": autumn_arn,
+    "AUTUMN_API_KEY_KEY": "API_KEY",
+    "AUTUMN_API_URL": env["E2E_AUTUMN_API_URL"],
+    "WORKOS_COOKIE_PASSWORD_ARN": cookie_password_arn,
+    "WORKOS_COOKIE_PASSWORD_KEY": "PASSWORD",
+    "GO_SVC_BASE_URL": env["E2E_GO_SVC_URL"],
+    "EVAL_QUEUE_URL": f"{queue_base_url}/eval",
+    "EVAL_MAX_RECEIVES": "3",
 }
 sweeper_env = {
     **database_env,
@@ -208,7 +225,7 @@ def deploy_worker(name, timeout, batch_size, environment, retry_after=None, trie
     )
 
 
-with ThreadPoolExecutor(max_workers=10) as pool:
+with ThreadPoolExecutor(max_workers=11) as pool:
     deployments = [
         # Each timeout is longer than the one in the worker's main.go.
         pool.submit(deploy_worker, "activity-log", 60, 10, database_env),
@@ -221,6 +238,8 @@ with ThreadPoolExecutor(max_workers=10) as pool:
         pool.submit(deploy_worker, "file-translation-prepare", 900, 1, prepare_env, 30, 2),
         pool.submit(deploy_worker, "file-translation-chunk", 120, 1, chunk_env, 30, 3),
         pool.submit(deploy_worker, "file-translation-finish", 900, 1, finish_env, 30, 2),
+        # Production also invokes this one every few minutes, to find lost work. Here only a test does.
+        pool.submit(deploy_worker, "eval", 300, 1, eval_env),
         # Production runs the sweeper every 5 minutes. Here only a test invokes it.
         pool.submit(deploy_function, "file-translation-sweeper", 120, sweeper_env),
         pool.submit(deploy_function, "memory-match", 180, database_env),

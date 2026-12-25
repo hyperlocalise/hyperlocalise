@@ -193,7 +193,7 @@ describe("TMS jobs", () => {
           .getByRole("img", { name: workspace.members.ana.username, exact: true })
           .count(),
       ).toBe(1);
-      expect(await running.locator('[data-slot="due-chip"]').count(), "due date").toBe(1);
+      expect(await running.locator('[data-slot="due-date"]').count(), "due date").toBe(1);
 
       const reviewing = jobRow(
         page,
@@ -206,7 +206,7 @@ describe("TMS jobs", () => {
           .getByRole("img", { name: workspace.members.ben.username, exact: true })
           .count(),
       ).toBe(1);
-      expect(await reviewing.locator('[data-slot="due-chip"]').count(), "no due date").toBe(0);
+      expect(await reviewing.locator('[data-slot="due-date"]').count(), "no due date").toBe(0);
       expect(await page.getByText(workspace.nativeJobTitle, { exact: true }).count()).toBe(0);
 
       await openTab(page, "native");

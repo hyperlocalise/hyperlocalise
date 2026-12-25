@@ -54,7 +54,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   gotoFilesPage,
   pickUploadFiles,
@@ -298,7 +298,7 @@ async function startTranslation(page: Page, locales: string[], jobCount: number)
     .getByRole("dialog", { name: title, exact: true })
     .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  await expectToast(page, uiText(panelsMessages.translationStarted, { count: jobCount }));
+  await waitForDone(page, panelsMessages.translationStarted, { count: jobCount });
 }
 
 async function translateChanges(page: Page, locales: string[], jobCount: number) {

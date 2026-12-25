@@ -15,6 +15,10 @@
 // - a source text with MOCK_AI_BUSY_2 is turned away twice with 429, then translated. Each prompt is
 //   counted on its own, so a file string is counted for each language
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
+// - MOCK_AI_END_WITH_<word> in the instructions of a file translation puts the word after each
+//   translation, so two versions of an eval can differ
+// - the judge of an eval picks the translation that equals the approved one, and "tie" when neither
+//   or both do. With MOCK_AI_JUDGE_FIRST in the source text it picks what it is shown first
 // - an automation's agent calls each tool the app asks for, with only the input that tool needs. The
 //   issue it creates is titled "Filed by <automation name>"
 // - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
@@ -134,6 +138,7 @@ const MAX_RECORDED_REQUESTS = 10_000;
 const DECISION_PATH = "/v1/decision-model";
 /** Where guideline passages are ranked, after AI_GATEWAY_BASE_URL: `rerankPath` in internal/rerank. */
 const RERANK_PATH = "/v1/rerank";
+const END_MARKER = /MOCK_AI_END_WITH_([\p{L}\p{N}]+)/u;
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 /** Where images are translated: `generateImage` in the web app sends the source image along. */
 const IMAGE_EDIT_PATH = "/v1/images/edits";
@@ -458,6 +463,16 @@ function rerank({ query, documents, top_n: topN }) {
   });
   results.sort((a, b) => b.relevance_score - a.relevance_score);
   return { results: results.slice(0, topN) };
+}
+
+/** The judge of an eval: `judgeRequest` in internal/evals. */
+function judgeEval({ sourceText, approvedTranslation, first, second }) {
+  if (sourceText.includes("MOCK_AI_JUDGE_FIRST")) {
+    return json({ winner: "first" });
+  }
+  const isFirst = first === approvedTranslation;
+  const isSecond = second === approvedTranslation;
+  return json({ winner: isFirst === isSecond ? "tie" : isFirst ? "first" : "second" });
 }
 
 const severityOf = (translation) => MQM_MARKER.exec(translation)?.[1] ?? "none";
@@ -1211,6 +1226,10 @@ function reply(request) {
       ? refuse("The AI mock only plays the repository agent when it finds the use of strings")
       : repositoryAgentReply(system.slice(start), request);
   }
+  if (system.startsWith("You compare two translations of the same source text")) {
+    const pair = JSON.parse(prompt);
+    return trouble(pair.sourceText, prompt) ?? judgeEval(pair);
+  }
   // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
   const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
   // `hl run` and `hl eval` with their own prompt: `buildUserPrompt` in internal/i18n/translator.
@@ -1233,7 +1252,8 @@ function reply(request) {
     return publicChatReply(chatName, prompt, request);
   }
   if (fileString) {
-    const translation = translate(fileString[1], source);
+    const ending = END_MARKER.exec(system)?.[1];
+    const translation = [translate(fileString[1], source), ending].filter(Boolean).join(" ");
     return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
   }
   if (ownPrompt) {
