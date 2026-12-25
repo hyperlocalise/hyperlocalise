@@ -33,32 +33,41 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { QaCleanScan } from "@/components/qa/qa-clean-scan";
+import { QaCleanScan } from "@/packages/qa/reviewing-findings/qa-clean-scan";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   QaExportMenu,
   triggerQaExportDownload,
+  type QaExportFormat,
   type QaExportProgress,
-} from "@/components/qa/qa-export-menu";
-import { QaFindingsSkeleton } from "@/components/qa/qa-findings-skeleton";
-import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+} from "@/packages/qa/reviewing-findings/qa-export-menu";
+import {
+  QaFindingsSkeleton,
+  QaNoMatches,
+} from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
+import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
+import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
+import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
+import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { QaNoMatches } from "@/components/qa/qa-findings-skeleton";
-import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QA_SCAN_STALL_MS, QaNotice, QaRunStatus } from "@/components/qa/qa-status";
-import { qaMessages as m } from "@/components/qa/qa.messages";
+import { QaFindingFilterBar } from "@/packages/qa/reviewing-findings/qa-finding-filter-bar";
+import {
+  QA_SCAN_STALL_MS,
+  QaNotice,
+  QaRunStatus,
+} from "@/packages/qa/following-scans/qa-run-status";
+import { qaMessages as m } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
-import {
-  createProjectQaReportClient,
-  type ProjectQaFinding,
-  type ProjectQaReport,
-  type ProjectQaSettingsUpdate,
-} from "@/lib/qa/qa-report-client";
+import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
+import type { ProjectQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
+import type { ProjectQaReport } from "@/packages/qa/following-scans/qa-report";
+import type { ProjectQaSettingsUpdate } from "@/packages/qa/setting-checks/qa-settings";
 import {
   buildQaScorecardCsv,
   buildQaScorecardXlsx,
@@ -67,17 +76,20 @@ import {
   QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   qaScorecardFilename,
-  type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProjectPageShell } from "../../_components/project-page-shell";
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import { QaProjectUiStoreProvider, useQaProjectUiStore } from "../store/qa-project-store-context";
 import { qaProjectMessages as messages } from "../qa-project.messages";
-import { QaProjectBreakdown, QaProjectOverview, qaBreakdownCounts } from "./qa-project-overview";
-import { QaProjectSettingsDialog } from "./qa-project-settings-dialog";
-import { QaScanPicker } from "./qa-scan-picker";
+import {
+  QaProjectBreakdown,
+  QaProjectOverview,
+  qaBreakdownCounts,
+} from "@/packages/qa/following-scans/qa-project-overview";
+import { QaSettingsDialog } from "@/packages/qa/setting-checks/qa-settings-dialog";
+import { QaScanPicker } from "@/packages/qa/following-scans/qa-scan-picker";
 
 const PAGE_SIZE = 100;
 /** How often a running scan is read without live sync. */
@@ -133,6 +145,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const { client } = useGoSvcClient();
   const api = useMemo(() => createProjectQaReportClient(client), [client]);
   const pageStore = useQaProjectUiStore();
+  const { workspaceFeatureFlags } = useAppShellStore();
   const organizationSlug = pageStore.organizationSlug;
   const projectId = pageStore.projectId;
   const locale = pageStore.locale;
@@ -189,7 +202,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   // A link from a finding on the workspace page opens the settings at its check.
   const requestedCheck = useSearchParams().get("settings");
   useEffect(() => {
-    if (requestedCheck) pageStore.openSettings(requestedCheck);
+    if (requestedCheck) pageStore.settings.open(requestedCheck);
   }, [requestedCheck, pageStore]);
   const detail = useInfiniteQuery({
     // A changed run state creates a fresh result query, including the final
@@ -301,14 +314,14 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       ]);
     },
     onError: () => {
-      stopFailure.show(intl.formatMessage(m.stopScanError));
+      stopFailure.show(intl.formatMessage(qaScanMessages.stopScanError));
     },
   });
   const settingsMark = useDoneMark();
   const settingsMutation = useMutation({
     mutationFn: (json: ProjectQaSettingsUpdate) => api.updateSettings({ param, json }),
     onSuccess: async () => {
-      pageStore.closeSettings();
+      pageStore.settings.close();
       settingsMark.show(intl.formatMessage(doneMarkMessages.saved));
       await queryClient.invalidateQueries({ queryKey: listKey });
     },
@@ -351,7 +364,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 size="sm"
                 onClick={() => {
                   settingsMutation.reset();
-                  pageStore.openSettings();
+                  pageStore.settings.open();
                 }}
               >
                 <GearIcon data-icon="inline-start" />
@@ -401,7 +414,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           title={intl.formatMessage(messages.runError)}
           action={
             <Button variant="outline" size="sm" onClick={() => start.mutate()}>
-              {intl.formatMessage(m.retry)}
+              {intl.formatMessage(qaScanMessages.retry)}
             </Button>
           }
         />
@@ -419,13 +432,18 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               })}
             </Text>
             <Button variant="outline" size="sm" onClick={() => pageStore.selectLatestRun()}>
-              {intl.formatMessage(m.latest)}
+              {intl.formatMessage(qaScanMessages.latest)}
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
       {list.isSuccess && report?.status === "succeeded" ? (
-        <QaProjectOverview report={report} reports={reports} cadence={settings?.cadence} />
+        <QaProjectOverview
+          report={report}
+          reports={reports}
+          cadence={settings?.cadence}
+          backdrop={<QaOverviewBackdrop />}
+        />
       ) : null}
       {list.isSuccess ? (
         <Rows tagName="section" spacing="3u">
@@ -509,7 +527,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   ) : null}
                   {findings.length || keepsTable ? (
                     <Box entrance="fade" pending={detail.isPlaceholderData}>
-                      <QaFindingsTable
+                      <WorkspaceQaFindingsTable
                         showsOpenOnly={status === "open"}
                         onKeepOpen={setKeepsTable}
                         key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
@@ -521,7 +539,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                         canPromote={canReview}
                         canSendToIssueTracker={canSendToIssueTracker}
                         promoteScope="project"
-                        onOpenCheckSetting={(check) => pageStore.openSettings(check)}
+                        onOpenCheckSetting={(check) => pageStore.settings.open(check)}
                         hasMore={detail.hasNextPage}
                         isLoadingMore={detail.isFetchingNextPage}
                         onLoadMore={() => {
@@ -539,7 +557,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           ) : null}
         </Rows>
       ) : null}
-      <QaProjectSettingsDialog
+      <QaSettingsDialog
+        store={pageStore.settings}
+        hasGuidelineCheck={workspaceFeatureFlags.knowledge}
         settings={settings}
         findingsByCheck={report?.status === "succeeded" ? report.summary.byCheckType : undefined}
         isSaving={settingsMutation.isPending}

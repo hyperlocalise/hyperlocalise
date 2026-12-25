@@ -237,7 +237,7 @@ type qaSettingsBody struct {
 	Scoring *qaScoringSetting         `json:"scoring"`
 }
 
-// qaScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts.
+// qaScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts.
 // Its validation lives in internal/qapolicy, shared with project templates.
 type qaScoringSetting qapolicy.ScoringSetting
 
@@ -267,7 +267,7 @@ const (
 	defaultQaEstimationThreshold = qapolicy.DefaultEstimationThreshold
 )
 
-// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
+// qaDomains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var qaDomains = qapolicy.Domains
 
 // resolveQaScoringSetting reads the stored policy, falling back to scoring off.

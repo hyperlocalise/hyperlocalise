@@ -53,91 +53,6 @@ export const qaWorkspaceMessages = defineMessages({
     id: "wfmMpMLV03",
     description: "Workspace QA empty state description",
   },
-  openProject: {
-    defaultMessage: "Open QA",
-    id: "LLpCWroQtR",
-    description: "Workspace QA link to a project",
-  },
-  viewFindings: {
-    defaultMessage: "View findings",
-    id: "bHXY88TkOe",
-    description: "Workspace QA action to filter findings to one project",
-  },
-  daily: {
-    defaultMessage: "Daily",
-    id: "8AjMtlrawH",
-    description: "Workspace QA daily cadence label",
-  },
-  manual: {
-    defaultMessage: "Manual",
-    id: "hN4fiihgrQ",
-    description: "Workspace QA manual cadence label",
-  },
-  projectsMetric: {
-    defaultMessage: "Projects scanned",
-    id: "1ypof61znu",
-    description: "Workspace QA metric label for projects whose latest scan completed",
-  },
-  projectsScannedValue: {
-    defaultMessage: "{scanned} of {total}",
-    id: "0eBwazbNJY",
-    description: "Workspace QA count of scanned projects out of all native projects",
-  },
-  acrossProjects: {
-    defaultMessage: "Across {count, plural, one {# scanned project} other {# scanned projects}}",
-    id: "CGTBa8RUXl",
-    description: "Workspace QA metric detail naming how many projects the totals cover",
-  },
-  latestScansDetail: {
-    defaultMessage: "From each project’s latest completed scan",
-    id: "9y+XnFTl5s",
-    description: "Workspace QA metric detail explaining where translation counts come from",
-  },
-  lastScanColumn: {
-    defaultMessage: "Last completed scan",
-    id: "c0wNlOeXsI",
-    description: "Workspace QA projects list column for the last completed scan time",
-  },
-  errorsColumn: {
-    defaultMessage: "Errors",
-    id: "xiUq3JN/5o",
-    description: "Workspace QA projects list column for error count",
-  },
-  warningsColumn: {
-    defaultMessage: "Warnings",
-    id: "P9Kxy3XGc5",
-    description: "Workspace QA projects list column for warning count",
-  },
-  actionsColumn: {
-    defaultMessage: "Actions",
-    id: "7UZkgZj5lA",
-    description: "Workspace QA projects list column for row actions",
-  },
-  never: {
-    defaultMessage: "Never",
-    id: "JAv5imMLIJ",
-    description: "Workspace QA projects list value when a project has no completed scan",
-  },
-  statusScanned: {
-    defaultMessage: "Up to date",
-    id: "gj0d/a8fYA",
-    description: "Workspace QA project status when its latest scan completed",
-  },
-  statusRunning: {
-    defaultMessage: "Scanning",
-    id: "K4CwoA7ICc",
-    description: "Workspace QA project status while a scan is queued or running",
-  },
-  statusNotScanned: {
-    defaultMessage: "Not scanned",
-    id: "VN8yjG8Ix9",
-    description: "Workspace QA project status when it has never been scanned",
-  },
-  openProjectToScan: {
-    defaultMessage: "Run first scan",
-    id: "hd2FQfv1tG",
-    description: "Workspace QA link to a project that has never been scanned",
-  },
   noCompletedScan: {
     defaultMessage: "No scan has completed yet, so there are no findings to show.",
     id: "aUdLeUGdSE",
@@ -158,11 +73,6 @@ export const qaWorkspaceMessages = defineMessages({
     id: "2gXms8/KyM",
     description: "Toast when the workspace QA findings export could not be prepared",
   },
-  scanFailed: {
-    defaultMessage: "Failed",
-    id: "HVJc35pF4L",
-    description: "Workspace QA: projects whose latest scan failed, in the scanned projects graph",
-  },
   findingsMetric: {
     defaultMessage: "Findings",
     id: "NnJA7wDkl8",
@@ -172,11 +82,6 @@ export const qaWorkspaceMessages = defineMessages({
     defaultMessage: "Findings by project",
     id: "dGtFKgxghK",
     description: "Workspace QA overview card title for findings per project",
-  },
-  projectSettings: {
-    defaultMessage: "Settings",
-    id: "6oSsdpcnnj",
-    description: "Workspace QA projects table: opens the project's QA settings",
   },
   pageDescription: {
     defaultMessage: "Errors and warnings from the latest completed scan of every project.",

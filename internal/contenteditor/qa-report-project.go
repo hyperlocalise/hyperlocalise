@@ -22,13 +22,13 @@ func FormatQaProjectTeamAccessSQL(orgWideParam, userParam, orgParam int) string 
 	return fmt.Sprintf(qaProjectTeamAccessSQL, orgWideParam, userParam, orgParam)
 }
 
-// QaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// QaCheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 // Its validation lives in internal/qapolicy, shared with project templates.
 type QaCheckSetting qapolicy.CheckSetting
 
 type QaCheckLocaleSetting = qapolicy.CheckLocaleSetting
 
-// normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// normalizeQaLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func normalizeQaLocale(locale string) string {
 	return qapolicy.NormalizeLocale(locale)
 }

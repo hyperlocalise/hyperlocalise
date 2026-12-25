@@ -17,7 +17,7 @@ import type {
   GuidelineCheckFinding,
   GuidelineCheckResult,
 } from "@/lib/go-svc/go-svc-guidelines-api";
-import { isQaCheckDismissible, type QaCheckSetting } from "@/lib/qa/qa-policy";
+import { isQaCheckDismissible, type QaCheckSetting } from "@/packages/qa/setting-checks/qa-policy";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;
