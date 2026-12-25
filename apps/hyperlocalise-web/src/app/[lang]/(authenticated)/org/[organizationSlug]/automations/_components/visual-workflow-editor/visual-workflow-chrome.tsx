@@ -33,7 +33,10 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowStatus } from "@/lib/visual-workflows/visual-workflow-types";
 
 import { AutomationAssistantOpenButton } from "../automation-assistant-panel";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "../automation-shortcut-hint";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 // The workflow's status and the switch that changes it, as one pill.

@@ -16,8 +16,8 @@ import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-s
 import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
-import type { AutomationListFilters } from "./automations-page-view-model";
-import { automationsViewFormat } from "./automations-view-format";
+import type { AutomationFilters } from "@/packages/automations/tracking-automations/tracked-automation";
+import { automationsViewFormat } from "@/packages/automations/tracking-automations/automations-view-format";
 
 /** The person's saved views of automations, above the list and its filters, and the form for one. */
 export function AutomationsSavedViews({
@@ -30,8 +30,8 @@ export function AutomationsSavedViews({
   organizationSlug: string;
   offersProject: boolean;
   offersType: boolean;
-  filters: AutomationListFilters;
-  onOpen: (filters: AutomationListFilters) => void;
+  filters: AutomationFilters;
+  onOpen: (filters: AutomationFilters) => void;
 }) {
   const savedViews = useWorkspaceSavedViews({
     organizationSlug,

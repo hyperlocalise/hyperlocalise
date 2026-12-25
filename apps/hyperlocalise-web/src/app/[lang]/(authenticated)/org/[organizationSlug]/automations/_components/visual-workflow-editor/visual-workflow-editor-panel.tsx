@@ -21,7 +21,7 @@ import { Box } from "@/components/ui/layout/box";
 import { sheetMessages } from "@/components/ui/sheet.messages";
 import { cn } from "@/lib/primitives/cn";
 
-import { ShortcutHintAnchor } from "../automation-shortcut-hint";
+import { ShortcutHintAnchor } from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 export function VisualWorkflowEditorPanel({

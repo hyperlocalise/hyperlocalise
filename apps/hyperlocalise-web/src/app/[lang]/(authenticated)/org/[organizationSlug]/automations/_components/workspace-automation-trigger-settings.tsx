@@ -69,7 +69,10 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import { buildWorkspaceAutomationWebChatHref } from "@/lib/agents/workspace-automation-web-chat-url";
 import { cn } from "@/lib/primitives/cn";
 
-import { AUTOMATION_ICON_GLYPH_TONES, AutomationIconTile } from "./automation-icon-tile";
+import {
+  AUTOMATION_ICON_GLYPH_TONES,
+  AutomationIconTile,
+} from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
 import {
   resolveContentfulTriggerContentTypes,
