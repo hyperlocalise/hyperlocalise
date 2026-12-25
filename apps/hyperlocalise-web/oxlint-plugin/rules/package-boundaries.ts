@@ -30,6 +30,8 @@ const FOUNDATION = [
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
   /^src\/components\/settings\/settings-(item|section)$/,
+  // A command to copy, which uses only the design system.
+  /^src\/components\/ai-elements\/snippet$/,
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
@@ -71,7 +73,7 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   // How close a memory match is, by the same rules as the server.
   /^src\/lib\/translation\/memory-match-score$/,
-  /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
+  /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */
