@@ -143,11 +143,6 @@ export const budgetsTabMessages = defineMessages({
     defaultMessage: "Save budget",
     description: "Button that saves the budget",
   },
-  saved: {
-    id: "hWXCxydPO+",
-    defaultMessage: "Budget saved.",
-    description: "Message shown after a budget is saved",
-  },
   projectRequired: {
     id: "gwUFWWEPWF",
     defaultMessage: "Choose a project.",

@@ -22,18 +22,21 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { guidelineDocumentDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
 import { guidelineDocumentsSectionMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
 import { guidelineNotionDialogMessages as pickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-notion-dialog.messages";
 import { guidelineSourcePanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-source-panel.messages";
 import { guidelineTextDocumentDialogMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-text-document-dialog.messages";
 import { knowledgeUploadSectionMessages as uploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.messages";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { guidelineSourceMessages as sourceMessages } from "@/components/guideline-source/guideline-source.messages";
 import { notionPagePickerMessages as pagePickerMessages } from "@/components/notion-page-picker/notion-page-picker.messages";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { callGoSvc, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import {
   assignedProjectIds,
@@ -45,7 +48,6 @@ import {
   waitUntilIndexed,
 } from "../helpers/guideline-fixture";
 import { inboxRow, openInbox, readInbox } from "../helpers/inbox-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import {
   changeNotionPage,
   checkLinkedGuidelines,
@@ -218,11 +220,11 @@ describe("Guidelines from Notion", () => {
         exact: true,
       });
       await checkNow.click();
-      await expectToast(page, uiText(panelMessages.unchanged));
+      await waitForDone(page, panelMessages.unchanged);
       const finalRule = `Write ${world.word} in full.`;
       await changeNotionPage(account, style, { markdown: finalRule });
       await checkNow.click();
-      await expectToast(page, uiText(panelMessages.updated));
+      await waitForDone(page, doneMarkMessages.updated);
       await guideline.getByText(finalRule).waitFor(VISIBLE);
       expect((await linkedGuideline(organizationId, style.title))?.version).toBe(
         styleGuide.version + 2,
@@ -294,7 +296,7 @@ describe("Guidelines from Notion", () => {
       await guideline.getByText(uiText(sourceMessages.trashed), { exact: true }).waitFor(VISIBLE);
       await changeNotionPage(account, tone, { trashed: false });
       await checkNow.click();
-      await expectToast(page, uiText(panelMessages.unchanged));
+      await waitForDone(page, panelMessages.unchanged);
       expect(await linkedGuideline(organizationId, tone.title)).toMatchObject({ errorCode: null });
 
       // The text can only be edited here once the guideline is unlinked.
@@ -312,7 +314,7 @@ describe("Guidelines from Notion", () => {
         .getByRole("alertdialog")
         .getByRole("button", { name: uiText(panelMessages.unlink), exact: true })
         .click();
-      await expectToast(page, uiText(panelMessages.unlinked));
+      await waitForDone(page, detailMessages.unlinked);
       await vi.waitFor(async () => expect(await checkNow.count()).toBe(0), UI_WAIT);
       const editable = await openDialog(page, edit, dialogName);
       await editable.getByText(tone.markdown).waitFor(VISIBLE);

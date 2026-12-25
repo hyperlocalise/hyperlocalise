@@ -16,7 +16,7 @@ import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
   type ContentEditorMessageParityIssue,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 
 import { countKeys, ICU_PATTERN, piecesOf, tagName, type Piece } from "./adapt-memory-translation";
 

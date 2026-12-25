@@ -38,9 +38,9 @@ import {
   type ViewToolbarQuickFilter,
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import type { SavedViews } from "@/packages/saving-views/saved-views-store";
-import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import {

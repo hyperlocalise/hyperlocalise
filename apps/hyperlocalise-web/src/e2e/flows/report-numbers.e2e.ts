@@ -13,7 +13,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { activityTabMessages } from "@/components/reports/activity-tab.messages";
 import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";

@@ -173,13 +173,12 @@ describe("NativeGlossaryDetail", () => {
     });
     await userEvent.click(await openDelete());
 
-    await vi.waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "Deleted 1 of 2 concepts. The rest are still selected.",
-        expect.anything(),
-      ),
-    );
-    expect(await screen.findByRole("toolbar")).toHaveTextContent("1 selected");
+    const partly = await screen.findByText("Deleted 1 of 2 concepts. The rest are still selected.");
+    const bar = screen.getByRole("toolbar");
+    expect(bar).toContainElement(partly);
+    expect(bar).toHaveTextContent("1 selected");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(mocks.toastWarning).not.toHaveBeenCalled();
   });
 
   it("counts the concepts and locks the dialog while it deletes them", async () => {

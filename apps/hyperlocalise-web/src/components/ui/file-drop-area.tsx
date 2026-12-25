@@ -13,8 +13,11 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { FileTextIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import * as SDK from "@ui-sdk/react/file-input";
+import { fileKindOf } from "@/components/ui/file-kind";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { fileKindMessages } from "@/components/ui/file-kind.messages";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -255,7 +258,7 @@ type FileRowProps = {
   path?: string;
   /** Where the file goes, as a `PropertyMenu showCaret` under its name. */
   into?: React.ReactNode;
-  /** Replaces the size, for example with a format. */
+  /** Replaces the kind and size. */
   detail?: React.ReactNode;
   /** Why the file can't be used yet, in red below it. */
   problem?: React.ReactNode;
@@ -268,7 +271,15 @@ type FileRowProps = {
   children?: React.ReactNode;
 };
 
-/** A chosen file, with its size and a way to remove it. */
+/** "Document · 1.2 MB". The first line of a `FileRow` with a `detail` of its own. */
+function fileKindAndSize(intl: IntlShape, file: Pick<File, "name" | "size">) {
+  return [
+    intl.formatMessage(fileKindMessages[fileKindOf(file.name)]),
+    formatFileSize(intl, file.size),
+  ].join(" \u00b7 ");
+}
+
+/** A chosen file, with its kind and size, and a way to remove it. */
 function FileRow({
   file,
   path = file.name,
@@ -293,10 +304,7 @@ function FileRow({
       )}
     >
       <span className={cn("flex shrink-0", bare && "h-5 items-center")}>
-        <FileTextIcon
-          aria-hidden="true"
-          className={cn("text-muted-foreground", bare ? "size-4" : "size-5")}
-        />
+        <FileKindIcon path={file.name} size={bare ? "medium" : "large"} />
       </span>
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex min-w-0 text-sm font-medium text-foreground">
@@ -305,14 +313,14 @@ function FileRow({
         {/* A value has 8px of its own, which this takes back. */}
         {into ? <div className="-ms-2 flex min-w-0">{into}</div> : null}
         <div className="min-w-0 text-xs text-muted-foreground empty:hidden">
-          {detail === undefined ? formatFileSize(intl, file.size) : detail}
+          {detail === undefined ? fileKindAndSize(intl, file) : detail}
         </div>
         {problem ? <p className="text-xs text-pretty text-destructive">{problem}</p> : null}
       </div>
       {bare && children ? (
-        // On phones it starts where the name does: 16px of icon and a gap of 12px, less the 8px that
+        // On phones it starts where the name does: 20px of icon and a gap of 12px, less the 8px that
         // a value has of its own.
-        <div className="-my-1 flex min-w-0 max-sm:order-last max-sm:basis-full max-sm:ps-5 sm:max-w-52">
+        <div className="-my-1 flex min-w-0 max-sm:order-last max-sm:basis-full max-sm:ps-6 sm:max-w-52">
           {children}
         </div>
       ) : (
@@ -340,4 +348,4 @@ function FileRow({
 /** Where a file sits in the folder it was dropped or picked with; its name when it came alone. */
 const filePathInFolder: (file: File) => string = SDK.relativePath;
 
-export { FileDropArea, FilePickerButton, FileRow, filePathInFolder };
+export { fileKindAndSize, FileDropArea, FilePickerButton, FileRow, filePathInFolder };

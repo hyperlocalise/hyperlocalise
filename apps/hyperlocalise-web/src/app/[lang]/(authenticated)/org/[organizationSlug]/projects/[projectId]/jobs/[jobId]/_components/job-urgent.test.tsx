@@ -142,7 +142,7 @@ describe("urgent jobs and files", () => {
       name: "Urgent, remove the mark from locales/home.json",
     });
     expect(screen.getByText("1 urgent file")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "locales/home.json" });
+    const link = screen.getByRole("link", { name: "home.json" });
     expect(
       new URL(link.getAttribute("href")!, "https://x.test").searchParams.get("sourcePath"),
     ).toBe("locales/home.json");
@@ -167,7 +167,7 @@ describe("urgent jobs and files", () => {
     renderPage({ canManageAnyJobs: true, canEditJobFields: true });
 
     await openFilesTab();
-    await screen.findByText("locales/home.json");
+    await screen.findByText("home.json");
     expect(screen.queryByText(/urgent/i)).toBeNull();
   });
 

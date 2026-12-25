@@ -21,7 +21,7 @@ import {
   normalizeDocumentMarkdown,
   parseDocumentMarkdown,
   type DocumentEditorSyntax,
-} from "@/packages/editing-documents/document-syntax";
+} from "@/packages/documents/editing-documents/document-syntax";
 
 import { splitContentEditorDocument } from "./content-editor-document-frontmatter";
 

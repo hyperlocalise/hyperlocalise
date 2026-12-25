@@ -27,8 +27,8 @@ import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/int
 import { diffWords } from "@/lib/primitives/diff-words";
 import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";

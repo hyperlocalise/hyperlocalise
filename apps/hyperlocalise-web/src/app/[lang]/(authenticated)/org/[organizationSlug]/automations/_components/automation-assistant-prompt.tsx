@@ -23,7 +23,7 @@ import {
   PromptInputFooter,
   PromptInputSubmit,
   PromptInputTextarea,
-} from "@/packages/chatting-with-ai/prompt-input";
+} from "@/packages/ai/chatting-with-ai/prompt-input";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";

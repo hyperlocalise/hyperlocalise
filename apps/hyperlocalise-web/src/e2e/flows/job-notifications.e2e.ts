@@ -21,10 +21,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { jobUrgentFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-urgent-field.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { jobUrgentFieldMessages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -119,8 +120,8 @@ describe("job notifications", () => {
       await announceChanges([task]);
       await remind();
       await openTask(page, project, task);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
       await waitForDone(page, jobMessages.jobCancelled);
       await announceChanges([task]);
       await expectNotices(project, task, [
@@ -366,11 +367,12 @@ describe("job notifications", () => {
         .getByRole("listitem")
         .filter({ hasText: /urgent-(home|checkout)/ });
       await expect.poll(() => files.count(), { timeout: UI_TIMEOUT_MS }).toBe(2);
-      expect(await files.first().innerText()).toContain(home.sourcePath);
+      const homeName = home.sourcePath.split("/").at(-1)!;
+      expect(await files.first().textContent()).toContain(homeName);
       expect(await files.first().innerText()).toContain(uiText(urgentBadgeMessages.urgent));
       expect(await files.last().innerText()).not.toContain(uiText(urgentBadgeMessages.urgent));
       expect(await jobButton(page, jobUrgentFieldMessages.mark).count()).toBe(0);
-      await files.first().getByRole("link", { name: home.sourcePath }).click();
+      await files.first().getByRole("link", { name: homeName }).click();
       await page.waitForURL((url) => url.searchParams.get("sourcePath") === home.sourcePath, {
         timeout: PAGE_TIMEOUT_MS,
       });

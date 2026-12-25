@@ -17,6 +17,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { slackConnectInviteBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/slack-connect-invite-banner.messages";
 import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
 import { slackConnectChannelName } from "@/lib/agents/slack/connect-channel-name";
@@ -24,7 +25,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationDashboardPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
+import { waitForDone } from "../helpers/done-mark";
 import { localIds } from "../helpers/library-fixture";
 import {
   connectSlack,
@@ -37,6 +38,7 @@ import {
   waitForSlackReplies,
 } from "../helpers/slack-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 180_000;
@@ -139,10 +141,7 @@ describe("Slack", () => {
         exact: true,
       });
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.requestSuccess)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await waitForDone(page, doneMarkMessages.sent);
       await overview
         .getByText(uiText(slackConnectInviteBannerMessages.invitedTitle), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -177,10 +176,7 @@ describe("Slack", () => {
 
       // Asking again at once sends nothing more.
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.rateLimited)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(slackConnectInviteBannerMessages.rateLimited));
       const [unchanged] = await readSlackConnectChannels(organizationId);
       expect(unchanged!.connectInvites).toHaveLength(1);
     },

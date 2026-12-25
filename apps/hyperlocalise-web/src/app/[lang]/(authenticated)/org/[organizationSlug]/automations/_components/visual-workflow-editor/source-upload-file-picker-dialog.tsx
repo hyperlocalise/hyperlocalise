@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useMemo, useState } from "react";
-import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CaretRightIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ProjectsIcon } from "@/components/ui/app-icons";
@@ -41,8 +42,8 @@ import {
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import { sourceUploadFilePickerDialogMessages as messages } from "./source-upload-file-picker-dialog.messages";
 import {
@@ -244,13 +245,11 @@ function PickerForm({
               )}
             >
               {node.kind === "folder" ? (
-                <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <FolderIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
               ) : (
-                <FileIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                <FileKindIcon path={node.path} />
               )}
-              <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
-                {node.name}
-              </Text>
+              <MiddleCutText>{node.name}</MiddleCutText>
               {state.checked === true && !state.inherited && node.kind === "folder" ? (
                 <Box tagName="span" flexSize="fixed" pushToEnd textSize="xsmall" textTone="subtle">
                   <FormattedMessage {...messages.wholeFolder} />
@@ -391,7 +390,6 @@ const projectIconTile = ({ id, icon }: SourceUploadPickerProject) => (
 function PickedPath({ pick, onRemove }: { pick: SourcePathPick; onRemove: () => void }) {
   const intl = useIntl();
   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
-  const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
   return (
     <Box
       tagName="li"
@@ -406,7 +404,11 @@ function PickedPath({ pick, onRemove }: { pick: SourcePathPick; onRemove: () => 
       paddingEnd="0.25u"
       textSize="xsmall"
     >
-      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      {pick.kind === "folder" ? (
+        <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      ) : (
+        <FileKindIcon path={pick.path} size="small" />
+      )}
       <MiddleCutText>{label}</MiddleCutText>
       <Button
         type="button"

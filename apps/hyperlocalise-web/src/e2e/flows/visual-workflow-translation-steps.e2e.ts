@@ -21,6 +21,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { workWhatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/work-what.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";
@@ -32,6 +33,7 @@ import {
   provisionEditorFixture,
   seedSourceFile,
 } from "../helpers/content-editor-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import { openPanel } from "../helpers/editor-actions";
 import { runSync } from "../helpers/content-sync-fixture";
 import { addSourceFile, signInToNewWorkspace } from "../helpers/file-job-fixture";
@@ -225,7 +227,7 @@ describe("the localization steps of a visual workflow", () => {
       await page.keyboard.press("Escape");
       // The workflow is active, so saving publishes it too.
       await saveWorkflow(page);
-      await page.getByText(uiText(messages.saved)).first().waitFor();
+      await waitForDone(page, doneMarkMessages.saved);
 
       expect((await run()).status).toBe("succeeded");
       expect(await readTranslatedLanguages(project.projectId)).toEqual([["fr-FR"]]);

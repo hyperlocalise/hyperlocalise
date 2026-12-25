@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -139,7 +141,7 @@ async function expectToast(page: Page, text: string) {
 
 async function save(page: Page) {
   await saveButton(page).click();
-  await expectToast(page, uiText(messages.saved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens the project's string in the editor, with the TM tab showing. */

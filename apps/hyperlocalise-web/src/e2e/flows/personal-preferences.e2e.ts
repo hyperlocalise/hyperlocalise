@@ -17,8 +17,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
 import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
@@ -53,7 +53,7 @@ import {
   SAVED,
   seedStringsTask,
 } from "../helpers/content-editor-fixture";
-import { activityRow, expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import { activityRow, openJobPage, readJob } from "../helpers/job-page-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { memberRow, openMembersPage } from "../helpers/members";
 import {
@@ -68,6 +68,7 @@ import {
 } from "../helpers/preferences-fixture";
 import { openReport, startReporting, utcDay } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -212,7 +213,7 @@ describe("personal preferences", () => {
       });
       const dueDate = page.getByRole("button", {
         // The date follows the label in the name.
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
       });
       const createdAt = activityRow(page, uiText(jobActivityViewMessages.jobCreated)).locator(
         "time",
@@ -254,7 +255,7 @@ describe("personal preferences", () => {
       // A picked day ends at midnight in the chosen zone, not in the browser's.
       await dueDate.click();
       const typedDate = page.getByRole("textbox", {
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
         exact: true,
       });
       await typedDate.fill("2031-01-08");
@@ -499,7 +500,7 @@ describe("personal preferences", () => {
           : route.fallback();
       await page.route(isPreferencesSave, refuseSaves);
       await choosePreference(page, "themeLabel", uiText(themeToggleMessages.dark));
-      await expectToast(page, uiText(userPreferencesProviderMessages.saveError));
+      await expectFailure(page, uiText(userPreferencesProviderMessages.saveError));
       await expectDark(page, false);
       await expect
         .poll(() => preferenceSelect(page, "themeLabel").textContent(), { timeout: UI_TIMEOUT_MS })
@@ -593,7 +594,7 @@ describe("personal preferences", () => {
       const field = accountPage.getByRole("textbox", { name: firstName, exact: true });
       await field.fill("   ");
       await button(accountProfileFormMessages.save).click();
-      await expectToast(page, uiText(accountProfileFormMessages.firstNameRequired));
+      await expectFailure(page, uiText(accountProfileFormMessages.firstNameRequired));
       expect(await field.inputValue()).toBe("Marisol");
       await field.fill("Someone else");
       await button(accountProfileFormMessages.cancel).click();

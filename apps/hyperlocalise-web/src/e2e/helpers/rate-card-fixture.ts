@@ -12,7 +12,7 @@
  */
 import type { Locator, Page } from "playwright";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
 import { manageRatesSheetMessages as sheetMessages } from "@/components/reports/manage-rates-sheet.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
@@ -20,9 +20,11 @@ import { taskReportMessages } from "@/components/reports/task-report.messages";
 import type { ReportStep } from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
+import { waitForDone } from "./done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { openDialog } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { expectToast, openJobPage } from "./job-page-fixture";
+import { openJobPage } from "./job-page-fixture";
 import { chooseOption } from "./job-template-fixture";
 import { openReport } from "./reporting-fixture";
 import { uiText } from "./ui-text";
@@ -68,7 +70,7 @@ export async function changeRate(page: Page, organizationSlug: string, rate: str
     .getByRole("textbox", { name: uiText(sheetMessages.rateColumn), exact: true })
     .fill(rate);
   await sheet.getByRole("button", { name: uiText(sheetMessages.save), exact: true }).click();
-  await expectToast(page, uiText(sheetMessages.saved));
+  await waitForDone(page, doneMarkMessages.saved);
   await closeManageRates(sheet);
 }
 
@@ -188,7 +190,7 @@ export async function setTaskPricing(
     .getByRole("button", { name: uiText(taskReportMessages.savePricing), exact: true })
     .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
-  await expectToast(page, uiText(taskReportMessages.pricingSaved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Prices a post-edit or proofread task with a rate card, on the task's Report tab. */
@@ -240,5 +242,5 @@ export async function setBudget(
   }
   await dialog.getByRole("button", { name: uiText(budgetsTabMessages.save), exact: true }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
-  await expectToast(page, uiText(budgetsTabMessages.saved));
+  await waitForDone(page, doneMarkMessages.saved);
 }

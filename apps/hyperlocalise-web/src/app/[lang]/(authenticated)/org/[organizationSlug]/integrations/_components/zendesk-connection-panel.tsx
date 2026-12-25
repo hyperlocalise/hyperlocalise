@@ -34,6 +34,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { zendeskConnectionPanelMessages as messages } from "./zendesk-connection-panel.messages";
 
@@ -97,6 +98,7 @@ export function ZendeskConnectionPanel({
   const failure = useFailureNotice();
   const done = useDoneMark();
   const queryClient = useQueryClient();
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   /** The connection in the form, or "new". */
   const [editing, setEditing] = useState<ZendeskConnectionSummary | "new" | null>(null);
@@ -122,15 +124,15 @@ export function ZendeskConnectionPanel({
         param: { organizationSlug, connectionId },
       });
       if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.deleteFailed));
+        throw new Error("");
       }
     },
     onSuccess: async () => {
+      setDisconnecting(null);
       setEditing(null);
       await queryClient.invalidateQueries({ queryKey });
       done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
-    onError: () => failure.show(intl.formatMessage(messages.deleteFailed)),
   });
 
   const formTarget =
@@ -214,7 +216,9 @@ export function ZendeskConnectionPanel({
                     aria-label={intl.formatMessage(messages.disconnectLabel, {
                       name: connection.displayName,
                     })}
-                    onClick={() => deleteMutation.mutate(connection.id)}
+                    onClick={() =>
+                      setDisconnecting({ id: connection.id, name: connection.displayName })
+                    }
                   >
                     <FormattedMessage {...messages.disconnect} />
                   </Button>
@@ -249,6 +253,21 @@ export function ZendeskConnectionPanel({
           </Row>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="Zendesk"
+        description={<FormattedMessage {...messages.disconnectBody} />}
+        warning={<FormattedMessage {...messages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

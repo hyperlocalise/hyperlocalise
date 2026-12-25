@@ -847,6 +847,7 @@ func TestBuildPushSnapshotSortedReportUsesCompareEntryID(t *testing.T) {
 		},
 		storage.CatalogSnapshot{},
 		PushOptions{},
+		normalText(&fakeAdapter{}),
 	)
 
 	got := make([]storage.EntryID, 0, len(report.Creates))
@@ -1007,6 +1008,7 @@ func TestPushRecordsWhatBothSidesHave(t *testing.T) {
 	if err != nil {
 		t.Fatalf("push: %v", err)
 	}
+	same.SyncedHash, created.SyncedHash = SyncedHash(same.Value), SyncedHash(created.Value)
 	if !reflect.DeepEqual(local.synced, []storage.Entry{same, created}) {
 		t.Fatalf("recorded %+v", local.synced)
 	}

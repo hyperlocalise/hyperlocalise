@@ -88,7 +88,10 @@ export function AllApiKeysTable({
             row.item.revokedAt === null &&
             (row.kind === "token" || canRevokeHyperlabKeys);
           return (
-            <HyperlabTableRow key={`${row.kind}:${row.item.id}`}>
+            <HyperlabTableRow
+              key={`${row.kind}:${row.item.id}`}
+              flash={row.kind === "hyperlab" && Boolean(done?.labelAt(row.item.id))}
+            >
               <HyperlabTableCell>
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                   <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">

@@ -23,8 +23,8 @@ import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sh
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import { IssueSheetImportDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog";
 import { issuesProjectImportDialogMessages as messages } from "./issues-project-import-dialog.messages";

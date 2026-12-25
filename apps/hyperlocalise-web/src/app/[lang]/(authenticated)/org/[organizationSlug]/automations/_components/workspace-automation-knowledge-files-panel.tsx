@@ -12,13 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef } from "react";
-import { TrashIcon, FileIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Button } from "@/components/ui/button";
 import { createApiClient } from "@/lib/api-client";
@@ -39,6 +42,8 @@ import { Text } from "@/components/ui/typography";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 
 const api = createApiClient();
+const NO_FILES: WorkspaceAutomationKnowledgeFileSummary[] = [];
+const fileKey = (file: WorkspaceAutomationKnowledgeFileSummary) => file.id;
 const KNOWLEDGE_FILE_ACCEPT = WORKSPACE_AUTOMATION_KNOWLEDGE_ACCEPT_EXTENSIONS.join(",");
 
 function knowledgeFilesQueryKey(organizationSlug: string, automationId: string) {
@@ -80,6 +85,8 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
     },
   });
 
+  const added = useDoneMark();
+  const removedFile = useRemovedRow(filesQuery.data ?? NO_FILES, fileKey);
   const uploadFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
   const uploadMutation = useMutation({
@@ -108,14 +115,14 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         knowledgeFile: WorkspaceAutomationKnowledgeFileSummary;
       }>;
     },
-    onSuccess: () => {
+    onSuccess: async ({ knowledgeFile }) => {
       if (!automationId) {
         return;
       }
-      toast.success(intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileUploaded));
-      void queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: knowledgeFilesQueryKey(organizationSlug, automationId),
       });
+      added.show(intl.formatMessage(doneMarkMessages.added), knowledgeFile.id);
     },
     onError: (error) => {
       const reason =
@@ -136,7 +143,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
 
   const deleteMutation = useMutation({
     onMutate: deleteFailure.clear,
-    mutationFn: async (knowledgeFileId: string) => {
+    mutationFn: async ({ id: knowledgeFileId }: WorkspaceAutomationKnowledgeFileSummary) => {
       if (!automationId) {
         throw new Error("missing_automation");
       }
@@ -149,10 +156,11 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         throw await readApiResponseError(response, "Couldn't delete knowledge file");
       }
     },
-    onSuccess: () => {
+    onSuccess: (_, file) => {
       if (!automationId) {
         return;
       }
+      removedFile.remove(file, intl.formatMessage(doneMarkMessages.removed));
       void queryClient.invalidateQueries({
         queryKey: knowledgeFilesQueryKey(organizationSlug, automationId),
       });
@@ -218,13 +226,13 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
           <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesLoadError} />
         </Text>
       ) : null}
-      {files.length === 0 && !filesQuery.isLoading ? (
+      {removedFile.rows.length === 0 && !filesQuery.isLoading ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesEmpty} />
         </Text>
       ) : (
         <List spacing="1u">
-          {files.map((file) => (
+          {removedFile.rows.map((file) => (
             <Rows tagName="li" key={file.id} spacing="1u">
               <Box
                 display="flex"
@@ -236,7 +244,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
                 paddingX="1.5u"
                 paddingY="1u"
               >
-                <FileIcon className="size-4 shrink-0 text-muted-foreground" />
+                <FileKindIcon path={file.filename} />
                 <Column alignY="center">
                   <Text lineClamp={1} size="xsmall" tone="content">
                     {file.filename}
@@ -248,24 +256,27 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
                       : ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileNoText)}`}
                   </Text>
                 </Column>
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="icon-sm"
+                {added.markAt(file.id)}
+                {removedFile.markAt(file.id) ?? (
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-sm"
 
-                  disabled={disabled || deleteMutation.isPending}
-                  aria-label={intl.formatMessage(
-                    workspaceAutomationFormMessages.removeKnowledgeFile,
-                    {
-                      filename: file.filename,
-                    },
-                  )}
-                  onClick={() => deleteMutation.mutate(file.id)}
-                >
-                  <TrashIcon className="size-4" />
-                </Button>
+                    disabled={disabled || deleteMutation.isPending}
+                    aria-label={intl.formatMessage(
+                      workspaceAutomationFormMessages.removeKnowledgeFile,
+                      {
+                        filename: file.filename,
+                      },
+                    )}
+                    onClick={() => deleteMutation.mutate(file)}
+                  >
+                    <TrashIcon className="size-4" />
+                  </Button>
+                )}
               </Box>
-              {deleteMutation.variables === file.id ? deleteFailure.notice : null}
+              {deleteMutation.variables?.id === file.id ? deleteFailure.notice : null}
             </Rows>
           ))}
         </List>

@@ -27,7 +27,7 @@ import {
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import {

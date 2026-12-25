@@ -16,7 +16,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
@@ -203,16 +203,6 @@ function toasts(page: Page, text: string) {
 /** Waits for a toast with this text. */
 export async function expectToast(page: Page, text: string) {
   await toasts(page, text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-}
-
-/** Waits until the page has shown this toast `count` times in all. */
-export async function expectToastCount(page: Page, text: string, count: number) {
-  await vi.waitFor(
-    async () => {
-      expect(await toasts(page, text).count()).toBeGreaterThanOrEqual(count);
-    },
-    { timeout: UI_TIMEOUT_MS, interval: 250 },
-  );
 }
 
 /** The row of the job's Activity that says this, with the time it happened. */

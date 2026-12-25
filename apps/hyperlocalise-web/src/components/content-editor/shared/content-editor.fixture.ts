@@ -23,9 +23,9 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
-} from "@/components/content-editor/message-format/content-editor-message-format";
-import type { ContentEditorMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format";
-import { localizeCatMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+} from "@/packages/strings/showing-messages/message-format";
+import type { ContentEditorMessageParityIssue } from "@/packages/strings/showing-messages/message-format";
+import { localizeCatMessageParityIssue } from "@/packages/strings/showing-messages/message-format-i18n";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 

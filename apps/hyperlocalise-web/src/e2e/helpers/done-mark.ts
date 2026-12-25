@@ -42,3 +42,8 @@ export async function waitForDoneOrToast(page: Page, message: MessageDescriptor)
     .first()
     .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
 }
+
+/** The line in the bar of selected rows that says what an action did to them. */
+export function selectionResult(page: Page, text: RegExp) {
+  return page.locator('[data-slot="selection-result"]').filter({ hasText: text });
+}

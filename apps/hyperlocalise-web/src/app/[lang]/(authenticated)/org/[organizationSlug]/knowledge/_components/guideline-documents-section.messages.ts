@@ -181,11 +181,6 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "v4m3Kj0t7W",
     description: "Button to close the guideline deletion dialog",
   },
-  uploadStarted: {
-    defaultMessage: "{filename} uploaded. Processing has started.",
-    id: "slNRGSuQyX",
-    description: "Toast after a guideline document upload is accepted",
-  },
   uploadFailed: {
     defaultMessage: "Couldn't upload {filename}.",
     id: "jJTL+p5p16",
@@ -205,6 +200,24 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     defaultMessage: "Unassign",
     id: "MMqixfCiT4",
     description: "Remove a guideline from the current project without deleting the org document",
+  },
+  undoUnassign: {
+    defaultMessage: "Undo unassigning {title}",
+    id: "b0oNyCps6P",
+    description:
+      "Accessible name of the button that gives a guideline back to the project it was just unassigned from",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't assign this guideline again.",
+    id: "FCt8pnmWLQ",
+    description:
+      "Title of the notice when Undo could not give an unassigned guideline back to the project",
+  },
+  addedOutOfView: {
+    defaultMessage: "Added to the workspace's guidelines",
+    id: "AmHzlcgUAk",
+    description:
+      "Toast on a project's Guidelines page after someone added a guideline that this project doesn't use, so it isn't in this list",
   },
   unassignFailed: {
     defaultMessage: "Couldn't unassign this guideline.",

@@ -66,9 +66,20 @@ export const guidelineDocumentAssignmentsMessages = defineMessages({
     id: "er0AUB/4sa",
     description: "Error when attaching a project fails",
   },
+  scopeFailed: {
+    defaultMessage: "Couldn't change which projects use this guideline",
+    id: "P79BHx8t8D",
+    description: "Title of the notice when All projects could not be switched on or off",
+  },
   removeFailed: {
-    defaultMessage: "Couldn't remove the project.",
-    id: "hmlnSU/cqb",
+    defaultMessage: "Couldn't unassign the project.",
+    id: "1nDFWOQj8/",
     description: "Error when detaching a project fails",
+  },
+  undoRemove: {
+    defaultMessage: "Undo unassigning {name}",
+    id: "otcEaFDo0z",
+    description:
+      "Accessible name of the button that assigns the guideline again to the project it was just unassigned from",
   },
 });

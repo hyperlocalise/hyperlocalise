@@ -23,7 +23,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
+import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 

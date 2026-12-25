@@ -56,6 +56,8 @@ type TextareaProps = WithoutStyling<Omit<React.ComponentProps<"textarea">, "onSu
   variant?: keyof typeof VARIANTS;
   /** Only for `variant="title"`. */
   titleSize?: keyof typeof TITLE_SIZES;
+  /** Only for `variant="title"`. `content` is as wide as the name, for a `DoneMark` beside it. */
+  width?: "full" | "content";
   /** `compact` is for a table cell. */
   size?: "default" | "compact";
   /** The field grows with its text from here. `page` is for a whole file. */
@@ -73,6 +75,7 @@ type TextareaProps = WithoutStyling<Omit<React.ComponentProps<"textarea">, "onSu
 function Textarea({
   variant = "default",
   titleSize = "md",
+  width = "full",
   size = "default",
   minHeight = "small",
   maxHeight = "none",
@@ -94,6 +97,7 @@ function Textarea({
         "flex field-sizing-content w-full border px-3 py-3 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-sm",
         VARIANTS[variant],
         variant === "title" ? TITLE_SIZES[titleSize] : MIN_HEIGHTS[minHeight],
+        variant === "title" && width === "content" && "w-auto max-w-full min-w-0 shrink",
         size === "compact" && "min-h-8 min-w-32 px-2 py-1.5 leading-5",
         MAX_HEIGHTS[maxHeight],
         resize === "vertical" ? "resize-y" : "resize-none",

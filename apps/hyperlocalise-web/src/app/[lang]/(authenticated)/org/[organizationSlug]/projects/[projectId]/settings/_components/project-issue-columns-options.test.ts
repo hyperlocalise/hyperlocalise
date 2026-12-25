@@ -13,62 +13,60 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  mergeSelectOptionsFromLabels,
-  optionsToCsv,
-  parseOptionLabelsCsv,
-  selectOptionsFromLabels,
+  type ChoiceDraft,
+  choiceDrafts,
+  choiceProblems,
+  optionsFromDrafts,
 } from "./project-issue-columns-options";
 
 const existing = [
   { id: "s24", label: "Sprint 24", color: "blue" },
   { id: "backlog", label: "Backlog", color: "slate" },
 ];
+const added = (label: string): ChoiceDraft => ({ key: `new ${label}`, label });
 
 describe("project-issue-columns-options", () => {
-  it("parses and serializes option labels", () => {
-    expect(parseOptionLabelsCsv(" Sprint 24, Backlog , ")).toEqual(["Sprint 24", "Backlog"]);
-    expect(optionsToCsv(existing)).toBe("Sprint 24, Backlog");
+  it("saves untouched choices as they were", () => {
+    expect(optionsFromDrafts(choiceDrafts(existing))).toEqual(existing);
   });
 
-  it("creates new options from labels", () => {
-    expect(selectOptionsFromLabels(["Sprint 24", "Backlog"])).toEqual([
-      { id: "Sprint 24", label: "Sprint 24" },
-      { id: "Backlog", label: "Backlog" },
-    ]);
-  });
-
-  it("keeps stable ids and colors when a label is renamed", () => {
-    expect(mergeSelectOptionsFromLabels(existing, ["Sprint 25", "Backlog"])).toEqual([
+  it("keeps the id and color of a renamed choice", () => {
+    const [sprint, backlog] = choiceDrafts(existing);
+    expect(optionsFromDrafts([{ ...sprint, label: " Sprint 25 " }, backlog])).toEqual([
       { id: "s24", label: "Sprint 25", color: "blue" },
       { id: "backlog", label: "Backlog", color: "slate" },
     ]);
   });
 
-  it("keeps stable ids when options are reordered", () => {
-    expect(mergeSelectOptionsFromLabels(existing, ["Backlog", "Sprint 24"])).toEqual([
-      { id: "backlog", label: "Backlog", color: "slate" },
+  it("doesn't give the id of a removed choice to the one that is added", () => {
+    const [sprint] = choiceDrafts(existing);
+    expect(optionsFromDrafts([sprint, added("Blocked")])).toEqual([
       { id: "s24", label: "Sprint 24", color: "blue" },
-    ]);
-  });
-
-  it("treats an unmatched replacement as a relabel of the leftover option", () => {
-    expect(mergeSelectOptionsFromLabels(existing, ["Sprint 24", "Blocked"])).toEqual([
-      { id: "s24", label: "Sprint 24", color: "blue" },
-      { id: "backlog", label: "Blocked", color: "slate" },
-    ]);
-  });
-
-  it("adds a new option when the list grows", () => {
-    expect(mergeSelectOptionsFromLabels(existing, ["Sprint 24", "Backlog", "Blocked"])).toEqual([
-      { id: "s24", label: "Sprint 24", color: "blue" },
-      { id: "backlog", label: "Backlog", color: "slate" },
       { id: "Blocked", label: "Blocked" },
     ]);
   });
 
-  it("drops removed options when the list shrinks", () => {
-    expect(mergeSelectOptionsFromLabels(existing, ["Sprint 24"])).toEqual([
-      { id: "s24", label: "Sprint 24", color: "blue" },
+  it("gives a new choice an id of its own", () => {
+    const drafts = choiceDrafts([{ id: "Backlog", label: "Backlog" }]);
+    expect(optionsFromDrafts([{ ...drafts[0], label: "Later" }, added("Backlog")])).toEqual([
+      { id: "Backlog", label: "Later" },
+      { id: "Backlog 2", label: "Backlog" },
     ]);
+  });
+
+  it("leaves out a new line that is empty", () => {
+    expect(optionsFromDrafts([...choiceDrafts(existing), added(" ")])).toEqual(existing);
+  });
+
+  it("finds choices without a name and names used twice", () => {
+    const [sprint, backlog] = choiceDrafts(existing);
+    expect(
+      choiceProblems([{ ...sprint, label: "" }, backlog, added("backlog"), added("")]),
+    ).toEqual(
+      new Map([
+        ["s24", "empty"],
+        ["new backlog", "repeated"],
+      ]),
+    );
   });
 });

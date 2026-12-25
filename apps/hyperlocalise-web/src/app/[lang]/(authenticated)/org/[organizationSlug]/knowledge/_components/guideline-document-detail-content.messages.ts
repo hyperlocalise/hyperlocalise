@@ -106,4 +106,10 @@ export const guidelineDocumentDetailMessages = defineMessages({
     id: "F9o6jDn1w9",
     description: "Label when a guideline document is scoped to selected projects",
   },
+  unlinked: {
+    defaultMessage: "Page unlinked",
+    id: "f3/Biyi0Jj",
+    description:
+      "Shown for two seconds beside Edit after someone unlinked the guideline from its Notion page, so its text can be edited here",
+  },
 });

@@ -16,7 +16,7 @@ import {
   parseQueueFilterQualifier,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 import {
   contentEditorQueueFilterValues,

@@ -23,13 +23,18 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { useGuidelineDocumentUpload } from "../../_components/guideline-documents";
+import {
+  rememberAddedGuidelines,
+  useGuidelineDocumentUpload,
+} from "../../_components/guideline-documents";
 import { GuidelineNotionDialog } from "../../_components/guideline-notion-dialog";
+import { guidelineDocumentsSectionMessages } from "../../_components/guideline-documents-section.messages";
 import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
 import { KnowledgeUploadSection } from "../../_components/knowledge-upload-section";
 import {
@@ -72,7 +77,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
-  const uploadDocument = useGuidelineDocumentUpload(organizationSlug);
+  const failure = useFailureNotice();
+  const uploadDocument = useGuidelineDocumentUpload(organizationSlug, {
+    onStart: failure.clear,
+    onError: (error, file) =>
+      failure.show(
+        intl.formatMessage(guidelineDocumentsSectionMessages.uploadFailed, { filename: file.name }),
+        goSvcErrorMessage(error, ""),
+      ),
+  });
 
   const projectsQuery = useQuery({
     queryKey: ["guideline-upload-projects", organizationSlug],
@@ -131,6 +144,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
     } else if (result.skipped.length > 0) {
       toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
     }
+    rememberAddedGuidelines(queryClient, organizationSlug, documentIds);
     router.push(backHref);
   };
 
@@ -185,8 +199,12 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         onStartNotion={() => {
           if (!uploading) store.startNotion();
         }}
-        onFilesSelected={(files) => store.stageFile(files[0] ?? null)}
+        onFilesSelected={(files) => {
+          failure.clear();
+          store.stageFile(files[0] ?? null);
+        }}
       />
+      {failure.notice}
 
       {attachRun.progress && attachRun.progress.total > 1 ? (
         <OperationProgress

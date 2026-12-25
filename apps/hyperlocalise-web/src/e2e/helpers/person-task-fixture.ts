@@ -17,8 +17,8 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import type { TaskAutoStrategy } from "@/lib/projects/jobs/auto-assign-task";
@@ -384,8 +384,8 @@ export async function openTask(
 
 /** Marks the task on the open page done, and confirms it. */
 export async function markDone(page: Page) {
-  await jobButton(page, nativeJobDetailContentMessages.markTaskDone).click({
+  await jobButton(page, jobStatusDialogsMessages.markTaskDone).click({
     timeout: UI_TIMEOUT_MS,
   });
-  await confirmInDialog(page, nativeJobDetailContentMessages.markTaskDone);
+  await confirmInDialog(page, jobStatusDialogsMessages.markTaskDone);
 }

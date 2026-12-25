@@ -18,7 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 import packageImports from "../package-imports.json" with { type: "json" };
 import { lint as lintFile } from "../test/lint.ts";
 
-const inPackage = "src/packages/editing-text/text-editor.tsx";
+const inPackage = "src/packages/documents/editing-text/text-editor.tsx";
 const inApp = "src/components/example.tsx";
 
 function lint(source: string, path: string, options?: object) {
@@ -30,13 +30,16 @@ describe("hyperlocalise/package-boundaries", () => {
     expect(
       lint(
         `import { a } from "./linking/link-dialog";
-         import { b } from "@/packages/editing-text/linking/link-dialog";
-         import { c } from "@/packages/onboarding/tip";
+         import { b } from "@/packages/documents/editing-text/linking/link-dialog";
+         import { c } from "@/packages/workspace/onboarding/tip";
          import { d } from "@/components/ui/button";
          import { e } from "@/lib/primitives/cn";
          import { f } from "@/lib/primitives/browser-local-storage/browser-local-storage";
          import { g } from "react";
-         import { h } from "@/hooks/use-range-selection";`,
+         import { h } from "@/hooks/use-range-selection";
+         import { i } from "@/lib/i18n/locale-display-names.messages";
+         import { j } from "@/lib/time-zone/format-timestamp";
+         import { k } from "@/lib/time-zone/calendar-day";`,
         inPackage,
       ),
     ).toEqual([]);
@@ -46,7 +49,7 @@ describe("hyperlocalise/package-boundaries", () => {
     expect(
       lint(
         `import { a } from "@/lib/api/client";
-         import { b } from "../../components/billing/credits";
+         import { b } from "../../../components/billing/credits";
          import type { C } from "@/hooks/use-organization";
          import { useRouter } from "next/navigation";
          import { useQuery } from "@tanstack/react-query";`,
@@ -56,24 +59,31 @@ describe("hyperlocalise/package-boundaries", () => {
   });
 
   it("keeps a package's folders private to it", () => {
-    const source = `import { a } from "@/packages/onboarding/store/tips-store";
-      import { b } from "@/packages/onboarding/tip";`;
+    const source = `import { a } from "@/packages/workspace/onboarding/store/tips-store";
+      import { b } from "@/packages/workspace/onboarding/tip";`;
     expect(lint(source, inApp)).toHaveLength(1);
     expect(lint(source, inPackage)).toHaveLength(1);
   });
 
   it("asks for folders named after what people do", () => {
     const at = (path: string) => lint("export {};", `src/packages/${path}/file.ts`);
-    expect(at("editing-text/linking")).toEqual([]);
-    expect(at("editing-text/store")).toEqual([]);
-    expect(at("editing-text/components")[0]).toContain("Name the folder components");
-    expect(at("text-editor")[0]).toContain("Name the folder text-editor");
-    expect(at("editing-text/linking/opening")[0]).toContain("too deep");
+    expect(at("documents/editing-text/linking")).toEqual([]);
+    expect(at("documents/editing-text/store")).toEqual([]);
+    expect(at("documents/editing-text/components")[0]).toContain("Name the folder components");
+    expect(at("documents/text-editor")[0]).toContain("Name the folder text-editor");
+    expect(at("documents/editing-text/linking/opening")[0]).toContain("too deep");
+  });
+
+  it("asks for a package to be in the folder of its area", () => {
+    const at = (path: string) => lint("export {};", `src/packages/${path}/file.ts`);
+    expect(at("editing-text")[0]).toContain("folder of its area");
+    expect(at("editing-text/linking")[0]).toContain("folder of its area");
+    expect(at("shared/editing-text")[0]).toContain("folder of its area");
   });
 
   it("lets an older file keep the imports on its list, and asks to shorten it", () => {
-    const allowed = { [inApp]: ["src/packages/onboarding/store/tips-store"] };
-    const source = `import { a } from "@/packages/onboarding/store/tips-store";`;
+    const allowed = { [inApp]: ["src/packages/workspace/onboarding/store/tips-store"] };
+    const source = `import { a } from "@/packages/workspace/onboarding/store/tips-store";`;
     expect(lint(source, inApp, { allowed })).toEqual([]);
     expect(lint("export {};", inApp, { allowed })[0]).toContain("no longer needs");
   });

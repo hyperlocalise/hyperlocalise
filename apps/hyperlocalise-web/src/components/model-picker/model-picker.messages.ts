@@ -169,11 +169,6 @@ export const modelMessages = defineMessages({
     id: "qyIBJyBrar",
     description: "What to do about a model preference that was not saved",
   },
-  saved: {
-    defaultMessage: "Model updated",
-    id: "whBaV3U/o8",
-    description: "AI engine and job model selection · saved",
-  },
   missing: {
     defaultMessage: "This key is no longer connected. Choose another model.",
     id: "bUV+Nnz1nV",

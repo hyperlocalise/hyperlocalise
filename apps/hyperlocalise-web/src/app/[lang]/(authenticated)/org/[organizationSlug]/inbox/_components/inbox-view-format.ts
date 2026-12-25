@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 import {
   DEFAULT_INBOX_LIST_FILTERS as defaults,

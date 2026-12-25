@@ -15,8 +15,8 @@
 import { observer } from "mobx-react-lite";
 
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";
 import { glossaryConceptViewFormat } from "./glossary-concept-view-format";

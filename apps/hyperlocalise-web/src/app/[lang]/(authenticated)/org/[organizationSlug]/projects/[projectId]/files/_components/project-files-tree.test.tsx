@@ -40,7 +40,7 @@ async function openOptionsMenu(container: HTMLElement) {
   expect(host).toBeTruthy();
 
   const row = host?.shadowRoot?.querySelector(
-    '[data-item-path="marketing/pricing.json"]',
+    '[data-source-path="marketing/pricing.json"]',
   ) as HTMLElement | null;
   expect(row).toBeTruthy();
   await userEvent.hover(row!);
@@ -215,7 +215,7 @@ describe("ProjectFilesTree sent mark", () => {
     const row = () =>
       container
         .querySelector("file-tree-container")
-        ?.shadowRoot?.querySelector('[data-item-path="requests/report.docx"]');
+        ?.shadowRoot?.querySelector('[data-source-path="requests/report.docx"]');
 
     const { container, rerender } = render(tree());
     // The file's latest job status until the sends arrive.
@@ -269,18 +269,20 @@ describe("ProjectFilesTree sent mark", () => {
     const row = () =>
       container
         .querySelector("file-tree-container")
-        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]');
+        ?.shadowRoot?.querySelector('[data-source-path="marketing/pricing.json"]');
     await waitFor(() => expect(row()).toBeTruthy());
-    expect(row()?.textContent).not.toContain("Extraction failed");
+    expect(row()?.textContent).not.toContain("Couldn't read");
 
     rerender(tree({ ingestState: "failed", ingestError: "unexpected end of JSON input" }));
-    await waitFor(() => expect(row()?.textContent).toContain("Extraction failed"));
+    await waitFor(() => expect(row()?.textContent).toContain("Couldn't read"));
     expect(
-      row()?.querySelector('[title="Segment extraction failed: unexpected end of JSON input"]'),
+      row()?.querySelector(
+        '[title*="Couldn\'t read the text in this file: unexpected end of JSON input"]',
+      ),
     ).toBeTruthy();
 
     rerender(tree({ ingestState: "ingested", ingestError: null }));
-    await waitFor(() => expect(row()?.textContent).not.toContain("Extraction failed"));
+    await waitFor(() => expect(row()?.textContent).not.toContain("Couldn't read"));
   });
 
   it("reports a file clicked again after the caller kept All files", async () => {
@@ -305,7 +307,7 @@ describe("ProjectFilesTree sent mark", () => {
     const row = () =>
       container
         .querySelector("file-tree-container")
-        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]') as
+        ?.shadowRoot?.querySelector('[data-source-path="marketing/pricing.json"]') as
         | HTMLElement
         | null
         | undefined;
@@ -357,7 +359,7 @@ describe("ProjectFilesTree sent mark", () => {
     const row = () =>
       container
         .querySelector("file-tree-container")
-        ?.shadowRoot?.querySelector('[data-item-path="requests/report.docx"]');
+        ?.shadowRoot?.querySelector('[data-source-path="requests/report.docx"]');
 
     await waitFor(() => expect(row()?.textContent).toContain("From Requests (Chinese)"));
   });
@@ -389,34 +391,63 @@ describe("ProjectFilesTree search", () => {
 
     rerender(tree("nothing-like-this"));
     expect(await screen.findByText(noMatches)).toBeInTheDocument();
-    // The library still lists the folders then; the styles hide them on this attribute.
-    expect(host(container)).toHaveAttribute("data-search-empty", "true");
+    expect(host(container)).not.toBeVisible();
 
     rerender(tree("guide"));
     await waitFor(() => expect(screen.queryByText(noMatches)).not.toBeInTheDocument());
-    expect(host(container)).not.toHaveAttribute("data-search-empty");
+    expect(host(container)).toBeVisible();
 
     rerender(tree(""));
     await waitFor(() =>
       expect(
-        host(container)?.shadowRoot?.querySelector('[data-item-path="web/messages.json"]'),
+        host(container)?.shadowRoot?.querySelector('[data-source-path="web/messages.json"]'),
       ).toBeTruthy(),
     );
     expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
   });
 
-  it("says so when nothing matches the built-in search box", async () => {
-    const { container } = render(tree());
-    const input = await waitFor(() => {
-      const element = host(container)?.shadowRoot?.querySelector("[data-file-tree-search-input]");
-      expect(element).toBeTruthy();
-      return element as HTMLInputElement;
-    });
+  it("says so when nothing matches its own search field", async () => {
+    render(tree());
+    const input = screen.getByRole("searchbox", { name: "Search files" });
 
-    fireEvent.input(input, { target: { value: "nothing-like-this" } });
+    fireEvent.change(input, { target: { value: "nothing-like-this" } });
     expect(await screen.findByText(noMatches)).toBeInTheDocument();
 
-    fireEvent.input(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: "" } });
     await waitFor(() => expect(screen.queryByText(noMatches)).not.toBeInTheDocument());
+  });
+
+  it("finds a file by a folder that the list doesn't show, and names the folder on its row", async () => {
+    const { container } = render(tree("mobile"));
+    const row = await waitFor(() => {
+      const element = host(container)?.shadowRoot?.querySelector(
+        '[data-source-path="mobile/messages.json"]',
+      );
+      expect(element).toBeTruthy();
+      return element!;
+    });
+    expect(row.getAttribute("data-item-path")).toBe("messages.json");
+    expect(row.textContent).toContain("mobile");
+  });
+
+  it("selects the file and not its row when the list shows it outside its folder", async () => {
+    const onSelectFile = vi.fn();
+    const { container } = render(
+      <IntlProvider locale="en" messages={{}}>
+        <ProjectFilesTree
+          files={files}
+          selectedSourcePath={null}
+          onSelectFile={onSelectFile}
+          searchQuery=""
+        />
+      </IntlProvider>,
+    );
+    const row = await waitFor(() => {
+      const element = host(container)?.shadowRoot?.querySelector('[data-item-path="guide.json"]');
+      expect(element).toBeTruthy();
+      return element as HTMLElement;
+    });
+    await userEvent.click(row);
+    expect(onSelectFile).toHaveBeenCalledWith("docs/guide.json");
   });
 });

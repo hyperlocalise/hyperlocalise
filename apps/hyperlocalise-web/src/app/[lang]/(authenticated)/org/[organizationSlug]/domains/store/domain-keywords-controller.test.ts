@@ -85,7 +85,7 @@ describe("DomainKeywordsController", () => {
     store.toggleSelected(first!.id, true);
     await controller.saveSelected(catalog, "keywords");
     expect(store.selected).toEqual([]);
-    expect(events.onSaved).toHaveBeenCalledWith("keywords");
+    expect(events.onSaved).toHaveBeenCalledWith("keywords", 1);
   });
 
   it("keeps the newest search when an older one answers later", async () => {
@@ -169,7 +169,7 @@ describe("DomainKeywordsController", () => {
       keywords: [expect.objectContaining({ keyword: "idea" })],
     });
     expect(store.expansion).toBeNull();
-    expect(events.onSaved).toHaveBeenCalledWith("keywords");
+    expect(events.onSaved).toHaveBeenCalledWith("keywords", 1);
   });
 
   it("drops answers after a reset, and reports nothing", async () => {

@@ -243,11 +243,6 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "GPYE91LG8q",
     description: "Toast when found terms could not be ignored",
   },
-  undo: {
-    defaultMessage: "Undo",
-    id: "yWJKZ0NDR8",
-    description: "Toast button that brings back the terms that were just ignored",
-  },
   ignoredButton: {
     defaultMessage: "Ignored terms ({count, number})",
     id: "RZ5gz0NU0I",
@@ -294,6 +289,11 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "PRjAk0tVwU",
     description: "Shown in the dialog when no term is ignored",
   },
+  ignoredClose: {
+    defaultMessage: "Close",
+    id: "asJ3f6Mh9A",
+    description: "Button that closes the list of ignored terms",
+  },
   ignoredLoadFailed: {
     defaultMessage: "Couldn't load ignored terms",
     id: "MPoemZQlt/",
@@ -331,5 +331,28 @@ export const glossaryFindTermsMessages = defineMessages({
       "There is no source text to search here yet. Upload a file to the project first.",
     id: "hnUo1Kc7Lq",
     description: "Text of the empty Find terms tab when the projects hold no strings",
+  },
+  proposedMark: {
+    defaultMessage: "Sent for review",
+    id: "20PhiNbhQp",
+    description:
+      "Shown for two seconds in the row of a found term after a contributor added it, which a manager reviews",
+  },
+  alreadyAddedMark: {
+    defaultMessage: "Already in the glossary",
+    id: "D6/ouazUye",
+    description:
+      "Shown for two seconds in the row of a found term when someone else had added it by then",
+  },
+  ignoredMark: {
+    defaultMessage: "Ignored",
+    id: "RzM+WCX0Ml",
+    description: "Shown in the row of a found term after it was ignored, beside an Undo button",
+  },
+  undoIgnoreTerm: {
+    defaultMessage: "Undo ignoring {term}",
+    id: "x6eIh0rsY1",
+    description:
+      "Accessible label of the Undo button in the row of a term that was just ignored, which brings it back",
   },
 });

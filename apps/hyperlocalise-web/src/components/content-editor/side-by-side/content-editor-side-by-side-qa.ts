@@ -13,7 +13,7 @@
 import {
   containsGlossaryTerm,
   glossaryTermRanges,
-} from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+} from "@/packages/strings/showing-messages/term-ranges";
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckStatus,

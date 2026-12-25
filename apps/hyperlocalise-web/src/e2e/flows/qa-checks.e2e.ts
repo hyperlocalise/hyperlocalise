@@ -42,6 +42,8 @@ import {
 } from "../helpers/content-editor-fixture";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   changeTranslation,
   expectListedFindings,
   filterFindings,
@@ -261,15 +263,10 @@ describe("QA checks", () => {
       }
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
-        await dialog
-          .getByRole("group", {
-            name: uiText(qaSettingsDialogMessages.levelLabel, {
-              check: uiText(qaMessages.character_case_mismatch),
-            }),
-            exact: true,
-          })
-          .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
-          .click();
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaMessages.character_case_mismatch)),
+          qaSettingsDialogMessages.levelWarning,
+        );
       });
       await expectInEditor([CAPITALIZATION], []);
       const second = await runScan(page, project);

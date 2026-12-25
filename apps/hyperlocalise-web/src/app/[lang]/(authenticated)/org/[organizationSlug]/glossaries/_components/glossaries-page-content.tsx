@@ -18,7 +18,6 @@ import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
@@ -362,7 +361,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       void queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] });
       void queryClient.invalidateQueries({ queryKey: ["external-glossaries", organizationSlug] });
       pageStore.resetCreateDialog();
-      toast.success(intl.formatMessage(glossariesPageContentMessages.glossaryCreated));
       router.push(`/org/${organizationSlug}/glossaries/${body.glossary.id}`);
     },
     onError: (error) => {

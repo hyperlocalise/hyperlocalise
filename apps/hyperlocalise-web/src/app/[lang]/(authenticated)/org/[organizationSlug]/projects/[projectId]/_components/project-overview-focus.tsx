@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -391,9 +393,9 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
           textSize="small"
           textTone="content"
         >
-          <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <Text tagName="span" maxWidth="12rem" lineClamp={1} size="inherit">
-            {file.name}
+          <FileKindIcon path={file.name} size="small" />
+          <Text tagName="span" maxWidth="12rem" size="inherit">
+            <MiddleCutText>{file.name}</MiddleCutText>
           </Text>
           {file.count !== undefined ? (
             <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">

@@ -34,9 +34,11 @@ const VARIANTS = {
   plain: "",
 } as const;
 
-/** Every width but `full` applies from the `sm` breakpoint: on a phone the field takes the row. */
+/** Every width but `full` and `code` applies from the `sm` breakpoint: on a phone the field takes the row. */
 const WIDTHS = {
   full: "w-full",
+  // For a few letters or digits, so it stays short on a phone too.
+  code: "w-20",
   small: "w-full sm:w-52",
   medium: "w-full sm:w-64",
   large: "w-full sm:w-80",

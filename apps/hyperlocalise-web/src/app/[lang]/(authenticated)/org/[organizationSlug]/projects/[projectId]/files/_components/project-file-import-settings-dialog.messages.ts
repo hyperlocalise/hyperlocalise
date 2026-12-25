@@ -21,8 +21,8 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Title of the per-file import filter dialog",
   },
   description: {
-    defaultMessage: "Control which strings this file imports. Saving re-reads the file.",
-    id: "rESRbutFXn",
+    defaultMessage: "Choose which strings this file imports.",
+    id: "OaIFsZDS3A",
     description: "Description of the per-file import filter dialog",
   },
   unsupported: {
@@ -31,13 +31,13 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Shown when the selected file cannot use import filters",
   },
   htmlExcludedLabel: {
-    defaultMessage: "Skip these HTML tags",
-    id: "y+3an6BQ1Y",
+    defaultMessage: "Skip tags",
+    id: "yl3CsDf1Uj",
     description: "Label for extra HTML tags to exclude from import",
   },
   htmlExcludedHint: {
-    defaultMessage: "One tag name per line, in addition to head, script, style, and pre.",
-    id: "ETeuBsnEYM",
+    defaultMessage: "One tag per line. The tags head, script, style and pre are always skipped.",
+    id: "t93ukQsgLj",
     description: "Hint for HTML excluded tag names",
   },
   htmlExcludedPlaceholder: {
@@ -46,13 +46,13 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for HTML excluded tag names",
   },
   htmlExcludedAttributesLabel: {
-    defaultMessage: "Skip these HTML attributes",
-    id: "STtiV7Df3l",
+    defaultMessage: "Skip attributes",
+    id: "IBvmP/h+zY",
     description: "Label for HTML attribute names to exclude from import",
   },
   htmlExcludedAttributesHint: {
-    defaultMessage: "One attribute name per line (for example alt, title, or aria-label).",
-    id: "g8oW+oLY0h",
+    defaultMessage: "One attribute per line.",
+    id: "XrfKcBa1xU",
     description: "Hint for HTML excluded attribute names",
   },
   htmlExcludedAttributesPlaceholder: {
@@ -61,14 +61,14 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for HTML excluded attribute names",
   },
   htmlMetaNamesLabel: {
-    defaultMessage: "Also translate these meta tags",
-    id: "tyH9nn99kc",
+    defaultMessage: "More meta tags",
+    id: "1buua2n4EK",
     description: "Label for extra HTML meta tag names whose content is translated",
   },
   htmlMetaNamesHint: {
     defaultMessage:
-      "One meta name or property per line. The description, email subject, subject, and Open Graph and Twitter titles and descriptions are always translated.",
-    id: "SV+PAl5HC/",
+      "One name or property per line, to translate as well. Descriptions, email subjects, and Open Graph and Twitter titles are always translated.",
+    id: "sQzsjadK5H",
     description: "Hint for extra HTML meta tag names whose content is translated",
   },
   htmlMetaNamesPlaceholder: {
@@ -77,34 +77,34 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for extra HTML meta tag names",
   },
   icuSubfilterLabel: {
-    defaultMessage: "ICU sub-filter",
-    id: "JpP4nc8IcB",
+    defaultMessage: "ICU messages",
+    id: "f2iTGYwSwZ",
     description: "Label for treating matching strings as ICU MessageFormat",
   },
   icuSubfilterHint: {
-    defaultMessage: "Mark strings that contain ICU arguments so they validate as ICU.",
-    id: "/OlbcrmkUX",
-    description: "Hint for the ICU sub-filter checkbox",
+    defaultMessage: "Check strings with ICU arguments as ICU",
+    id: "RaPdVjfKVl",
+    description: "Checkbox: strings that contain ICU arguments are validated as ICU MessageFormat",
   },
   htmlSubfilterLabel: {
-    defaultMessage: "HTML sub-filter",
-    id: "uBuX1gN2I5",
+    defaultMessage: "HTML in strings",
+    id: "zaBPlUHGmG",
     description: "Label for treating matching JSON strings as HTML",
   },
   htmlSubfilterHint: {
-    defaultMessage: "Mark strings that contain HTML tags so they validate as HTML.",
-    id: "I3jsEhp8EX",
-    description: "Hint for the HTML sub-filter checkbox",
+    defaultMessage: "Check strings with HTML tags as HTML",
+    id: "viROjQ/lV1",
+    description: "Checkbox: JSON strings that contain HTML tags are validated as HTML",
   },
   keyPathsLabel: {
-    defaultMessage: "Include key paths",
-    id: "Omjxdb7wIl",
+    defaultMessage: "Import only",
+    id: "I64lUqBsJR",
     description: "Label for JSON key paths to import",
   },
   keyPathsHint: {
     defaultMessage:
-      "One dotted path per line. Use * for one segment and ** for the rest. Leave empty to import every string.",
-    id: "vVsJslDQBT",
+      "One key path per line. * stands for one part and ** for all that follow. Leave it empty to import every string.",
+    id: "Tv/51e0dkp",
     description: "Hint for JSON include key paths",
   },
   keyPathsPlaceholder: {
@@ -113,19 +113,20 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for JSON include key paths",
   },
   excludeKeyPathsLabel: {
-    defaultMessage: "Exclude key paths",
-    id: "isK0xVIbUs",
+    defaultMessage: "Skip keys",
+    id: "cn2B8OISt9",
     description: "Label for JSON key paths to skip",
   },
   contextFieldsLabel: {
-    defaultMessage: "Sibling fields for context",
-    id: "lfDVbUWg2+",
-    description: "Label for JSON sibling fields copied as translator context",
+    defaultMessage: "Context from",
+    id: "VaFvu45LCz",
+    description:
+      "Label for JSON fields, next to a string, that are copied as context for translators",
   },
   contextFieldsHint: {
     defaultMessage:
-      "Field names on the same object, one per line. Those fields are not imported as strings.",
-    id: "TeRbDN8x03",
+      "One field per line, from the same object as the string. These fields are not imported as strings.",
+    id: "+gJX1fnXki",
     description: "Hint for JSON sibling context fields",
   },
   contextFieldsPlaceholder: {
@@ -134,9 +135,9 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for JSON sibling context fields",
   },
   limitFieldsLabel: {
-    defaultMessage: "Sibling fields for character limit",
-    id: "05jUvDQjWy",
-    description: "Label for JSON sibling fields used as max length",
+    defaultMessage: "Character limit from",
+    id: "QIoEZNn2s9",
+    description: "Label for JSON fields, next to a string, that hold its maximum length",
   },
   limitFieldsPlaceholder: {
     defaultMessage: "maxLength\ncharacterLimit",
@@ -144,15 +145,14 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder for JSON sibling character-limit fields",
   },
   excelHeaderLabel: {
-    defaultMessage: "First row is a header",
-    id: "iNrywGyfgn",
+    defaultMessage: "Header",
+    id: "Vm6zFjXhK/",
     description: "Label for treating the first Excel row as column names",
   },
   excelHeaderHint: {
-    defaultMessage:
-      "Turn this off for sheets that start with data. Column positions below are 0-based (A is 0).",
-    id: "iWpj/vuBE1",
-    description: "Hint for the Excel header-row checkbox",
+    defaultMessage: "The first row is a header",
+    id: "gHGKSTrdZn",
+    description: "Checkbox: the first Excel row has the names of the columns",
   },
   excelIdentifierLabel: {
     defaultMessage: "Key column",
@@ -175,20 +175,14 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Label for the Excel max-length column index",
   },
   excelTargetsLabel: {
-    defaultMessage: "Target language columns",
-    id: "1wYDXIrhZD",
-    description: "Label for the Excel target locale to column index mapping",
+    defaultMessage: "Target columns",
+    id: "bcdHHO5FNz",
+    description: "Label for the columns that translations are written to, one for each language",
   },
   excelTargetsHint: {
-    defaultMessage:
-      "One per line, as locale=column, for example fr=3. Translations for each locale are written to its column. Columns count from 0. Other locales are matched to a header in the first row.",
-    id: "GilsBXwmtl",
-    description: "Hint for the Excel target locale to column index mapping",
-  },
-  excelTargetsPlaceholder: {
-    defaultMessage: "fr=3",
-    id: "wsbJLQE2VI",
-    description: "Placeholder for the Excel target locale to column index mapping",
+    defaultMessage: "Other languages go to the column with their name in the header.",
+    id: "ecGgMA+Tpc",
+    description: "Below the target columns of an Excel file, when its first row is a header",
   },
   excelColumnPlaceholder: {
     defaultMessage: "Auto",
@@ -196,28 +190,80 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     description: "Placeholder when an Excel column index is left empty",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load the import filters.",
-    id: "Y5AlnlVQTF",
+    defaultMessage: "Couldn't load the import filters",
+    id: "RW8m0SW+YW",
     description: "Error when import filters fail to load",
   },
   saveFailed: {
-    defaultMessage: "Couldn't save the import filters.",
-    id: "3CM6N52dnW",
+    defaultMessage: "Couldn't save the import filters",
+    id: "lEHVZHg5yr",
     description: "Error when import filters fail to save",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "z3GhOmYfP8",
-    description: "Cancel button on the import filter dialog",
   },
   save: {
     defaultMessage: "Save",
     id: "lH6AbCkzBn",
     description: "Save button on the import filter dialog",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "XGcpBP3Ofs",
-    description: "Retry button when import filters fail to load",
+  excelTargetsNoHeader: {
+    defaultMessage: "Without a header, each target language needs a column.",
+    id: "MWN55mY3M5",
+    description: "Below the target columns of an Excel file, when its first row is not a header",
+  },
+  excelColumnHint: {
+    defaultMessage: "Use the letters of the sheet, such as C.",
+    id: "zBGBoC5UC0",
+    description: "Below the last of the column fields of an Excel file",
+  },
+  addTarget: {
+    defaultMessage: "Add language",
+    id: "Vs/GSxercX",
+    description: "Button that adds a target language with its column",
+  },
+  targetColumn: {
+    defaultMessage: "Column for {language}",
+    id: "XxYrpojq3l",
+    description:
+      "Name of the field with the column that translations into a language are written to",
+  },
+  removeTarget: {
+    defaultMessage: "Remove {language}",
+    id: "nQ3UysQ5Ep",
+    description: "Button that takes away a target language and its column",
+  },
+  saveNote: {
+    defaultMessage: "Saving reads the file again.",
+    id: "n+16SoFB99",
+    description: "Beside the Save button of the import filters",
+  },
+  checkFields: {
+    defaultMessage: "Check {fields}.",
+    id: "v1wX0MPcXM",
+    description:
+      "Beside the Save button, names the fields that have an error. fields is a list of labels",
+  },
+  tooMany: {
+    defaultMessage: "Use {limit} at most.",
+    id: "AaOcIZLeWa",
+    description: "Error under a list with too many lines",
+  },
+  tooLong: {
+    defaultMessage: "“{name}” is longer than {limit} characters.",
+    id: "s5onLSqAr5",
+    description: "Error under a list, about one of its lines",
+  },
+  notAName: {
+    defaultMessage: "“{name}” is not a name that a file can use.",
+    id: "CE6LVRvrbk",
+    description: "Error under a list of HTML tags, attributes or meta tags, about one of its lines",
+  },
+  notAColumn: {
+    defaultMessage: "Use letters from A to IV.",
+    id: "93jB8Si8tv",
+    description: "Error under a field for the column of a spreadsheet",
+  },
+  columnMissing: {
+    defaultMessage: "Enter a column from A to IV for {language}.",
+    id: "RisSTSs9Lq",
+    description: "Error under the target columns, about one language",
   },
 });

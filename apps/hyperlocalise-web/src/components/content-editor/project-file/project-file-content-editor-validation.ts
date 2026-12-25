@@ -21,7 +21,7 @@ import {
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { z } from "zod";
 
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,

@@ -15,9 +15,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import {
@@ -59,11 +59,14 @@ export function GuidelineProjectDocumentPicker({
   organizationSlug,
   projectId,
   placement = "footer",
+  onAssigned,
 }: {
   organizationSlug: string;
   projectId: string;
   /** `inline` sits under the empty state; `footer` follows a non-empty list. */
   placement?: "footer" | "inline";
+  /** Once the list has the guideline. */
+  onAssigned: (documentId: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -101,26 +104,25 @@ export function GuidelineProjectDocumentPicker({
     [assignments, documentsQuery.data, projectId],
   );
 
+  const failure = useFailureNotice();
   const attach = useMutation({
-    mutationFn: async (documentId: string) => {
-      try {
-        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: () => {
+    onMutate: failure.clear,
+    mutationFn: (documentId: string) =>
+      client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId),
+    onSuccess: async (_data, documentId) => {
       setSelected("");
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+        }),
+      ]);
+      onAssigned(documentId);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      failure.show(intl.formatMessage(messages.assignFailed), goSvcErrorMessage(error, "")),
   });
 
   const selectedTitle = selected
@@ -191,6 +193,7 @@ export function GuidelineProjectDocumentPicker({
           <FormattedMessage {...messages.assign} />
         </Button>
       </Box>
+      {failure.notice}
     </Box>
   );
 }

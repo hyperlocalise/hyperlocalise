@@ -41,6 +41,8 @@ import { addTeammate } from "../helpers/job-template-fixture";
 import { requestAs, trySaveTranslationAs } from "../helpers/person-task-fixture";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   changeTranslation,
   openFinding,
   provisionQaProject,
@@ -80,17 +82,12 @@ const uniqueWord = () => `${randomUUID().slice(0, 8)}0`;
 /** Turns the AI quality estimate on, as a warning, and sets its threshold. */
 async function setEstimate(page: Page, project: NativeProjectFixture, threshold: number) {
   await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+    await chooseQaLevel(
+      qaLevelField(dialog, uiText(qaMessages.quality_estimate)),
+      qaSettingsDialogMessages.levelWarning,
+    );
     await dialog
-      .getByRole("group", {
-        name: uiText(qaSettingsDialogMessages.levelLabel, {
-          check: uiText(qaMessages.quality_estimate),
-        }),
-        exact: true,
-      })
-      .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
-      .click();
-    await dialog
-      .getByLabel(uiText(qaProjectMessages.estimationThreshold), { exact: true })
+      .getByRole("textbox", { name: uiText(qaProjectMessages.estimationThreshold), exact: true })
       .fill(String(threshold));
   });
 }
@@ -98,8 +95,10 @@ async function setEstimate(page: Page, project: NativeProjectFixture, threshold:
 async function setDomain(page: Page, project: NativeProjectFixture, domain: Domain) {
   await changeQaSettings(page, project, "tabScore", async (dialog) => {
     await dialog
-      .getByRole("group", { name: uiText(qaProjectMessages.qualityDomain), exact: true })
-      .getByRole("button", {
+      .getByRole("combobox", { name: uiText(qaProjectMessages.qualityDomain), exact: true })
+      .click();
+    await page
+      .getByRole("option", {
         name: uiText(qaProjectMessages[`qualityDomain${domain}`]),
         exact: true,
       })

@@ -14,7 +14,8 @@
  */
 import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
   const intl = useIntl();
   const promptId = useId();
   const catalog = useDomainResearchCatalog(linkedDomainId);
+  const done = useDoneMark();
   const [prompt, setPrompt] = useState(catalog?.prompt ?? "");
 
   if (!catalog) {
@@ -58,7 +60,7 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
         className="grid gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          toast.success(intl.formatMessage(messages.ran));
+          done.show(intl.formatMessage(doneMarkMessages.updated));
         }}
       >
         <Field>
@@ -73,7 +75,7 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
           />
         </Field>
         <Row spacing="0" alignX="end" width="auto">
-          <Button type="submit" size="sm">
+          <Button type="submit" size="sm" done={done.labelAt()}>
             <FormattedMessage {...messages.run} />
           </Button>
         </Row>

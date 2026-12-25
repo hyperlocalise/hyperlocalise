@@ -16,6 +16,8 @@ import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -70,6 +72,7 @@ export function BudgetsTab({
   const intl = useIntl();
   const csv = useReportCsv(organizationSlug);
   const budgets = useBudgets(organizationSlug, projectId);
+  const savedMark = useDoneMark();
   const [editing, setEditing] = useState(false);
   return (
     <Rows spacing="3u">
@@ -81,9 +84,12 @@ export function BudgetsTab({
         constrainChildren={false}
       >
         {settings.canManage ? (
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            {intl.formatMessage(messages.setBudget)}
-          </Button>
+          <Row spacing="1u" alignY="center" constrainChildren={false} width="auto">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              {intl.formatMessage(messages.setBudget)}
+            </Button>
+            {savedMark.markAt()}
+          </Row>
         ) : (
           <Text tagName="span" size="inherit" />
         )}
@@ -119,7 +125,12 @@ export function BudgetsTab({
                     const style = STATUS_STYLES[row.status];
                     return (
                       <TableRow key={row.projectId}>
-                        <TableCell>{row.projectName}</TableCell>
+                        <TableCell>
+                          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                            {row.projectName}
+                            {savedMark.markAt(row.projectId)}
+                          </Row>
+                        </TableCell>
                         <TableCell numeric>{formatUsd(intl, row.budgetUsd)}</TableCell>
                         <TableCell numeric>{formatUsd(intl, row.spentUsd)}</TableCell>
                         <TableCell numeric>
@@ -181,6 +192,11 @@ export function BudgetsTab({
           organizationSlug={organizationSlug}
           settings={settings}
           projectId={projectId}
+          onSaved={(savedId) => {
+            // Another project's budget has no row here while the page shows one project.
+            const inTable = projectId === null || projectId === savedId;
+            savedMark.show(intl.formatMessage(doneMarkMessages.saved), inTable ? savedId : "");
+          }}
           onClose={() => setEditing(false)}
         />
       ) : null}

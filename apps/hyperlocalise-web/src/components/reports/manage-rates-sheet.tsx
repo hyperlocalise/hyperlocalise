@@ -18,7 +18,8 @@ import { Grid } from "@/components/ui/layout/grid";
 import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -188,6 +189,8 @@ export function ManageRatesSheet({
     );
   }
 
+  const savedMark = useDoneMark();
+
   async function submit() {
     setError(null);
     const cardTitle = name.trim();
@@ -209,7 +212,7 @@ export function ManageRatesSheet({
           percentages,
         })),
       });
-      toast.success(intl.formatMessage(messages.saved));
+      savedMark.show(intl.formatMessage(doneMarkMessages.saved));
       setDraft(null);
       setChosen(saved.name);
       onCardChange(saved.name);
@@ -469,6 +472,7 @@ export function ManageRatesSheet({
           {canManage && cards.data ? (
             <Button
               pending={save.isPending}
+              done={savedMark.labelAt()}
               pendingLabel={intl.formatMessage(messages.saving)}
               onClick={() => void submit()}
             >

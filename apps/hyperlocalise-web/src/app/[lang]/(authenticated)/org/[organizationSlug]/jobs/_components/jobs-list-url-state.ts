@@ -11,10 +11,13 @@
  * Version 2.0 or later.
  */
 
-import { savedViewSearchParams, type SavedViewFormat } from "@/packages/saving-views/saved-view";
+import {
+  savedViewSearchParams,
+  type SavedViewFormat,
+} from "@/packages/workspace/saving-views/saved-view";
 
-import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/tracking-jobs/job-status";
-import type { MyJobsTab } from "@/packages/tracking-jobs/my-jobs-sections";
+import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 const JOBS_LIST_STATUS_FILTERS: readonly JobStatusFilter[] = ["all", ...JOB_STATUS_FILTERS];
 

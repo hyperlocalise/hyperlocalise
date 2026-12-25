@@ -24,13 +24,14 @@ import { db, schema } from "@/lib/database/client";
 import { e2eUrl } from "../constants";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { chooseFileAction, fileMenuItem, openFilesPage } from "./project-files";
-import { uiText } from "./ui-text";
+import { chooseProperty } from "./property-menu";
+import { languageNameText, uiText } from "./ui-text";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "./done-mark";
 
 const DIALOG_TIMEOUT_MS = 30_000;
 
-type SettingMessages = Record<"title" | "save" | "saveSuccess", MessageDescriptor>;
+type SettingMessages = Record<"title" | "save", MessageDescriptor>;
 
 /** The settings of one file, each in its own dialog under File settings in the file's menu. */
 const FILE_SETTINGS = {
@@ -94,6 +95,23 @@ export async function chooseSplit(dialog: Locator, option: MessageDescriptor) {
     .page()
     .getByRole("option", { name: uiText(option) })
     .click();
+}
+
+/** Adds the column of a target language, such as D, in the open import filters of a spreadsheet. */
+export async function addTargetColumn(dialog: Locator, locale: string, column: string) {
+  await chooseProperty(
+    dialog,
+    uiText(projectFileImportSettingsDialogMessages.excelTargetsLabel),
+    locale,
+  );
+  await dialog
+    .getByRole("textbox", {
+      name: uiText(projectFileImportSettingsDialogMessages.targetColumn, {
+        language: languageNameText(locale),
+      }),
+      exact: true,
+    })
+    .fill(column);
 }
 
 /** Saves a file setting's dialog and waits for the app to say so. */

@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import type { TmEntryListUrlState } from "../store/tm-entry-list-state";
 import { tmEntryViewFormat } from "./tm-entry-view-format";

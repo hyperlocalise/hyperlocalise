@@ -61,6 +61,7 @@ import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixtu
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -176,15 +177,6 @@ async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Pro
   ]);
   const body = (await response.json()) as { error?: string };
   return { status: response.status(), error: body.error };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openSettings(
@@ -592,7 +584,7 @@ describe("creating, editing and finding projects", () => {
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await waitForToast(page, "This project identifier is already in use");
+      await expectFailure(page, "This project identifier is already in use");
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);
@@ -812,9 +804,7 @@ describe("creating, editing and finding projects", () => {
         });
         await field.fill(day);
         await field.press("Enter");
-        await page
-          .getByText(uiText(projectDueDateMessages.saved, { count: jobsMoved }))
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, projectDueDateMessages.saved, { count: jobsMoved });
       };
 
       await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);

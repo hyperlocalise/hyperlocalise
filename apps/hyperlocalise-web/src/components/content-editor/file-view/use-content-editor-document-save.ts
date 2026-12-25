@@ -23,7 +23,7 @@ import {
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
 } from "@/components/content-editor/shared/content-editor-file-save";
-import type { DocumentDraftBase } from "@/packages/editing-documents/document-autosave";
+import type { DocumentDraftBase } from "@/packages/documents/editing-documents/document-autosave";
 
 /**
  * Saves a document with the version the person started from, so the server can refuse a save over

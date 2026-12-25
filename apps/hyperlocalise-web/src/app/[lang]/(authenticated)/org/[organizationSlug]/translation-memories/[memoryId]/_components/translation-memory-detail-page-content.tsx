@@ -34,6 +34,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Row } from "@/components/ui/layout/row";
+import { useSelectionResult } from "@/components/ui/selection-result";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
 import { Badge } from "@/components/ui/badge";
@@ -107,6 +111,8 @@ const TranslationMemoryDetailPageContentView = observer(
     const router = useRouter();
     const { client: goSvcClient } = useGoSvcClient();
     const pageStore = useTranslationMemoryDetailStore();
+    const headerMark = useDoneMark();
+    const entriesResult = useSelectionResult();
     const importActionRef = useRef<(() => void) | null>(null);
     const exportActionRef = useRef<(() => void) | null>(null);
 
@@ -165,10 +171,6 @@ const TranslationMemoryDetailPageContentView = observer(
             },
           );
         }
-      },
-      onSuccess: async () => {
-        await invalidateEntries();
-        toast.success(intl.formatMessage(messages.entryDeleted));
       },
     });
 
@@ -234,13 +236,16 @@ const TranslationMemoryDetailPageContentView = observer(
             }}
             title={memory.name}
             badge={
-              <Badge intent="neutral" appearance="muted">
-                {memory.source === "native" ? (
-                  <FormattedMessage {...messages.sourceWorkspace} />
-                ) : (
-                  <FormattedMessage {...messages.sourceProvider} />
-                )}
-              </Badge>
+              <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
+                <Badge intent="neutral" appearance="muted">
+                  {memory.source === "native" ? (
+                    <FormattedMessage {...messages.sourceWorkspace} />
+                  ) : (
+                    <FormattedMessage {...messages.sourceProvider} />
+                  )}
+                </Badge>
+                {headerMark.markAt("details")}
+              </Row>
             }
             description={memory.description}
             meta={
@@ -298,6 +303,7 @@ const TranslationMemoryDetailPageContentView = observer(
                         values={{ count: projectCount }}
                       />
                     </Button>
+                    {headerMark.markAt("projects")}
                   </>
                 ) : null}
               </>
@@ -386,7 +392,12 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuContent>
                 </DropdownMenu>
                 {canEdit ? (
-                  <Button type="button" size="sm" onClick={openAddEntry}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    done={headerMark.labelAt("add-entry")}
+                    onClick={openAddEntry}
+                  >
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addEntry} />
                   </Button>
@@ -429,6 +440,7 @@ const TranslationMemoryDetailPageContentView = observer(
           canReview={canReview}
           canBulkDelete={canEdit}
           canExport={canExport}
+          result={entriesResult}
           isDeleting={deleteEntry.isPending}
           onDeleteEntry={(entryId) => deleteEntry.mutateAsync(entryId)}
           emptyActions={
@@ -460,7 +472,8 @@ const TranslationMemoryDetailPageContentView = observer(
             organizationSlug={organizationSlug}
             memoryId={memoryId}
             localeCoverage={memory.localeCoverage}
-            onReplaced={invalidateEntries}
+            onChanged={invalidateEntries}
+            onReplaced={entriesResult.show}
             onClose={() => pageStore.closeDialog("find-replace")}
           />
         ) : null}
@@ -470,7 +483,10 @@ const TranslationMemoryDetailPageContentView = observer(
           memoryId={memoryId}
           localeCoverage={memory.localeCoverage}
           canReview={canReview}
-          onAdded={invalidateEntries}
+          onAdded={async () => {
+            await invalidateEntries();
+            headerMark.show(intl.formatMessage(doneMarkMessages.added), "add-entry");
+          }}
         />
 
         <MemoryDetailsDialog
@@ -485,6 +501,7 @@ const TranslationMemoryDetailPageContentView = observer(
                 }
               : null
           }
+          onSaved={() => headerMark.show(intl.formatMessage(doneMarkMessages.saved), "details")}
           onClose={() => pageStore.closeDialog("details")}
         />
         <DeleteMemoryDialog
@@ -495,7 +512,11 @@ const TranslationMemoryDetailPageContentView = observer(
               : null
           }
           onClose={() => pageStore.closeDialog("delete")}
-          onDeleted={() => router.push(`/org/${organizationSlug}/translation-memories`)}
+          onDeleted={() => {
+            // This page is gone with the memory, so there is no place left to say it.
+            toast.success(intl.formatMessage(messages.memoryDeleted));
+            router.push(`/org/${organizationSlug}/translation-memories`);
+          }}
         />
 
         <TmProjectsDialog
@@ -506,6 +527,7 @@ const TranslationMemoryDetailPageContentView = observer(
           onOpenChange={(open) => {
             if (!open) pageStore.closeDialog("projects");
           }}
+          onSaved={() => headerMark.show(intl.formatMessage(doneMarkMessages.saved), "projects")}
         />
       </main>
     );

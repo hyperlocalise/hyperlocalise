@@ -44,7 +44,8 @@ function asTitle(text: string) {
 /** Codes such as "sync_failed" are for logs. People get the title alone. */
 const isErrorCode = (text: string) => /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(text);
 
-function asReason(reason: string | null | undefined, title: string) {
+/** The reason to show under a title: none when it repeats the title or is only an error code. */
+export function failureReason(reason: string | null | undefined, title: string) {
   const text = reason?.trim();
   return !text || isErrorCode(text) || asTitle(text) === asTitle(title) ? null : text;
 }
@@ -56,7 +57,7 @@ function asReason(reason: string | null | undefined, title: string) {
  */
 export function FailureNotice({ title, reason, action, onDismiss }: FailureNoticeProps) {
   const intl = useIntl();
-  const shownReason = asReason(reason, title);
+  const shownReason = failureReason(reason, title);
 
   return (
     <Alert intent="destructive" size="compact" announce="urgent">
@@ -111,7 +112,7 @@ export function useFailureNotice() {
     const reason =
       cause instanceof Error ? cause.message : typeof cause === "string" ? cause : undefined;
     if (!isMounted.current) {
-      toast.error(asTitle(title), { description: asReason(reason, title) });
+      toast.error(asTitle(title), { description: failureReason(reason, title) });
       return;
     }
     setFailure({ title, reason, action });

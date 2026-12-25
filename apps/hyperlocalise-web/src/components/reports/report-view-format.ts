@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type SavedViewFormat, savedViewSearchParams } from "@/packages/saving-views/saved-view";
+import {
+  type SavedViewFormat,
+  savedViewSearchParams,
+} from "@/packages/workspace/saving-views/saved-view";
 
 import { REPORT_EMAIL_KEYS } from "./report-email-view";
 import {

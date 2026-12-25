@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import Link from "next/link";
@@ -54,8 +55,8 @@ import {
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { Language, LanguageList } from "@/components/ui/language";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
-import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jobs/job-status";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 
@@ -416,9 +417,7 @@ export function ProjectFileDetailPanelView({
         border="bottom"
         paddingBottom="2u"
       >
-        <TypographyP font="mono" size="small" weight="medium" tone="content">
-          {sourcePath}
-        </TypographyP>
+        <FileLabel path={sourcePath} format={provider?.format} />
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {provider ? (
             <Badge variant="outline" size="sm">

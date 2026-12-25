@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";

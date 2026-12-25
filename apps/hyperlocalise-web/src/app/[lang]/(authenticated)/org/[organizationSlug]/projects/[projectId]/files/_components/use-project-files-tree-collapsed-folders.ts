@@ -25,7 +25,7 @@ const MAX_STORED_FOLDERS = 500;
 
 type CollapsibleFileTree = Pick<
   FileTree,
-  "getItem" | "getSearchValue" | "getVisibleCount" | "getVisibleRows" | "subscribe"
+  "getItem" | "getVisibleCount" | "getVisibleRows" | "subscribe"
 >;
 
 function isDirectoryHandle(item: FileTreeItemHandle): item is FileTreeDirectoryHandle {
@@ -51,14 +51,17 @@ function readCollapsedFolders(storageKey: string | undefined): Set<string> {
 /**
  * Keeps folders the user collapsed collapsed. Pierre rebuilds its store fully expanded on
  * `resetPaths`, so callers run resets through `preserveCollapsedFolders`. With a storage key the
- * collapsed set also survives reloads.
+ * collapsed set also survives reloads. While `isSearching`, everything is open.
  */
 export function useProjectFilesTreeCollapsedFolders(
   model: CollapsibleFileTree,
   storageKey: string | undefined,
+  isSearching: () => boolean = () => false,
 ) {
   const collapsedRef = useRef<Set<string> | null>(null);
   const isRestoringRef = useRef(false);
+  const isSearchingRef = useRef(isSearching);
+  isSearchingRef.current = isSearching;
 
   const restore = useCallback(() => {
     const collapsed = collapsedRef.current;
@@ -86,7 +89,9 @@ export function useProjectFilesTreeCollapsedFolders(
       } finally {
         isRestoringRef.current = false;
       }
-      restore();
+      if (!isSearchingRef.current()) {
+        restore();
+      }
     },
     [restore],
   );
@@ -97,8 +102,8 @@ export function useProjectFilesTreeCollapsedFolders(
 
     return model.subscribe(() => {
       const collapsed = collapsedRef.current;
-      // Search reveals matches inside collapsed folders; that is not the user's choice.
-      if (!collapsed || isRestoringRef.current || model.getSearchValue()) {
+      // Search shows matches inside collapsed folders; that is not the user's choice.
+      if (!collapsed || isRestoringRef.current || isSearchingRef.current()) {
         return;
       }
       let changed = false;
@@ -122,5 +127,5 @@ export function useProjectFilesTreeCollapsedFolders(
     });
   }, [model, restore, storageKey]);
 
-  return { preserveCollapsedFolders, restoreCollapsedFolders: restore };
+  return { preserveCollapsedFolders };
 }

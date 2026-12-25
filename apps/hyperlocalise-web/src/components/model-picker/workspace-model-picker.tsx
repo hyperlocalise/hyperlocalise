@@ -29,7 +29,7 @@ import {
   ModelPicker,
   type ModelGroup,
   type ModelOption,
-} from "@/packages/choosing-models/model-picker";
+} from "@/packages/ai/choosing-models/model-picker";
 
 import { engineNote } from "./engine-note";
 import { modelMessages as m } from "./model-picker.messages";

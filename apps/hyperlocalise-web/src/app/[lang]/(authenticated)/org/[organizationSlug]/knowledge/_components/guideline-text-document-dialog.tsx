@@ -15,9 +15,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -29,6 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -36,6 +36,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
@@ -98,6 +99,7 @@ export function GuidelineTextDocumentDialog({
   initialLocales?: string[];
   /** Create flow: from the upload page project scope (all projects). */
   initialIsGlobal?: boolean;
+  /** Once the page has what was saved. */
   onSaved?: (documentId?: string) => void;
 }) {
   const intl = useIntl();
@@ -110,6 +112,8 @@ export function GuidelineTextDocumentDialog({
   const [replacementFile, setReplacementFile] = useState<File | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [contentError, setContentError] = useState<string | null>(null);
+  const failure = useFailureNotice();
+  const clearFailure = failure.clear;
 
   /** The guideline whose saved text is in `content`. The editor waits for it. */
   const [contentLoadedFor, setContentLoadedFor] = useState<string | null>(null);
@@ -145,8 +149,9 @@ export function GuidelineTextDocumentDialog({
       setReplacementFile(null);
       setTitleError(null);
       setContentError(null);
+      clearFailure();
     }
-  }, [open, document?.id, document?.title, editing]);
+  }, [open, document?.id, document?.title, editing, clearFailure]);
 
   useEffect(() => {
     if (open && savedDocument && contentLoadedFor !== savedDocument.id) {
@@ -162,9 +167,16 @@ export function GuidelineTextDocumentDialog({
     unchangedContentRef.current = initialContent;
   };
 
-  const uploadDocument = useGuidelineDocumentUpload(organizationSlug, projectId);
+  const showSaveFailure = (error: Error) =>
+    failure.show(intl.formatMessage(messages.saveFailed), goSvcErrorMessage(error, ""));
+  const uploadDocument = useGuidelineDocumentUpload(organizationSlug, {
+    projectId,
+    onStart: failure.clear,
+    onError: showSaveFailure,
+  });
 
   const saveEdit = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const trimmedTitle = title.trim();
       const locales = documentLocales(document!);
@@ -205,24 +217,24 @@ export function GuidelineTextDocumentDialog({
         );
       }
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
+    onSuccess: async () => {
+      onOpenChange(false);
       if (document?.id) {
-        void queryClient.invalidateQueries({
-          queryKey: ["guideline-document", organizationSlug, projectId, document.id],
-        });
         queryClient.removeQueries({
           queryKey: ["guideline-document-content", organizationSlug, projectId, document.id],
         });
       }
-      onOpenChange(false);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["guideline-document", organizationSlug, projectId, document?.id],
+        }),
+      ]);
       onSaved?.(document?.id);
     },
-    onError: (error) => {
-      toast.error(intl.formatMessage(messages.saveFailed), { description: error.message });
-    },
+    onError: showSaveFailure,
   });
 
   const validate = (): boolean => {
@@ -378,6 +390,7 @@ export function GuidelineTextDocumentDialog({
             ) : null}
           </Box>
         </ScrollArea>
+        {failure.notice}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />

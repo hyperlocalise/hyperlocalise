@@ -40,21 +40,42 @@ export const projectFilesTreeMessages = defineMessages({
     id: "D/ZccJ6VSq",
     description: "Metadata label for a TMS provider key resource in the files tree",
   },
+  stringsLeft: {
+    defaultMessage: "{count, plural, one {# left} other {# left}}",
+    id: "GF5QbRsY3h",
+    description: "How many strings of a file or folder are still to translate, under its name",
+  },
+  stringsToReview: {
+    defaultMessage: "{count, plural, one {# to review} other {# to review}}",
+    id: "sTf45Zuvem",
+    description:
+      "How many translated strings of a file or folder wait for approval, under its name",
+  },
+  approved: {
+    defaultMessage: "Approved",
+    id: "8mM5Ywt682",
+    description: "Under the name of a file or folder whose translations are all approved",
+  },
+  filesInFolder: {
+    defaultMessage: "{count, plural, one {# file} other {# files}}",
+    id: "CIPk2J/Io9",
+    description: "How many files a folder of the files tree holds, under its name",
+  },
   uploaded: {
     defaultMessage: "Uploaded",
     id: "7mOZ9ibLkT",
     description: "Status badge when a native project file has no latest job",
   },
   extractionFailed: {
-    defaultMessage: "Extraction failed",
-    id: "JFn0km+KLn",
-    description: "Status badge when segment extraction failed for a native project file",
+    defaultMessage: "Couldn't read",
+    id: "+o72bs2uFe",
+    description: "Under the name of a project file whose text the app could not read",
   },
   extractionFailedTitle: {
-    defaultMessage: "Segment extraction failed: {error}",
-    id: "klLgOaggNz",
+    defaultMessage: "Couldn't read the text in this file: {error}",
+    id: "BD9fBLUk7o",
     description:
-      "Tooltip on the failed-extraction badge in the files tree, with the parser's reason",
+      "Tooltip on a file in the files tree whose text the app could not read, with the parser's reason",
   },
   hidden: {
     defaultMessage: "Hidden",

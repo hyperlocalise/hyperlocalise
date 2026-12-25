@@ -101,7 +101,12 @@ export async function waitForFilesBranch(page: Page, branch: string) {
 
 /** The row of the file at this path in the Files page tree. */
 export function fileRow(page: Page, sourcePath: string): Locator {
-  return page.locator(`[data-item-path="${sourcePath}"]`);
+  return page.locator(`[data-source-path="${sourcePath}"]`);
+}
+
+/** What the row of a file says: its name, the folders the tree leaves out, and its status. */
+export function fileRowText(row: Locator): Locator {
+  return row.locator('[data-item-section="decoration"]');
 }
 
 /** Chooses an action from a file's menu. */

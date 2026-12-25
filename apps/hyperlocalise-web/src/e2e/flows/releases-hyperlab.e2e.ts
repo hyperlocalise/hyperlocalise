@@ -18,6 +18,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
 import { hyperlabLibraryMessages as libraryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.messages";
 import { hyperlabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab.messages";
@@ -35,6 +36,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { orgRequest } from "../helpers/members";
@@ -354,7 +356,7 @@ describe("Releases: shared audiences", () => {
       expect(await readCountry()).toBe("JP");
 
       await confirm.getByRole("button", { name: uiText(libraryMessages.confirmButton) }).click();
-      await page.getByText(uiText(libraryMessages.audienceSaved)).first().waitFor();
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readCountry()).toBe("FR");
     },
   );

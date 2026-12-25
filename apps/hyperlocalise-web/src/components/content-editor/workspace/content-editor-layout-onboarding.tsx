@@ -23,8 +23,8 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/packages/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/packages/onboarding/onboarding-flow-host";
+} from "@/packages/workspace/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/workspace/onboarding/onboarding-flow-host";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 

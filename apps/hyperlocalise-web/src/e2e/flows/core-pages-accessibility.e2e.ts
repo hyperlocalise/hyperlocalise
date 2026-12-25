@@ -27,6 +27,7 @@ import { importTranslationsDialogMessages as importMessages } from "@/app/[lang]
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
@@ -35,7 +36,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -183,7 +184,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       content: (page) => page.getByTestId("page-job-detail").getByText(title).first(),
       actions: (page, locale) => [
         openEditor(page, locale),
-        named(page, jobMessages.markTaskDone, locale),
+        named(page, jobStatusDialogsMessages.markTaskDone, locale),
       ],
     },
     {
@@ -395,7 +396,7 @@ describe("Core pages: keyboard", () => {
       }
 
       await openJobPage(page, project, taskId);
-      const markDone = named(page, jobMessages.markTaskDone);
+      const markDone = named(page, jobStatusDialogsMessages.markTaskDone);
       await press(page, markDone);
       await expectDialogReturnsFocus(page, dialog, markDone);
 
@@ -591,8 +592,8 @@ describe("Core pages: layout", () => {
       await expectDialogReturnsFocus(page, dialog, row);
 
       await openJobPage(page, project, taskId);
-      await named(page, jobMessages.markTaskDone).click();
-      await named(dialog, jobMessages.markTaskDone).click();
+      await named(page, jobStatusDialogsMessages.markTaskDone).click();
+      await named(dialog, jobStatusDialogsMessages.markTaskDone).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
 
       await openContentEditor(page, project, file.sourcePath);

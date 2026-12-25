@@ -15,9 +15,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +37,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GuidelineProjectAssignment } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -47,6 +51,8 @@ export function guidelineDocumentAssignmentsQueryKey(organizationSlug: string) {
 export function guidelineAssignmentProjectsQueryKey(organizationSlug: string) {
   return ["guideline-assignment-projects", organizationSlug] as const;
 }
+
+const assignmentKey = (assignment: GuidelineProjectAssignment) => assignment.projectId;
 
 function ScopeBadge({ isGlobal, projectIds }: { isGlobal: boolean; projectIds: string[] }) {
   if (isGlobal) {
@@ -184,58 +190,82 @@ export function GuidelineDocumentAssignments({
       client.guidelines.getDocument(organizationSlug, documentId, undefined, { signal }),
   });
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({
+  const invalidate = () =>
+    queryClient.invalidateQueries({
       queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
     });
-  };
+
+  const assigned = useMemo<GuidelineProjectAssignment[]>(
+    () =>
+      (assignmentIdsByDocument.get(documentId) ?? []).map((projectId) => ({
+        projectId,
+        projectName: projectNames.get(projectId) ?? projectId,
+      })),
+    [assignmentIdsByDocument, documentId, projectNames],
+  );
+  const done = useDoneMark();
+  const unassigned = useRemovedRow(assigned, assignmentKey);
+
+  // Under the control that failed: the box for all projects, the picker, or the row of a project.
+  const failure = useFailureNotice();
+  const [failedAt, setFailedAt] = useState<{ projectId: string } | "scope" | "picker">("scope");
+  const noticeAt = (projectId: string) =>
+    typeof failedAt === "object" && failedAt.projectId === projectId ? failure.notice : null;
 
   const attachDocument = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
+    onMutate: failure.clear,
+    mutationFn: (projectId: string) =>
+      client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId),
+    onSuccess: async (_data, projectId) => {
+      await invalidate();
+      const isUndo = unassigned.markAt(projectId) !== null;
+      if (isUndo) unassigned.clear();
+      done.show(
+        intl.formatMessage(isUndo ? doneMarkMessages.restored : doneMarkMessages.added),
+        projectId,
+      );
     },
-    onSuccess: invalidate,
-    onError: (error) => toast.error(error.message),
+    onError: (error, projectId) => {
+      setFailedAt(unassigned.markAt(projectId) ? { projectId } : "picker");
+      failure.show(intl.formatMessage(messages.assignFailed), goSvcErrorMessage(error, ""));
+    },
   });
   const detachDocument = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await client.guidelines.detachDocumentProject(organizationSlug, documentId, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)), {
-          cause: error,
+    onMutate: failure.clear,
+    mutationFn: (projectId: string) =>
+      client.guidelines.detachDocumentProject(organizationSlug, documentId, projectId),
+    onSuccess: async (_data, projectId) => {
+      const project = assigned.find((item) => item.projectId === projectId);
+      if (project) {
+        unassigned.remove(project, intl.formatMessage(doneMarkMessages.removed), {
+          canUndo: true,
         });
       }
+      await invalidate();
     },
-    onSuccess: invalidate,
-    onError: (error) => toast.error(error.message),
+    onError: (error, projectId) => {
+      setFailedAt({ projectId });
+      failure.show(intl.formatMessage(messages.removeFailed), goSvcErrorMessage(error, ""));
+    },
   });
   const setGlobal = useMutation({
-    mutationFn: async (isGlobal: boolean) => {
-      try {
-        await client.guidelines.updateDocument(organizationSlug, documentId, { isGlobal });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.assignFailed)), {
-          cause: error,
-        });
-      }
+    onMutate: failure.clear,
+    mutationFn: (isGlobal: boolean) =>
+      client.guidelines.updateDocument(organizationSlug, documentId, { isGlobal }),
+    onSuccess: async () => {
+      await Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({
+          queryKey: ["guideline-document", organizationSlug, undefined, documentId],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["guideline-documents", organizationSlug] }),
+      ]);
+      done.show(intl.formatMessage(doneMarkMessages.saved), "scope");
     },
-    onSuccess: () => {
-      invalidate();
-      void queryClient.invalidateQueries({
-        queryKey: ["guideline-document", organizationSlug, undefined, documentId],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["guideline-documents", organizationSlug],
-      });
+    onError: (error) => {
+      setFailedAt("scope");
+      failure.show(intl.formatMessage(messages.scopeFailed), goSvcErrorMessage(error, ""));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   if (loading || assignmentsQuery.isPending) {
@@ -251,12 +281,8 @@ export function GuidelineDocumentAssignments({
     );
   }
 
-  const projectIds = assignmentIdsByDocument.get(documentId) ?? [];
-  const assigned: GuidelineProjectAssignment[] = projectIds.map((projectId) => ({
-    projectId,
-    projectName: projectNames.get(projectId) ?? projectId,
-  }));
-  const assignedIds = new Set(assigned.map((p) => p.projectId));
+  const projectIds = assigned.map((project) => project.projectId);
+  const assignedIds = new Set(projectIds);
   const isGlobal = documentQuery.data?.isGlobal ?? false;
 
   return (
@@ -271,17 +297,21 @@ export function GuidelineDocumentAssignments({
         <FormattedMessage {...messages.sectionDescription} />
       </TypographyP>
       {canUpdate ? (
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            checked={isGlobal}
-            disabled={setGlobal.isPending}
-            onChange={(event) => setGlobal.mutate(event.target.checked)}
-            className="h-4 w-4 accent-primary"
-          />
-          <FormattedMessage {...messages.allProjects} />
-        </label>
+        <Row spacing="1.5u" alignY="center" constrainChildren={false}>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={isGlobal}
+              disabled={setGlobal.isPending}
+              onChange={(event) => setGlobal.mutate(event.target.checked)}
+              className="h-4 w-4 accent-primary"
+            />
+            <FormattedMessage {...messages.allProjects} />
+          </label>
+          {done.markAt("scope")}
+        </Row>
       ) : null}
+      {failedAt === "scope" ? failure.notice : null}
       <Box
         display="flex"
         flexDirection="column"
@@ -292,47 +322,78 @@ export function GuidelineDocumentAssignments({
         paddingY="1.5u"
       >
         <Box display="grid" spacing="1u">
-          {assigned.map((project) => (
-            <Box
-              key={project.projectId}
-              display="flex"
-              alignY="center"
-              alignX="spaceBetween"
-              spacing="1u"
-              borderRadius="medium"
-              border="standard"
-              paddingX="1.5u"
-              paddingY="1u"
-            >
-              <Link
-                href={buildProjectPath(organizationSlug, project.projectId)}
-                className="text-sm font-medium text-foreground underline underline-offset-2"
-              >
-                {project.projectName}
-              </Link>
-              {canUpdate ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => detachDocument.mutate(project.projectId)}
-                  aria-label={intl.formatMessage(messages.remove)}
+          {unassigned.rows.map((project) => {
+            const removedMark = unassigned.markAt(project.projectId);
+            return (
+              <Rows key={project.projectId} spacing="0.5u">
+                <Box
+                  display="flex"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
                 >
-                  <FormattedMessage {...messages.remove} />
-                </Button>
-              ) : null}
-            </Box>
-          ))}
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
+                    <Link
+                      href={buildProjectPath(organizationSlug, project.projectId)}
+                      className="text-sm font-medium text-foreground underline underline-offset-2"
+                    >
+                      {project.projectName}
+                    </Link>
+                    {removedMark ?? done.markAt(project.projectId)}
+                  </Row>
+                  {canUpdate && removedMark ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      // It takes the place of the button that was just pressed.
+                      autoFocus
+                      pending={attachDocument.isPending}
+                      onClick={() => attachDocument.mutate(project.projectId)}
+                      aria-label={intl.formatMessage(messages.undoRemove, {
+                        name: project.projectName,
+                      })}
+                    >
+                      <ArrowCounterClockwiseIcon />
+                      <FormattedMessage {...doneMarkMessages.undo} />
+                    </Button>
+                  ) : canUpdate ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => detachDocument.mutate(project.projectId)}
+                      aria-label={intl.formatMessage(messages.remove)}
+                    >
+                      <FormattedMessage {...messages.remove} />
+                    </Button>
+                  ) : null}
+                </Box>
+                {noticeAt(project.projectId)}
+              </Rows>
+            );
+          })}
         </Box>
         {canUpdate && !isGlobal ? (
-          <Box>
+          <Rows spacing="1u">
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}
               onAssign={(projectId) => attachDocument.mutate(projectId)}
               pending={attachDocument.isPending}
             />
-          </Box>
+            {failedAt === "picker" ? failure.notice : null}
+          </Rows>
         ) : null}
       </Box>
     </Rows>

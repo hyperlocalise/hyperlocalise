@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesPageContentMessages = defineMessages({
+  progressLanguage: {
+    defaultMessage: "Language of the work left",
+    id: "3HyGtfz05q",
+    description: "Name of the menu with the language whose translation progress the files show",
+  },
   sectionTitle: {
     defaultMessage: "Files",
     id: "kvA8//3BBl",
@@ -147,11 +152,6 @@ export const projectFilesPageContentMessages = defineMessages({
     defaultMessage: "Upload",
     id: "0K98KjAVAs",
     description: "Button to upload the staged source files",
-  },
-  remove: {
-    defaultMessage: "Remove",
-    id: "pMpF//U8ui",
-    description: "Button to remove a staged file from the upload list",
   },
   projectFilesTitle: {
     defaultMessage: "Project files",

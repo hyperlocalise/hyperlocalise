@@ -23,6 +23,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import { useState, type ReactNode } from "react";
 import {
+  CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   EyeIcon,
@@ -31,6 +32,7 @@ import {
   LinkIcon,
   TrashIcon,
   UploadSimpleIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -40,6 +42,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { SelectionResultState } from "@/components/ui/selection-result";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
@@ -143,6 +146,10 @@ export type ProjectScreenshotsBulkRun = {
   onStop: () => void;
 };
 
+export type ProjectScreenshotMatchOutcome =
+  | { status: "matched"; count: number }
+  | { status: "failed" };
+
 export type ProjectScreenshotsPageContentViewProps = {
   /** How many strings have a screenshot; shown above the screenshots. */
   coverageCard?: ReactNode;
@@ -170,6 +177,12 @@ export type ProjectScreenshotsPageContentViewProps = {
   files: string[];
   /** Match status of runs this page knows are going, by screenshot id. */
   matchStatusById: Record<string, ProjectScreenshotMatchStatus>;
+  /** What the last match of a screenshot found, by screenshot. */
+  matchOutcomes?: Record<string, ProjectScreenshotMatchOutcome>;
+  /** "Deleted" on the card of the screenshot that was just deleted. */
+  deletedMarkAt?: (screenshotId: string) => ReactNode;
+  /** What the last bulk action did. */
+  bulkResult?: SelectionResultState;
   selectedIds: ReadonlySet<string>;
   onSelectedIdsChange: (ids: Set<string>) => void;
   uploads: ProjectScreenshotUploadRow[];
@@ -264,6 +277,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     savedViews,
     files,
     matchStatusById,
+    matchOutcomes,
+    deletedMarkAt,
+    bulkResult,
     selectedIds,
     onSelectedIdsChange,
     uploads,
@@ -325,7 +341,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     }
     onSelectedIdsChange(next);
   };
-  const pageIds = screenshots.map((screenshot) => screenshot.id);
+  const pageIds = screenshots
+    .filter((screenshot) => !deletedMarkAt?.(screenshot.id))
+    .map((screenshot) => screenshot.id);
   const select = useRangeSelection({
     ids: pageIds,
     selectedCount: selectedIds.size,
@@ -505,6 +523,8 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                   matchStatus={
                     matchStatusById[screenshot.id] ?? screenshot.activeMatchProcess?.status ?? null
                   }
+                  matchOutcome={matchOutcomes?.[screenshot.id] ?? null}
+                  deletedMark={deletedMarkAt?.(screenshot.id)}
                   onSelectedChange={(checked, shiftKey) => select(screenshot.id, checked, shiftKey)}
                   onOpen={onOpenScreenshot ? () => onOpenScreenshot(screenshot.id) : undefined}
                   onRename={() => setRenameTarget(screenshot)}
@@ -550,6 +570,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
             count={selectedIds.size}
             total={screenshots.length}
             failure={downloadFailure}
+            result={bulkResult}
             scope={total > screenshots.length ? "page" : "list"}
             allSelected={allOnPageSelected}
             onSelectAll={() => setSelected(pageIds, true)}
@@ -1114,6 +1135,8 @@ function ScreenshotCard({
   isSelected,
   isBulkRunning,
   matchStatus,
+  matchOutcome,
+  deletedMark,
   onSelectedChange,
   onOpen,
   onRename,
@@ -1125,6 +1148,9 @@ function ScreenshotCard({
   isSelected: boolean;
   isBulkRunning: boolean;
   matchStatus: ProjectScreenshotMatchStatus | null;
+  matchOutcome: ProjectScreenshotMatchOutcome | null;
+  /** The screenshot is gone: the card only says so. */
+  deletedMark: ReactNode;
   onSelectedChange: (selected: boolean, shiftKey: boolean) => void;
   onOpen?: () => void;
   onRename: () => void;
@@ -1154,7 +1180,7 @@ function ScreenshotCard({
           type="button"
           className="absolute inset-0 block size-full cursor-zoom-in p-5 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
           onClick={onOpen}
-          disabled={!onOpen}
+          disabled={!onOpen || Boolean(deletedMark)}
           aria-label={intl.formatMessage(canManage ? messages.openEditMode : messages.openViewer, {
             name,
           })}
@@ -1170,7 +1196,7 @@ function ScreenshotCard({
         <div className="absolute start-2 top-2 flex rounded-sm bg-background/90 p-1">
           <Checkbox
             checked={isSelected}
-            disabled={isBulkRunning}
+            disabled={isBulkRunning || Boolean(deletedMark)}
             onCheckedChange={(checked, { shiftKey }) =>
               onSelectedChange(checked === true, shiftKey)
             }
@@ -1186,56 +1212,58 @@ function ScreenshotCard({
             </TooltipTrigger>
             <TooltipContent>{name}</TooltipContent>
           </Tooltip>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={intl.formatMessage(messages.actionsFor, { name })}
-                />
-              }
-            >
-              <DotsThreeIcon weight="bold" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => window.open(screenshot.imageUrl, "_blank", "noopener,noreferrer")}
+          {deletedMark ?? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={intl.formatMessage(messages.actionsFor, { name })}
+                  />
+                }
               >
-                <FormattedMessage {...messages.openImage} />
-              </DropdownMenuItem>
-              {screenshot.figmaUrl ? (
+                <DotsThreeIcon weight="bold" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem
-                  onClick={() =>
-                    window.open(screenshot.figmaUrl ?? "", "_blank", "noopener,noreferrer")
-                  }
+                  onClick={() => window.open(screenshot.imageUrl, "_blank", "noopener,noreferrer")}
                 >
-                  <FormattedMessage {...messages.openInFigma} />
+                  <FormattedMessage {...messages.openImage} />
                 </DropdownMenuItem>
-              ) : null}
-              {canManage ? (
-                <>
-                  <DropdownMenuItem onClick={onRename}>
-                    <FormattedMessage {...messages.rename} />
-                  </DropdownMenuItem>
+                {screenshot.figmaUrl ? (
                   <DropdownMenuItem
-                    onClick={onMatch}
-                    disabled={isBulkRunning || matchStatus !== null}
+                    onClick={() =>
+                      window.open(screenshot.figmaUrl ?? "", "_blank", "noopener,noreferrer")
+                    }
                   >
-                    <FormattedMessage {...messages.matchOne} />
+                    <FormattedMessage {...messages.openInFigma} />
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={isBulkRunning}
-                    onClick={onDelete}
-                  >
-                    <FormattedMessage {...messages.deleteOne} />
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+                {canManage ? (
+                  <>
+                    <DropdownMenuItem onClick={onRename}>
+                      <FormattedMessage {...messages.rename} />
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={onMatch}
+                      disabled={isBulkRunning || matchStatus !== null}
+                    >
+                      <FormattedMessage {...messages.matchOne} />
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={isBulkRunning}
+                      onClick={onDelete}
+                    >
+                      <FormattedMessage {...messages.deleteOne} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </CardRow>
         <CardRow kind="strings">
           {boundTotal === 0 ? (
@@ -1284,6 +1312,8 @@ function ScreenshotCard({
               </TooltipTrigger>
               <TooltipContent>{matchStatusLabel}</TooltipContent>
             </Tooltip>
+          ) : matchOutcome ? (
+            <MatchOutcome outcome={matchOutcome} />
           ) : null}
         </CardRow>
         <CardRow kind="origin">
@@ -1313,6 +1343,36 @@ function ScreenshotCard({
         </CardRow>
       </Box>
     </li>
+  );
+}
+
+/** What the last match found, until the next one. */
+function MatchOutcome({ outcome }: { outcome: ProjectScreenshotMatchOutcome }) {
+  const matched = outcome.status === "matched";
+  return (
+    <Row
+      tagName="span"
+      spacing="0.5u"
+      pushToEnd
+      alignY="center"
+      textSize="xsmall"
+      textWeight="medium"
+      width="auto"
+      minWidth="0"
+    >
+      {matched ? (
+        <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-success" aria-hidden />
+      ) : (
+        <WarningCircleIcon weight="fill" className="size-4 shrink-0 text-destructive" aria-hidden />
+      )}
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {matched ? (
+          <FormattedMessage {...messages.cardMatched} values={{ count: outcome.count }} />
+        ) : (
+          <FormattedMessage {...messages.cardMatchFailed} />
+        )}
+      </Text>
+    </Row>
   );
 }
 

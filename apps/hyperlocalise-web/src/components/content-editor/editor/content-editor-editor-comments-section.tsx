@@ -19,8 +19,8 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { extractMentionIdsFromMarkdown } from "@/packages/editing-markdown/mention-links";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 
 import {
   IssueTypePicker,

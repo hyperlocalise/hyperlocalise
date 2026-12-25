@@ -20,13 +20,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { nativeJobDueDateFieldMessages as dueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDetailTaskViewMessages as taskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { jobDueDateInputMessages as dueDateMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { jobStatusMessages } from "@/packages/tracking-jobs/job-status.messages";
+import { jobStatusMessages } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
@@ -54,8 +54,8 @@ import {
   type CrowdinJobsWorkspace,
 } from "../helpers/crowdin-jobs-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import { expectToast } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
@@ -385,7 +385,7 @@ describe("TMS jobs", () => {
       expect(refused.status()).toBe(503);
       const { error, message } = (await refused.json()) as { error: string; message: string };
       expect(error).toBe("tms_provider_unavailable");
-      await expectToast(page, message);
+      await expectFailure(page, message);
       expect(await rowText(row)).toBe(translation);
 
       await commentBox(page).fill(comment);

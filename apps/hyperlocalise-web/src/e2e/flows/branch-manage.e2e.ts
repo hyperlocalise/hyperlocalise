@@ -63,6 +63,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** Two uploads, each with a background import, and three settings dialogs. */
@@ -122,11 +123,7 @@ async function expectRefused(
   ]);
   const body = (await response.json()) as { error: string; message: string };
   expect({ status: response.status(), error: body.error }).toEqual(refusal);
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .filter({ hasText: body.message })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, body.message);
 }
 
 /** Confirms deleting a branch that the server must keep. */
@@ -145,6 +142,9 @@ async function expectDeleteRefused(
     { status: 409, error },
     () => confirmDelete(dialog),
   );
+  // The dialog stays open with the reason in it.
+  await dialog.press("Escape");
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   expect(await branchRow(branchesPage, branchName).isVisible()).toBe(true);
   expect(await readBranches(project.projectId)).toEqual(before);
   return branchesPage;
@@ -334,7 +334,7 @@ describe("protecting version branches", () => {
         branchName,
       );
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("title");
       await expectRefused(page, { method: "PATCH", path: "/files/import-settings" }, refusal, () =>
         saveSettingButton(filters, "importFilters").click(),

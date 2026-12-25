@@ -11,7 +11,9 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
+
+import { DoneMark } from "@/components/ui/done-mark";
 
 import {
   createEmptyMemoryFormFixture,
@@ -77,6 +79,26 @@ export const RowMenu: Story = {
     for (const name of ["Open", "Rename", "Export", "Import history", "Delete memory"]) {
       await expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
     }
+  },
+};
+
+/** What was just done shows in the row it was done to. A deleted memory loses its link and menu. */
+export const JustSavedAndDeleted: Story = {
+  args: {
+    markAt: (memoryId) =>
+      memoryId === translationMemoriesFixture[0]!.id ? (
+        <DoneMark>Saved</DoneMark>
+      ) : memoryId === translationMemoriesFixture[1]!.id ? (
+        <DoneMark>Deleted</DoneMark>
+      ) : null,
+    isDeleted: (memoryId) => memoryId === translationMemoriesFixture[1]!.id,
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Deleted")).toBeVisible());
+    const { name } = translationMemoriesFixture[1]!;
+    await expect(canvas.queryByRole("link", { name })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: `Actions for ${name}` })).toBeNull();
   },
 };
 

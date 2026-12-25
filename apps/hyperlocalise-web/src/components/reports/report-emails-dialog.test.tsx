@@ -16,7 +16,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ReportEmailReport } from "./report-email-view";
@@ -99,11 +98,7 @@ describe("Report emails", () => {
       }),
     );
     // 06:00 UTC is 7 in the morning in Berlin.
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        expect.stringMatching(/^Email scheduled\. The next one comes Sun, Nov 1.*7:00/),
-      ),
-    );
+    expect(await screen.findByText(/^Scheduled for Sun, Nov 1.*7:00/)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -155,7 +150,9 @@ describe("Report emails", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Stop: Costs, on the 1st of every month" }),
     );
-    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    const [stopped] = screen.getAllByRole("listitem");
+    expect(await within(stopped!).findByText("Stopped")).toBeInTheDocument();
+    expect(within(stopped!).queryByRole("button")).not.toBeInTheDocument();
     expect(mocks.calls.find((call) => call.method === "delete")?.args.param?.id).toBe(
       reportsEmails[0].id,
     );

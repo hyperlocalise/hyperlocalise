@@ -20,6 +20,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
@@ -302,22 +303,18 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     const row = page
       .getByTestId("integration-row")
       .filter({ has: page.getByText(uiText(connectionMessages.name), { exact: true }) });
-    const remove = row.getByRole("button", {
-      name: uiText(connectionMessages.remove),
-      exact: true,
-    });
     await row
       .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
       .click({ timeout: UI_TIMEOUT });
-    await remove.click({ timeout: UI_TIMEOUT });
-    await row.getByText(uiText(connectionMessages.removeConfirm, { count: 1 })).waitFor();
     await row
-      .getByRole("button", { name: uiText(connectionMessages.removeNow), exact: true })
+      .getByRole("button", { name: uiText(connectionMessages.disconnect) })
+      .click({ timeout: UI_TIMEOUT });
+    const question = page.getByRole("alertdialog");
+    await question.getByText(uiText(connectionMessages.disconnectBody, { count: 1 })).waitFor();
+    await question
+      .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "GitLab" }) })
       .click();
-    await page
-      .getByText(uiText(connectionMessages.removed), { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.disconnected);
 
     const writes = await gitlabWrites(gitlab);
     const reason =

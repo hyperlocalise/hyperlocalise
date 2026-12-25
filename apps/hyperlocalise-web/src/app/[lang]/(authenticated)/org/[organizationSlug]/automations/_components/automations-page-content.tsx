@@ -15,17 +15,15 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { createAutomationsApi } from "@/lib/agents/automations-api";
-import type { AutomationListFilters } from "./automations-page-view-model";
+import type { AutomationFilters } from "@/packages/automations/tracking-automations/tracked-automation";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
-import { githubAutoReviewCardMessages } from "./github-auto-review-card.messages";
+import { AutomationsSavedViews } from "./automations-saved-views";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
 
@@ -77,11 +75,10 @@ export function AutomationsPageContent({
   projectId?: string;
   assistantEnabled?: boolean;
   canOpenVisualWorkflows?: boolean;
-  initialTypeFilter?: AutomationListFilters["type"];
+  initialTypeFilter?: AutomationFilters["type"];
   automationsApi?: typeof automationsApi;
   visualWorkflowsApi?: Pick<typeof visualWorkflowsApi, "listVisualWorkflows">;
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const assistant = useAutomationAssistantStart({
     organizationSlug,
@@ -133,7 +130,6 @@ export function AutomationsPageContent({
     ) => injectedAutomationsApi.updateGithubAutoReviewSettings(organizationSlug, input),
     onSuccess: (autoReview) => {
       queryClient.setQueryData(githubAutoReviewQueryKey(organizationSlug), autoReview);
-      toast.success(intl.formatMessage(githubAutoReviewCardMessages.saveSuccess));
     },
   });
 
@@ -156,6 +152,14 @@ export function AutomationsPageContent({
       onSaveAutoReview={async (input) => {
         await saveAutoReview.mutateAsync(input);
       }}
+      renderSavedViews={(list) => (
+        <AutomationsSavedViews
+          organizationSlug={organizationSlug}
+          offersProject={!projectId}
+          offersType={workflowsListed}
+          {...list}
+        />
+      )}
       renderAutomationLink={renderProductionAutomationLink}
       renderActionLink={renderProductionActionLink}
     />

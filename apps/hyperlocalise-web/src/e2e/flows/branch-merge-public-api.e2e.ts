@@ -20,6 +20,7 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import { seedTranslations, signInMember } from "../helpers/content-editor-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   createBranch,
@@ -32,7 +33,6 @@ import {
   readStrings,
   SOURCE_FILE_NAME,
   type Strings,
-  waitForBranchToast,
   waitForSourceImport,
 } from "../helpers/project-branches";
 import {
@@ -380,7 +380,7 @@ describe("merging a version branch through the public API", () => {
       await fillBranchForm(page, branchesPage, { name: BRANCH });
       await createBranchButton(branchesPage).click();
       // go-svc's own words, which the page shows as they come.
-      await waitForBranchToast(page, "A branch with this name already exists.");
+      await expectFailure(page, "A branch with this name already exists.");
       expect(await readBranches(projectId)).toEqual(branches);
       expect(await readBranchContent(projectId, BRANCH)).toEqual(kept);
     },

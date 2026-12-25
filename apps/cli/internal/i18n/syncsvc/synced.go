@@ -16,6 +16,37 @@ func SyncedHash(value string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// normalText returns what to compare texts by: the text itself, unless the TMS writes some texts in
+// its own way.
+func normalText(adapter storage.StorageAdapter) func(string) string {
+	if normalizer, ok := adapter.(storage.TextNormalizer); ok {
+		return normalizer.NormalText
+	}
+	return func(text string) string { return text }
+}
+
+// keepLocalSpelling gives a remote entry the local text where both are the same in another spelling,
+// so that it doesn't look like a text that people changed.
+func keepLocalSpelling(normal func(string) string, local, remote []storage.Entry) {
+	index := indexEntries(local)
+	for i := range remote {
+		entry, exists := index[remote[i].ID()]
+		if exists && entry.Value != remote[i].Value && normal(entry.Value) == normal(remote[i].Value) {
+			remote[i].Value = entry.Value
+		}
+	}
+}
+
+// withSyncedHash returns the entries with the hash that a local store has to keep for them.
+func withSyncedHash(entries []storage.Entry, normal func(string) string) []storage.Entry {
+	hashed := make([]storage.Entry, len(entries))
+	for i, entry := range entries {
+		entry.SyncedHash = SyncedHash(normal(entry.Value))
+		hashed[i] = entry
+	}
+	return hashed
+}
+
 // changedSinceSync reports whether value differs from the text of the last sync. It is false for an
 // entry that was never synced, because nobody knows then which side changed.
 func changedSinceSync(syncedHash, value string) bool {
@@ -23,10 +54,10 @@ func changedSinceSync(syncedHash, value string) bool {
 }
 
 // onlyRemoteChanged reports whether the TMS has a new text while the local one is as it was synced.
-func onlyRemoteChanged(local, remote storage.Entry) bool {
+func onlyRemoteChanged(local, remote storage.Entry, normal func(string) string) bool {
 	return local.SyncedHash != "" &&
-		!changedSinceSync(local.SyncedHash, local.Value) &&
-		changedSinceSync(local.SyncedHash, remote.Value)
+		!changedSinceSync(local.SyncedHash, normal(local.Value)) &&
+		changedSinceSync(local.SyncedHash, normal(remote.Value))
 }
 
 // pushedEntries returns the entries that the TMS now has as they are in the local file.

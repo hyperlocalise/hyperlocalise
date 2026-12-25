@@ -13,13 +13,13 @@
  * Version 2.0 or later.
  */
 import { List } from "@/components/ui/list";
-import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
+import { Shimmer } from "@/packages/ai/chatting-with-ai/shimmer";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
+import { AgentPulse } from "@/packages/ai/chatting-with-ai/agent-pulse";
 import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
 import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";

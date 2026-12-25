@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { stripInternalMarkupSentinels } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { stripInternalMarkupSentinels } from "@/packages/strings/showing-messages/internal-markup";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 
 export type WordOrigin = "glossary" | "ai" | "memory" | "placeholder" | "project";

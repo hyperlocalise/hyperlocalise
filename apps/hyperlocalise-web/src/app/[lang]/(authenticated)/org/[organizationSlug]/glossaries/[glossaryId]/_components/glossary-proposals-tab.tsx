@@ -16,9 +16,10 @@ import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { useSelectionResult } from "@/components/ui/selection-result";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -85,6 +86,8 @@ export function glossaryProposalEffect(proposal: GlossaryProposal, intl: IntlSha
   });
 }
 
+const proposalKey = (proposal: GlossaryProposal) => proposal.termId;
+
 /** Terms waiting for a glossary manager to approve or reject them. */
 export function GlossaryProposalsTab({
   organizationSlug,
@@ -119,21 +122,39 @@ export function GlossaryProposalsTab({
   const proposals = proposalsQuery.data?.pages.flatMap((page) => page.proposals) ?? [];
   const selected = proposals.filter(({ termId }) => selectedIds.has(termId));
 
+  const reviewedRow = useRemovedRow(proposals, proposalKey);
+  const result = useSelectionResult();
+
   const review = useMutation({
-    onMutate: failure.clear,
+    onMutate: () => {
+      failure.clear();
+      result.clear();
+    },
     mutationFn: (body: ReviewGlossaryProposalsBody) =>
       goSvcClient.glossary.proposals.review(organizationSlug, glossaryId, body),
-    onSuccess: ({ reviewedTermIds, skippedTermIds }, { decision }) => {
+    onSuccess: ({ reviewedTermIds, skippedTermIds }, { decision, termIds }) => {
+      const approved = decision === "approve";
+      const proposal = proposals.find(({ termId }) => termId === reviewedTermIds[0]);
+      // A decision made in a row shows on that row. The bar shows one for selected terms.
+      if (proposal && termIds.length === 1 && !selectedIds.has(proposal.termId)) {
+        reviewedRow.remove(
+          proposal,
+          intl.formatMessage(approved ? messages.approvedMark : messages.rejectedMark),
+        );
+        return;
+      }
       setSelectedIds(new Set());
+      const reviewed = reviewedTermIds.length;
       const skipped = skippedTermIds.length;
-      toast.success(
-        intl.formatMessage(decision === "approve" ? messages.approved : messages.rejected, {
-          count: reviewedTermIds.length,
-        }),
-        skipped > 0
-          ? { description: intl.formatMessage(messages.skipped, { count: skipped }) }
-          : undefined,
-      );
+      result.show({
+        title:
+          reviewed > 0
+            ? intl.formatMessage(approved ? messages.approved : messages.rejected, {
+                count: reviewed,
+              })
+            : undefined,
+        reasons: skipped > 0 ? [intl.formatMessage(messages.skipped, { count: skipped })] : [],
+      });
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.reviewFailed);
@@ -185,7 +206,9 @@ export function GlossaryProposalsTab({
       />
     );
   }
-  if (proposals.length === 0) {
+  const rows = reviewedRow.rows;
+  // The bar still says what happened to the last terms.
+  if (rows.length === 0 && !result.shown) {
     return (
       <Empty size="compact" frame="dashed">
         <EmptyHeader>
@@ -200,7 +223,7 @@ export function GlossaryProposalsTab({
     );
   }
 
-  const allSelected = selected.length === proposals.length;
+  const allSelected = proposals.length > 0 && selected.length === proposals.length;
   const termIds = selected.map(({ termId }) => termId);
 
   return (
@@ -233,7 +256,8 @@ export function GlossaryProposalsTab({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {proposals.map((proposal) => {
+          {rows.map((proposal) => {
+            const reviewedMark = reviewedRow.markAt(proposal.termId);
             const isSelected = selectedIds.has(proposal.termId);
             const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
             return (
@@ -242,7 +266,7 @@ export function GlossaryProposalsTab({
                   <TableCell>
                     <Checkbox
                       checked={isSelected}
-                      disabled={review.isPending}
+                      disabled={review.isPending || reviewedMark !== null}
                       onCheckedChange={(checked, { shiftKey }) =>
                         select(proposal.termId, checked === true, shiftKey)
                       }
@@ -304,45 +328,49 @@ export function GlossaryProposalsTab({
                 {canReview ? (
                   <TableCell>
                     <Row spacing="1u" alignX="end" width="auto">
-                      <GlossaryProposalRejectPopover
-                        count={1}
-                        disabled={review.isPending}
-                        trigger={
+                      {reviewedMark ?? (
+                        <>
+                          <GlossaryProposalRejectPopover
+                            count={1}
+                            disabled={review.isPending}
+                            trigger={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                aria-label={intl.formatMessage(messages.rejectTerm, {
+                                  term: proposal.term,
+                                })}
+                              >
+                                <XIcon data-icon="inline-start" />
+                                <FormattedMessage {...messages.reject} />
+                              </Button>
+                            }
+                            onReject={(rejection) =>
+                              review.mutate({
+                                termIds: [proposal.termId],
+                                decision: "reject",
+                                ...rejection,
+                              })
+                            }
+                          />
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            aria-label={intl.formatMessage(messages.rejectTerm, {
+                            disabled={review.isPending}
+                            aria-label={intl.formatMessage(messages.approveTerm, {
                               term: proposal.term,
                             })}
+                            onClick={() =>
+                              review.mutate({ termIds: [proposal.termId], decision: "approve" })
+                            }
                           >
-                            <XIcon data-icon="inline-start" />
-                            <FormattedMessage {...messages.reject} />
+                            <CheckIcon data-icon="inline-start" />
+                            <FormattedMessage {...messages.approve} />
                           </Button>
-                        }
-                        onReject={(rejection) =>
-                          review.mutate({
-                            termIds: [proposal.termId],
-                            decision: "reject",
-                            ...rejection,
-                          })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={review.isPending}
-                        aria-label={intl.formatMessage(messages.approveTerm, {
-                          term: proposal.term,
-                        })}
-                        onClick={() =>
-                          review.mutate({ termIds: [proposal.termId], decision: "approve" })
-                        }
-                      >
-                        <CheckIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.approve} />
-                      </Button>
+                        </>
+                      )}
                     </Row>
                   </TableCell>
                 ) : null}
@@ -371,6 +399,7 @@ export function GlossaryProposalsTab({
           onClear={clearSelection}
           busy={review.isPending}
           failure={failedTermId ? null : failure.notice}
+          result={result}
         >
           <SelectionBarAction
             icon={<DoneIcon />}

@@ -12,11 +12,12 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
 import {
+  automationRunsFixture,
   createIntercomAutomationRecord,
   intercomAutomationRunsFixture,
 } from "./automation-editor.fixture";
@@ -193,6 +194,73 @@ export const SaveEnablesAfterFormChange: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeInTheDocument();
+  },
+};
+
+/** Run now starts a run. A line under the buttons follows it, and See run opens its details. */
+export const RunFollowed: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: (() => {
+        let asked = 0;
+        const run = {
+          ...automationRunsFixture[0]!,
+          id: "run_new",
+          automationId: scheduledAutomation.id,
+          triggerSource: "manual" as const,
+        };
+        return [
+          http.post("/api/orgs/:organizationSlug/automations/:automationId/runs", () => {
+            asked = 1;
+            return HttpResponse.json(
+              { automationRun: { ...run, status: "queued" }, dispatch: {} },
+              { status: 202 },
+            );
+          }),
+          http.get("/api/orgs/:organizationSlug/automations/:automationId", () => {
+            const recentRuns =
+              asked === 0
+                ? []
+                : asked === 1
+                  ? [{ ...run, status: "running", outputSummary: {}, completedAt: null }]
+                  : [run];
+            if (asked > 0) asked += 1;
+            return HttpResponse.json({ automation: scheduledAutomation, recentRuns });
+          }),
+          ...createAutomationDetailMswHandlers(scheduledAutomation),
+        ];
+      })(),
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Run now" }));
+    await expect(await canvas.findByText("Running now")).toBeVisible();
+    await expect(await canvas.findByText("Run finished", {}, { timeout: 6_000 })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "See run" }));
+    await expect(await canvas.findByRole("table", { name: /[Rr]un/ })).toBeVisible();
+    // The run is open, so there is nothing left to lead to.
+    await expect(canvas.queryByRole("button", { name: "See run" })).not.toBeInTheDocument();
+  },
+};
+
+/** The Save button says that it saved. */
+export const Saved: Story = {
+  ...SaveEnablesAfterFormChange,
+  play: async ({ canvas, userEvent }) => {
+    const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
+    await userEvent.type(nameInput, " 2");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
 

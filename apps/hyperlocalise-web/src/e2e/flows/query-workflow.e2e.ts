@@ -18,6 +18,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-bulk-action-bar.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
@@ -39,12 +40,12 @@ import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolba
 
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -89,6 +90,7 @@ import {
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;
@@ -377,15 +379,15 @@ describe("query workflow", () => {
       const blockingCircle = "This would create a circular blocking relationship";
       await openQuery(page, project, second);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       await openQuery(page, project, third);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       expect(await linkGroup(page, kinds.blocks).count()).toBe(0);
 
       await openQuery(page, project, original);
       expect((await linkQuery(page, kinds.duplicateOf, copy)).status()).toBe(400);
-      await expectToast(page, "This would create a circular duplicate chain");
+      await expectFailure(page, "This would create a circular duplicate chain");
       expect(await linkGroup(page, kinds.duplicateOf).count()).toBe(0);
 
       expect(await readLinks(queries)).toEqual(before);
@@ -580,7 +582,7 @@ describe("query workflow", () => {
       await page
         .getByRole("button", { name: uiText(viewMessages.updateNamedView, { name: "Urgent" }) })
         .click();
-      await expectToast(page, uiText(savedViewsMessages.updated, { name: "Urgent" }));
+      await waitForDone(page, doneMarkMessages.updated);
 
       // The icon and the description come back from the server with the view.
       await openQueriesPage(page, workspaceQueries);

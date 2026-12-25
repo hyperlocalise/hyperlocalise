@@ -14,6 +14,7 @@ import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
+import { DoneMark } from "@/components/ui/done-mark";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -371,5 +372,33 @@ export const DownloadFailed: Story = {
   play: async ({ canvas }) => {
     const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
     await expect(bar.getByRole("alert")).toHaveTextContent("Couldn't download the screenshots");
+  },
+};
+
+/** What matching found stays on each card until it is matched again. */
+export const Results: Story = {
+  args: {
+    selectedIds: new Set([projectScreenshotsFixture[1]!.id]),
+    matchOutcomes: {
+      [projectScreenshotsFixture[0]!.id]: { status: "matched", count: 12 },
+      [projectScreenshotsFixture[1]!.id]: { status: "failed" },
+    },
+    deletedMarkAt: (id) =>
+      id === projectScreenshotsFixture[3]!.id ? <DoneMark>Deleted</DoneMark> : null,
+    bulkResult: {
+      shown: {
+        reasons: ["Matching started for 3 of 4 screenshots. The rest are still selected."],
+        action: { label: "Try again", onClick: fn() },
+      },
+      show: fn(),
+      clear: fn(),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Matched 12 strings")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't match strings")).toBeInTheDocument();
+    const deleted = canvas.getByText("Deleted").closest("li")!;
+    await expect(within(deleted).queryByRole("button", { name: /Actions/ })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

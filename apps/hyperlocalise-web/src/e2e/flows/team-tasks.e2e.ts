@@ -19,6 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -26,13 +27,7 @@ import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import {
-  confirmInDialog,
-  expectToast,
-  jobButton,
-  openStaleJobPage,
-  readJob,
-} from "../helpers/job-page-fixture";
+import { confirmInDialog, jobButton, openStaleJobPage, readJob } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam } from "../helpers/library-fixture";
 import {
@@ -51,6 +46,7 @@ import {
   type PersonTask,
 } from "../helpers/person-task-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -256,7 +252,7 @@ describe("a task given to a team", () => {
           ? [ana, page, other.page]
           : [ben, other.page, page];
         await waitForDone(winnerPage, jobMessages.taskClaimed);
-        await expectToast(loserPage, uiText(jobMessages.taskAlreadyClaimed));
+        await expectFailure(loserPage, uiText(jobMessages.taskAlreadyClaimed));
         await expectOwner(task, winner);
         // One change of owner was recorded, the winner's.
         const claims = await db
@@ -358,7 +354,7 @@ describe("a task given to a team", () => {
       expect(removed.status).toBeLessThan(300);
 
       await claim(page);
-      await expectToast(page, uiText(jobMessages.failedToClaimTask));
+      await expectFailure(page, uiText(jobMessages.failedToClaimTask));
       await unroute();
       expect(await requestAs(ana, "POST", `/jobs/${task.id}/claim`)).toMatchObject({
         status: 403,
@@ -399,9 +395,11 @@ describe("a task given to a team", () => {
       const unroute = await openStaleJobPage(page, project, task.id);
       expect((await requestAs(ana, "POST", `/jobs/${task.id}/release`)).status).toBe(200);
       expect((await requestAs(ben, "POST", `/jobs/${task.id}/claim`)).status).toBe(200);
-      await jobButton(page, jobMessages.markTaskDone).click({ timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.markTaskDone);
-      await expectToast(page, uiText(jobMessages.taskNotAssignedToYou));
+      await jobButton(page, jobStatusDialogsMessages.markTaskDone).click({
+        timeout: UI_TIMEOUT_MS,
+      });
+      await confirmInDialog(page, jobStatusDialogsMessages.markTaskDone);
+      await expectFailure(page, uiText(jobMessages.taskNotAssignedToYou));
       await unroute();
       expect(await readJob(task.id)).toMatchObject({
         status: "waiting_for_review",

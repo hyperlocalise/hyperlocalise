@@ -586,7 +586,8 @@ export function useEditTime(organizationSlug: string) {
   });
 }
 
-export function useDeleteTime(organizationSlug: string) {
+/** `onDeleted` runs before the reports load again, while the page still shows the entry. */
+export function useDeleteTime(organizationSlug: string, onDeleted: () => void) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
   const invalidate = useInvalidateReports(organizationSlug);
@@ -596,7 +597,10 @@ export function useDeleteTime(organizationSlug: string) {
       reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
         client.reports.deleteTime(organizationSlug, id, { signal }),
       ),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      onDeleted();
+      return invalidate();
+    },
   });
 }
 
@@ -644,7 +648,8 @@ export function useSaveReportEmail(organizationSlug: string) {
   });
 }
 
-export function useStopReportEmail(organizationSlug: string) {
+/** `onStopped` runs before the email leaves the list. */
+export function useStopReportEmail(organizationSlug: string, onStopped: (id: string) => void) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
   const changeEmails = useChangeReportEmails(organizationSlug);
@@ -655,6 +660,7 @@ export function useStopReportEmail(organizationSlug: string) {
         client.reports.deleteEmail(organizationSlug, id, { signal }),
       ),
     onSuccess: (_answer, id) => {
+      onStopped(id);
       changeEmails((emails) => emails.filter((email) => email.id !== id));
     },
   });

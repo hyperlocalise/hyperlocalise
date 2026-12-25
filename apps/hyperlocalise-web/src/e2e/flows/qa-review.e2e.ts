@@ -29,17 +29,17 @@ import {
   qaMqmSeverityMessages,
 } from "@/components/qa/qa-mqm.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
-import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
 
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser } from "../fixtures/browser";
-import { chooseOption } from "../helpers/job-template-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   openFinding,
   openProjectQa,
   PROBLEM_KEYS,
@@ -49,7 +49,7 @@ import {
   runScan,
   seedStuckScan,
 } from "../helpers/qa-findings-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const SAVED = { timeout: 15_000, interval: 250 };
 const UI_TIMEOUT_MS = 30_000;
@@ -60,11 +60,6 @@ async function turnOnScoring(projectId: string) {
     .update(schema.projects)
     .set({ qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true } })
     .where(eq(schema.projects.id, projectId));
-}
-
-/** A language's name in the QA settings, which use the browser's names and not the app's messages. */
-function languageName(locale: string) {
-  return new Intl.DisplayNames([DEFAULT_APP_LOCALE], { type: "language" }).of(locale)!;
 }
 
 /** A scan's findings as reviewers changed them. */
@@ -133,11 +128,6 @@ describe("QA review", () => {
     "uses the level of each check that an admin sets, also for one language",
     async () => {
       const { page, project } = await provisionQaProject();
-      const levels = (dialog: Awaited<ReturnType<typeof openSettings>>, check: string) =>
-        dialog.getByRole("group", {
-          name: uiText(qaSettingsDialogMessages.levelLabel, { check }),
-          exact: true,
-        });
       const openSettings = async () => {
         await openProjectQa(page, project);
         await page
@@ -150,29 +140,21 @@ describe("QA review", () => {
       const spelling = uiText(qaMessages.spelling);
       const glossary = uiText(qaMessages.glossary_violation);
       const numbers = uiText(qaMessages.numbers_mismatch);
-      const off = uiText(qaSettingsDialogMessages.levelOff);
-      const blocking = uiText(qaSettingsDialogMessages.levelBlocking);
+      const { levelOff, levelWarning, levelBlocking, levelMustFix } = qaSettingsDialogMessages;
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
-        await levels(dialog, spelling).getByRole("button", { name: off, exact: true }).click();
-        const glossaryLevels = levels(dialog, glossary);
-        await glossaryLevels.getByRole("button", { name: blocking, exact: true }).click();
-        // A check's other settings are below its levels, in the same block.
-        await glossaryLevels
-          .locator("xpath=../..")
-          .getByRole("checkbox", { name: uiText(qaSettingsDialogMessages.dismissible) })
-          .click();
-        await levels(dialog, numbers)
-          .locator("xpath=../..")
+        await chooseQaLevel(qaLevelField(dialog, spelling), levelOff);
+        await chooseQaLevel(qaLevelField(dialog, glossary), levelMustFix);
+        await dialog
+          .getByRole("group", { name: numbers, exact: true })
           .getByRole("button", {
             name: uiText(qaSettingsDialogMessages.languages, { count: 0 }),
             exact: true,
           })
           .click();
-        await chooseOption(
-          page,
-          page.getByRole("combobox", { name: languageName("fr-FR"), exact: true }),
-          uiText(qaSettingsDialogMessages.levelWarning),
+        await chooseQaLevel(
+          page.getByRole("combobox", { name: languageNameText("fr-FR"), exact: true }),
+          levelWarning,
         );
         await page.keyboard.press("Escape");
         await page
@@ -209,15 +191,11 @@ describe("QA review", () => {
       // The settings open again as they were saved.
       const dialog = await openSettings();
       for (const [check, level] of [
-        [spelling, off],
-        [glossary, blocking],
-        [numbers, blocking],
+        [spelling, levelOff],
+        [glossary, levelMustFix],
+        [numbers, levelBlocking],
       ] as const) {
-        expect(
-          await levels(dialog, check)
-            .getByRole("button", { name: level, exact: true })
-            .getAttribute("aria-pressed"),
-        ).toBe("true");
+        expect(await qaLevelField(dialog, check).innerText()).toContain(uiText(level));
       }
     },
     TEST_TIMEOUT_MS,

@@ -16,7 +16,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { JobBoard } from "@/packages/tracking-jobs/job-board";
+import { JobBoard } from "@/packages/jobs/tracking-jobs/job-board";
 import type { JobRow } from "./job-row";
 import { buildJobDetailHref } from "./jobs-view-helpers";
 import { useTrackedJobs } from "./use-tracked-jobs";

@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect, screen, waitFor, within } from "storybook/test";
 
 import { guidelinePageWidthDecorator } from "./guideline-story-decorators";
 import { GuidelineDocumentDetailContent } from "./guideline-document-detail-content";
@@ -36,11 +38,12 @@ const brandContent =
 
 function documentHandlers(documentId: string, content: string, assignedProjectIds?: string[]) {
   return [
+    // First, because the address of the assignments also matches the one of a document.
+    ...createGuidelineAssignmentMswHandlers({ assignedProjectIds }),
     ...createGuidelineDocumentsMswHandlers({
       documents: [storyGuidelineDocument({ id: documentId })],
       contents: { [documentId]: content },
     }),
-    ...createGuidelineAssignmentMswHandlers({ assignedProjectIds }),
   ];
 }
 
@@ -72,12 +75,13 @@ export const ReadyWithAssignments: Story = {
 
 function linkedHandlers(source: ReturnType<typeof storyNotionSource>) {
   return [
+    // First, because the address of the assignments also matches the one of a document.
+    ...createGuidelineAssignmentMswHandlers({
+      assignedDocuments: [{ documentId: "doc-notion", projectIds: ["project_1"] }],
+    }),
     ...createGuidelineDocumentsMswHandlers({
       documents: [storyGuidelineDocument({ id: "doc-notion", title: "Tone of voice", source })],
       contents: { "doc-notion": "# Tone of voice\n\nWrite to one person. Use short sentences." },
-    }),
-    ...createGuidelineAssignmentMswHandlers({
-      assignedDocuments: [{ documentId: "doc-notion", projectIds: ["project_1"] }],
     }),
   ];
 }
@@ -87,10 +91,76 @@ export const LinkedToNotion: Story = {
   parameters: { msw: { handlers: linkedHandlers(storyNotionSource()) } },
 };
 
+/** Checked by hand: the panel says whether the page had something new. */
+export const NotionNoChanges: Story = {
+  args: { documentId: "doc-notion" },
+  parameters: { msw: { handlers: linkedHandlers(storyNotionSource()) } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Check now" }));
+    const mark = await canvas.findByText("No changes");
+    await waitFor(() => expect(mark).toBeVisible());
+  },
+};
+
+/** The panel is gone, so it shows beside Edit, which now works on the text. */
+export const NotionUnlinked: Story = {
+  args: { documentId: "doc-notion" },
+  parameters: { msw: { handlers: linkedHandlers(storyNotionSource()) } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Unlink" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Unlink" }));
+    const mark = await canvas.findByText("Page unlinked");
+    await waitFor(() => expect(mark).toBeVisible());
+    await expect(canvas.queryByRole("button", { name: "Check now" })).toBeNull();
+  },
+};
+
+export const ProjectUnassigned: Story = {
+  args: { documentId: "doc-brand" },
+  parameters: {
+    msw: { handlers: documentHandlers("doc-brand", brandContent, ["project_1", "project_2"]) },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [unassign] = await canvas.findAllByRole("button", { name: "Unassign" });
+    await userEvent.click(unassign!);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Undo unassigning Mobile app" }),
+    );
+    const mark = await canvas.findByText("Restored");
+    await waitFor(() => expect(mark).toBeVisible());
+  },
+};
+
 export const NotionPageLost: Story = {
   args: { documentId: "doc-notion" },
   parameters: {
     msw: { handlers: linkedHandlers(storyNotionSource({ errorCode: "source_trashed" })) },
+  },
+};
+
+/** The notice is under the project that could not be unassigned. */
+export const UnassignProjectFailed: Story = {
+  args: { documentId: "doc-brand" },
+  parameters: {
+    msw: {
+      handlers: [
+        http.delete("*/guidelines/documents/:documentId/projects/:projectId", () =>
+          HttpResponse.json(
+            { error: "project_archived", message: "This project is archived. Restore it first." },
+            { status: 409 },
+          ),
+        ),
+        ...documentHandlers("doc-brand", brandContent, ["project_1", "project_2"]),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Unassign" });
+    await userEvent.click(remove!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't unassign the project",
+    );
   },
 };
 

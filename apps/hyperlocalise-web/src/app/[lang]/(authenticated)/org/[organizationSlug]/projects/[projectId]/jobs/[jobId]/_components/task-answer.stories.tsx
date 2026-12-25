@@ -53,6 +53,9 @@ function handlers(job: JobDetailRecord) {
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/events", () =>
       HttpResponse.json({ events: [] }),
     ),
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/reference-files", () =>
+      HttpResponse.json({ files: [] }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/assignable-owners", () =>
       HttpResponse.json({ members: [] }),
     ),

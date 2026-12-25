@@ -27,6 +27,7 @@ import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-lim
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage, useE2eBrowser } from "../fixtures/browser";
 import { toast } from "../helpers/bilingual-files";
+import { selectionResult } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -58,6 +59,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...linearTeamMenuMessages, ...qaSendToLinearMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -123,7 +125,10 @@ describe("Linear issues from QA findings", () => {
 
       await selectFindings(page, [PROBLEM_KEYS.numbers, PROBLEM_KEYS.spelling]);
       await sendToTeam(page, chosen);
-      await toast(page, uiPattern(messages.sent, { count: 2, destination: chosen.name })).waitFor({
+      await selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 2, destination: chosen.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -259,7 +264,7 @@ describe("Linear issues from QA findings", () => {
       await page.keyboard.press("Escape");
       await selectFindings(page, [keys[0]!]);
       await sendToTeam(page, team);
-      await toast(
+      await selectionResult(
         page,
         uiPattern(messages.sent, { count: LINEAR_QA_FINDING_ISSUES_MAX, destination: team.name }),
       ).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -311,10 +316,7 @@ describe("Linear issues from QA findings", () => {
         await teamItem(page, team).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await setLinearMode(linear, mode);
         await teamItem(page, team).click();
-        await toast(page, uiPattern(toastSays)).waitFor({
-          state: "visible",
-          timeout: UI_TIMEOUT_MS,
-        });
+        await expectFailure(page, uiPattern(toastSays));
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
@@ -346,7 +348,7 @@ describe("Linear issues from QA findings", () => {
       await selectFindings(page, KEYS);
       await setLinearMode(linear, "normal", [failing]);
       await sendToTeam(page, team);
-      await toast(
+      await selectionResult(
         page,
         uiPattern(messages.partlySent, {
           count: filed.length,
@@ -363,7 +365,10 @@ describe("Linear issues from QA findings", () => {
 
       await setLinearMode(linear, "normal");
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
+      await selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 1, destination: team.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -440,7 +445,10 @@ describe("Linear issues from QA findings", () => {
 
       // The finding is still selected.
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
+      await selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 1, destination: team.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -492,7 +500,7 @@ describe("Linear issues from QA findings", () => {
       await teamItem(page, managerTeam).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await teamItem(page, adminTeam).count()).toBe(0);
       await teamItem(page, managerTeam).click();
-      await toast(
+      await selectionResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: managerTeam.name }),
       ).waitFor({
@@ -535,7 +543,10 @@ describe("Linear issues from QA findings", () => {
 
       // The finding is still selected.
       await sendToTeam(page, team);
-      await toast(page, uiPattern(messages.sent, { count: 1, destination: team.name })).waitFor({
+      await selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 1, destination: team.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -564,14 +575,14 @@ describe("Linear issues from QA findings", () => {
       // Someone deletes the team in Linear while the menu is open.
       const linear = await loadLinearTeams(admin, [kept]);
       await teamItem(page, removed).click();
-      await toast(page, uiPattern(messages.sendError)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(messages.sendError));
       expect(await readLinearIssues(linear)).toEqual([]);
 
       await sendToTeam(page, kept);
-      await toast(page, uiPattern(messages.sent, { count: 1, destination: kept.name })).waitFor({
+      await selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 1, destination: kept.name }),
+      ).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
@@ -595,7 +606,10 @@ describe("Linear issues from QA findings", () => {
       await openPage(page, organizationPath(project.organizationSlug, "/qa"), "page-qa");
       await selectFindings(page, ["home.title", "cart.title"]);
       await sendToTeam(page, team);
-      const sent = toast(page, uiPattern(messages.sent, { count: 2, destination: team.name }));
+      const sent = selectionResult(
+        page,
+        uiPattern(messages.sent, { count: 2, destination: team.name }),
+      );
       await sent.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const issues = await readLinearIssues(linear);
@@ -650,7 +664,7 @@ describe("Linear issues from QA findings", () => {
         }),
       ).toMatchObject({ status: 200 });
       await sendToTeam(page, team);
-      await toast(
+      await selectionResult(
         page,
         uiPattern(messages.partlySent, {
           count: open.length,

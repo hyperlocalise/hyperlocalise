@@ -31,7 +31,7 @@ import { videoWorkspaceMessages } from "@/components/content-editor/file-view/co
 import { contentEditorVideoPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-video-preview.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 import { VIDEO_CAPTURE_MAX_BYTES } from "@/lib/visual-context/video-capture-upload";
 
 import {

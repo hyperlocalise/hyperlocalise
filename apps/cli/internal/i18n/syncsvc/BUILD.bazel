@@ -24,6 +24,7 @@ go_race_test(
         "risk_scout_test.go",
         "risk_test.go",
         "service_test.go",
+        "synced_test.go",
     ],
     embed = [":syncsvc"],
     deps = [

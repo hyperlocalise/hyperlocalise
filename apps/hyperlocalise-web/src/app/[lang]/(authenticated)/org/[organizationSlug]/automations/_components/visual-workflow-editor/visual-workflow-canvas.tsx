@@ -51,7 +51,10 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 
-import { ShortcutHintAnchor, VisualWorkflowCanvasShortcutHints } from "../automation-shortcut-hint";
+import {
+  ShortcutHintAnchor,
+  VisualWorkflowCanvasShortcutHints,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { VisualWorkflowCompactNode } from "./nodes/visual-workflow-compact-node";
 import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./nodes/visual-workflow-node-summary.messages";
 import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";
@@ -272,7 +275,7 @@ export function VisualWorkflowCanvas({
   onAddFirstStep,
   onLoadSample,
   onTestWorkflow,
-  testFailure,
+  testNotice,
   onDropCreate,
   onPaneAdd,
   onDropNodeType,
@@ -300,7 +303,7 @@ export function VisualWorkflowCanvas({
   onLoadSample: () => void;
   onTestWorkflow: () => void;
   /** Says that the test run failed or could not start, above the button. */
-  testFailure?: ReactNode;
+  testNotice?: ReactNode;
   /** Drag from a pin onto empty canvas: open a picker at the cursor and spawn a connected step. */
   onDropCreate?: (input: {
     intent: VisualWorkflowAddIntent;
@@ -587,11 +590,12 @@ export function VisualWorkflowCanvas({
           </Panel>
           <Panel
             position="bottom-center"
-            className="flex flex-col items-center gap-2 border-0 bg-transparent p-0 shadow-none"
+            // On a phone the notice takes the width it needs, and stays above the Add node button.
+            className="flex w-max max-w-[calc(100vw-2rem)] flex-col items-center gap-2 border-0 bg-transparent p-0 shadow-none max-sm:gap-16"
           >
-            {testFailure ? (
+            {testNotice ? (
               <Box maxWidth="step" background="canvas" borderRadius="medium">
-                {testFailure}
+                {testNotice}
               </Box>
             ) : null}
             <Row spacing="1u" alignY="center" width="auto">

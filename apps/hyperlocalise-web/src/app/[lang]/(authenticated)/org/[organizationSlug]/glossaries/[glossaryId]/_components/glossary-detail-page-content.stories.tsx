@@ -365,7 +365,8 @@ export const FindTerms: Story = {
     await expect(canvas.getByText(/articles\/getting-started\.md/)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Ignore Learn more" }));
-    await waitFor(() => expect(canvas.queryByText("Learn more")).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas.getByText("Ignored")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Undo ignoring Learn more" })).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Ignored terms (1)" }));
     const dialog = await page.findByRole("dialog", { name: "Ignored terms" });
     await userEvent.click(
@@ -504,10 +505,7 @@ export const ConceptDetail: Story = {
     if (!expandTermButton) throw new Error("Term details button not found");
     await userEvent.click(expandTermButton);
     await userEvent.click(await canvas.findByRole("button", { name: "Delete" }));
-    const deleteDialog = await within(document.body).findByRole("alertdialog", {
-      name: "Delete this term?",
-    });
-    await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete" }));
+    await expect(await canvas.findByText("Deleted when you save")).toBeInTheDocument();
     await expect(canvas.queryByDisplayValue("Đại lý updated")).not.toBeInTheDocument();
     await expect(onTermDelete).not.toHaveBeenCalled();
     await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeEnabled();
@@ -722,6 +720,24 @@ export const LoadingConceptList: Story = {
   },
 };
 
+/** A deleted term goes on Save. Until then its row stays, with Undo. */
+export const TermDeleted: Story = {
+  ...ConceptDetail,
+  play: async ({ canvas }) => {
+    const group = within(await canvas.findByTestId("glossary-concept-locale-vi-VN"));
+    await userEvent.click(await group.findByRole("button", { name: "Expand term details" }));
+    const remove = async () =>
+      userEvent.click(await group.findByRole("button", { name: "Delete" }));
+    await remove();
+    await userEvent.click(await group.findByRole("button", { name: "Undo deleting Đại lý" }));
+    await expect(await group.findByDisplayValue("Đại lý")).toBeInTheDocument();
+    await remove();
+    await expect(await group.findByText("Deleted when you save")).toBeInTheDocument();
+    await expect(within(document.body).queryByRole("alertdialog")).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  },
+};
+
 export const LoadingConceptDetail: Story = {
   render: (args) => <GlossaryConceptDetail {...args} conceptId={conceptId} />,
   parameters: {
@@ -823,6 +839,7 @@ export const Proposals: Story = {
         note: "This means a shop.",
       }),
     );
+    await waitFor(() => expect(canvas.getByText("Rejected")).toBeVisible());
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }));

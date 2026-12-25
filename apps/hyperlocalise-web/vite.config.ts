@@ -198,6 +198,7 @@ export default defineConfig({
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -261,13 +262,16 @@ export default defineConfig({
       {
         files: [
           // Icons people pick for themselves, saved by name.
-          "src/packages/choosing-project-icons/**",
+          "src/packages/projects/choosing-project-icons/**",
           "src/components/issue-column-icon/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",
         ],
-        rules: { "hyperlocalise/one-icon-per-meaning": "off" },
+        rules: {
+          "hyperlocalise/file-kind-icon": "off",
+          "hyperlocalise/one-icon-per-meaning": "off",
+        },
       },
       {
         files: [
@@ -291,7 +295,7 @@ export default defineConfig({
         files: [
           "**/*.{stories,test,browser,fixture}.{ts,tsx}",
           // Passages of a Markdown document, whose syntax has a look of its own.
-          "src/packages/editing-documents/**",
+          "src/packages/documents/editing-documents/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",

@@ -37,7 +37,7 @@ import type {
   CatSegmentQuestionsResponse,
 } from "@/lib/go-svc/go-svc-cat-questions.types";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 
 import { useDetailsHeadingTag } from "./content-editor-details-sections";
 import {

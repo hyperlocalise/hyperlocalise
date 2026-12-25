@@ -98,7 +98,9 @@ func (s *Service) Pull(ctx context.Context, in PullInput) (Report, error) {
 		return Report{}, fmt.Errorf("pull remote snapshot: %w", err)
 	}
 
-	report := buildPullReport(localSnapshot, remoteResult.Snapshot, in.Options)
+	normal := normalText(in.Adapter)
+	keepLocalSpelling(normal, localSnapshot.Entries, remoteResult.Snapshot.Entries)
+	report := buildPullReport(localSnapshot, remoteResult.Snapshot, in.Options, normal)
 	report.Action = "pull"
 	report.Warnings = append(report.Warnings, remoteResult.Warnings...)
 
@@ -114,14 +116,14 @@ func (s *Service) Pull(ctx context.Context, in PullInput) (Report, error) {
 		return report, err
 	}
 	apply, err := in.Local.ApplyPull(ctx, ApplyPullPlan{
-		Creates: report.Creates,
-		Updates: report.Updates,
+		Creates: withSyncedHash(report.Creates, normal),
+		Updates: withSyncedHash(report.Updates, normal),
 	})
 	if err != nil {
 		return report, fmt.Errorf("apply pull plan: %w", err)
 	}
 	report.Applied = apply.Applied
-	s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, nil), &report)
+	s.recordSynced(ctx, in.Local, withSyncedHash(pushedEntries(localSnapshot, report.Unchanged, nil), normal), &report)
 
 	return report, nil
 }
@@ -143,7 +145,9 @@ func (s *Service) Push(ctx context.Context, in PushInput) (Report, error) {
 		return Report{}, fmt.Errorf("pull remote baseline: %w", err)
 	}
 
-	report, pushReq := buildPushReport(localSnapshot, remoteResult.Snapshot, in.Options)
+	normal := normalText(in.Adapter)
+	keepLocalSpelling(normal, localSnapshot.Entries, remoteResult.Snapshot.Entries)
+	report, pushReq := buildPushReport(localSnapshot, remoteResult.Snapshot, in.Options, normal)
 	report.Action = "push"
 	report.Warnings = append(report.Warnings, remoteResult.Warnings...)
 	if len(pushReq.Entries) > 0 && !in.Adapter.Capabilities().SupportsVersions {
@@ -160,7 +164,7 @@ func (s *Service) Push(ctx context.Context, in PushInput) (Report, error) {
 		return report, nil
 	}
 	if len(pushReq.Entries) == 0 {
-		s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, nil), &report)
+		s.recordSynced(ctx, in.Local, withSyncedHash(pushedEntries(localSnapshot, report.Unchanged, nil), normal), &report)
 		return report, nil
 	}
 
@@ -188,7 +192,7 @@ func (s *Service) Push(ctx context.Context, in PushInput) (Report, error) {
 	if len(verifyWarnings) > 0 {
 		verified = nil
 	}
-	s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, verified), &report)
+	s.recordSynced(ctx, in.Local, withSyncedHash(pushedEntries(localSnapshot, report.Unchanged, verified), normal), &report)
 
 	return report, nil
 }
@@ -207,7 +211,7 @@ func (s *Service) recordSynced(ctx context.Context, local LocalStore, entries []
 	}
 }
 
-func buildPullReport(local, remote storage.CatalogSnapshot, opts PullOptions) Report {
+func buildPullReport(local, remote storage.CatalogSnapshot, opts PullOptions, normal func(string) string) Report {
 	localIndex := indexEntries(local.Entries)
 	remoteIndex := indexEntries(remote.Entries)
 	report := Report{}
@@ -224,7 +228,7 @@ func buildPullReport(local, remote storage.CatalogSnapshot, opts PullOptions) Re
 			continue
 		}
 
-		conflict, update := decidePullDiff(localEntry, remoteEntry, opts)
+		conflict, update := decidePullDiff(localEntry, remoteEntry, opts, normal)
 		if conflict != nil {
 			report.Conflicts = append(report.Conflicts, *conflict)
 			continue
@@ -257,7 +261,7 @@ func buildPullReport(local, remote storage.CatalogSnapshot, opts PullOptions) Re
 	return report
 }
 
-func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions) (Report, storage.PushRequest) {
+func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions, normal func(string) string) (Report, storage.PushRequest) {
 	localIndex := indexEntries(local.Entries)
 	remoteIndex := indexEntries(remote.Entries)
 	report := Report{}
@@ -293,7 +297,7 @@ func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions) (R
 			continue
 		}
 
-		if changedSinceSync(localEntry.SyncedHash, remoteEntry.Value) && !opts.ForceConflicts {
+		if changedSinceSync(localEntry.SyncedHash, normal(remoteEntry.Value)) && !opts.ForceConflicts {
 			report.Conflicts = append(report.Conflicts, storage.Conflict{
 				ID:          id,
 				Reason:      conflictReasonRemoteChanged,
@@ -343,9 +347,9 @@ func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions) (R
 	return report, pushReq
 }
 
-func decidePullDiff(localEntry, remoteEntry storage.Entry, opts PullOptions) (*storage.Conflict, *storage.Entry) {
+func decidePullDiff(localEntry, remoteEntry storage.Entry, opts PullOptions, normal func(string) string) (*storage.Conflict, *storage.Entry) {
 	// Nobody touched the local text since the last sync, so there is nothing to lose.
-	if onlyRemoteChanged(localEntry, remoteEntry) {
+	if onlyRemoteChanged(localEntry, remoteEntry, normal) {
 		update := markRemoteCurated(remoteEntry)
 		return nil, &update
 	}
@@ -460,6 +464,7 @@ func verifyAppliedEntries(ctx context.Context, adapter storage.StorageAdapter, p
 		}}
 	}
 
+	keepLocalSpelling(normalText(adapter), pushedEntries, verifyResult.Snapshot.Entries)
 	pushedByID := make(map[storage.EntryID]storage.Entry, len(pushedEntries))
 	for _, entry := range pushedEntries {
 		pushedByID[entry.ID()] = entry

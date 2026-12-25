@@ -22,9 +22,9 @@ import {
   typeIntoActiveContentEditorTarget,
 } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 
-import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
 import { ContentEditorTargetEditor } from "./content-editor-target-editor";
 import { insertTextIntoActiveContentEditorTarget } from "./content-editor-target-insert";

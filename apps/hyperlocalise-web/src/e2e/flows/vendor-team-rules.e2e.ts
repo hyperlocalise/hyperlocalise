@@ -394,7 +394,7 @@ describe("vendor team rules", () => {
         const confirm = page.getByRole("alertdialog");
         await confirm.waitFor({ state: "visible" });
         await confirm
-          .getByRole("button", { name: uiText(vendorTeamPageContentMessages.remove) })
+          .getByRole("button", { name: uiText(vendorTeamPageContentMessages.removeConfirm) })
           .click();
         await confirm.waitFor({ state: "hidden", timeout: 30_000 });
         await teamRow(page, freelancer.email).waitFor({ state: "hidden", timeout: 30_000 });

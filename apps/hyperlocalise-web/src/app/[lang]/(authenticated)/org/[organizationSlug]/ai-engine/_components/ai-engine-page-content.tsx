@@ -22,7 +22,8 @@ import { Fragment, useState } from "react";
 import { useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
@@ -39,8 +40,8 @@ import {
   WorkspaceProviderDialog,
   type KeyProvider,
 } from "@/components/model-picker/workspace-provider-dialog";
-import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
-import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
+import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -78,6 +79,7 @@ export function AiEnginePageContent({
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const save = useMutation({
     onMutate: failure.clear,
     mutationFn: async (json: ModelPreferenceUpdate) => {
@@ -88,12 +90,12 @@ export function AiEnginePageContent({
       if (!res.ok) throw new Error("model_save_failed");
       return (await res.json()).preferences;
     },
-    onSuccess: (preferences) => {
+    onSuccess: (preferences, { capability }) => {
       client.setQueryData(["provider-credential", organizationSlug, "models"], {
         ...settings,
         preferences,
       });
-      toast.success(t(m.saved));
+      done.show(t(doneMarkMessages.saved), capability);
     },
     onError: () => failure.show(t(m.saveFailed), t(m.saveFailedFix)),
     onSettled: () =>
@@ -126,6 +128,7 @@ export function AiEnginePageContent({
               <Fragment key={capability}>
                 <SettingsItem
                   label={t(m[capability])}
+                  done={done.markAt(capability)}
                   description={
                     capability === "translation" &&
                     isMachineTranslationChoice(settings.preferences.translation)

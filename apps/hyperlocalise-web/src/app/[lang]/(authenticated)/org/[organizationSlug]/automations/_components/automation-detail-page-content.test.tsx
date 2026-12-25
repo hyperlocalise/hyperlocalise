@@ -26,6 +26,7 @@ import {
   AUTOMATION_SOURCE_FILES_PAGE_SIZE,
   AutomationDetailPageContent,
 } from "./automation-detail-page-content";
+import { automationRunsFixture } from "./automation-editor.fixture";
 import { createAutomationSummary } from "./automations.fixture";
 
 const toastMocks = vi.hoisted(() => ({ message: vi.fn(), success: vi.fn(), error: vi.fn() }));
@@ -99,6 +100,7 @@ vi.mock("./workspace-automation-form", () => ({
     form,
     onChange,
     onRefreshRunHistory,
+    renderStartedRuns,
     runHistoryRefreshing,
   }: {
     actions: ReactNode;
@@ -107,6 +109,7 @@ vi.mock("./workspace-automation-form", () => ({
     form: WorkspaceAutomationFormState;
     onChange: (form: WorkspaceAutomationFormState) => void;
     onRefreshRunHistory?: () => void;
+    renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
     runHistoryRefreshing?: boolean;
   }) => (
     <div>
@@ -139,6 +142,7 @@ vi.mock("./workspace-automation-form", () => ({
       ) : null}
       {actions}
       {actionsFailure}
+      {renderStartedRuns?.()}
     </div>
   ),
 }));
@@ -694,7 +698,11 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
   }
 
   function mockRunQueued() {
-    apiMocks.runAutomation.mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
   }
 
   afterEach(() => {
@@ -743,7 +751,7 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(apiMocks.runAutomation).toHaveBeenCalledOnce();
 
-    finishRun({ ok: true, status: 202, json: async () => ({}) });
+    finishRun({ ok: true, status: 202, json: async () => ({ automationRun: { id: "run-new" } }) });
   });
 
   it("asks before running and does nothing on cancel", async () => {
@@ -985,7 +993,11 @@ describe("AutomationDetailPageContent undo", () => {
   it("undoes the discard made by Discard changes and run", async () => {
     const user = userEvent.setup();
     apiMocks.getAutomation.mockResolvedValue(record());
-    apiMocks.runAutomation.mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
 
     renderPage(scheduledAutomation);
 
@@ -1098,6 +1110,41 @@ describe("AutomationDetailPageContent undo", () => {
     expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
       json: { name: "Renamed automation", expectedConfigVersion: 2 },
     });
+  });
+
+  it("follows the run it started under the buttons, until the run is over", async () => {
+    const user = userEvent.setup();
+    const run = { ...automationRunsFixture[2]!, id: "run-new", triggerSource: "manual" };
+    const withRuns = (recentRuns: unknown[]) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ automation: scheduledAutomation, recentRuns }),
+    });
+    apiMocks.getAutomation
+      .mockResolvedValueOnce(withRuns([]))
+      .mockResolvedValueOnce(withRuns([{ ...run, status: "running" }]))
+      .mockResolvedValue(
+        withRuns([{ ...run, status: "failed", error: { message: "GitHub sync failed" } }]),
+      );
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "Run now" }));
+    expect(await screen.findByText("Running now")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+
+    expect(await screen.findByText("The run failed", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("GitHub sync failed")).toBeInTheDocument();
+    expect(toastMocks.success).not.toHaveBeenCalled();
+
+    // Nothing is left to follow, so the page stops asking.
+    const asked = apiMocks.getAutomation.mock.calls.length;
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2300)));
+    expect(apiMocks.getAutomation).toHaveBeenCalledTimes(asked);
   });
 
   it("says under the buttons that a run did not start, until people try again", async () => {

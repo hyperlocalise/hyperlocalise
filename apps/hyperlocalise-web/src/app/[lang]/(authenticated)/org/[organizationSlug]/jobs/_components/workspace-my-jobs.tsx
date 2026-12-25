@@ -14,7 +14,7 @@ import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
 
 import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
-import { MyJobs, type MyJob } from "@/packages/tracking-jobs/my-jobs";
+import { MyJobs, type MyJob } from "@/packages/jobs/tracking-jobs/my-jobs";
 
 import { formatJobKind, type JobRow, type JobsErrorRenderer } from "./job-row";
 import type { buildJobDetailHref } from "./jobs-view-helpers";

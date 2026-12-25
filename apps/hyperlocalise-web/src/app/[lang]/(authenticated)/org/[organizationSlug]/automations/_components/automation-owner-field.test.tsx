@@ -178,7 +178,8 @@ describe("AutomationOwnerField", () => {
         json: { authorUserId: GRACE_USER_ID },
       });
     });
-    expect(toastMocks.success).toHaveBeenCalledWith("Owner updated");
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(toastMocks.success).not.toHaveBeenCalled();
   });
 
   it("says why the owner was not changed", async () => {

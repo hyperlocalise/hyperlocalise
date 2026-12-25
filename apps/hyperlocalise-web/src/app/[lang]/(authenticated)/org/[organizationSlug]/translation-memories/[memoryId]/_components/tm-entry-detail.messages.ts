@@ -211,11 +211,6 @@ export const tmEntryDetailMessages = defineMessages({
     id: "gUYTSWGjp1",
     description: "Button that reloads the latest translation memory entry after a conflict",
   },
-  saved: {
-    defaultMessage: "Entry updated",
-    id: "3VvPI125F/",
-    description: "Toast after a translation memory entry is updated from the detail sheet",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the entry",
     id: "L84hIsmlT6",
@@ -290,11 +285,6 @@ export const tmEntryDetailMessages = defineMessages({
     id: "5yd4W1soZM",
     description:
       "Button that gives a translation memory entry the texts of an earlier version back",
-  },
-  restored: {
-    defaultMessage: "Version restored. The entry is a draft now.",
-    id: "dnst+Kytfb",
-    description: "Toast after an earlier version of a translation memory entry was restored",
   },
   restoreFailed: {
     defaultMessage: "Couldn't restore this version",

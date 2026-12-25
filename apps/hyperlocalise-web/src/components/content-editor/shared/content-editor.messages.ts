@@ -1035,11 +1035,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "2hGlbn4iZa",
     description: "Button that creates a team glossary from CAT",
   },
-  addToGlossaryCreateCancel: {
-    defaultMessage: "Cancel",
-    id: "520zX1ohk1",
-    description: "Button that closes the CAT create-team-glossary field",
-  },
   addToGlossaryCreateSuccess: {
     defaultMessage: "Team glossary created",
     id: "MqGC1CaGM9",
@@ -1206,19 +1201,19 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Accessible label for deleting one locale from a TM segment",
   },
   deleteTmLocaleTitle: {
-    defaultMessage: "Delete this locale from the TM?",
-    id: "T0qDIxKkjq",
+    defaultMessage: "Delete the {locale} translation from the memory?",
+    id: "ca9QWNB7Bn",
     description: "Confirmation title before deleting one locale from a TM segment",
   },
   deleteTmLocaleDescription: {
     defaultMessage:
-      "This removes the {locale} text from the translation memory. It does not change the current segment.",
-    id: "OM0OXDv6BN",
+      "The other languages of this entry stay, and the string you are working on doesn't change.",
+    id: "ZXpBkwMwU1",
     description: "Confirmation body before deleting one locale from a TM segment",
   },
   deleteTmLocaleConfirm: {
-    defaultMessage: "Delete",
-    id: "kEyZj9At7C",
+    defaultMessage: "Delete translation",
+    id: "yJkAgKLQtK",
     description: "Confirm button for deleting one locale from a TM segment",
   },
   deleteTmLocaleDeleted: {

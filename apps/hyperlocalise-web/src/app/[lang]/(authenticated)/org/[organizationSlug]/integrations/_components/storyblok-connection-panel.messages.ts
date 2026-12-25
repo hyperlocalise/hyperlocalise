@@ -31,11 +31,6 @@ export const storyblokConnectionPanelMessages = defineMessages({
       "Your plan's integration limit is reached. Remove another integration or upgrade to connect Storyblok.",
     description: "Error when saving a Storyblok connection hits the workspace integration limit",
   },
-  deleteFailed: {
-    id: "6VMblwky6N",
-    defaultMessage: "Couldn't remove the Storyblok connection.",
-    description: "Error when removing a Storyblok connection fails",
-  },
   discoverFailed: {
     id: "X8awrc1QW9",
     defaultMessage: "Couldn't load Storyblok spaces for this token.",
@@ -176,5 +171,17 @@ export const storyblokConnectionPanelMessages = defineMessages({
     id: "kaJttCRhXy",
     description:
       "Screen reader name of the icon button that masks the visible Storyblok access token.",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its stories, and translations can't be saved to it. Translations that are already here and in Storyblok stay.",
+    id: "P3MHI/H2jH",
+    description: "What happens after a Storyblok connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need a personal access token.",
+    id: "7j77PQj1R/",
+    description:
+      "What people need to connect Storyblok again, in the question before it is removed",
   },
 });

@@ -18,7 +18,8 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -143,6 +144,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
       queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.experiments(organizationSlug) }),
     ]);
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
     mutationFn: async ({ draft, revision }: { draft: AudienceDraft; revision: string }) => {
       const json = {
@@ -169,7 +171,6 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
       store.markSaved(draft, saved);
       setIsReviewing(false);
       setShowProblems(false);
-      toast.success(intl.formatMessage(isNew ? messages.audienceCreated : messages.audienceSaved));
       if (isNew) {
         void refreshShared();
         leaveTo(paths.item(saved.id));
@@ -180,6 +181,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
         audience: saved,
       }));
       await refreshShared();
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       const currentUsage = usageFromError(error);
@@ -278,6 +280,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <Button
                   type="button"
                   pending={isBusy}
+                  done={done.labelAt()}
                   disabled={!isNew && (!store.isDirty || store.hasNewer)}
                   onClick={() => void submit()}
                 >

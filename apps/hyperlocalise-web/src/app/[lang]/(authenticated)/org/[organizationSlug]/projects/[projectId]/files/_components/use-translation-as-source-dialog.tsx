@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useState, type ReactNode } from "react";
-import { ClockIcon, FileTextIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
+import { ClockIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { z } from "zod";
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -38,8 +39,8 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import {
   fetchTranslationAsSourceSends,
@@ -358,7 +359,7 @@ export function UseTranslationAsSourceDialog({
       ) : (
         <Box>
           <OptionRow label={<FormattedMessage {...messages.fileLabel} />}>
-            <SetValue icon={<FileTextIcon className="size-3.5" aria-hidden />}>
+            <SetValue icon={<FileKindIcon path={sourcePath} size="small" />}>
               <MiddleCutText>{sourcePath}</MiddleCutText>
             </SetValue>
           </OptionRow>

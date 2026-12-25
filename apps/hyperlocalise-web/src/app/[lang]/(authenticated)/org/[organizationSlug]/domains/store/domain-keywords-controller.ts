@@ -46,7 +46,7 @@ export type DomainKeywordsPorts = {
   onExpanded: () => void;
   onExpandFailed: (error: unknown) => void;
   onSerpFailed: (error: unknown) => void;
-  onSaved: (destination: KeywordDestination) => void;
+  onSaved: (destination: KeywordDestination, count: number) => void;
   onSaveFailed: (destination: KeywordDestination, error: unknown) => void;
 };
 
@@ -133,8 +133,9 @@ export class DomainKeywordsController {
     const { store } = this;
     const { api } = this.ports;
     if (!api) {
+      const { length } = store.selectedRows(catalog, false);
       store.clearSelection();
-      this.ports.onSaved(destination);
+      this.ports.onSaved(destination, length);
       return;
     }
     const marketId = catalog.market.id;
@@ -162,7 +163,7 @@ export class DomainKeywordsController {
       }
       store.showSavedKeywords();
       await api.reloadResearch();
-      this.ports.onSaved(destination);
+      this.ports.onSaved(destination, keywords.length);
     } catch (error) {
       this.ports.onSaveFailed(destination, error);
     } finally {

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckIcon,
@@ -79,6 +79,8 @@ export type ProjectScreenshotEditModeViewProps = {
   busyBindingIds?: ReadonlySet<string>;
   /** Shown in the side panel, above the strings. */
   failure?: ReactNode;
+  /** What is happening, or happened, to the tags after the image was replaced. */
+  imageNotice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onCreateBinding: (
     option: ProjectScreenshotKeyOption,
@@ -107,6 +109,7 @@ export function ProjectScreenshotEditModeView({
   markerOverrides = {},
   busyBindingIds = new Set(),
   failure,
+  imageNotice,
   onSearchKeys,
   onCreateBinding,
   onUpdateMarker,
@@ -208,6 +211,7 @@ export function ProjectScreenshotEditModeView({
       onCancelDraft={() => setDraft(null)}
       busyBindingIds={busyBindingIds}
       failure={failure}
+      imageNotice={imageNotice}
       onSearchKeys={onSearchKeys}
       onPick={(option) => createBinding(option, draft)}
       onRemoveBinding={onRemoveBinding}
@@ -349,6 +353,7 @@ function EditModeSidePanel({
   onCancelDraft,
   busyBindingIds,
   failure,
+  imageNotice,
   onSearchKeys,
   onPick,
   onRemoveBinding,
@@ -366,6 +371,8 @@ function EditModeSidePanel({
   onCancelDraft: () => void;
   busyBindingIds: ReadonlySet<string>;
   failure?: ReactNode;
+  /** What is happening, or happened, to the tags after the image was replaced. */
+  imageNotice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onPick: (option: ProjectScreenshotKeyOption) => void;
   onRemoveBinding: (id: string) => void;
@@ -472,6 +479,11 @@ function EditModeSidePanel({
       {failure ? (
         <Box border="bottom" paddingX="2u" paddingY="1.5u">
           {failure}
+        </Box>
+      ) : null}
+      {imageNotice ? (
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          {imageNotice}
         </Box>
       ) : null}
 

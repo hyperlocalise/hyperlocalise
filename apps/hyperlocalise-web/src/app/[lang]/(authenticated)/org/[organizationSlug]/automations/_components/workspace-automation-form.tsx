@@ -173,7 +173,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 
-import { RunHistoryTable } from "./workspace-automation-run-history";
+import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
 import type { ContentfulConnectionOption } from "./workspace-automation-contentful-trigger";
 import {
   AutomationAssistantLayout,
@@ -186,7 +186,7 @@ import {
   AUTOMATION_ICON_GLYPH_TONES,
   AutomationIconTile,
   type AutomationIconTone,
-} from "./automation-icon-tile";
+} from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
 import {
@@ -4508,6 +4508,7 @@ function ToolsSettings({
 export function WorkspaceAutomationEditor({
   actions,
   actionsFailure,
+  renderStartedRuns,
   assistantApi,
   assistantEnabled = false,
   assistantHasUnsavedChanges,
@@ -4535,6 +4536,8 @@ export function WorkspaceAutomationEditor({
   actions?: ReactNode;
   /** Says that one of the actions failed, under them. */
   actionsFailure?: ReactNode;
+  /** The runs the actions started, under them. Gets a way to the run history while that is closed. */
+  renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
   /** The assistant's calls in place of the server's, for a story. */
   assistantApi?: AutomationAssistantApi;
   /** Offers the automation assistant beside the form. */
@@ -5147,6 +5150,7 @@ export function WorkspaceAutomationEditor({
           ) : null}
         </Row>
         {actionsFailure}
+        {renderStartedRuns?.(activeTab === "history" ? undefined : () => setActiveTab("history"))}
 
         <Row
           spacing="1.5u"

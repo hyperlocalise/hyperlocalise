@@ -12,14 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
+import { Shimmer } from "@/packages/ai/chatting-with-ai/shimmer";
 import { CaretDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
+import { AgentPulse } from "@/packages/ai/chatting-with-ai/agent-pulse";
 import type {
   AutomationAssistantCallSummary,
   AutomationAssistantChangeLine,
