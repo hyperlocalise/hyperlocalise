@@ -45,11 +45,6 @@ export const domainBrandViewMessages = defineMessages({
     id: "QnEWqTaPq3",
     description: "Submit add competitors dialog",
   },
-  addSuccess: {
-    defaultMessage: "Competitors added to this lookup.",
-    id: "tw8Dxn5ajk",
-    description: "Toast after adding competitors",
-  },
   enginesHeading: {
     defaultMessage: "Mentions by engine",
     id: "/MSF8xAJVo",

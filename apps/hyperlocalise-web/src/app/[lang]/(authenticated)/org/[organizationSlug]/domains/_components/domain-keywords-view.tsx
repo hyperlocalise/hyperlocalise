@@ -20,7 +20,9 @@ import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookmarkIcon, ChartLineUpIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,6 +106,8 @@ const KeywordScreen = observer(function KeywordScreen({
   const searchFailure = useFailureNotice();
   const serpFailure = useFailureNotice();
   const saveFailure = useFailureNotice();
+  const saveResult = useSelectionResult();
+  const done = useDoneMark();
   const t = intl.formatMessage;
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -124,11 +128,15 @@ const KeywordScreen = observer(function KeywordScreen({
             reloadResearch: () => queryClient.invalidateQueries({ queryKey: researchKey }),
           }
         : null,
-    onExpanded: () => toast.success(t(shared.seedSuccess)),
+    onExpanded: () => done.show(t(doneMarkMessages.updated)),
     onExpandFailed: (error) => showFailure(searchFailure, t(shared.seedError), error),
     onSerpFailed: (error) => showFailure(serpFailure, t(shared.serpError), error),
-    onSaved: (destination) =>
-      toast.success(t(destination === "keywords" ? shared.saved : shared.sentToRanks)),
+    onSaved: (destination, count) =>
+      saveResult.show({
+        title: t(destination === "keywords" ? shared.savedCount : shared.sentToRanksCount, {
+          count,
+        }),
+      }),
     onSaveFailed: (destination, error) =>
       showFailure(
         saveFailure,
@@ -288,6 +296,7 @@ const KeywordScreen = observer(function KeywordScreen({
               <Text tagName="span" size="xsmall" tone="subtle">
                 {t(messages.results, { count: rows.length })}
               </Text>
+              {done.markAt()}
               <Button
                 size="sm"
                 variant="ghost"
@@ -475,11 +484,13 @@ const KeywordScreen = observer(function KeywordScreen({
             onClear={() => store.clearSelection()}
             busy={store.isSaving}
             failure={saveFailure.notice}
+            result={saveResult}
           >
             <SelectionBarAction
               icon={<BookmarkIcon />}
               onClick={() => {
                 saveFailure.clear();
+                saveResult.clear();
                 void controller.saveSelected(catalog, "keywords");
               }}
             >
@@ -490,6 +501,7 @@ const KeywordScreen = observer(function KeywordScreen({
               tone="success"
               onClick={() => {
                 saveFailure.clear();
+                saveResult.clear();
                 void controller.saveSelected(catalog, "ranks");
               }}
             >

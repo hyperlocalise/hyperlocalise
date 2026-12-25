@@ -98,6 +98,7 @@ export const ViewToolbarSavedViews = observer(function ViewToolbarSavedViews({
       onUpdateSavedView={savedViews.update}
       onRenameSavedView={savedViews.rename}
       onDeleteSavedView={savedViews.remove}
+      savedViewResult={savedViews.result}
       onRetrySavedViews={savedViews.canRetry ? savedViews.retry : undefined}
     />
   );
@@ -123,6 +124,7 @@ export function savedViewsExtension(savedViews: SavedViews): ViewToolbarExtensio
     onUpdateView: savedViews.update,
     onRenameView: savedViews.rename,
     onDeleteView: savedViews.remove,
+    viewResult: () => savedViews.result,
     viewsRetry: () => (savedViews.canRetry ? savedViews.retry : null),
   };
 }

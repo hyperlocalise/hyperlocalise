@@ -166,12 +166,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
       }
     },
     onSuccess: ({ experiment, outcome }) => {
+      // The experiment opens and shows its status. That it was not turned on needs a word.
       if (outcome === "needs_review") {
         toast.warning(intl.formatMessage(messages.draftNeedsReview));
-      } else {
-        toast.success(
-          intl.formatMessage(outcome === "active" ? messages.experimentOn : messages.draftSaved),
-        );
       }
       for (const queryKey of [
         hyperlabQueryKeys.experiments(organizationSlug),

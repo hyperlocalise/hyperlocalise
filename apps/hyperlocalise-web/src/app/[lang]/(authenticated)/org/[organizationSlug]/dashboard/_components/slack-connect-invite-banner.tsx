@@ -17,7 +17,8 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -62,6 +63,7 @@ export function SlackConnectInviteBannerView({
   canManage = true,
   isRequesting = false,
   isDismissing = false,
+  requestedLabel,
   failure,
   onDismiss,
   onRequest,
@@ -70,6 +72,8 @@ export function SlackConnectInviteBannerView({
   canManage?: boolean;
   isRequesting?: boolean;
   isDismissing?: boolean;
+  /** Says on the button that the invite was just sent. */
+  requestedLabel?: string | null;
   /** Says that a button did not work, under the buttons. */
   failure?: ReactNode;
   onDismiss: () => void;
@@ -102,6 +106,7 @@ export function SlackConnectInviteBannerView({
             type="button"
             pending={isRequesting}
             pendingLabel={<FormattedMessage {...slackConnectInviteBannerMessages.requesting} />}
+            done={requestedLabel}
             disabled={isDismissing}
             onClick={onRequest}
           >
@@ -133,6 +138,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
   });
 
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const requestMutation = useMutation({
     onMutate: failure.clear,
     mutationFn: async () => {
@@ -150,7 +156,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
     },
     onSuccess: (slackConnect) => {
       queryClient.setQueryData(queryKey, slackConnect);
-      toast.success(intl.formatMessage(slackConnectInviteBannerMessages.requestSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.sent));
     },
     onError: (error) => {
       failure.show(
@@ -217,6 +223,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
       canManage={slackConnect.canManage}
       isRequesting={requestMutation.isPending}
       isDismissing={dismissMutation.isPending}
+      requestedLabel={done.labelAt()}
       failure={failure.notice}
       onDismiss={() => {
         dismissMutation.mutate();

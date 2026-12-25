@@ -223,16 +223,6 @@ export const hyperlabMessages = defineMessages({
     id: "awOa5dMYx4",
     description: "Loading state for Hyperlab pages",
   },
-  saveSuccess: {
-    defaultMessage: "Saved",
-    id: "Bf9K7N84st",
-    description: "Toast after a successful Hyperlab save",
-  },
-  createSuccess: {
-    defaultMessage: "Created",
-    id: "wGEGHcQdgU",
-    description: "Toast after a successful Hyperlab create",
-  },
   deleteSuccess: {
     defaultMessage: "Deleted",
     id: "kh+2+qzfr2",

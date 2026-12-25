@@ -11,8 +11,12 @@
  * Version 2.0 or later.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+
+import { announce } from "@ui-sdk/core";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -23,6 +27,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { NewSavedView, SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
 
+import { SavedViewDeleted } from "./saved-view-deleted";
 import { savedViewsMessages as messages } from "./saved-views.messages";
 
 /** Why a view was not saved, when go-svc says so. */
@@ -68,6 +73,8 @@ export function useWorkspaceSavedViews<TState>({
     const reason = saveErrorReason(error);
     failure.show(title, reason ? intl.formatMessage(reason) : goSvcErrorMessage(error, title));
   };
+  const done = useDoneMark();
+  const [deleted, setDeleted] = useState<SavedViewRecord | null>(null);
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
@@ -94,7 +101,10 @@ export function useWorkspaceSavedViews<TState>({
   };
 
   const create = useMutation({
-    onMutate: failure.clear,
+    onMutate: () => {
+      failure.clear();
+      setDeleted(null);
+    },
     mutationFn: (body: NewSavedView) =>
       client.savedView.create(organizationSlug, { list, projectId, ...body }),
     onSuccess: (view) => change((views) => [...views, view]),
@@ -110,13 +120,14 @@ export function useWorkspaceSavedViews<TState>({
     // Shown right away, so the old name doesn't flash after a rename.
     onMutate: ({ viewId, body }) => {
       failure.clear();
+      setDeleted(null);
       return changeEarly((views) =>
         views.map((view) => (view.id === viewId ? { ...view, ...body } : view)),
       );
     },
     onSuccess: (view, { body }) => {
       change((views) => views.map((item) => (item.id === view.id ? view : item)));
-      if (body.state) toast.success(intl.formatMessage(messages.updated, { name: view.name }));
+      if (body.state) done.show(intl.formatMessage(doneMarkMessages.updated));
     },
     onError: (error, _, before) => {
       showNotSaved(error);
@@ -128,15 +139,12 @@ export function useWorkspaceSavedViews<TState>({
     mutationFn: (view: SavedViewRecord) => client.savedView.delete(organizationSlug, view.id),
     onMutate: ({ id }) => {
       failure.clear();
+      setDeleted(null);
       return changeEarly((views) => views.filter((view) => view.id !== id));
     },
-    onSuccess: (_, { name, description, icon, state: deleted }) => {
-      toast(intl.formatMessage(messages.deleted, { name }), {
-        action: {
-          label: intl.formatMessage(messages.undo),
-          onClick: () => create.mutate({ name, description, icon, state: deleted }),
-        },
-      });
+    onSuccess: (_, view) => {
+      setDeleted(view);
+      announce(intl.formatMessage(messages.deleted, { name: view.name }));
     },
     onError: (error, _view, before) => {
       const title = intl.formatMessage(messages.deleteFailed);
@@ -146,6 +154,26 @@ export function useWorkspaceSavedViews<TState>({
   });
 
   const views = query.data ?? [];
+  const { mutate: createView } = create;
+  // One element until it changes, because the store passes it on to the toolbar.
+  const result = useMemo(
+    () =>
+      deleted ? (
+        <SavedViewDeleted
+          name={deleted.name}
+          onUndo={() => {
+            const { name, description, icon, state: deletedState } = deleted;
+            createView(
+              { name, description, icon, state: deletedState },
+              { onError: () => setDeleted(deleted) },
+            );
+          }}
+        />
+      ) : (
+        done.markAt()
+      ),
+    [createView, deleted, done],
+  );
   return useSavedViews({
     source: {
       views,
@@ -158,9 +186,13 @@ export function useWorkspaceSavedViews<TState>({
         if (view) remove.mutate(view);
       },
       failure,
+      result,
     },
     format,
     state,
-    onOpen,
+    onOpen: (next) => {
+      setDeleted(null);
+      onOpen(next);
+    },
   });
 }

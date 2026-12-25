@@ -293,6 +293,8 @@ export type ViewToolbarViewsProps = {
   onDeleteSavedView?: (viewId: string) => void;
   /** Double-clicking the view, or F2, edits its name in place. */
   onRenameSavedView?: (viewId: string, name: string) => void;
+  /** Says beside the saved views that one was just updated or deleted, with its Undo button. */
+  savedViewResult?: ReactNode;
   /** Set when the saved views didn't load. Offers to load them again. */
   onRetrySavedViews?: () => void;
   maxSavedViewNameLength?: number;
@@ -331,6 +333,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onUpdateSavedView,
   onDeleteSavedView,
   onRenameSavedView,
+  savedViewResult,
   onRetrySavedViews,
   maxSavedViewNameLength = 60,
   maxVisibleSavedViews = 5,
@@ -615,6 +618,8 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
               </span>
             </Button>
           ) : null}
+
+          {savedViewResult}
 
           {onNewView ? (
             <button

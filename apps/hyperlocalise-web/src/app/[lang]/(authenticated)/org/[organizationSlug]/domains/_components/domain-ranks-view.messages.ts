@@ -45,11 +45,6 @@ export const domainRanksViewMessages = defineMessages({
     id: "Cjmm2y/kv2",
     description: "Submit add keywords dialog",
   },
-  addSuccess: {
-    defaultMessage: "Keywords added to rank tracking.",
-    id: "M/bA5ZKYrc",
-    description: "Toast after adding rank-tracking keywords",
-  },
   ranksTable: {
     defaultMessage: "Tracked keywords",
     id: "5lUpTjXRdm",
@@ -109,11 +104,6 @@ export const domainRanksViewMessages = defineMessages({
     defaultMessage: "Refresh ranks",
     id: "SuICqSy+vo",
     description: "Re-check live SERP positions for tracked keywords",
-  },
-  refreshSuccess: {
-    defaultMessage: "Rank positions updated from live SERPs.",
-    id: "H+FDeSqW77",
-    description: "Toast after a successful rank refresh",
   },
   refreshError: {
     defaultMessage: "Couldn't refresh rank positions.",
