@@ -97,8 +97,8 @@ const meta = {
   args: {
     brandLogoUrl: emailStoryBrandLogoUrl,
     inboxUrl: emailStoryInboxUrl,
+    inboxLabel: "Open your Inbox",
     unsubscribeUrl: emailStoryUnsubscribeUrl,
-    unreadCount: 1,
     notifications: [commentNotification],
   } satisfies EmailStoryArgs,
   loaders: [
@@ -120,13 +120,12 @@ type Story = StoryObj<typeof meta>;
 
 export const SingleComment: Story = {
   args: {
-    unreadCount: 1,
     notifications: [commentNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      await canvas.findByText("You have 1 unread notification on Hyperlocalise.", {
+      await canvas.findByText("hans commented on TM - Enhance Messaging feature", {
         selector: "p, h1, h2",
       }),
     ).toBeInTheDocument();
@@ -137,7 +136,6 @@ export const SingleComment: Story = {
 
 export const SingleAssigned: Story = {
   args: {
-    unreadCount: 1,
     notifications: [assignedNotification],
   },
   play: async ({ canvasElement }) => {
@@ -163,7 +161,6 @@ export const QueryAnswered: Story = {
 
 export const DigestSameIssue: Story = {
   args: {
-    unreadCount: 2,
     notifications: digestSameIssueNotifications,
   },
   play: async ({ canvasElement }) => {
@@ -179,14 +176,12 @@ export const DigestSameIssue: Story = {
 
 export const DigestMultipleIssues: Story = {
   args: {
-    unreadCount: 4,
     notifications: digestMultipleIssuesNotifications,
   },
 };
 
 export const AllTypes: Story = {
   args: {
-    unreadCount: allTypesNotifications.length,
     notifications: allTypesNotifications,
   },
 };

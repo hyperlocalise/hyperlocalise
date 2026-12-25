@@ -22,7 +22,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { notificationPreferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/notification-preferences-form.messages";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
-import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -131,7 +130,10 @@ async function forgetSettings(person: Teammate) {
 async function readEmailed(person: Teammate) {
   const emails = await notificationEmailsTo(person.identity.email);
   for (const { subject, notificationIds } of emails) {
-    expect(subject).toBe(issueInboxNotificationsSubject(notificationIds.length));
+    // One notification is named in the subject, several are counted.
+    const counted = `You have ${notificationIds.length} unread notifications on Hyperlocalise.`;
+    if (notificationIds.length > 1) expect(subject).toBe(counted);
+    else expect(subject).not.toContain("unread");
   }
   return emails.map(({ notificationIds }) => notificationIds);
 }
