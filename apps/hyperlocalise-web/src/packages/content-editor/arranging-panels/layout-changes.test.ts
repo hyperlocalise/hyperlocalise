@@ -12,14 +12,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { describeContentEditorLayoutChange } from "./content-editor-layout-change-summary";
+import { describeContentEditorLayoutChange } from "./layout-changes";
 import {
   createContentEditorLayoutViewTab,
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
   moveContentEditorLayoutViewToSlot,
   type ContentEditorLayoutModel,
-} from "./content-editor-workspace-layout-model";
+} from "./layout-model";
 
 const base = createDefaultContentEditorLayout("strings");
 

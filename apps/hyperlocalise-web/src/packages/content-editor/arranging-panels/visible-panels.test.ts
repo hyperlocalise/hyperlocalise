@@ -12,12 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { CONTENT_EDITOR_DETAILS_VIEW_IDS } from "./content-editor-view-layouts";
+import { CONTENT_EDITOR_DETAILS_VIEW_IDS } from "./fixed-layouts";
 import {
   contentEditorVisibleViewsEqual,
   resolveContentEditorCompactVisibleViews,
   type ContentEditorCompactVisibleViewsLayout,
-} from "./content-editor-visible-views";
+} from "./visible-panels";
 
 const editing: ContentEditorCompactVisibleViewsLayout = {
   hasSelectedSegment: true,

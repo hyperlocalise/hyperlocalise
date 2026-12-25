@@ -14,7 +14,7 @@ import {
   CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   type ContentEditorDetailsSectionId,
 } from "@/packages/content-editor/describing-keys/details-sections-store";
-import type { ContentEditorViewId } from "./content-editor-view-registry";
+import type { ContentEditorViewId } from "./panels";
 
 /**
  * The fixed panes outside the docked workspace (the narrow workspace's tabs and the page's

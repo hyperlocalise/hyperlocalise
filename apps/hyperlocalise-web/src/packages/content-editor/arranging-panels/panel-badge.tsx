@@ -12,12 +12,16 @@
  */
 import { cn } from "@/lib/primitives/cn";
 
-import type { ContentEditorViewBadge as Badge } from "./views/content-editor-workspace-view-model";
+/** How many things a panel holds, and how much they matter. */
+export type ContentEditorPanelCount = {
+  count: number;
+  tone: "alert" | "warning" | "success" | "count";
+};
 
 /** Counts past this show as "99+" so the badge stays on the icon. */
 const MAX_SHOWN_COUNT = 99;
 
-const TONE_CLASS_NAMES: Record<Badge["tone"], string> = {
+const TONE_CLASS_NAMES: Record<ContentEditorPanelCount["tone"], string> = {
   alert: "bg-destructive-solid text-white",
   warning: "bg-warning-solid text-warning-foreground",
   success: "bg-success-solid text-success-foreground",
@@ -32,7 +36,7 @@ export function ContentEditorViewBadge({
   badge,
   pinned = false,
 }: {
-  badge: Badge;
+  badge: ContentEditorPanelCount;
   /** Over the corner of a rail icon, rather than inline after a tab name. */
   pinned?: boolean;
 }) {

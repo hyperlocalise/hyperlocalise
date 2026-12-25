@@ -17,12 +17,12 @@ import { cn } from "@/lib/primitives/cn";
 import {
   createContentEditorLayoutPreset,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
+} from "./starting-layouts";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutNode,
-} from "./views/content-editor-workspace-layout-model";
+} from "./layout-model";
 
 /** Share of the picture for a node that fills what the others leave, like the centre. */
 const FILL_WEIGHT = 3;
@@ -85,7 +85,7 @@ function ThumbnailNode({ node }: { node: ContentEditorLayoutNode }) {
  * A small picture of a starting layout, drawn from the preset's own model so it always
  * matches what picking it does. The place where you translate is tinted.
  */
-export function ContentEditorLayoutPresetThumbnail({
+export function ContentEditorLayoutThumbnail({
   preset,
   family,
   className,

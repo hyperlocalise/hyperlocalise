@@ -54,7 +54,7 @@ import {
 } from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
+import { clearSavedContentEditorLayouts } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
 const meta = {
   title: "CAT/Editor",

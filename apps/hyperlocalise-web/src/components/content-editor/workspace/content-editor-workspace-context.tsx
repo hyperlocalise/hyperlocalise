@@ -25,7 +25,7 @@ import {
   createCatWorkspace,
   type CreateCatWorkspaceOptions,
 } from "./content-editor-workspace-orchestrator";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 export const ContentEditorWorkspaceContext =
   createContext<ContentEditorWorkspaceOrchestrator | null>(null);

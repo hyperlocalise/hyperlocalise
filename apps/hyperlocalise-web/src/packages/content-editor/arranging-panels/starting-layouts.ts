@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorViewId } from "./content-editor-view-registry";
+import type { ContentEditorViewId } from "./panels";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID,
@@ -23,7 +23,7 @@ import {
   type ContentEditorLayoutModel,
   type ContentEditorLayoutNode,
   type ContentEditorLayoutTabset,
-} from "./content-editor-workspace-layout-model";
+} from "./layout-model";
 
 /*
  * Starting layouts. Each is a plain `WorkspaceModel` factory; picking one replaces the

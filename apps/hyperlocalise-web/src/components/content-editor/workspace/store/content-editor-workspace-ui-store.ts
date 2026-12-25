@@ -15,8 +15,8 @@ import { makeAutoObservable } from "mobx";
 import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 
 import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
-import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import type { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import { sameSegmentIdList } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
@@ -47,7 +47,7 @@ import {
   writeCatFilesPanelCollapsed,
   writeCatHiddenFilesHidden,
   writeCatShortcutHintsHidden,
-} from "@/components/content-editor/workspace/content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,

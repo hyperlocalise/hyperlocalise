@@ -12,22 +12,22 @@
  */
 import { computedStruct, makeAutoObservable, observableRef } from "mobx";
 
-import { readCatFilesPanelCollapsed } from "../content-editor-workspace-panel-state";
+import { readCatFilesPanelCollapsed } from "./remembered-panels";
 import {
   describeContentEditorLayoutChange,
   type ContentEditorLayoutChangeSummary,
-} from "../views/content-editor-layout-change-summary";
+} from "./layout-changes";
 import {
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
   isContentEditorLayoutPresetId,
   type ContentEditorLayoutPresetId,
-} from "../views/content-editor-layout-presets";
+} from "./starting-layouts";
 import {
   CONTENT_EDITOR_VIEWS,
   type ContentEditorViewId,
   type ContentEditorViewSlot,
-} from "../views/content-editor-view-registry";
+} from "./panels";
 import {
   collapseContentEditorLayoutView,
   syncContentEditorEditorWithPreview,
@@ -50,14 +50,14 @@ import {
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
-} from "../views/content-editor-workspace-layout-model";
+} from "./layout-model";
 import {
   findLayoutTabset,
   isLayoutSlotCollapsed,
   selectLayoutSlotOf,
   setLayoutSlotCollapsed,
   type ContentEditorLayoutEdgeSlot,
-} from "../views/content-editor-workspace-layout-slots";
+} from "./layout-slots";
 
 /** Why the model changed, as the workspace host reports it. */
 export type ContentEditorLayoutChange = {

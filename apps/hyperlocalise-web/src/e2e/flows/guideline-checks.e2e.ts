@@ -20,7 +20,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";

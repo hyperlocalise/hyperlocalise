@@ -38,7 +38,7 @@ import {
   concordanceFailedCheckId,
   contextLookupFailedCheckId,
 } from "./content-editor-lookup-failure-checks";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 
 /** What the controller fetches for a string, keyed by the views that show it. */
 export type ContentEditorIntelligenceFetch = "concordance" | "agentContext" | "visualContext";

@@ -17,7 +17,7 @@ import {
   type ContentEditorLayoutModel,
   type ContentEditorLayoutNode,
   type ContentEditorLayoutTabset,
-} from "./content-editor-workspace-layout-model";
+} from "./layout-model";
 import {
   findLayoutTabset,
   insertLayoutTabsetAtEdge,
@@ -25,7 +25,7 @@ import {
   selectLayoutSlotOf,
   selectLayoutSlotTabsets,
   setLayoutSlotCollapsed,
-} from "./content-editor-workspace-layout-slots";
+} from "./layout-slots";
 
 function tabset(id: string, extra: Partial<ContentEditorLayoutTabset> = {}) {
   return { type: "tabset", id, tabs: [], ...extra } as ContentEditorLayoutTabset;

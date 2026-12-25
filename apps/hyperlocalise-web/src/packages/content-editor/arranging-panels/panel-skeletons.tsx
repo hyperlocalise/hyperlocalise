@@ -19,7 +19,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { contentEditorWorkspaceSkeletonMessages } from "./content-editor-workspace-skeleton.messages";
+import { contentEditorWorkspaceSkeletonMessages } from "./panel-skeletons.messages";
 
 export function ContentEditorEditorPanelSkeleton() {
   const intl = useIntl();

@@ -13,16 +13,10 @@
 import type { IntlShape, MessageDescriptor } from "react-intl";
 import type { TabDropTarget, WorkspaceDropEdge } from "react-resizable-panels";
 
-import { contentEditorWorkspaceCompassMessages as messages } from "./content-editor-workspace-compass.messages";
-import {
-  getContentEditorView,
-  type ContentEditorViewId,
-} from "./views/content-editor-view-registry";
-import type {
-  ContentEditorLayoutModel,
-  ContentEditorLayoutTabset,
-} from "./views/content-editor-workspace-layout-model";
-import { selectLayoutSlotOf } from "./views/content-editor-workspace-layout-slots";
+import { contentEditorWorkspaceCompassMessages as messages } from "./docking-compass.messages";
+import { getContentEditorView, type ContentEditorViewId } from "./panels";
+import type { ContentEditorLayoutModel, ContentEditorLayoutTabset } from "./layout-model";
+import { selectLayoutSlotOf } from "./layout-slots";
 
 /*
  * Where a dragged (or keyboard-moved) panel will land, in the words the editor shows:

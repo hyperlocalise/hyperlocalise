@@ -16,16 +16,14 @@ import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-import { contentEditorWorkspaceViewModeMessages as viewModeMessages } from "@/components/content-editor/shared/content-editor.messages";
-
-import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
-import type { ContentEditorLayoutChangeSummary } from "./views/content-editor-layout-change-summary";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 import {
-  getContentEditorView,
-  type ContentEditorViewId,
-} from "./views/content-editor-view-registry";
-import type { ContentEditorLayoutEdgeSlot } from "./views/content-editor-workspace-layout-slots";
+  contentEditorLayoutMessages as messages,
+  contentEditorWorkspaceViewModeMessages as viewModeMessages,
+} from "./layout.messages";
+import type { ContentEditorLayoutChangeSummary } from "./layout-changes";
+import type { ContentEditorLayoutPresetId } from "./starting-layouts";
+import { getContentEditorView, type ContentEditorViewId } from "./panels";
+import type { ContentEditorLayoutEdgeSlot } from "./layout-slots";
 
 export const CONTENT_EDITOR_LAYOUT_PRESET_LABELS: Record<
   ContentEditorLayoutPresetId,

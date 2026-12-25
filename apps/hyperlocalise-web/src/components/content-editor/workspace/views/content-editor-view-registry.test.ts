@@ -19,9 +19,13 @@ import {
   CONTENT_EDITOR_DETAILS_VIEW_IDS,
   CONTENT_EDITOR_FILE_LAYOUT,
   CONTENT_EDITOR_FILES_LAYOUT,
-} from "./content-editor-view-layouts";
+} from "@/packages/content-editor/arranging-panels/fixed-layouts";
+import { CONTENT_EDITOR_VIEW_MODULES } from "./content-editor-view-modules";
 import { CONTENT_EDITOR_BUNDLED_VIEWS } from "./content-editor-view-outlet";
-import { CONTENT_EDITOR_VIEWS, getContentEditorView } from "./content-editor-view-registry";
+import {
+  CONTENT_EDITOR_VIEWS,
+  getContentEditorView,
+} from "@/packages/content-editor/arranging-panels/panels";
 
 describe("content editor view registry", () => {
   it("registers each view once", () => {
@@ -45,7 +49,7 @@ describe("content editor view registry", () => {
 
   it("loads each view as a component module", async () => {
     for (const view of CONTENT_EDITOR_VIEWS) {
-      const module = await view.load();
+      const module = await CONTENT_EDITOR_VIEW_MODULES[view.id]();
       // Observer views are memo objects; plain views are functions.
       expect(["function", "object"]).toContain(typeof module.default);
       expect(module.default).toBeTruthy();
@@ -54,9 +58,8 @@ describe("content editor view registry", () => {
 
   it("bundles the same components the registry loads", async () => {
     for (const [id, component] of Object.entries(CONTENT_EDITOR_BUNDLED_VIEWS)) {
-      const module = await getContentEditorView(
-        id as keyof typeof CONTENT_EDITOR_BUNDLED_VIEWS,
-      ).load();
+      const module =
+        await CONTENT_EDITOR_VIEW_MODULES[id as keyof typeof CONTENT_EDITOR_BUNDLED_VIEWS]();
       expect(module.default).toBe(component);
     }
   });

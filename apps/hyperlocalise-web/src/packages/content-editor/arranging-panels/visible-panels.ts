@@ -10,12 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorCompactPanel } from "../store/content-editor-workspace-view-inputs-store";
-import {
-  CONTENT_EDITOR_COMPACT_LAYOUT,
-  CONTENT_EDITOR_FILE_LAYOUT,
-} from "./content-editor-view-layouts";
-import type { ContentEditorViewId } from "./content-editor-view-registry";
+import { CONTENT_EDITOR_COMPACT_LAYOUT, CONTENT_EDITOR_FILE_LAYOUT } from "./fixed-layouts";
+import type { ContentEditorViewId } from "./panels";
+
+/** The tabs of the narrow workspace: the open string, the list of strings, and Details. */
+export type ContentEditorCompactPanel = "edit" | "queue" | "ai";
 
 /** What decides which views the narrow workspace, or a workspace with no string open, shows. */
 export type ContentEditorCompactVisibleViewsLayout = {

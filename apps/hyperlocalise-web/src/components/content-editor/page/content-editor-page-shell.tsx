@@ -21,7 +21,7 @@ import { ContentEditorPageBody } from "@/packages/content-editor/opening-files/p
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
-import { CONTENT_EDITOR_FILES_LAYOUT } from "@/components/content-editor/workspace/views/content-editor-view-layouts";
+import { CONTENT_EDITOR_FILES_LAYOUT } from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/views/content-editor-view-outlet";
 import { cn } from "@/lib/primitives/cn";
 

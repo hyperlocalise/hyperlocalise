@@ -16,10 +16,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  isWithinDragThreshold,
-  useContentEditorDragThreshold,
-} from "./use-content-editor-drag-threshold";
+import { isWithinDragThreshold, useContentEditorDragThreshold } from "./use-drag-threshold";
 
 function Harness() {
   const ref = useRef<HTMLDivElement>(null);

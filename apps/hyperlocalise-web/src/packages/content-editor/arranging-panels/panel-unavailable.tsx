@@ -17,8 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
-import type { ContentEditorViewDefinition } from "./content-editor-view-registry";
-import { contentEditorViewUnavailableMessages as messages } from "./content-editor-view-registry.messages";
+import type { ContentEditorViewDefinition } from "./panels";
+import { contentEditorViewUnavailableMessages as messages } from "./panels.messages";
 
 /** Takes a view's place when it doesn't apply to the open file, so the layout stays put. */
 export function ContentEditorViewUnavailable({ view }: { view: ContentEditorViewDefinition }) {

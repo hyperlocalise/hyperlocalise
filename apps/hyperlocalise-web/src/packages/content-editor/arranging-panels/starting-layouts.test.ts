@@ -17,7 +17,7 @@ import {
   CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID,
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
-} from "./content-editor-layout-presets";
+} from "./starting-layouts";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS,
@@ -25,12 +25,8 @@ import {
   collectLayoutViewIds,
   normalizeContentEditorLayout,
   selectVisibleLayoutViews,
-} from "./content-editor-workspace-layout-model";
-import {
-  listLayoutTabsets,
-  selectLayoutSlotOf,
-  setLayoutSlotCollapsed,
-} from "./content-editor-workspace-layout-slots";
+} from "./layout-model";
+import { listLayoutTabsets, selectLayoutSlotOf, setLayoutSlotCollapsed } from "./layout-slots";
 
 describe("content editor layout presets", () => {
   it.each(CONTENT_EDITOR_LAYOUT_PRESET_IDS)(
