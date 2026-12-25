@@ -86,6 +86,11 @@ build-guideline-ingest-lambda: ## build the guideline-ingest Lambda bootstrap bi
 	@mkdir -p dist/guideline-ingest-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/guideline-ingest-lambda/bootstrap ./apps/guideline-ingest-lambda
 
+.PHONY: build-eval-lambda
+build-eval-lambda: ## build the eval Lambda bootstrap binary
+	@mkdir -p dist/eval-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/eval-lambda/bootstrap ./apps/eval-lambda
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
