@@ -34,6 +34,9 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "domainSearchConsole",
   "domains",
   "githubAutomation",
+  "evalDetail",
+  "evalReview",
+  "evals",
   "glossaries",
   "glossaryConcept",
   "glossaryDetail",
@@ -368,6 +371,42 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Automation for this GitHub repository.",
       id: "JZ8VB1KS5d",
       description: "Document description for a GitHub repository automation page",
+    },
+  },
+  evalDetail: {
+    title: {
+      defaultMessage: "Eval",
+      id: "HvtHvwQPwf",
+      description: "Document title for the page of one eval, a comparison of two AI versions",
+    },
+    description: {
+      defaultMessage: "Which of two AI models or prompts translates better.",
+      id: "tp1OSUD0Ep",
+      description: "Document description for the page of one eval",
+    },
+  },
+  evalReview: {
+    title: {
+      defaultMessage: "Compare translations",
+      id: "B9kbJx424f",
+      description: "Document title for the page where people compare two translations",
+    },
+    description: {
+      defaultMessage: "Pick the better of two translations.",
+      id: "dvXpH1SEOy",
+      description: "Document description for the page where people compare two translations",
+    },
+  },
+  evals: {
+    title: {
+      defaultMessage: "Evals",
+      id: "0ZLf6JV43N",
+      description: "Document title for the list of evals, which compare AI models and prompts",
+    },
+    description: {
+      defaultMessage: "Compare AI models and prompts on your own approved translations.",
+      id: "eNwHCVtadY",
+      description: "Document description for the list of evals",
     },
   },
   glossaries: {

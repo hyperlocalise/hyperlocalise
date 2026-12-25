@@ -18,6 +18,7 @@ import { GoSvcCatApi } from "./go-svc-cat-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
+import { GoSvcEvalsApi } from "./go-svc-evals-api";
 import { GoSvcGitlabApi } from "./go-svc-gitlab-api";
 import { GoSvcGlossaryApi } from "./go-svc-glossary-api";
 import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
@@ -75,6 +76,7 @@ export class GoSvcClient {
   readonly dictionary: GoSvcDictionaryApi;
   readonly editorExport: GoSvcEditorExportApi;
   readonly domains: GoSvcDomainsApi;
+  readonly evals: GoSvcEvalsApi;
   readonly glossary: GoSvcGlossaryApi;
   readonly gitlab: GoSvcGitlabApi;
   readonly guidelines: GoSvcGuidelinesApi;
@@ -122,6 +124,7 @@ export class GoSvcClient {
     this.dictionary = new GoSvcDictionaryApi(request);
     this.editorExport = new GoSvcEditorExportApi(request);
     this.domains = new GoSvcDomainsApi(request);
+    this.evals = new GoSvcEvalsApi(request);
     this.glossary = new GoSvcGlossaryApi(request);
     this.gitlab = new GoSvcGitlabApi(request);
     this.guidelines = new GoSvcGuidelinesApi(request);

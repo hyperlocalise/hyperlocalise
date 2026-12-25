@@ -32,6 +32,7 @@ import {
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
+  WORKSPACE_EVALS_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
@@ -78,6 +79,13 @@ export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_HYPERLAB_FLAG,
   defaultValue: false,
   description: "Hyperlab experiments and feature flags for customer applications.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EVALS_FLAG,
+  defaultValue: false,
+  description: "Evals that compare two models or prompts on approved strings.",
   adapter: workosAdapter(),
 });
 
