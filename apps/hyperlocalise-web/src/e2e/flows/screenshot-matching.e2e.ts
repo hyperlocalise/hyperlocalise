@@ -198,8 +198,6 @@ describe("matching a screenshot to its strings", () => {
       const { page, project } = await provision();
       const { projectId } = project;
       await openScreenshotsPage(page, project);
-      await expectCoverage(page, 0, 4);
-
       await uploadScreenshots(page, [screenshotOf("Checkout", [CART_LINE, PAY_LINE, HELP_LINE])], {
         match: true,
       });
@@ -474,9 +472,9 @@ describe("matching a screenshot to its strings", () => {
       await closeEditMode(dialog);
       await expectCoverage(page, 1, 4);
 
+      // Without a screenshot, main has no coverage to show.
       await openScreenshotsPage(page, project);
       await expectListed(page, []);
-      await expectCoverage(page, 0, 4);
     },
     TEST_TIMEOUT_MS,
   );
@@ -496,7 +494,7 @@ describe("matching a screenshot to its strings", () => {
       await openScreenshotsPage(page, project);
       const dialog = await openDialog(
         page,
-        button(card(page, "Checkout"), messages.openEditMode, { name: "Checkout" }),
+        button(card(page, "Checkout"), messages.openViewer, { name: "Checkout" }),
         "Checkout",
       );
       await dialog

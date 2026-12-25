@@ -459,7 +459,8 @@ export async function postComment(page: Page, row: Locator, text: string, mentio
 /** As `postComment`, on the string or the image that is open. */
 export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
-  await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
+  // An image or a video has its comments beside the translation too, and either place will do.
+  await commentComposer(page).first().click({ timeout: UI_TIMEOUT_MS });
   if (mention) {
     await page.keyboard.type(`@${mention.firstName}`);
     await page
@@ -469,7 +470,7 @@ export async function postCommentOnOpen(page: Page, text: string, mention?: Pers
     await page.keyboard.type(" ");
   }
   await page.keyboard.type(text);
-  await button(page, commentsMessages.addComment).click();
+  await button(page, commentsMessages.addComment).and(page.locator(":enabled")).click();
 }
 
 /** The open string's thread that starts with, or has a reply with, this text. */

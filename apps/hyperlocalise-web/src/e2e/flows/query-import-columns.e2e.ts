@@ -97,7 +97,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
     button(queries, issueSheetImportMenuMessages.import),
     uiText(issueSheetImportMenuMessages.importCsv),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(importMessages.title), exact: true });
+  // Its title changes with the step.
+  const dialog = page.getByRole("dialog");
   await dialog.locator('input[type="file"]').setInputFiles(csvFile("queries.csv", rows));
   return dialog;
 }

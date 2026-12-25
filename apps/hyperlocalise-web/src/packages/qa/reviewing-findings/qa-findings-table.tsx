@@ -276,6 +276,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   canPromote,
   actions,
   renderReviewLink,
+  renderQueryLink,
   renderCheckSetting,
   renderSendMenus,
   lastCompletedByProject,
@@ -292,6 +293,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   actions: QaFindingActions;
   /** The link to the string in the editor. Its label is added to it. */
   renderReviewLink: (finding: QaFindingRow) => ReactElement;
+  /** The link to the query made from a finding. It shows the query's identifier. */
+  renderQueryLink: (query: { issueIdentifier: string; className: string }) => ReactElement;
   /** How strict the finding's check is, for its details. See `QaCheckSettingCard`. */
   renderCheckSetting?: (finding: QaFindingRow) => ReactNode;
   /** The menus that file the selected findings in Linear or Jira. */
@@ -1100,6 +1103,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               ]
                 .filter(Boolean)
                 .join(" · ")}
+            </DescriptionItem>
+          ) : null}
+          {finding.issueIdentifier ? (
+            <DescriptionItem label={intl.formatMessage(originalMessages.query)}>
+              {renderQueryLink({
+                issueIdentifier: finding.issueIdentifier,
+                className: "underline underline-offset-2",
+              })}
             </DescriptionItem>
           ) : null}
           {finding.linearIssue ? (

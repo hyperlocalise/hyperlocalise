@@ -61,6 +61,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { chooseOption } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import {
   openTranslateDialog,
@@ -282,8 +283,12 @@ async function translate(
   }, FILE_JOB_WORK);
 }
 
-function dialogOption(dialog: Locator, label: MessageDescriptor) {
-  return dialog.getByRole("checkbox", { name: uiText(label), exact: true });
+/** Chooses what fills strings before the agent does: the project's settings, the job's or nothing. */
+function choosePretranslation(page: Page, dialog: Locator, option: MessageDescriptor) {
+  const select = dialog.getByRole("combobox", {
+    name: uiText(translateFileDialogMessages.pretranslationLabel),
+  });
+  return chooseOption(page, select, uiText(option));
 }
 
 describe("pre-translation settings", () => {
@@ -428,7 +433,11 @@ describe("pre-translation settings", () => {
         };
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(dialog, translateFileDialogMessages.pretranslationOverride).click();
+          await choosePretranslation(
+            page,
+            dialog,
+            translateFileDialogMessages.pretranslationOverride,
+          );
           await changeFields(page, dialog, changes);
         });
         expectSucceeded(job);
@@ -494,7 +503,7 @@ describe("pre-translation settings", () => {
         await changeSettings(page, project, { aiFill: false });
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(dialog, translateFileDialogMessages.forceUntranslated).click();
+          await choosePretranslation(page, dialog, translateFileDialogMessages.forceUntranslated);
         });
         expectSucceeded(job);
 

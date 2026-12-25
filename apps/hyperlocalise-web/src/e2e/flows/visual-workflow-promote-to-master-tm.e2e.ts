@@ -380,7 +380,7 @@ describe("the Promote to Master TM workflow step", () => {
         .getByRole("textbox", { name: uiText(settingUpStepsMessages.promoteTargetLocale) })
         .fill("fr-FR");
       await nodeCard(page, PROMOTE_NODE_ID)
-        .getByText(languageNameText("fr-FR"), { exact: true })
+        .getByText(languageNameText("fr-FR"))
         .waitFor({ state: "visible" });
       await save(page);
       run = await runTest(page, workflowId);

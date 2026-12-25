@@ -106,7 +106,10 @@ export async function readLanguageOrder(page: Page) {
     .filter({ has: page.getByRole("meter") })
     .all();
   return Promise.all(
-    rows.map((row) => row.getByRole("rowheader").innerText()),
+    // Without the flag before the name.
+    rows.map((row) =>
+      row.getByRole("rowheader").locator('[data-slot="language"] > :last-child').innerText(),
+    ),
   );
 }
 

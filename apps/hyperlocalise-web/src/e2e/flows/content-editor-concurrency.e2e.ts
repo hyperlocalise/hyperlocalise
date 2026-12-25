@@ -396,7 +396,7 @@ describe("two people, or a person and a job, editing the same file", () => {
           overwriteUnapproved: true,
           translations: [{ locale: FRENCH, text: "Panier vide (machine)" }],
         });
-        expect(written).toEqual({ status: "saved", locales: [] });
+        expect(written).toEqual({ status: "saved", locales: [], repeatedLocales: [] });
         expect((await readTranslations(projectId))["cart.empty"]).toEqual({
           text: "Le panier est vide",
           status: "draft",
