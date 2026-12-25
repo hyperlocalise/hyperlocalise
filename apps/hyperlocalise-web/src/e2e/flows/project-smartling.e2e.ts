@@ -17,7 +17,7 @@ import { eq } from "drizzle-orm";
 import type { Locator } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 

@@ -113,33 +113,6 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "yJtQmL9RYq",
     description: "How many project syncs run with a GitLab connection",
   },
-  remove: {
-    defaultMessage: "Remove",
-    id: "CEvOadGE6K",
-    description: "Button that starts removing one GitLab connection",
-  },
-  removeConfirm: {
-    defaultMessage:
-      "Removing this connection affects everyone in the workspace. {count, plural, =0 {} one {# project sync uses it and will stop until it is given another connection.} other {# project syncs use it and will stop until they are given another connection.}}",
-    id: "HxWOvKpnhC",
-    description:
-      "Asks for confirmation before removing a GitLab connection, with how many project syncs use it",
-  },
-  removeNow: {
-    defaultMessage: "Remove connection",
-    id: "GqszOf+J5n",
-    description: "Button that removes a GitLab connection after confirmation",
-  },
-  removing: {
-    defaultMessage: "Removing…",
-    id: "r2eGswphgY",
-    description: "Button text while a GitLab connection is being removed",
-  },
-  removeFailed: {
-    defaultMessage: "Couldn't remove the GitLab connection.",
-    id: "oGjbiB+O0o",
-    description: "Toast when removing a GitLab connection fails",
-  },
   connectedDescription: {
     defaultMessage: "Connected to {serverUrl} as {username}.",
     id: "TYbrzdSaf3",
@@ -333,5 +306,22 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     defaultMessage: "Copy {address}",
     id: "PB265CvM2+",
     description: "Accessible label for copying one fixed outgoing address",
+  },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "szPOjEl4Tn",
+    description: "Button that starts removing one GitLab connection",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "It is removed for everyone in the workspace. {count, plural, =0 {} one {# project sync uses it and stops until it is given another connection.} other {# project syncs use it and stop until they are given another connection.}}",
+    id: "cifeiE5VlP",
+    description:
+      "What happens after a GitLab connection is removed, with how many project syncs use it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need an access token.",
+    id: "F2MzO4DGHb",
+    description: "What people need to connect GitLab again, in the question before it is removed",
   },
 });

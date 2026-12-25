@@ -18,13 +18,13 @@ import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/reac
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
-import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
+import { ContentEditorSegmentMaxLengthEditor } from "@/packages/content-editor/changing-strings/length-limit";
 import {
   ContentEditorSourceTextEditor,
   useContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
@@ -53,12 +53,12 @@ import {
   contentEditorIntelligencePanelMessages,
   contentEditorVisualContextPanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import type {
   ContentEditorContentKind,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorDetailsSectionId } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 
 import {
@@ -68,9 +68,9 @@ import {
 } from "./content-editor-details-sections";
 import { ContentEditorAgentContext } from "./content-editor-agent-context";
 import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
-import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
-import { ContentEditorTmFragmentList } from "./content-editor-tm-fragment-list";
-import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
+import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
+import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
@@ -82,6 +82,7 @@ import { ContentEditorKeyContextEditor } from "./content-editor-key-context-edit
 import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import { splitAgentContext } from "./split-agent-context";
+import { ContentEditorWorkspaceEditTmSegment } from "./content-editor-workspace-edit-tm-segment";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
@@ -275,9 +276,18 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                   ? { sourceText, locale: props.targetLocale }
                   : undefined
               }
-              organizationSlug={canUseMatches ? organizationSlug : undefined}
-              projectId={canUseMatches ? projectId : undefined}
-              sourceLocale={canUseMatches ? sourceLocale : undefined}
+              renderEditDialog={
+                canUseMatches && organizationSlug && projectId && sourceLocale
+                  ? (dialog) => (
+                      <ContentEditorWorkspaceEditTmSegment
+                        {...dialog}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        sourceLocale={sourceLocale}
+                      />
+                    )
+                  : undefined
+              }
               onTmSegmentMutated={onTmSegmentMutated}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />

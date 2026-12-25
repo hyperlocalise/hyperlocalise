@@ -16,7 +16,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { DueDate } from "@/components/ui/due-date";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";

@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { FailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
@@ -22,7 +22,6 @@ import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -40,7 +39,7 @@ import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-temp
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { List, ListItem } from "@/components/ui/list";
 
-import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { ProjectTemplateDialog } from "./project-template-dialog";
 import {
   createEmptyProjectTemplateForm,
@@ -129,7 +128,9 @@ export function ProjectTemplatesPageContent({
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
 
+  const saveFailure = useFailureNotice();
   const saveTemplate = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async ({
       values,
       templateId,
@@ -156,7 +157,7 @@ export function ProjectTemplatesPageContent({
         projectTemplate.id,
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => saveFailure.show(intl.formatMessage(messages.saveFailed), error.message),
   });
 
   const deleteTemplate = useMutation({
@@ -183,9 +184,11 @@ export function ProjectTemplatesPageContent({
   // editor opens only once the memories have loaded.
   const resources = resourcesQuery.data;
   const openCreate = () => {
+    saveFailure.clear();
     setDialog({ mode: "create", initialValues: createEmptyProjectTemplateForm() });
   };
   const openEdit = (template: ProjectTemplateRecord) => {
+    saveFailure.clear();
     const writable = new Set(
       (resources?.memories ?? []).filter((memory) => memory.canWrite).map((memory) => memory.id),
     );
@@ -335,6 +338,7 @@ export function ProjectTemplatesPageContent({
         glossaries={resourcesQuery.data?.glossaries ?? []}
         jobTemplates={jobTemplatesQuery.data ?? []}
         isSaving={saveTemplate.isPending}
+        failure={saveFailure.notice}
         onOpenChange={(open) => {
           if (!open) {
             setDialog(null);

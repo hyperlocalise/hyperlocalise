@@ -19,9 +19,9 @@ import {
   hasQaFindingFilters,
   QA_FILTER_ALL,
   type QaFindingFocus,
-} from "@/components/qa/qa-filters-store";
-import type { QaFindingFilterKey } from "@/components/qa/qa-filter";
-import { QaSearchStore } from "@/components/qa/qa-search-store";
+} from "@/packages/qa/reviewing-findings/qa-filters-store";
+import type { QaFindingFilterKey } from "@/packages/qa/reviewing-findings/qa-finding-filter-bar";
+import { QaSearchStore } from "@/packages/qa/reviewing-findings/qa-search-store";
 
 export type QaWorkspaceFindingFocus = QaFindingFocus & {
   projectId?: string;

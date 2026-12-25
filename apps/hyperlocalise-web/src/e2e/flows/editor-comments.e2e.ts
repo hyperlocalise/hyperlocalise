@@ -19,12 +19,12 @@ import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[orga
 import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { mentioningMessages } from "@/packages/editing-markdown/mentioning/mentioning.messages";
+import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -478,10 +478,10 @@ describe("comments, mentions and linked issues on a string", () => {
       await openContentEditor(page, project, file.sourcePath);
       const linked = await openLinkedIssues(page, editorRow(page, CART));
       const types = [
-        ["context_request", issueSheetSharedMessages.issueTypeContextRequest],
-        ["source_mistake", issueSheetSharedMessages.issueTypeSourceMistake],
-        ["translation_mistake", issueSheetSharedMessages.issueTypeTranslationMistake],
-        ["general_question", issueSheetSharedMessages.issueTypeGeneralQuestion],
+        ["context_request", issueLabelMessages.issueTypeContextRequest],
+        ["source_mistake", issueLabelMessages.issueTypeSourceMistake],
+        ["translation_mistake", issueLabelMessages.issueTypeTranslationMistake],
+        ["general_question", issueLabelMessages.issueTypeGeneralQuestion],
       ] as const;
       for (const [issueType, label] of types) {
         const title = `Raised as ${issueType}`;

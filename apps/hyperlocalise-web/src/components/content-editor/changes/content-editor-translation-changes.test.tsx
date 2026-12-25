@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import {
   readContentEditorTrackChanges,

@@ -15,7 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";

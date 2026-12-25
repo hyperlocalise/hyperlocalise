@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -30,6 +31,11 @@ type glossaryAPI struct {
 }
 
 type glossaryActor struct{ userID, organizationID, role string }
+
+// languageLog logs what the actor changes for open editors.
+func (a glossaryActor) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: a.organizationID, UserID: a.userID}
+}
 
 func (a glossaryActor) canManageGlossaries() bool {
 	return a.role == "admin" || a.role == "localization_manager"

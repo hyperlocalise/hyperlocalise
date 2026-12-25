@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { FileIcon } from "@phosphor-icons/react";
@@ -29,7 +31,6 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { issueSourcePathPickerMessages as messages } from "./issue-source-path-picker.messages";
@@ -69,7 +70,13 @@ export function IssueSourcePathPicker({
         render={
           <PropertyPill
             // The name tells files apart in a slim panel. The list and the label have the path.
-            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            icon={
+              value?.trim() ? (
+                <FileKindIcon path={value} size="small" />
+              ) : (
+                <FileIcon aria-hidden className="text-subtle-foreground" />
+              )
+            }
             empty={!linked}
             disabled={disabled}
             aria-label={`${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`}
@@ -111,29 +118,7 @@ export function IssueSourcePathPicker({
                         setOpen(false);
                       }}
                     >
-                      <Text
-                        tagName="span"
-                        minWidth="0"
-                        flexSize="grow"
-                        lineClamp={1}
-                        size="inherit"
-                      >
-                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                          {file.filename}
-                        </Text>
-                        {file.filename !== file.sourcePath ? (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            font="mono"
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {file.sourcePath}
-                          </Text>
-                        ) : null}
-                      </Text>
+                      <FileLabel path={file.sourcePath} />
                     </CommandItem>
                   )}
                 </CommandItems>

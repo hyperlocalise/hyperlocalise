@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, screen } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -141,6 +141,24 @@ export const ChangeRoleDialogOpen: Story = {
     await expect(await screen.findByRole("dialog", { name: "Change role" })).toBeInTheDocument();
     await expect(
       await screen.findByText("Choose a new workspace role for Mina Chen."),
+    ).toBeInTheDocument();
+  },
+};
+
+export const RemoveMember: Story = {
+  args: { removingMember: mina },
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Remove Mina Chen?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Remove member" }));
+    await expect(args.onRemoveMember).toHaveBeenCalledWith(mina.workosUserId);
+  },
+};
+
+export const RevokeInvitation: Story = {
+  args: { removingMember: { ...otto, status: "invited" } },
+  play: async () => {
+    await expect(
+      await screen.findByRole("alertdialog", { name: `Revoke the invitation for ${otto.email}?` }),
     ).toBeInTheDocument();
   },
 };

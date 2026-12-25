@@ -13,11 +13,8 @@
 import { z } from "zod";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
-import type {
-  TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaSegmentInput,
-} from "./types";
+import type { TranslationQaCheck, TranslationQaSegmentInput } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import { validateTranslationSegment } from "./validate-segment";
 
 import { QA_MODES } from "./check-catalogue";
@@ -27,7 +24,7 @@ import {
   QA_CUSTOM_CHECK_ID_PREFIX,
   type QaCheckPolicy,
   type QaCustomCheck,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 
 export const QA_CHECK_VERSION = 4;
 const checksSchema = z.array(

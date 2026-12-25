@@ -17,8 +17,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 
 import { contextCoverageCardMessages } from "@/components/visual-context/context-coverage-card.messages";
 import { db, schema } from "@/lib/database/client";

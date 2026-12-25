@@ -34,13 +34,13 @@ import {
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
-import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
-import { JobBoard } from "@/packages/tracking-jobs/job-board";
-import { JobList, type JobListSelection } from "@/packages/tracking-jobs/job-list";
-import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
-import { JobsListToolbar } from "./jobs-list-toolbar";
+import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
+import { JobBoard } from "@/packages/jobs/tracking-jobs/job-board";
+import { JobList, type JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
+import { JobToolbar } from "@/packages/jobs/tracking-jobs/job-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
-import type { SavedViews } from "@/packages/saving-views/saved-views-store";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import type { JobsPageStore } from "./jobs-page-store";
 import {
   buildJobDetailHref,
@@ -49,7 +49,7 @@ import {
   type JobsViewMode,
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
-import { MyJobsView } from "./my-jobs-view";
+import { WorkspaceMyJobs } from "./workspace-my-jobs";
 import { useTrackedJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
@@ -612,7 +612,7 @@ export const JobsPageView = observer(function JobsPageView({
       title={nativeJobsTitle}
       selectionBar={
         nativeSelection && pageStore ? (
-          <JobsBulkActionBar
+          <WorkspaceJobSelectionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
             jobs={visibleNativeJobs}
@@ -647,7 +647,7 @@ export const JobsPageView = observer(function JobsPageView({
   );
   const jobsSection = (
     <Rows tagName="section" spacing="4u">
-      <JobsListToolbar
+      <JobToolbar
         searchDraft={search}
         onSearchDraftChange={setSearch}
         statusFilter={selectedStatusFilter}
@@ -671,7 +671,7 @@ export const JobsPageView = observer(function JobsPageView({
       />
 
       {isPersonalWork ? (
-        <MyJobsView
+        <WorkspaceMyJobs
           assignedJobs={
             showTmsSection
               ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]

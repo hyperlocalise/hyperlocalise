@@ -22,8 +22,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
-import { formatFileSize } from "@/components/ui/format-file-size";
+import { FilePickerButton, fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
@@ -183,7 +182,10 @@ export function JobReferenceFiles({
                   <FormattedMessage
                     {...messages.addedBy}
                     values={{
-                      size: formatFileSize(intl, file.byteSize),
+                      size: fileKindAndSize(intl, {
+                        name: file.filename,
+                        size: file.byteSize,
+                      }),
                       name: <AddedBy person={file.addedBy} />,
                     }}
                   />

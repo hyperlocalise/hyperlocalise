@@ -20,8 +20,8 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 
-import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
-import { IssueListToolbar } from "../../_components/issue-list-toolbar";
+import { WorkspaceIssueBulkActionBar } from "../../_components/workspace-issue-bulk-action-bar";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import type { IssueListUrlState } from "../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
@@ -221,7 +221,7 @@ export const SelectedRows: Story = {
         isIssueSelected={selection.isIssueSelected}
         onIssueSelectionChange={selection.toggleIssue}
         bulkActionBar={
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={args.organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={args.issues.length}
@@ -288,7 +288,7 @@ export const SelectedRowsPartlyUpdated: Story = {
         isIssueSelected={selection.isIssueSelected}
         onIssueSelectionChange={selection.toggleIssue}
         bulkActionBar={
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={args.organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={args.issues.length}

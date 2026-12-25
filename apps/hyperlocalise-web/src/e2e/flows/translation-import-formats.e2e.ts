@@ -16,8 +16,8 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";

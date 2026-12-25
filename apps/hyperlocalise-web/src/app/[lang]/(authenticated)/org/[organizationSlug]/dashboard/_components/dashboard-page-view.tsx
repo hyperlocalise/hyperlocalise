@@ -52,7 +52,7 @@ import {
 
 import { OverviewConnectAgentCard } from "../../_components/overview/overview-connect-agent-card";
 import { OverviewDeveloperResources } from "../../_components/overview/overview-developer-resources";
-import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
+import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";
@@ -61,9 +61,9 @@ import { Language } from "@/components/ui/language";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
-import { ProjectAvatar } from "../../projects/_components/project-avatar";
-import { projectsTableMessages } from "../../projects/_components/projects-table.messages";
-import { recordRecentProjectVisit } from "../../projects/_components/recent-projects";
+import { WorkspaceProjectAvatar } from "../../projects/_components/workspace-project-avatar";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
+import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
 import type { OverviewLinkRenderer } from "./overview-action-row";
 import { overviewProjectDueAt, calendarDaysUntil, formatNextDelivery } from "./overview-format";
@@ -1121,7 +1121,7 @@ function OverviewProjectRow({
       }
       secondary={latestJob}
       avatar={
-        <ProjectAvatar
+        <WorkspaceProjectAvatar
           project={{
             id: project.id,
             name: project.name,

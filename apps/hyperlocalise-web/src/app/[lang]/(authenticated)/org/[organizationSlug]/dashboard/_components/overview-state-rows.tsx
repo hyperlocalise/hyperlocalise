@@ -42,7 +42,7 @@ import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-d
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { getDueUrgency } from "@/lib/time-zone/due-urgency";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
-import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-jobs-model";
+import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-job-facts";
 import {
   OverviewActionRow,
   type OverviewLinkRenderer,

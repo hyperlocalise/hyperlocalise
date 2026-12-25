@@ -35,11 +35,11 @@ import {
   persistMarkdownCatTarget,
   serializeMarkdownEditorDoc,
   sourceHeadingIdLiteral,
-} from "@/components/content-editor/message-format/content-editor-markdown-display";
+} from "@/packages/strings/showing-messages/markdown-display";
 import {
   stripInternalMarkupSentinels,
   stripLeakedInternalMarkupFromStoredMessage,
-} from "@/components/content-editor/message-format/content-editor-internal-markup";
+} from "@/packages/strings/showing-messages/internal-markup";
 import {
   joinOfficeTarget,
   officeRunDocFromLines,
@@ -47,8 +47,8 @@ import {
   serializeOfficeRunDoc,
   splitOfficeTarget,
   type OfficeRunLayout,
-} from "@/components/content-editor/message-format/content-editor-office-runs";
-import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+} from "@/packages/strings/showing-messages/office-runs";
+import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 import {
   analyzeCatMessageFormat,
   contentEditorMessageTokenSignature,
@@ -57,22 +57,22 @@ import {
   type ContentEditorIcuBlockSummary,
   type ContentEditorMessageAnalysis,
   type ContentEditorMessageToken,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 import { messageChipTones } from "@/components/ui/message-chip";
 import {
   highlightRangesForTokens,
   qaHighlightClassName,
-} from "@/components/content-editor/message-format/content-editor-message-preview";
+} from "@/packages/strings/showing-messages/message-preview";
 import {
   messageChips,
   unmatchedChips,
   type MessageTextChip,
-} from "@/components/content-editor/message-format/message-chips";
-import { ContentEditorCharacterMeter } from "@/components/content-editor/segment/content-editor-character-meter";
+} from "@/packages/strings/showing-messages/message-chips";
+import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
-} from "@/components/content-editor/editor/content-editor-target-insert";
+} from "@/packages/content-editor/inserting-characters/target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { createWordCompletionExtension } from "@/components/content-editor/editor/word-completion/word-completion-extension";
 import { WordCompletionList } from "@/components/content-editor/editor/word-completion/word-completion-list";

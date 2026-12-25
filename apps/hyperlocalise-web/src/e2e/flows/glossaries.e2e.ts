@@ -10,14 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { deleteGlossaryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { deleteGlossaryDialogMessages } from "@/packages/glossaries/editing-glossaries/delete-glossary-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-content.messages";
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -55,7 +58,7 @@ import {
   waitForPathId,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { languageNameText, languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const libraryMessages = glossariesPageViewMessages;
 const detailMessages = glossaryDetailPageContentMessages;
@@ -109,7 +112,7 @@ function libraryLink(page: Page, name: string) {
 
 /** The glossary page's name field, which renames the glossary when it loses focus. */
 function nameField(page: Page) {
-  return page.getByRole("textbox", { name: uiText(detailMessages.editName) });
+  return page.getByRole("textbox", { name: uiText(glossaryHeaderMessages.editName) });
 }
 
 /**
@@ -189,8 +192,8 @@ async function openDeleteConfirmation(page: Page, glossaryName: string) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.deleteGlossary),
+    page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+    uiText(glossaryHeaderMessages.deleteGlossary),
   );
   const parts = deleteDialog(page, {
     title: uiText(deleteMessages.title, { glossaryName }),
@@ -270,7 +273,6 @@ describe("glossary creation, rename and deletion", () => {
       await dialog.getByRole("button", { name: uiText(libraryMessages.createGlossary) }).click();
 
       const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-      await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
       expect(await readGlossaryRow(glossaryId)).toEqual({
         name,
         description,
@@ -291,15 +293,14 @@ describe("glossary creation, rename and deletion", () => {
       expect(await nameField(page).inputValue()).toBe(name);
       await glossary.getByText(description, { exact: true }).waitFor({ state: "visible" });
       await glossary
-        .getByText(
-          uiText(glossaryConceptStatusTableMessages.subtitleSourceLocale, { language: "de-DE" }),
-        )
+        .getByText(uiPattern(glossaryHeaderMessages.subtitleSourceLocale))
+        .filter({ hasText: languageNameText("de-DE") })
         .waitFor({ state: "visible" });
       await glossary
-        .getByText(uiText(detailMessages.targetLanguageCount, { count: 0 }))
+        .getByText(uiText(glossaryHeaderMessages.targetLanguageCount, { count: 0 }))
         .waitFor({ state: "visible" });
       await glossary
-        .getByText(uiText(detailMessages.noConcepts), { exact: true })
+        .getByText(uiText(glossaryConceptListMessages.noConcepts), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await liveConceptIds(glossaryId)).toEqual([]);
       await expectUnrelatedUntouched(workspace);
@@ -322,7 +323,7 @@ describe("glossary creation, rename and deletion", () => {
       expect(await field.inputValue()).toBe(oldName);
       await field.fill(newName);
       await field.press("Enter");
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);
@@ -441,7 +442,6 @@ describe("glossary creation, rename and deletion", () => {
         await nameInput.fill(name);
         await create.click();
         const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-        await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
 
         expect(creates.calls).toHaveLength(1);
         expect(await glossaryIdsInWorkspace(workspace.organizationId, name)).toEqual([glossaryId]);
@@ -551,7 +551,7 @@ describe("glossary creation, rename and deletion", () => {
       } finally {
         await route.remove();
       }
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);

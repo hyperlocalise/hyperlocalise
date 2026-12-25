@@ -183,17 +183,17 @@ export const projects = pgTable(
       .notNull()
       .default("off"),
     qaCheckPolicy: jsonb("qa_check_policy")
-      .$type<import("@/lib/qa/qa-policy").QaCheckPolicy>()
+      .$type<import("@/packages/qa/setting-checks/qa-policy").QaCheckPolicy>()
       .notNull()
       .default(
         sql`'{"not_localized":{"enabled":true,"severity":"error"},"whitespace_only":{"enabled":true,"severity":"warning"},"same_as_source":{"enabled":true,"severity":"warning"},"escaped_char_mismatch":{"enabled":true,"severity":"warning"},"length":{"enabled":true,"severity":"error"},"placeholder_mismatch":{"enabled":true,"severity":"error"},"glossary_violation":{"enabled":true,"severity":"warning"},"format":{"enabled":true,"severity":"error"},"spelling":{"enabled":true,"severity":"warning"},"numbers_mismatch":{"enabled":false,"severity":"warning"},"punctuation_mismatch":{"enabled":true,"severity":"warning"},"character_case_mismatch":{"enabled":false,"severity":"warning"},"whitespace_mismatch":{"enabled":true,"severity":"warning"}}'::jsonb`,
       ),
     /**
      * MQM quality scoring for QA scans: on/off, pass threshold and per-check penalties.
-     * See `lib/qa/qa-scoring.ts`.
+     * See `packages/qa/setting-checks/qa-scoring.ts`.
      */
     qaScoringPolicy: jsonb("qa_scoring_policy")
-      .$type<import("@/lib/qa/qa-scoring").QaScoringPolicy>()
+      .$type<import("@/packages/qa/setting-checks/qa-scoring").QaScoringPolicy>()
       .notNull()
       .default(sql`'{"enabled":false,"passThreshold":95,"penalties":{}}'::jsonb`),
     /**
@@ -236,10 +236,10 @@ export const projects = pgTable(
       .default(sql`'[]'::jsonb`),
     /**
      * The icon people picked for the project: an icon or an emoji on a pastel color. Null shows
-     * one picked from the project ID. See `packages/choosing-project-icons/project-icon.ts`.
+     * one picked from the project ID. See `packages/projects/choosing-project-icons/project-icon.ts`.
      */
     icon: jsonb("icon").$type<
-      import("@/packages/choosing-project-icons/project-icon").ProjectIcon
+      import("@/packages/projects/choosing-project-icons/project-icon").ProjectIcon
     >(),
     // When the project record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -50,7 +50,9 @@ vi.mock("next/link", () => ({
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
-vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
+vi.mock("@/components/reports/workspace-task-report", () => ({
+  WorkspaceTaskReport: () => <div>Report</div>,
+}));
 
 import { NativeJobDetailContent } from "./native-job-detail-content";
 
@@ -142,7 +144,7 @@ describe("urgent jobs and files", () => {
       name: "Urgent, remove the mark from locales/home.json",
     });
     expect(screen.getByText("1 urgent file")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "locales/home.json" });
+    const link = screen.getByRole("link", { name: "home.json" });
     expect(
       new URL(link.getAttribute("href")!, "https://x.test").searchParams.get("sourcePath"),
     ).toBe("locales/home.json");
@@ -167,7 +169,7 @@ describe("urgent jobs and files", () => {
     renderPage({ canManageAnyJobs: true, canEditJobFields: true });
 
     await openFilesTab();
-    await screen.findByText("locales/home.json");
+    await screen.findByText("home.json");
     expect(screen.queryByText(/urgent/i)).toBeNull();
   });
 

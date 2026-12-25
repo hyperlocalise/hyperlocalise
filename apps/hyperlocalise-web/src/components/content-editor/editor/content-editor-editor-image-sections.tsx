@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
 import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -27,12 +27,12 @@ import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loa
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
-import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorImagePreview } from "./content-editor-image-preview";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 
 function isImageMode(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";

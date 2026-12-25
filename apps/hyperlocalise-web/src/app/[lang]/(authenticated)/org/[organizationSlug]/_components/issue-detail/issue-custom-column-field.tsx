@@ -26,12 +26,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 
-import { IssueAssigneePicker } from "./issue-assignee-picker";
+import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueCustomColumnFieldMessages as messages } from "./issue-custom-column-field.messages";
 import { issueSheetColumnValueString } from "./issue-sheet-column-utils";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
-import type { AssignableIssueMember } from "./use-assignable-issue-members";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 
 export function IssueCustomColumnField({
   column,

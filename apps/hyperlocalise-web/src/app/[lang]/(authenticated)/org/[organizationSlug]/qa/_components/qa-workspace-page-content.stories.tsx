@@ -15,7 +15,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
-import { qaOrganizationSlug } from "@/components/qa/qa.fixture";
+import { qaOrganizationSlug } from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 import {
   createQaMswHandlers,
   qaDemoMswHandlers,
@@ -322,9 +322,11 @@ export const IgnoreFinding: Story = {
     );
     await userEvent.click((await canvas.findAllByRole("button", { name: "Ignore" }))[0]!);
     await userEvent.click(await body.findByRole("menuitem", { name: "Not a real issue" }));
-    await waitFor(() =>
-      expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument(),
-    );
+    // The row stays and says so, with Undo.
+    const undo = await canvas.findByRole("button", {
+      name: "Undo for dashboard.reviews.pending",
+    });
+    await expect(within(undo.parentElement!).getByText("Ignored")).toBeInTheDocument();
   },
 };
 
@@ -344,9 +346,11 @@ export const IgnoreFindingWithCustomReason: Story = {
       "False positive",
     );
     await userEvent.click(await canvas.findByRole("button", { name: "Ignore finding" }));
-    await waitFor(() =>
-      expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument(),
-    );
+    // The row stays and says so, with Undo.
+    const undo = await canvas.findByRole("button", {
+      name: "Undo for dashboard.reviews.pending",
+    });
+    await expect(within(undo.parentElement!).getByText("Ignored")).toBeInTheDocument();
   },
 };
 

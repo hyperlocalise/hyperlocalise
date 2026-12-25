@@ -21,7 +21,7 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
-import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -45,9 +45,9 @@ import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider
 import type { ExternalTmsProjectMemberMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { cn } from "@/lib/primitives/cn";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
-import { getAssigneeOverflowParts } from "./job-assignee-overflow";
-import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
+import { getAssigneeOverflowParts } from "@/packages/jobs/editing-jobs/job-assignee-overflow";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {

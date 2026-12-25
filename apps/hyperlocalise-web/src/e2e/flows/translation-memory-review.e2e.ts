@@ -15,6 +15,9 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray, sql } from "drizzle-orm";
@@ -129,13 +132,9 @@ async function selectionActions(page: Page) {
   );
 }
 
-/** Waits for the message the app shows after a bulk action. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+/** Waits for the result of a bulk action, which shows in the bar of the selected entries. */
+async function waitForResult(page: Page, text: string) {
+  await page.getByText(text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** The words marked as removed (`del`) or added (`ins`), without the label for screen readers. */
@@ -188,7 +187,7 @@ async function confirmDelete(page: Page, count: number) {
     })
     .click({ timeout: UI_TIMEOUT_MS });
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  await waitForToast(page, uiText(listMessages.bulkDeleted, { count }));
+  await waitForResult(page, uiText(listMessages.bulkDeleted, { count }));
 }
 
 /** Opens Clean up in the memory's menu and chooses an item. The labels hold the entry counts. */
@@ -363,12 +362,12 @@ describe("translation memory entries", () => {
       });
       await tickEntries(page, [drafts.invoice.sourceText, drafts.team.sourceText]);
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
-      await waitForToast(page, uiText(listMessages.bulkApproved, { count: 2 }));
+      await waitForResult(page, uiText(listMessages.bulkApproved, { count: 2 }));
       // Both leave the drafts.
       await waitForShownCount(page, { shown: 2, total: 2 });
       await tickEntries(page, [drafts.password.sourceText]);
       await selectionButton(page, uiText(listMessages.rejectSelected)).click();
-      await waitForToast(page, uiText(listMessages.bulkRejected, { count: 1 }));
+      await waitForResult(page, uiText(listMessages.bulkRejected, { count: 1 }));
       await waitForShownCount(page, { shown: 1, total: 1 });
 
       const reviewed = await snapshotEntries(memory.id);
@@ -483,7 +482,7 @@ describe("translation memory entries", () => {
       expect(await snapshotEntries(memory.id)).toEqual(before);
 
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
-      await waitForToast(page, uiText(listMessages.bulkApproved, { count: matching }));
+      await waitForResult(page, uiText(listMessages.bulkApproved, { count: matching }));
       const after = await snapshotEntries(memory.id);
       expect(matchingIds.filter((id) => after[id]?.reviewStatus !== "approved")).toEqual([]);
       expect(without(after, matchingIds)).toEqual(without(before, matchingIds));
@@ -522,7 +521,7 @@ describe("translation memory entries", () => {
       await openMemoryPage(page, slug, memory.id);
       await tickEntries(page, ["Log out", "Save changes"]);
       await returnToDraft.click();
-      await waitForToast(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
+      await waitForResult(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
       const after = await snapshotEntries(memory.id);
       expect(entryIds.map((id) => after[id]?.reviewStatus)).toEqual([
         "pending",
@@ -660,7 +659,7 @@ describe("translation memory entries", () => {
         exact: true,
       });
       await dialog
-        .getByRole("button", { name: uiText(listMessages.cancelBulkDelete), exact: true })
+        .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden" });
       await waitForSettledPage(page);
@@ -716,7 +715,7 @@ describe("translation memory entries", () => {
       expect(await changedWords(dialog, "ins")).toEqual(["sac"]);
       expect(await snapshotEntries(memory.id), "finding changes nothing").toEqual(before);
       await dialog.getByRole("button", { name: replaceIn(1), exact: true }).click();
-      await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
+      await waitForResult(page, uiText(replaceMessages.replaced, { count: 1 }));
 
       dialog = await openReplace();
       await dialog
@@ -724,7 +723,7 @@ describe("translation memory entries", () => {
         .click();
       await dialog.getByRole("button", { name: uiText(replaceMessages.find), exact: true }).click();
       await dialog.getByRole("button", { name: replaceIn(2), exact: true }).click();
-      await waitForToast(page, uiText(replaceMessages.replaced, { count: 2 }));
+      await waitForResult(page, uiText(replaceMessages.replaced, { count: 2 }));
 
       const after = await snapshotEntries(memory.id);
       expect(entryIds.map((id) => [after[id]?.targetText, after[id]?.reviewStatus])).toEqual([
@@ -800,7 +799,7 @@ describe("translation memory entries", () => {
       await dialog
         .getByRole("button", { name: uiText(replaceMessages.replace, { count: 2 }), exact: true })
         .click();
-      await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
+      await waitForResult(page, uiText(replaceMessages.replaced, { count: 1 }));
 
       const after = await snapshotEntries(memory.id);
       expect(after[entryIds[0]!]).toMatchObject({
@@ -850,7 +849,7 @@ describe("translation memory entries", () => {
       await textField(details, uiText(detailMessages.targetTextLabel)).fill("Enregistrer");
       await textField(details, uiText(detailMessages.contextLabel)).fill("Button of a form");
       await details.getByRole("button", { name: uiText(detailMessages.save), exact: true }).click();
-      await waitForToast(page, uiText(detailMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const edited = await snapshotEntries(memory.id);
       expect(edited[entryIds[0]!]).toMatchObject({
@@ -866,7 +865,7 @@ describe("translation memory entries", () => {
       await openMemoryPage(page, slug, memory.id);
       await tickEntries(page, ["Save changes"]);
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
-      await waitForToast(page, uiText(listMessages.bulkApproved, { count: 1 }));
+      await waitForResult(page, uiText(listMessages.bulkApproved, { count: 1 }));
 
       // The history is the details' only list, oldest first.
       const reopened = await openEntryDetails(page, "Save changes");
@@ -951,7 +950,7 @@ describe("translation memory entries", () => {
         .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
         .click();
       await button(uiText(detailMessages.save)).click();
-      await waitForToast(page, uiText(detailMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
         targetText: "Enregistrer",
         reviewStatus: "pending",
@@ -1011,7 +1010,7 @@ describe("translation memory entries", () => {
         .getByRole("button", { name: uiText(detailMessages.loadLatest), exact: true })
         .click();
       await restoreFirst.click({ timeout: UI_TIMEOUT_MS });
-      await waitForToast(page, uiText(detailMessages.restored));
+      await waitForDone(page, doneMarkMessages.restored);
       expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
         targetText: "Panier",
         reviewStatus: "pending",
@@ -1204,7 +1203,7 @@ describe("translation memory entries", () => {
       await tickEntries(page, ["Save changes"]);
       expect(await selectionButton(page, uiText(listMessages.deleteSelected)).count()).toBe(0);
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
-      await waitForToast(page, uiText(listMessages.bulkApproved, { count: 1 }));
+      await waitForResult(page, uiText(listMessages.bulkApproved, { count: 1 }));
       expect((await reviewer.review(logOutId!, 1, "rejected")).status).toBe(200);
       // A reviewer can change an entry's state in its details, but not its text.
       await openMemoryPage(page, slug, memory.id);

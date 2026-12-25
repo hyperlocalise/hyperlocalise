@@ -14,11 +14,14 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import {
   ContentEditorStaleFileError,
   storedFileIdFromAssetSrc,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+} from "@/packages/content-editor/working-together/file-save";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 
-import { imageEditRequest, type ImageEditDrawing } from "./content-editor-image-edit-drawing";
+import {
+  imageEditRequest,
+  type ImageEditDrawing,
+} from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 
 /** Asks for a new image for one locale. */

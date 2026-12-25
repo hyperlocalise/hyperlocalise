@@ -14,17 +14,20 @@
  * What a glossary's settings change: which of two glossaries wins in a project, how new terms
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
+import { changedTextMessages } from "@/components/ui/changed-text.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
-import { glossaryConceptHistoryMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-history-page.messages";
-import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
-import { glossarySettingsTabMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-settings-tab.messages";
+import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
+import { glossaryConceptHistoryMessages as historyMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-concept-history.messages";
+import { glossaryConceptEditorMessages as detailMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
+import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 import { contentEditorIntelligencePanelMessages as panel } from "@/components/content-editor/shared/content-editor.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
@@ -189,11 +192,10 @@ async function openGlossaryOrder(page: Page, project: NativeProjectFixture) {
   return dialog;
 }
 
-/** The button that shows a project's glossary order. Its text is this glossary's place in it. */
+/** The button that shows a project's glossary order. Its name ends with this glossary's place in it. */
 function showOrderButton(dialog: Locator, project: NativeProjectFixture) {
   return dialog.getByRole("button", {
     name: uiText(projectsMessages.showOrder, { name: project.projectName }),
-    exact: true,
   });
 }
 
@@ -322,7 +324,7 @@ describe("glossary settings, priority and restore", () => {
       await dialog
         .getByRole("button", { name: uiText(projectsMessages.save), exact: true })
         .click();
-      await waitForText(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readGlossaryOrder(project.projectId)).toEqual([product.id, brand.id]);
 
       await expectEditorOffers(world, STRING, {
@@ -386,7 +388,7 @@ describe("glossary settings, priority and restore", () => {
       await openSettings(page, project, glossary);
       expect(await settingSwitch(page, "caseSensitive").getAttribute("aria-checked")).toBe("false");
       await turnOver(page, glossary, "caseSensitive", "defaultCaseSensitive");
-      await waitForText(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const conceptId = await addConceptInApp(
         page,
@@ -433,7 +435,7 @@ describe("glossary settings, priority and restore", () => {
       await page.getByRole("button", { name: uiText(messages.addLanguage), exact: true }).click();
       await page.getByPlaceholder(uiText(messages.searchLanguages)).fill(GERMAN);
       await page.getByRole("option").filter({ hasText: GERMAN }).click();
-      await waitForText(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readGlossarySettings(glossary.id))?.requiredLocales).toEqual([GERMAN]);
       expect(await countConceptsWithout(glossary.id, GERMAN)).toBe(2);
       expect(await readMissingCount()).toBe(2);
@@ -451,7 +453,7 @@ describe("glossary settings, priority and restore", () => {
         "Preferred",
       );
       await saveChanges(page);
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readConcept(cartId))?.terms).toContainEqual(
         expect.objectContaining({ locale: GERMAN, term: "Warenkorb" }),
       );
@@ -489,7 +491,7 @@ describe("glossary settings, priority and restore", () => {
       await definition.fill(NEW_DEFINITION);
       await saveChanges(page);
       // Until the page has taken the save in, it asks before leaving, which stops the next page.
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(
         async () => expect((await readConcept(conceptId))?.definition).toBe(NEW_DEFINITION),
         STORED,
@@ -497,7 +499,7 @@ describe("glossary settings, priority and restore", () => {
       await openConcept(page, project, glossary, conceptId);
       await termText(page, FRENCH).fill("panneau");
       await saveChanges(page);
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(
         async () =>
           expect(await offeredTerms(owner, project, STRING)).toEqual(["dashboard → panneau"]),
@@ -519,9 +521,10 @@ describe("glossary settings, priority and restore", () => {
       await changed.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await changed.count()).toBe(1);
       expect(await changed.getByRole("rowheader").innerText()).toContain(languageName(FRENCH));
+      // Screen readers hear which text went and which one came.
       expect(await changed.getByRole("cell").allInnerTexts()).toEqual([
-        "tableau de bord",
-        "panneau",
+        `${uiText(changedTextMessages.removed)}\ntableau de bord`,
+        `${uiText(changedTextMessages.added)}\npanneau`,
       ]);
       await page.keyboard.press("Escape");
       await compare.waitFor({ state: "hidden" });

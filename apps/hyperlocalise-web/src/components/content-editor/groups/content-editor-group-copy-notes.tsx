@@ -15,7 +15,7 @@
 import { useMemo, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { List } from "@/components/ui/list";

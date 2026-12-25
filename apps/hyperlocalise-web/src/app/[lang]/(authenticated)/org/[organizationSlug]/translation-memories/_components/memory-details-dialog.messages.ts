@@ -15,6 +15,37 @@
 import { defineMessages } from "react-intl";
 
 export const memoryDetailsDialogMessages = defineMessages({
+  descriptionLabel: {
+    defaultMessage: "Description",
+    id: "eguz+wYJeN",
+    description: "Accessible label of the description in the translation memory details dialog",
+  },
+  descriptionPlaceholder: {
+    defaultMessage: "Add a description, such as what belongs in it",
+    id: "WXPrHG9xMG",
+    description: "Placeholder of the description in the translation memory details dialog",
+  },
+  characterCount: {
+    defaultMessage: "Description: {current, number} / {max, number}",
+    id: "JPKG/pRup+",
+    description:
+      "How many characters a translation memory description has, and how many it can have",
+  },
+  sourceLocalePlaceholder: {
+    defaultMessage: "Choose a locale",
+    id: "Yp/NkN9upP",
+    description: "What to do in the source locale of a translation memory while none is chosen",
+  },
+  targetLocalesLabel: {
+    defaultMessage: "Target locales",
+    id: "X/EVJHl+f6",
+    description: "Label of the target locales in the translation memory details dialog",
+  },
+  targetLocalesPlaceholder: {
+    defaultMessage: "Add target locales",
+    id: "FwTUiNt+BA",
+    description: "What to do in the target locales of a translation memory while none is chosen",
+  },
   title: {
     defaultMessage: "Memory details",
     id: "r/0/6neDj6",
@@ -40,17 +71,6 @@ export const memoryDetailsDialogMessages = defineMessages({
     id: "cji+YncRrb",
     description:
       "Error under a field of the translation memory details dialog when its text is too long",
-  },
-  descriptionLabel: {
-    defaultMessage: "Description (optional)",
-    id: "eEdGSqVZZd",
-    description: "Label of the description field in the translation memory details dialog",
-  },
-  characterCount: {
-    defaultMessage: "{current, number} / {max, number}",
-    id: "Ybq8zJL6TN",
-    description:
-      "How many characters a translation memory description has, and how many it can have",
   },
   sourceLocaleLabel: {
     defaultMessage: "Source locale",
@@ -81,25 +101,10 @@ export const memoryDetailsDialogMessages = defineMessages({
     id: "tOtdyq21MM",
     description: "Help text under the target languages of a translation memory",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "CDSaGXN5CL",
-    description: "Button that closes the translation memory details dialog without saving",
-  },
   save: {
     defaultMessage: "Save changes",
     id: "jqLvPBuklZ",
     description: "Button that saves the name and description of a translation memory",
-  },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "kcQNytOJxr",
-    description: "Button label while the details of a translation memory are saved",
-  },
-  saved: {
-    defaultMessage: "Memory details saved",
-    id: "UZoGuigw90",
-    description: "Toast after the name or description of a translation memory is saved",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the memory details",

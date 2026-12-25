@@ -20,8 +20,8 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesBranchFilterViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -101,7 +101,12 @@ export async function waitForFilesBranch(page: Page, branch: string) {
 
 /** The row of the file at this path in the Files page tree. */
 export function fileRow(page: Page, sourcePath: string): Locator {
-  return page.locator(`[data-item-path="${sourcePath}"]`);
+  return page.locator(`[data-source-path="${sourcePath}"]`);
+}
+
+/** What the row of a file says: its name, the folders the tree leaves out, and its status. */
+export function fileRowText(row: Locator): Locator {
+  return row.locator('[data-item-section="decoration"]');
 }
 
 /** Chooses an action from a file's menu. */

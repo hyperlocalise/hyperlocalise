@@ -13,16 +13,15 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
-import { saveViewDraft } from "@/packages/saving-views/saved-views-store";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
+import { saveViewDraft } from "@/packages/workspace/saving-views/saved-views-store";
 
 import { useWorkspaceSavedViews } from "./use-workspace-saved-views";
 
@@ -39,7 +38,6 @@ const session = vi.hoisted(() => ({ isVendor: false }));
 vi.mock("@/components/app-shell/store/app-shell-session-context", () => ({
   useOptionalAppShellSession: () => session,
 }));
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 type State = { status?: string };
 const format: SavedViewFormat<State> = {
@@ -108,7 +106,6 @@ it("shows the old name again when a rename fails", async () => {
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
   render(<IntlProvider locale="en">{result.current.failure}</IntlProvider>);
   expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the view");
-  expect(toast.error).not.toHaveBeenCalled();
 });
 
 it("keeps the form open when a new view isn't saved", async () => {
@@ -123,7 +120,6 @@ it("keeps the form open when a new view isn't saved", async () => {
   expect(result.current.draft?.details.name).toBe("Done");
   render(<IntlProvider locale="en">{result.current.failure}</IntlProvider>);
   expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the view");
-  expect(toast.error).not.toHaveBeenCalled();
 });
 
 it("says why a new view wasn't saved, until the form is closed", async () => {
@@ -151,12 +147,12 @@ it("brings a deleted view back with Undo", async () => {
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
 
   act(() => result.current.remove("1"));
-  await waitFor(() => expect(toast).toHaveBeenCalled());
+  await waitFor(() => expect(result.current.result).not.toBeNull());
   expect(names()).toEqual([]);
 
-  const [, options] = vi.mocked(toast).mock.calls[0]!;
-  const { onClick } = options!.action as unknown as { onClick: () => void };
-  act(() => onClick());
+  render(<IntlProvider locale="en">{result.current.result}</IntlProvider>);
+  expect(screen.getByText("Deleted “Urgent”")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
   expect(savedView.create).toHaveBeenCalledWith("acme", {
     list: "jobs",
@@ -166,6 +162,20 @@ it("brings a deleted view back with Undo", async () => {
     icon: urgent.icon,
     state: { status: "urgent" },
   });
+});
+
+it("says that a view was updated, not that it was renamed", async () => {
+  savedView.update.mockResolvedValue(urgent);
+  const { result, names } = setup();
+  await waitFor(() => expect(names()).toEqual(["Urgent"]));
+  act(() => result.current.rename("1", "Urgent"));
+  await waitFor(() => expect(savedView.update).toHaveBeenCalledTimes(1));
+  expect(result.current.result).toBeNull();
+
+  act(() => result.current.update("1"));
+  await waitFor(() => expect(result.current.result).not.toBeNull());
+  render(<IntlProvider locale="en">{result.current.result}</IntlProvider>);
+  expect(screen.getByText("Updated")).toBeInTheDocument();
 });
 
 it("asks for no views and offers none to someone in a vendor team", () => {

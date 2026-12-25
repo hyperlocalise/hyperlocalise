@@ -20,8 +20,8 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { isJobStatus } from "@/packages/tracking-jobs/job-status";
-import type { TrackedJob } from "@/packages/tracking-jobs/tracked-job";
+import { isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import type { TrackedJob } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import {
   formatJobKind,
@@ -47,14 +47,6 @@ function contentEditorHref(
     return null;
   }
   return buildJobContentEditorHref(organizationSlug, projectId, job);
-}
-
-export function useJobContentEditorHref(
-  organizationSlug: string,
-  projectId: string | null | undefined,
-  job: JobRow,
-) {
-  return contentEditorHref(useOptionalAppShellSession(), organizationSlug, projectId, job);
 }
 
 /** The jobs as the list and the board show them: names, labels and links worked out. */

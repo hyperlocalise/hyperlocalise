@@ -17,15 +17,21 @@ import {
   FileCodeIcon,
   FileXlsIcon,
   PaperclipIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
+import { Button } from "./button";
+import { PersonAvatar } from "./person-avatar";
 import {
   OptionCheckbox,
+  OptionEntry,
   OptionInput,
   OptionMultiSelect,
   OptionRow,
+  OptionSection,
   OptionSelect,
+  OptionText,
 } from "./option-row";
 
 const FORMATS = [
@@ -54,7 +60,14 @@ type Detail = (typeof DETAILS)[number]["value"];
 const meta = {
   title: "UI/Option Row",
   component: OptionRow,
-  subcomponents: { OptionSelect, OptionMultiSelect, OptionCheckbox, OptionInput },
+  subcomponents: {
+    OptionSelect,
+    OptionMultiSelect,
+    OptionCheckbox,
+    OptionInput,
+    OptionText,
+    OptionSection,
+  },
   tags: ["autodocs"],
   args: { label: "File format", children: null },
   argTypes: { children: { control: false } },
@@ -127,4 +140,68 @@ export const Default: Story = {
     await expect(include).toHaveAccessibleName("Include: Text only");
     await userEvent.keyboard("{Escape}");
   },
+};
+
+/** A row that holds several things, each with a value of its own. A long name goes above it. */
+export const Entries: Story = {
+  render: () => (
+    <div className="max-w-lg">
+      <OptionRow label="People">
+        {["Ana Ruiz", "Aleksandra Wiśniewska-Kowalczyk, North Wind Industries"].map((name) => (
+          <OptionEntry
+            key={name}
+            icon={<PersonAvatar name={name} size="xs" />}
+            name={name}
+            removeLabel={`Remove ${name}`}
+            onRemove={() => {}}
+          >
+            <OptionMultiSelect
+              label={`Roles for ${name}`}
+              value={new Set(["reviewer"])}
+              empty="Any role"
+              options={[{ value: "reviewer", label: "Reviewer" }]}
+              onValueChange={() => {}}
+            />
+          </OptionEntry>
+        ))}
+      </OptionRow>
+    </div>
+  ),
+};
+
+/** For a dialog that sets up many things. A section can have a value and buttons of its own. */
+export const Sections: Story = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-2">
+      <OptionSection
+        title="Step 1"
+        value={<OptionSelect label="Task" value="tmx" options={FORMATS} onValueChange={() => {}} />}
+        actions={
+          <Button variant="ghost" size="icon-sm" aria-label="Remove step 1">
+            <TrashIcon />
+          </Button>
+        }
+      >
+        <OptionRow label="Budget (USD)">
+          <OptionInput label="Budget (USD)" value="5000" onValueChange={() => {}} />
+        </OptionRow>
+      </OptionSection>
+      <OptionSection title="Quality">
+        <OptionRow label="Empty files">
+          <OptionCheckbox checked onCheckedChange={() => {}}>
+            Skip files with no translations
+          </OptionCheckbox>
+        </OptionRow>
+        <OptionRow label="Placeholders" help="One regular expression per line.">
+          <OptionText
+            label="Placeholders"
+            font="mono"
+            spellCheck={false}
+            value={"%\\w+%\n\\{\\w+\\}"}
+            onValueChange={() => {}}
+          />
+        </OptionRow>
+      </OptionSection>
+    </div>
+  ),
 };

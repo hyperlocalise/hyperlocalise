@@ -57,11 +57,6 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
     id: "Xs9oX3Pg8i",
     description: "Accessible label listing every selected Crowdin assignee",
   },
-  overflowCount: {
-    defaultMessage: "+{count}",
-    id: "TW8F48aPTu",
-    description: "Hidden assignee count shown after the first name in the job detail picker",
-  },
   unmatchedAssignee: {
     defaultMessage: "{name} (unmatched)",
     id: "tQAYgu50ur",

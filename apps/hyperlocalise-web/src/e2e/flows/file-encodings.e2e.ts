@@ -13,9 +13,9 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
@@ -373,17 +373,12 @@ describe("a CSV that Excel saved in Windows-1252", () => {
       const { page, project, projectId } = await provisionProject();
       await uploadFileInBrowser(page, project, upload(CSV, windows1252Csv(SOURCE_ROWS)));
 
-      const badge = fileRow(page, CSV).getByText(
-        uiText(projectFilesTreeMessages.extractionFailed),
-        { exact: true },
-      );
+      const badge = fileRow(page, CSV).getByText(uiText(projectFilesTreeMessages.extractionFailed));
       await badge.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       const error = await readIngestError(projectId, CSV);
       expect(error).toContain(NOT_UTF8_REASON);
       await fileRow(page, CSV)
-        .getByTitle(uiText(projectFilesTreeMessages.extractionFailedTitle, { error: error! }), {
-          exact: true,
-        })
+        .getByTitle(uiText(projectFilesTreeMessages.extractionFailedTitle, { error: error! }))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // Not even the string without an accent, so nobody translates half of a file.
       expect(await readFileStrings(projectId, CSV)).toEqual({});

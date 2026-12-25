@@ -22,9 +22,9 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";

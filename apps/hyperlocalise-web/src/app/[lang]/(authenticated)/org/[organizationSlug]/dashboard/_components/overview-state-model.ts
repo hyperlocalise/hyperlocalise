@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { QaAttention } from "@/lib/qa/use-workspace-qa-reports";
+import type { QaAttention } from "@/packages/qa/following-scans/qa-attention";
 import {
   resolveDefaultJobContentEditorQueueFilter,
   type JobContentEditorTarget,
@@ -35,7 +35,8 @@ import {
   compareJobsDueSoonestFirst,
   jobDueDate,
 } from "../../jobs/_components/jobs-view-helpers";
-import { isClosedJob, isStaleJob } from "../../jobs/_components/my-jobs-model";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { isStaleJob } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 export const OVERVIEW_ATTENTION_LIMIT = 3;
 export const OVERVIEW_ASSIGNMENT_LIMIT = 3;
@@ -85,7 +86,7 @@ export type OverviewMode =
 // --- Work of connected projects, read live from the provider ---
 
 function isOpenJob(job: Pick<JobRow, "status">) {
-  return !isClosedJob(job) && job.status !== "failed";
+  return !isClosedJobStatus(job.status) && job.status !== "failed";
 }
 
 function earliest(dates: readonly (string | null)[]): string | null {
@@ -195,7 +196,10 @@ export function mergeOverviewWork(
 /** Open assignments that are still live, soonest due first; tasks that cannot start yet go last. */
 export function selectOverviewAssignments(jobs: readonly JobRow[], now: number): JobRow[] {
   return jobs
-    .filter((job) => !isClosedJob(job) && !isStaleJob(job, now))
+    .filter(
+      (job) =>
+        !isClosedJobStatus(job.status) && !isStaleJob({ ...job, dueDate: jobDueDate(job) }, now),
+    )
     .toSorted(
       (a, b) =>
         Number(isWaitingTask(a)) - Number(isWaitingTask(b)) || compareJobsDueSoonestFirst(a, b),

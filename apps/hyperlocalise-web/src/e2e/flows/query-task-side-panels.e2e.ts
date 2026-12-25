@@ -21,23 +21,23 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueExternalLinkRowMessages as linkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-external-link-row.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { db, schema } from "@/lib/database/client";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, REFUSED_STATUSES } from "../helpers/access-fixture";
 import { inboxRow, openInbox, readNotice } from "../helpers/inbox-fixture";
-import { expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import { openJobPage, readJob } from "../helpers/job-page-fixture";
 import { chooseOption, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { openJobsList } from "../helpers/jobs-bulk-fixture";
 import { createTeam, moveToTeam } from "../helpers/library-fixture";
@@ -67,6 +67,7 @@ import {
   type Query,
 } from "../helpers/query-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 300_000;
@@ -269,7 +270,7 @@ describe("the side panels of queries and tasks", () => {
         route.request().method() === "PATCH" ? route.abort() : route.fallback(),
       );
       await chooseOption(page, queryField(page, panel.fieldStatus), uiText(shared.statusResolved));
-      await expectToast(page, uiText(panel.updateFailed));
+      await expectFailure(page, uiText(panel.updateFailed));
       await expectField(page, panel.fieldStatus, uiText(shared.statusOpen));
       expect(await readQuery(query.id)).toEqual(before);
       await page.unroute(isQuery);
@@ -283,7 +284,7 @@ describe("the side panels of queries and tasks", () => {
       expect(refused.status()).toBe(400);
       const refusal = (await refused.json()) as { error: string; message: string };
       expect(refusal.error).toBe("assignee_not_assignable");
-      await expectToast(page, refusal.message);
+      await expectFailure(page, refusal.message);
       await assigneeButton(page)
         .filter({ hasText: translator.displayName })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -338,7 +339,7 @@ describe("the side panels of queries and tasks", () => {
         .getByTestId("page-job-detail")
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
-      const label = uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel);
+      const label = uiText(jobDueDateInputMessages.dueDateAriaLabel);
       await page.getByRole("button", { name: label }).click({ timeout: UI_TIMEOUT_MS });
       const day = new Date(Date.now() + 5 * 24 * 60 * 60_000).toISOString().slice(0, 10);
       const typed = page.getByRole("textbox", { name: label, exact: true });

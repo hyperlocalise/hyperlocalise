@@ -33,7 +33,7 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+import type { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import type {
   ContentEditorFileContext,
@@ -44,7 +44,7 @@ import type {
   ContentEditorSegmentStatus,
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
@@ -911,6 +911,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   markSegmentSaved(segmentId: string, targetText: string, status?: ContentEditorSegmentStatus) {
     this.targets.markSaved(segmentId, targetText, status);
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
   }
 
   /**

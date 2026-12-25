@@ -18,7 +18,6 @@ import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
@@ -26,8 +25,6 @@ import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 
@@ -37,20 +34,25 @@ import {
   mapGlossaryToListRow,
   mapLiveTmsProviderGlossaryToListRow,
   type ApiGlossary,
-  type GlossaryListRow,
-} from "./glossary-list";
+  type MappedGlossary,
+} from "./glossary-list-rows";
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
-import {
-  crowdinGlossariesOrder,
-  type GlossaryCreateErrors,
-  type GlossaryCreateForm,
-  type GlossaryListFilters,
-} from "../store/glossaries-page-store";
+import { crowdinGlossariesOrder, type GlossaryListFilters } from "../store/glossaries-page-store";
 import {
   GlossariesPageStoreProvider,
   useGlossariesPageStore,
 } from "../store/glossaries-store-context";
-import { GlossariesPageView, GLOSSARIES_PAGE_SIZE } from "./glossaries-page-view";
+import { GlossariesPageView } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view";
+import type {
+  GlossaryCreateErrors,
+  GlossaryCreateForm,
+  GlossaryListLinks,
+  GlossarySort,
+} from "@/packages/glossaries/browsing-glossaries/glossary-list";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+
+import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { glossariesPageContentMessages } from "./glossaries-page-content.messages";
 
 type WorkspaceGlossariesResult = {
@@ -60,11 +62,12 @@ type WorkspaceGlossariesResult = {
 };
 
 type LiveGlossariesResult = {
-  liveRows: GlossaryListRow[];
+  liveRows: MappedGlossary[];
   total: number;
   hasMore: boolean;
 };
 
+const GLOSSARIES_PAGE_SIZE = 100;
 const CROWDIN_GLOSSARIES_PAGE_SIZE = 25;
 
 function buildGlossaryListQuery(
@@ -277,7 +280,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         mapLiveTmsProviderGlossaryToListRow(glossary, activeTmsProvider!.providerKind, intl),
       );
       const normalizedSearch = filters.searchQuery.trim().toLowerCase();
-      const filtered = rows.filter((row: GlossaryListRow) => {
+      const filtered = rows.filter((row) => {
         if (normalizedSearch) {
           const haystack = [row.name, row.description, row.id].join(" ").toLowerCase();
           if (!haystack.includes(normalizedSearch)) return false;
@@ -362,7 +365,6 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       void queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] });
       void queryClient.invalidateQueries({ queryKey: ["external-glossaries", organizationSlug] });
       pageStore.resetCreateDialog();
-      toast.success(intl.formatMessage(glossariesPageContentMessages.glossaryCreated));
       router.push(`/org/${organizationSlug}/glossaries/${body.glossary.id}`);
     },
     onError: (error) => {
@@ -483,9 +485,25 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
     createGlossary.mutate(createForm);
   }
 
+  const links: GlossaryListLinks = {
+    glossary: ({ glossaryId, children }) => (
+      <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} prefetch>
+        {children}
+      </OrgNavLink>
+    ),
+    project: (projectId) => (
+      <OrgNavLink
+        href={`/org/${organizationSlug}/projects/${projectId}`}
+        prefetch
+        className="underline-offset-2 hover:text-foreground hover:underline"
+      />
+    ),
+    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
+  };
+
   return (
     <GlossariesPageView
-      organizationSlug={organizationSlug}
+      links={links}
       nativeGlossaries={nativeGlossaries}
       externalGlossaries={externalGlossaries}
       nativeTotal={nativeTotal}
@@ -501,8 +519,18 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
           ? [activeTmsProvider.providerKind]
           : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
       }
-      selectedExternalProjectId={selectedExternalProjectId}
-      onSelectedExternalProjectIdChange={(value) => pageStore.setSelectedExternalProjectId(value)}
+      isProviderProjectChosen={Boolean(selectedExternalProjectId)}
+      providerProjectPicker={
+        useLiveProviderGlossaries ? (
+          <TmsLiveProjectPicker
+            organizationSlug={organizationSlug}
+            value={selectedExternalProjectId}
+            onValueChange={(value) => pageStore.setSelectedExternalProjectId(value)}
+            allowAll={useLiveCrowdinGlossaries}
+          />
+        ) : null
+      }
+      renderProviderIcon={(providerKind) => <TmsProviderGroupIcon providerKind={providerKind} />}
       searchQuery={searchQuery}
       onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
       hasActiveFilters={hasActiveFilters}

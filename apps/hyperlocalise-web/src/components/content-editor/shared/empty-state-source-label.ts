@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 
 const EMPTY_STATE_SOURCE_MAX_LENGTH = 80;
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });

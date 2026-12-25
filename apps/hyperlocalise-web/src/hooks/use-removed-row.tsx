@@ -60,10 +60,21 @@ async function closeRow(row: Element | null | undefined, takeAway: () => void) {
  * on instead of a list that jumps. Call `remove` when the server has removed it, then fetch the
  * list again. Render `rows` instead of the list, `markAt(key)` beside the row's name, and no
  * buttons in a row that has a mark. With `canUndo` the row stays until `clear`, for a list whose
- * rows can come back: give that row an Undo button.
+ * rows can come back: give that row an Undo button. `scope` names what the list shows, such as its
+ * search: the removed row doesn't follow people to another one.
  */
-export function useRemovedRow<T>(items: readonly T[], keyOf: (item: T) => string) {
-  const [removed, setRemoved] = useState<{ item: T; index: number; label: string } | null>(null);
+export function useRemovedRow<T>(
+  items: readonly T[],
+  keyOf: (item: T) => string,
+  scope: string = "",
+) {
+  const [last, setRemoved] = useState<{
+    item: T;
+    index: number;
+    label: string;
+    scope: string;
+  } | null>(null);
+  const removed = last?.scope === scope ? last : null;
   const timer = useRef<number | undefined>(undefined);
   const mark = useRef<HTMLSpanElement>(null);
 
@@ -82,16 +93,18 @@ export function useRemovedRow<T>(items: readonly T[], keyOf: (item: T) => string
 
   return {
     rows,
+    /** True while the list shows a row that is gone, so a list that is now empty stays open for it. */
+    hasRemoved: removed !== null,
     remove(item: T, label: string, { canUndo = false }: { canUndo?: boolean } = {}) {
       const index = rows.findIndex((row) => keyOf(row) === keyOf(item));
       window.clearTimeout(timer.current);
-      const next = { item, index: index < 0 ? rows.length : index, label };
+      const next = { item, index: index < 0 ? rows.length : index, label, scope };
       setRemoved(next);
       announce(label);
       if (!canUndo) {
         timer.current = window.setTimeout(
           () =>
-            void closeRow(mark.current?.closest("li, tr"), () =>
+            void closeRow(mark.current?.closest("li, tr, [role=listitem]"), () =>
               // Another row may have been removed while this one faded.
               setRemoved((current) => (current === next ? null : current)),
             ),

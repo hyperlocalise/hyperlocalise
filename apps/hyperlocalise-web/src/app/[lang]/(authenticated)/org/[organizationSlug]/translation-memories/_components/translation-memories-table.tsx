@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+import { Row } from "@/components/ui/layout/row";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,7 +25,7 @@ import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resour
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
 import { memoryListMessages } from "./memory-list.messages";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
+import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListRow } from "./memory-list";
 import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
@@ -31,11 +33,17 @@ import { translationMemoriesTableMessages } from "./translation-memories-table.m
 function MemoryNameCell({
   memory,
   organizationSlug,
+  isDeleted,
+  mark,
 }: {
   memory: MemoryListRow;
   organizationSlug: string;
+  isDeleted: boolean;
+  mark: ReactNode;
 }) {
-  const name = !isLiveProviderMemoryId(memory.id) ? (
+  const name = isDeleted ? (
+    memory.name
+  ) : !isLiveProviderMemoryId(memory.id) ? (
     <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memory.id}`} prefetch>
       {memory.name}
     </OrgNavLink>
@@ -48,7 +56,10 @@ function MemoryNameCell({
   );
 
   return (
-    <ResourceIdentity id={memory.id} kind="memory" name={name} description={memory.description} />
+    <Row spacing="1u" alignY="center">
+      <ResourceIdentity id={memory.id} kind="memory" name={name} description={memory.description} />
+      {mark}
+    </Row>
   );
 }
 
@@ -113,7 +124,15 @@ export type TranslationMemoriesTableQuery = {
 
 export function useTranslationMemoriesTableColumns(
   organizationSlug: string,
-  { onRename, onDelete }: MemoryRowActionHandlers,
+  {
+    onRename,
+    onDelete,
+    markAt,
+    isDeleted,
+  }: MemoryRowActionHandlers & {
+    markAt?: (memoryId: string) => ReactNode;
+    isDeleted?: (memoryId: string) => boolean;
+  },
 ): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
@@ -122,7 +141,14 @@ export function useTranslationMemoriesTableColumns(
       id: "name",
       label: intl.formatMessage(translationMemoriesTableMessages.nameColumn),
       primary: true,
-      cell: (memory) => <MemoryNameCell memory={memory} organizationSlug={organizationSlug} />,
+      cell: (memory) => (
+        <MemoryNameCell
+          memory={memory}
+          organizationSlug={organizationSlug}
+          isDeleted={isDeleted?.(memory.id) ?? false}
+          mark={markAt?.(memory.id)}
+        />
+      ),
     },
     {
       id: "source",
@@ -174,14 +200,15 @@ export function useTranslationMemoriesTableColumns(
       align: "end",
       // Truncating would cut off the button's focus ring.
       overflow: "wrap",
-      cell: (memory) => (
-        <MemoryRowActions
-          organizationSlug={organizationSlug}
-          memory={memory}
-          onRename={onRename}
-          onDelete={onDelete}
-        />
-      ),
+      cell: (memory) =>
+        isDeleted?.(memory.id) ? null : (
+          <MemoryRowActions
+            organizationSlug={organizationSlug}
+            memory={memory}
+            onRename={onRename}
+            onDelete={onDelete}
+          />
+        ),
     },
   ];
 }

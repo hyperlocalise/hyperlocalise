@@ -14,8 +14,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectFileMessageFormatDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { placeholderFormatDialogMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -37,7 +37,7 @@ import {
   saveFileSetting,
 } from "../helpers/file-settings";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast, openJobPage } from "../helpers/job-page-fixture";
+import { openJobPage } from "../helpers/job-page-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   confirmMerge,
@@ -60,12 +60,13 @@ import {
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const PAGE_TIMEOUT_MS = 30_000;
 const TARGET_LOCALE = "fr-FR";
 const BRANCH = "release-checkout";
-const { mergeUseBase, mergeUseBranch } = projectBranchesPageContentMessages;
+const { mergeUseBase, mergeUseBranch } = branchesPageMessages;
 
 /** What `main` holds when the branch is made. */
 const BASE = {
@@ -170,13 +171,13 @@ describe("what merging a version branch carries to its parent", () => {
       const settings = await openFileSetting(page, project, file, "placeholderFormat", BRANCH);
       await settings
         .getByRole("combobox", {
-          name: uiText(projectFileMessageFormatDialogMessages.formatLabel),
+          name: uiText(placeholderFormatDialogMessages.formatLabel),
           exact: true,
         })
         .click();
       await page
         .getByRole("option", {
-          name: uiText(projectFileMessageFormatDialogMessages.formatIcu),
+          name: uiText(placeholderFormatDialogMessages.formatIcu),
           exact: true,
         })
         .click();
@@ -366,7 +367,7 @@ describe("what merging a version branch carries to its parent", () => {
       });
       await submitMerge(page, dialog, mergeUseBase);
       // go-svc's own words, which the page shows as they come.
-      await expectToast(page, "Merge or delete child branches first.");
+      await expectFailure(page, "Merge or delete child branches first.");
       expect(await readBranchStatus(projectId, BRANCH)).toBe("active");
       expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
 

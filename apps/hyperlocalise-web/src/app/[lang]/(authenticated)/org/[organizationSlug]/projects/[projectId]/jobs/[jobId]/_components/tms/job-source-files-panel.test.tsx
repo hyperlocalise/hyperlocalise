@@ -39,7 +39,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("../../../../files/_components/project-files-tree", () => ({
+vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ProjectFilesTree: (props: {
     files: Array<{ sourcePath: string }>;
     onSelectFile: (sourcePath: string) => void;

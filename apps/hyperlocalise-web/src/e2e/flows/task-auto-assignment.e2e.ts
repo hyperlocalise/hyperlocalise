@@ -19,12 +19,15 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
-import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
+import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
+import { taskAudienceDialogMessages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -47,9 +50,11 @@ import {
   readChain,
   readTemplate,
   saveTemplateDialog,
+  stepModeField,
   submitCreateJob,
   switchTo,
   templatePicker,
+  templateStep,
   type Teammate,
 } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam } from "../helpers/library-fixture";
@@ -67,6 +72,7 @@ import {
   type PersonTask,
   type PersonTaskStep,
 } from "../helpers/person-task-fixture";
+import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
@@ -152,7 +158,7 @@ describe("a task given out automatically", () => {
       const dialog = await openNewTemplate(page, project.organizationSlug, TEMPLATE_NAME);
       await assignStep(page, dialog, 1, eve);
       await autoAssignStep(page, dialog, 2, {
-        strategy: jobTemplateAssignmentFieldsMessages.strategyLeastBusy,
+        strategy: taskAssignmentOptionsMessages.strategyLeastBusy,
         people: [ana, ben],
       });
       await saveTemplateDialog(dialog);
@@ -211,7 +217,7 @@ describe("a task given out automatically", () => {
       });
       // It is hers to finish, and to accept or decline.
       for (const message of [
-        jobMessages.markTaskDone,
+        jobStatusDialogsMessages.markTaskDone,
         taskAnswerMessages.accept,
         taskAnswerMessages.decline,
       ]) {
@@ -404,9 +410,7 @@ describe("who a task is offered to", () => {
       for (const index of [1, 2]) {
         await chooseOption(
           page,
-          templateDialog
-            .getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true })
-            .nth(index - 1),
+          stepModeField(templateStep(templateDialog, index)),
           uiText(jobTemplateAssignmentFieldsMessages.modeAtApply),
         );
       }
@@ -426,19 +430,20 @@ describe("who a task is offered to", () => {
       for (const [index, [step, person]] of steps.entries()) {
         await chooseOption(
           page,
-          dialog.getByLabel(
-            uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, { step: uiText(step) }),
-            { exact: true },
-          ),
-          uiText(jobTemplateAssignmentFieldsMessages.modeDirect),
+          dialog.getByRole("combobox", {
+            name: uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, {
+              step: uiText(step),
+            }),
+            exact: true,
+          }),
+          uiText(taskAssignmentOptionsMessages.modeDirect),
         );
-        await chooseOption(
-          page,
-          dialog
-            .getByLabel(uiText(jobTemplateAssignmentFieldsMessages.personLabel), { exact: true })
-            .nth(index),
-          person.displayName,
-        );
+        await propertyField(dialog, uiText(jobTemplateAssignmentFieldsMessages.personLabel))
+          .nth(index)
+          .click();
+        const option = page.getByRole("option").filter({ hasText: person.displayName });
+        await option.click();
+        await option.waitFor({ state: "hidden" });
       }
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: 60_000 });
@@ -475,23 +480,18 @@ describe("who a task is offered to", () => {
       );
       await chooseOption(
         page,
-        dialog.getByLabel(uiText(taskAudienceDialogMessages.modeLabel), { exact: true }),
-        uiText(taskAudienceDialogMessages.modeClaim),
+        dialog.getByRole("combobox", { name: uiText(taskAudienceDialogMessages.modeLabel) }),
+        uiText(taskAssignmentOptionsMessages.modeClaim),
       );
-      await dialog
-        .getByRole("button", { name: uiText(taskAudienceDialogMessages.addRow), exact: true })
+      await toggleProperties(dialog, uiText(taskAudienceListMessages.name), ["French team"]);
+      await propertyField(
+        dialog,
+        uiText(taskAudienceListMessages.roles, { name: "French team" }),
+      ).click();
+      await page
+        .getByRole("menuitemcheckbox", { name: uiText(taskAudienceListMessages.roleReviewer) })
         .click();
-      await chooseOption(
-        page,
-        dialog.getByLabel(uiText(taskAudienceDialogMessages.chooseTeam), { exact: true }),
-        "French team",
-      );
-      await dialog
-        .getByRole("checkbox", {
-          name: uiText(taskAudienceDialogMessages.roleReviewer),
-          exact: true,
-        })
-        .check();
+      await page.keyboard.press("Escape");
       await dialog
         .getByRole("button", { name: uiText(taskAudienceDialogMessages.save), exact: true })
         .click();

@@ -27,7 +27,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -58,14 +58,14 @@ import {
   type ProjectFormErrors,
   type ProjectFormValues,
   type ProjectSettingsSection,
-} from "../../../_components/project-form";
+} from "@/packages/projects/editing-projects/project-form";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
-import { ProjectAvatar } from "../../../_components/project-avatar";
-import type { ProjectListRow } from "../../../_components/project-list";
+import { WorkspaceProjectAvatar } from "../../../_components/workspace-project-avatar";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import {
   ProjectSourceLocalePicker,
   ProjectTargetLocalesPicker,
-} from "../../../_components/project-locale-picker";
+} from "@/packages/projects/editing-projects/project-locale-picker";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -622,7 +622,7 @@ export function ProjectSettingsPageContent({
                           failure={iconFailure}
                         />
                       ) : (
-                        <ProjectAvatar project={project} />
+                        <WorkspaceProjectAvatar project={project} />
                       )}
                       <Input
                         id="project-name"

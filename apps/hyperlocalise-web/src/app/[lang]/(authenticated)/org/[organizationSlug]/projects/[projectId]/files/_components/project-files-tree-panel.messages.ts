@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesTreePanelMessages = defineMessages({
+  progressFailed: {
+    defaultMessage: "Couldn't load how much of each file is translated",
+    id: "mnVBjLbYG7",
+    description: "Above the project's files when their translation progress did not load",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "m7exD0VpxA",
+    description: "Loads the translation progress of the project's files again after it failed",
+  },
   projectFilesTitle: {
     defaultMessage: "Project files",
     id: "uoCjhyUZ2p",

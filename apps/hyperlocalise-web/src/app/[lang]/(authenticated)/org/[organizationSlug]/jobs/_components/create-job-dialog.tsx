@@ -25,7 +25,7 @@ import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -72,9 +72,9 @@ import {
   addReferenceFilesProblem,
   useAddReferenceFiles,
 } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
-import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
-import { JobFileTree, type JobFileMeta } from "@/packages/creating-jobs/job-file-tree";
+import { JobFileTree, type JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
 import {
   buildApplyBody,
   defaultTemplateId,
@@ -95,7 +95,7 @@ import {
   SplitProperty,
   StringScopeProperty,
   TaskTypeProperty,
-} from "@/packages/creating-jobs/job-properties";
+} from "@/packages/jobs/creating-jobs/job-properties";
 import { CreateJobReferenceFiles } from "./create-job-reference-files";
 import {
   fileCountsFromProgress,
@@ -105,7 +105,7 @@ import {
   scopedStringCount,
   type JobPlanFile,
   type JobStringScope,
-} from "@/packages/creating-jobs/job-plan";
+} from "@/packages/jobs/creating-jobs/job-plan";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -539,7 +539,7 @@ export function CreateJobDialog({
   // A template's steps replace the single review step.
   const reviewStep =
     !isProviderProject && kind === "translation" && withReviewStep && humanSteps === "none";
-  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(
+  const stepAssigneeOptions = useJobTemplateAssigneeOptions(
     organizationSlug,
     open && Boolean(humanStepsTemplate),
   );
@@ -1436,7 +1436,7 @@ export function CreateJobDialog({
               setAtApplyErrors({});
             }}
             draftErrors={atApplyErrors}
-            assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
+            assigneeOptions={stepAssigneeOptions}
             sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
             sourceLocale={sourceLocale}
             targetLocales={selectedLocales}

@@ -19,13 +19,11 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { extractMentionIdsFromMarkdown } from "@/packages/editing-markdown/mention-links";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 
-import {
-  IssueTypePicker,
-  type IssueTypeValue,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-type-picker";
+import type { IssueTypeValue } from "@/packages/queries/tracking-queries/issue-labels";
+import { IssueTypePicker } from "@/packages/queries/tracking-queries/issue-type-picker";
 import { List } from "@/components/ui/list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,14 +35,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
-import { ContentEditorCommentAvatar } from "@/components/content-editor/editor/content-editor-comment-avatar";
+import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
 import { ContentEditorCommentMentionComposer } from "@/components/content-editor/editor/content-editor-comment-mention-composer";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import {
   useContentEditorCommentThreads,
   type ContentEditorCommentThreads,
 } from "@/components/content-editor/editor/content-editor-comment-threads-context";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
@@ -52,7 +50,7 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentCommentType,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 function formatCommentTimestamp(intl: IntlShape, createdAt: string) {
   const parsed = Date.parse(createdAt);

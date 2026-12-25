@@ -17,21 +17,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
@@ -40,7 +32,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
-import { Language } from "@/components/ui/language";
+import { Language, LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
@@ -56,7 +48,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-api";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewPanelsMessages as messages } from "./project-overview-panels.messages";
@@ -133,7 +125,8 @@ export function TranslateConfirmDialog({
   /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
   onBack: () => void;
-  onStarted: () => void;
+  /** With what to say, such as "Started 2 agent jobs". */
+  onStarted: (label: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -266,8 +259,7 @@ export function TranslateConfirmDialog({
     const { succeeded, failed, skipped } = result;
     const total = succeeded.length + failed.length + skipped.length;
     if (failed.length + skipped.length === 0) {
-      toast.success(intl.formatMessage(messages.translationStarted, { count: total }));
-      onStarted();
+      onStarted(intl.formatMessage(messages.translationStarted, { count: total }));
       return;
     }
     if (succeeded.length === 0 && failed.length > 0) {
@@ -443,54 +435,51 @@ export function NoCreditsDialog({
   targets: readonly TranslateTarget[];
   editorHref: string | null;
 }) {
-  const intl = useIntl();
   const words = targets.reduce((sum, target) => sum + target.words, 0);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.noCreditsTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.noCreditsDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            {
-              label: <FormattedMessage {...messages.fieldAvailableCredit} />,
-              value: (
-                <FormattedMessage
-                  {...messages.creditsValue}
-                  values={{ count: meter?.remaining ?? 0 }}
-                />
-              ),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldSelectedWork} />,
-              value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
-            },
-            {
-              label: <FormattedMessage {...messages.fieldScope} />,
-              value: intl.formatList(
-                targets.map((target) => formatLocaleDisplayName(intl, target.locale)),
-              ),
-            },
-          ]}
-        />
-        <DialogFooter>
-          {editorHref ? (
-            <Button render={<Link href={editorHref} />} variant="outline">
-              <FormattedMessage {...messages.openEditor} />
-            </Button>
-          ) : null}
-          <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-            <FormattedMessage {...messages.manageCredits} />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.noCreditsTitle} />}
+      description={<FormattedMessage {...messages.noCreditsDescription} />}
+      otherAction={
+        editorHref ? (
+          <Button render={<Link href={editorHref} />} variant="ghost">
+            <FormattedMessage {...messages.openEditor} />
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.manageCredits} />}
+      insteadOfConfirm={
+        <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
+          <FormattedMessage {...messages.manageCredits} />
+        </Button>
+      }
+      onConfirm={() => {}}
+    >
+      <FieldList
+        fields={[
+          {
+            label: <FormattedMessage {...messages.fieldAvailableCredit} />,
+            value: (
+              <FormattedMessage
+                {...messages.creditsValue}
+                values={{ count: meter?.remaining ?? 0 }}
+              />
+            ),
+          },
+          {
+            label: <FormattedMessage {...messages.fieldSelectedWork} />,
+            value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
+          },
+          {
+            label: <FormattedMessage {...messages.fieldScope} />,
+            value: <LanguageList locales={targets.map((target) => target.locale)} />,
+          },
+        ]}
+      />
+    </ConfirmDialog>
   );
 }
 
@@ -509,14 +498,16 @@ export function ReconnectTmsDialog({
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   projectId: string;
-  project: ProjectListRow;
+  project: Pick<ProjectListRow, "name" | "lastSyncedAt">;
   providerKind: TmsUserConnectProviderKind;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
 }) {
   const intl = useIntl();
   const values = { provider: providerLabel };
+  const failure = useFailureNotice();
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       startTmsUserOAuth({
         organizationSlug,
@@ -524,53 +515,49 @@ export function ReconnectTmsDialog({
         fallbackMessage: intl.formatMessage(messages.reconnectFailed),
       }),
     onSuccess: (url) => window.location.assign(url),
-    onError: () => toast.error(intl.formatMessage(messages.reconnectFailed)),
+    onError: (error) => failure.show(intl.formatMessage(messages.reconnectFailed), error),
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.reconnectTitle} values={values} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.reconnectDescription} values={values} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
-            {
-              label: <FormattedMessage {...messages.fieldLastSync} />,
-              value: project.lastSyncedAt
-                ? intl.formatDate(project.lastSyncedAt, { dateStyle: "medium", timeStyle: "short" })
-                : intl.formatMessage(messages.neverSynced),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldDataToRefresh} />,
-              value: <FormattedMessage {...messages.dataToRefreshValue} />,
-            },
-          ]}
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        failure.clear();
+        onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.reconnectTitle} values={values} />}
+      description={<FormattedMessage {...messages.reconnectDescription} values={values} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.continueToProvider} values={values} />}
+      icon={ArrowSquareOutIcon}
+      pending={connect.isPending}
+      failure={failure.notice}
+      insteadOfConfirm={
+        connectMethod === "oauth" ? undefined : (
+          <Button
+            render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
+          >
+            <FormattedMessage {...messages.continueToProvider} values={values} />
           </Button>
-          {connectMethod === "oauth" ? (
-            <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-              <ArrowSquareOutIcon data-icon="inline-end" />
-            </Button>
-          ) : (
-            <Button
-              render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
-            >
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )
+      }
+      onConfirm={() => connect.mutate()}
+    >
+      <FieldList
+        fields={[
+          { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
+          {
+            label: <FormattedMessage {...messages.fieldLastSync} />,
+            value: project.lastSyncedAt
+              ? intl.formatDate(project.lastSyncedAt, { dateStyle: "medium", timeStyle: "short" })
+              : intl.formatMessage(messages.neverSynced),
+          },
+          {
+            label: <FormattedMessage {...messages.fieldDataToRefresh} />,
+            value: <FormattedMessage {...messages.dataToRefreshValue} />,
+          },
+        ]}
+      />
+    </ConfirmDialog>
   );
 }

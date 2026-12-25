@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import {
@@ -22,7 +23,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -150,11 +151,11 @@ describe("Must fix QA checks", () => {
         timeout: 60_000,
       });
       await page
-        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+        .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
         .click({ timeout: 30_000 });
       await page
         .getByRole("alertdialog")
-        .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+        .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
         .click();
     };
 

@@ -16,12 +16,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaOverviewMessages } from "@/packages/qa/following-scans/qa-overview.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -98,11 +100,11 @@ describe("QA scan findings", () => {
       await expectListedFindings(page, ALL_KEYS);
       await filterFindings(page, "severity", uiText(qaMessages.warningsFilter));
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
-      await filterFindings(page, "check", uiText(qaMessages.spelling));
+      await filterFindings(page, "check", uiText(qaCheckMessages.spelling));
       await expectListedFindings(page, [PROBLEM_KEYS.spelling]);
       await page.getByRole("button", { name: uiText(qaMessages.clearAll), exact: true }).click();
       await expectListedFindings(page, ALL_KEYS);
-      await filterFindings(page, "check", uiText(qaMessages.numbers_mismatch));
+      await filterFindings(page, "check", uiText(qaCheckMessages.numbers_mismatch));
       await expectListedFindings(page, [PROBLEM_KEYS.numbers]);
     },
     TEST_TIMEOUT_MS,
@@ -285,10 +287,13 @@ describe("QA scan findings", () => {
       const { page, project } = await provisionQaProject();
       await changeQaSettings(page, project, "tabScore", async (dialog) => {
         await dialog
-          .getByRole("switch", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
+          .getByRole("checkbox", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
           .click();
         await dialog
-          .getByRole("spinbutton", { name: uiText(qaProjectMessages.passThreshold) })
+          .getByRole("textbox", {
+            name: uiText(qaSettingsDialogMessages.passThreshold),
+            exact: true,
+          })
           .fill("80");
       });
 
@@ -304,7 +309,7 @@ describe("QA scan findings", () => {
       });
       await page.getByText("53.3", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
         .waitFor();
 
       await page
@@ -344,7 +349,7 @@ describe("QA scan findings", () => {
       }, SAVED);
       await page.getByText("86.7", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityPassedDetail, { threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityPassedDetail, { threshold: "80" }))
         .waitFor();
     },
     TEST_TIMEOUT_MS,

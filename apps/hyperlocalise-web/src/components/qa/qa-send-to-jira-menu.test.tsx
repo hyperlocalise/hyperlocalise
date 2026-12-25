@@ -28,12 +28,7 @@ const mocks = vi.hoisted(() => ({
   listJiraProjects: vi.fn(),
   createJiraQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
-  toastSuccess: vi.fn(),
   showFailure: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -159,16 +154,17 @@ describe("QaSendToJiraMenu", () => {
     });
     const onSent = await openMenu(["f1", "f2"]);
     await chooseProject();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(mocks.createJiraQaFindingIssues).toHaveBeenCalledWith("acme", {
       siteId: "s1",
       jiraProjectId: "10001",
       findingIds: ["f1", "f2"],
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 of 2 Jira issues in Localization. The findings still selected have no issue.",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Open LOC-1" }) }),
-    );
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      reasons: [
+        "Created 1 of 2 Jira issues in Localization. The findings still selected have no issue.",
+      ],
+    });
   });
 
   it("says when every finding had an issue already", async () => {
@@ -180,11 +176,10 @@ describe("QaSendToJiraMenu", () => {
     });
     const onSent = await openMenu();
     await chooseProject();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "This finding already has a Jira issue",
-      expect.anything(),
-    );
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "This finding already has a Jira issue",
+    });
   });
 
   it.each([

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
@@ -34,7 +35,6 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import {
   AlertDialog,
@@ -55,6 +55,9 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import {
   Dialog,
   DialogContent,
@@ -100,15 +103,27 @@ import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-l
 import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { PageShell } from "@/components/ui/page-shell";
 import { automationDetailPageContentMessages } from "./automation-detail-page-content.messages";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
-import { automationShortcutsMessages } from "./automation-shortcuts.messages";
+import {
+  AutomationStartedRuns,
+  STARTED_RUNS_REFRESH_MS,
+  followStartedRuns,
+  type StartedRuns,
+} from "@/packages/automations/following-runs/started-runs";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
+import { automationShortcutsMessages } from "@/packages/automations/editing-automations/automation-shortcuts.messages";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
-import { useAutomationUndoNotice, useShortcutLabels } from "./automation-undo-controls";
-import { automationUndoMessages } from "./automation-undo.messages";
+import {
+  useAutomationUndoNotice,
+  useShortcutLabels,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
+import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
@@ -152,6 +167,9 @@ export function AutomationDetailPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
 
+  // What Run now started, followed under the buttons until it is over.
+  const [startedRuns, setStartedRuns] = useState<StartedRuns | null>(null);
+
   const automationQuery = useQuery({
     queryKey: ["workspace-automation", organizationSlug, automationId],
     queryFn: async () => {
@@ -169,6 +187,10 @@ export function AutomationDetailPageContent({
     retry: (failureCount, error) =>
       !(error instanceof ApiResponseError && (error.status === 403 || error.status === 404)) &&
       failureCount < 2,
+    refetchInterval: (query) =>
+      followStartedRuns(startedRuns, query.state.data?.recentRuns ?? []).working
+        ? STARTED_RUNS_REFRESH_MS
+        : false,
   });
 
   const automation = automationQuery.data?.automation;
@@ -227,6 +249,7 @@ export function AutomationDetailPageContent({
     performUndo,
   );
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const sourceFilesFailure = useFailureNotice();
   const [assistantWorking, setAssistantWorking] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -366,7 +389,7 @@ export function AutomationDetailPageContent({
           }))
         ) {
           setErrors({
-            slackChannelId: intl.formatMessage(workspaceAutomationFormMessages.channelNotFound),
+            slackChannelId: intl.formatMessage(slackChannelFieldMessages.channelNotFound),
           });
           throw new Error("validation_failed");
         }
@@ -403,7 +426,7 @@ export function AutomationDetailPageContent({
       // The server trims and fills in fields, so the record it returns is what the refetch brings.
       submittedFormRef.current = createWorkspaceAutomationFormStateFromRecord(saved.automation);
       formVersionRef.current = saved.automation.configVersion;
-      toast.success(intl.formatMessage(automationDetailPageContentMessages.updateSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
       void queryClient.invalidateQueries({
         queryKey: ["workspace-automation", organizationSlug, automationId],
       });
@@ -450,8 +473,8 @@ export function AutomationDetailPageContent({
       }
       return response.json();
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(automationDetailPageContentMessages.runQueued));
+    onSuccess: ({ automationRun }) => {
+      setStartedRuns({ runId: automationRun.id });
       void queryClient.invalidateQueries({
         queryKey: ["workspace-automation", organizationSlug, automationId],
       });
@@ -464,6 +487,7 @@ export function AutomationDetailPageContent({
   const sourceFileRunMutation = useMutation({
     onMutate: sourceFilesFailure.clear,
     mutationFn: async (sourcePaths: string[]) => {
+      const knownRunIds = recentRuns.map((run) => run.id);
       const response = await apiClient.api.orgs[":organizationSlug"].automations[":automationId"][
         "source-files"
       ].$post({
@@ -476,15 +500,10 @@ export function AutomationDetailPageContent({
           intl.formatMessage(automationDetailPageContentMessages.sourceFilesRunError),
         );
       }
-      return response.json();
+      return { ...(await response.json()), knownRunIds };
     },
-    onSuccess: ({ selectedCount, queuedCount }) => {
-      toast.success(
-        intl.formatMessage(automationDetailPageContentMessages.sourceFilesQueued, {
-          count: selectedCount,
-          queued: queuedCount,
-        }),
-      );
+    onSuccess: ({ queuedCount, knownRunIds }) => {
+      setStartedRuns({ count: queuedCount, knownRunIds });
       setSourceFileDialogOpen(false);
       setSelectedSourcePaths([]);
       setSourceFileSearch("");
@@ -695,6 +714,7 @@ export function AutomationDetailPageContent({
           onClick={requestSave}
           pending={saveInFlight}
           pendingLabel={<FormattedMessage {...automationDetailPageContentMessages.saving} />}
+          done={done.labelAt()}
           disabled={writeInFlight || !hasChanges}
         >
           <FloppyDiskIcon data-icon="inline-start" />
@@ -791,14 +811,29 @@ export function AutomationDetailPageContent({
           history.change(...change);
         }}
         runHistory={recentRuns}
-        openRunId={openRunId}
-        runHistoryRefreshing={automationQuery.isFetching && !automationQuery.isLoading}
+        openRunId={startedRuns && "runId" in startedRuns ? startedRuns.runId : openRunId}
+        runHistoryRefreshing={
+          automationQuery.isFetching &&
+          !automationQuery.isLoading &&
+          // Looking at a run every two seconds would make the button flicker.
+          !followStartedRuns(startedRuns, recentRuns).working
+        }
         onRefreshRunHistory={() => {
           void automationQuery.refetch();
         }}
         initialEditorTab={initialEditorTab}
         actions={editorActions}
         actionsFailure={conflict.notice ?? failure.notice}
+        renderStartedRuns={(onShowRuns) =>
+          startedRuns ? (
+            <AutomationStartedRuns
+              started={startedRuns}
+              recentRuns={recentRuns}
+              onShowRuns={onShowRuns}
+              onDismiss={() => setStartedRuns(null)}
+            />
+          ) : null
+        }
       />
 
       <Dialog
@@ -867,6 +902,7 @@ export function AutomationDetailPageContent({
                       className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-muted"
                     >
                       <Checkbox
+                        aria-label={file.sourcePath}
                         checked={checked}
                         onCheckedChange={(nextChecked) => {
                           setSelectedSourcePaths((current) =>
@@ -876,9 +912,7 @@ export function AutomationDetailPageContent({
                           );
                         }}
                       />
-                      <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
-                        {file.sourcePath}
-                      </Text>
+                      <FileLabel path={file.sourcePath} />
                     </label>
                   );
                 })}

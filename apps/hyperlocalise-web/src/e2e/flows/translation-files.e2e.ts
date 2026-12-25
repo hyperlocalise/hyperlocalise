@@ -18,15 +18,15 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import {
   contentEditorExportDialogMessages,
   contentEditorImportDialogMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -55,6 +55,7 @@ import {
 } from "../helpers/public-api";
 import { chooseImportOption, importOption } from "../helpers/bilingual-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
@@ -279,7 +280,7 @@ describe("downloading translations", () => {
       });
       await download.click();
 
-      await page.locator('[data-sonner-toast][data-type="error"]').waitFor({ state: "visible" });
+      await expectFailure(page);
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -859,10 +860,7 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, workbook, "menu.xlsx"));
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"], [data-sonner-toast][data-type="warning"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

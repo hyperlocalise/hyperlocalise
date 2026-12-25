@@ -20,8 +20,8 @@ import { and, asc, eq, gte, like } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainAuditViewMessages as deepMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-audit-view.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainAuditMessages as deepMessages } from "@/packages/domains/auditing-domains/domain-audit.messages";
 import {
   getLocalisationAuditPageCopy,
   getLocalisationAuditResultCopy,

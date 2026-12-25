@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesPageContentMessages = defineMessages({
+  progressLanguage: {
+    defaultMessage: "Language of the work left",
+    id: "3HyGtfz05q",
+    description: "Name of the menu with the language whose translation progress the files show",
+  },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "oQ+WXg2Dtc",
+    description:
+      "First choice in the menu of the project's files: shows the work left in every target language added up",
+  },
   sectionTitle: {
     defaultMessage: "Files",
     id: "kvA8//3BBl",
@@ -148,11 +159,6 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "0K98KjAVAs",
     description: "Button to upload the staged source files",
   },
-  remove: {
-    defaultMessage: "Remove",
-    id: "pMpF//U8ui",
-    description: "Button to remove a staged file from the upload list",
-  },
   projectFilesTitle: {
     defaultMessage: "Project files",
     id: "gXiv06K7yv",
@@ -177,22 +183,6 @@ export const projectFilesPageContentMessages = defineMessages({
     defaultMessage: "Loading files…",
     id: "e8ygO/tdr3",
     description: "Loading state body while project files are fetched",
-  },
-  noFilesYet: {
-    defaultMessage: "No files yet",
-    id: "0DSwLmDrDB",
-    description: "Empty-state title when the project has no files",
-  },
-  noProviderFiles: {
-    defaultMessage: "No provider files were found for this project.",
-    id: "rh4QHX9qYb",
-    description: "Empty-state description for provider projects with no files",
-  },
-  noNativeFiles: {
-    defaultMessage:
-      "Use Add files above to upload JSON, YAML, XLIFF, PO, Qt TS, images, Office files, and other supported formats.",
-    id: "fBUXcsxgXO",
-    description: "Empty-state description for native projects with no uploaded files",
   },
   branchNotFoundTitle: {
     defaultMessage: "Branch not found",

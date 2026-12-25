@@ -28,7 +28,7 @@ import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
-import { guidelineSourceProblem } from "@/components/guideline-source/guideline-source";
+import { guidelineSourceProblem } from "@/packages/guidelines/linking-notion-pages/guideline-source";
 import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";

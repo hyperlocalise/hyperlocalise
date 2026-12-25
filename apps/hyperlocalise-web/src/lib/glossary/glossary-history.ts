@@ -13,6 +13,7 @@
 import type { DatabaseClient } from "@/lib/database/client";
 import { schema } from "@/lib/database/client";
 import type { GlossaryHistoryChange } from "@/lib/database/schema/glossary-history";
+import { recordGlossaryConceptChanges } from "@/lib/sync/language-changes";
 
 export type GlossaryHistoryActor = {
   kind?: string;
@@ -43,6 +44,10 @@ export function diffGlossaryFields(
   });
 }
 
+/**
+ * Records an event, and logs a changed concept for the open editors that show its terms. Call it in
+ * the transaction that writes the change.
+ */
 export async function appendGlossaryHistoryEvent(
   database: DatabaseClient,
   input: {
@@ -81,6 +86,15 @@ export async function appendGlossaryHistoryEvent(
       },
     })
     .returning();
+
+  if (input.target.conceptId) {
+    await recordGlossaryConceptChanges(database, {
+      organizationId: input.organizationId,
+      glossaryId: input.glossaryId,
+      conceptIds: [input.target.conceptId],
+      actorUserId: input.actor?.userId,
+    });
+  }
 
   return event ?? null;
 }

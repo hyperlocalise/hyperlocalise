@@ -29,7 +29,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { BACKGROUND_WORK } from "./public-api";
 
-/** Floci, from this machine. docker/floci-e2e/setup-aws.sh names each worker's queue after it. */
+/** Floci, from this machine. docker/floci-e2e/setup-aws.py names each worker's queue after it. */
 const FLOCI_URL = process.env.E2E_FLOCI_URL ?? "http://localhost:4566";
 const clientConfig = {
   endpoint: FLOCI_URL,

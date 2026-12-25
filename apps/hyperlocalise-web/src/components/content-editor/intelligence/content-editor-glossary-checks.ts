@@ -10,48 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
+import { containsGlossaryTerm } from "@/packages/strings/showing-messages/term-ranges";
 import { contentEditorGlossaryChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryTerm,
-} from "@/components/content-editor/shared/types";
-
-const UNICODE_WORD_CHAR = String.raw`\p{L}\p{N}_`;
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function glossaryTermPattern(term: string, flags: string) {
-  const normalizedTerm = term.trim();
-  if (!normalizedTerm) {
-    return null;
-  }
-
-  return new RegExp(
-    `(?<![${UNICODE_WORD_CHAR}])${escapeRegExp(normalizedTerm)}(?![${UNICODE_WORD_CHAR}])`,
-    flags,
-  );
-}
-
-export function glossaryTermRanges(text: string, term: string) {
-  const pattern = glossaryTermPattern(term, "giu");
-  if (!pattern) {
-    return [];
-  }
-
-  return Array.from(text.matchAll(pattern), (match) => {
-    const start = match.index ?? 0;
-    return { start, end: start + match[0].length };
-  });
-}
-
-export function containsGlossaryTerm(text: string, term: string) {
-  const pattern = glossaryTermPattern(term, "iu");
-  return pattern ? pattern.test(text) : false;
-}
+} from "@/packages/strings/describing-strings/string-types";
 
 export function glossaryFormatChecksForSegment(
   sourceText: string,

@@ -31,6 +31,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { formDialogMessages as messages } from "@/components/ui/form-dialog.messages";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 /**
@@ -49,6 +50,7 @@ export function FormDialog({
   showDescription = false,
   size = "xl",
   top,
+  tabs,
   properties,
   errors = [],
   failure,
@@ -76,6 +78,15 @@ export function FormDialog({
   size?: DialogSize;
   /** Stays in place above the part that scrolls, such as the search field of a list. */
   top?: ReactNode;
+  /**
+   * For settings that don't fit on one page. `children` are then one `TabsContent` for each, and all
+   * tabs are saved together.
+   */
+  tabs?: {
+    value: string;
+    onValueChange: (value: string) => void;
+    items: readonly { value: string; label: ReactNode }[];
+  };
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
   /** What is wrong with `properties`. The name shows its own error. */
@@ -127,6 +138,12 @@ export function FormDialog({
     event.currentTarget.requestSubmit();
   }
 
+  const body = (
+    <ScrollArea overscroll="contain" height="fill">
+      <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
+    </ScrollArea>
+  );
+
   return (
     <Dialog
       open={open}
@@ -156,9 +173,27 @@ export function FormDialog({
           {top && !expanded ? (
             <div className="flex shrink-0 flex-col gap-2 px-5 pt-1 pb-2">{top}</div>
           ) : null}
-          <ScrollArea overscroll="contain" height="fill">
-            <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
-          </ScrollArea>
+          {tabs ? (
+            <Tabs
+              value={tabs.value}
+              onValueChange={tabs.onValueChange}
+              height="fill"
+              spacing="1.5u"
+            >
+              <div className="shrink-0 px-5">
+                <TabsList variant="line">
+                  {tabs.items.map(({ value, label }) => (
+                    <TabsTrigger key={value} value={value}>
+                      {label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+              {body}
+            </Tabs>
+          ) : (
+            body
+          )}
           {shownErrors.length > 0 ? (
             <div className="shrink-0 px-5 pb-3">
               <Alert intent="destructive" size="compact" announce="urgent">

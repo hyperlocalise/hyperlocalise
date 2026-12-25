@@ -21,12 +21,13 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectCapturesSectionMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorHtmlPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-html-preview.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
 import {
   editorRow,
   openContentEditor,
@@ -299,7 +300,7 @@ describe("HTML previews", () => {
       await chooseCardAction(page, card, messages.delete);
       const dialog = page.getByRole("alertdialog", { name: uiPattern(messages.deleteTitle) });
       await button(dialog, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(messages.deleted)).waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.deleted);
       await card.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await savedRevisions(project.projectId)).toEqual([]);
       await openContentEditor(page, project, file.sourcePath);

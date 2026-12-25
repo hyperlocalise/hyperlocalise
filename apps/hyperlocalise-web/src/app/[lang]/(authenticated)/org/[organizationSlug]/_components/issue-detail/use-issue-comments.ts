@@ -19,7 +19,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
-import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
+import { AGENT_MENTION_HREF } from "@/packages/documents/editing-markdown/mention-links";
 
 import { issueFeedQueryKey } from "./use-issue-feed";
 

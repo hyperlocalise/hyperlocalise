@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
-import { parseProjectIcon, type ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import {
+  parseProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 export const OVERVIEW_LOOKBACK_DAYS = 7;
 export const OVERVIEW_ACTIVITY_LIMIT = 4;

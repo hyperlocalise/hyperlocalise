@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -43,12 +44,15 @@ import {
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
-import { ProjectFilesTree } from "./project-files-tree";
-import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
-import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
-import { ProjectFilesEmpty } from "./project-files-empty";
+import { ProjectFilesTable } from "@/packages/files/browsing-files/project-files-table";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
+import type {
+  ProjectFilesTreeFileReceipts,
+  ProjectFilesTreeFileSends,
+} from "@/packages/files/browsing-files/project-files-tree";
+import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
-import { dedupeProjectFilesBySourcePath } from "./project-files-shared";
+import { keepOneFilePerPath } from "@/packages/files/browsing-files/files-by-path";
 import {
   fetchTranslationAsSourceReceipts,
   fetchTranslationAsSourceSends,
@@ -162,8 +166,11 @@ export function projectFileProgressQueryKey(
   return ["project-file-progress", organizationSlug, projectId, locale, branch] as const;
 }
 
+/** Stands for all target languages added up, where a locale is expected. */
+export const ALL_LANGUAGES = "all";
+
 /**
- * Per-file progress for one locale. Native projects read go-svc for one branch (the default branch
+ * Per-file progress for one locale, or in a native project for `ALL_LANGUAGES`. Native projects read go-svc for one branch (the default branch
  * when `branch` is null); TMS projects read Hono.
  */
 export async function fetchProjectFileProgress(
@@ -187,9 +194,12 @@ export async function fetchProjectFileProgress(
     return "files" in body ? body.files : [];
   }
 
-  const body = await goSvcClient.project.fileProgress(organizationSlug, projectId, locale, {
-    branch,
-  });
+  const body = await goSvcClient.project.fileProgress(
+    organizationSlug,
+    projectId,
+    locale === ALL_LANGUAGES ? null : locale,
+    { branch },
+  );
   return body.files;
 }
 
@@ -235,7 +245,7 @@ function apiPath(organizationSlug: string, projectId: string) {
 }
 
 export function sortFilesByPath(files: ProjectFileRecord[]) {
-  return dedupeProjectFilesBySourcePath(files).toSorted((a, b) =>
+  return keepOneFilePerPath(files).toSorted((a, b) =>
     a.sourcePath.localeCompare(b.sourcePath, undefined, { sensitivity: "base" }),
   );
 }
@@ -250,6 +260,7 @@ function ProjectFilesTreeBody({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
   doneLabelAt,
 }: {
@@ -259,9 +270,10 @@ function ProjectFilesTreeBody({
   onSelectSourcePath: (sourcePath: string | null) => void;
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
   doneLabelAt?: (sourcePath: string) => string | null;
 }) {
@@ -298,7 +310,8 @@ function ProjectFilesTreeBody({
         </Box>
       ) : null}
       <Box minHeight="0" flexSize="grow">
-        <ProjectFilesTree
+        <ProjectFilesTable
+          fileProgress={fileProgress}
           files={files}
           selectedSourcePath={selectedSourcePath}
           onSelectFile={onSelectSourcePath}
@@ -324,6 +337,7 @@ function ProjectFilesTreeQueryResult({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
   doneLabelAt,
 }: {
@@ -334,9 +348,10 @@ function ProjectFilesTreeQueryResult({
   onSelectSourcePath: (sourcePath: string | null) => void;
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
   doneLabelAt?: (sourcePath: string) => string | null;
 }) {
@@ -355,6 +370,7 @@ function ProjectFilesTreeQueryResult({
       fileActions={fileActions}
       fileSends={fileSends}
       fileReceipts={fileReceipts}
+      fileProgress={fileProgress}
       canUploadSources={canUploadSources}
       doneLabelAt={doneLabelAt}
     />
@@ -372,6 +388,7 @@ export function ProjectFilesTreePanel({
   headerActions,
   fileActions,
   branch = null,
+  locale = null,
   canUploadSources = true,
   uploadedMark,
   doneLabelAt,
@@ -385,8 +402,10 @@ export function ProjectFilesTreePanel({
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
   headerActions?: ReactNode;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   branch?: string | null;
+  /** The target language whose work the files show, or `ALL_LANGUAGES`. */
+  locale?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;
   /** Says that files were just uploaded, beside the title of the list they are now in. */
@@ -446,6 +465,15 @@ export function ProjectFilesTreePanel({
     queryKey: translationAsSourceReceiptsQueryKey(organizationSlug, projectId),
     enabled: showsMarks,
     queryFn: () => fetchTranslationAsSourceReceipts(organizationSlug, projectId),
+    staleTime: 0,
+  });
+
+  const progressQuery = useQuery({
+    queryKey: projectFileProgressQueryKey(organizationSlug, projectId, locale ?? "", branch),
+    enabled: locale !== null,
+    queryFn: () =>
+      fetchProjectFileProgress(goSvcClient, organizationSlug, projectId, locale ?? "", branch),
+    // Read again each time the page opens, so work done in the editor is seen.
     staleTime: 0,
   });
 
@@ -574,6 +602,24 @@ export function ProjectFilesTreePanel({
           onReset={invalidateFiles}
           className="flex min-h-0 flex-1 flex-col"
         >
+          {progressQuery.isError && files.length > 0 ? (
+            <Box flexSize="fixed" paddingX="1u" paddingTop="1u">
+              <FailureNotice
+                title={intl.formatMessage(messages.progressFailed)}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pending={progressQuery.isFetching}
+                    onClick={() => void progressQuery.refetch()}
+                  >
+                    <FormattedMessage {...messages.tryAgain} />
+                  </Button>
+                }
+              />
+            </Box>
+          ) : null}
           <ProjectFilesTreeQueryResult
             error={filesQuery.isError ? filesQuery.error : null}
             projectId={projectId}
@@ -585,6 +631,7 @@ export function ProjectFilesTreePanel({
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
+            fileProgress={progressQuery.data}
             canUploadSources={canUploadSources}
             doneLabelAt={doneLabelAt}
           />

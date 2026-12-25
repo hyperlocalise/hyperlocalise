@@ -23,8 +23,8 @@ import {
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
-import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
@@ -40,8 +40,8 @@ import {
   ContentEditorDifferentTranslationsBadge,
   ContentEditorGroupVariantsGate,
 } from "../groups/content-editor-group-variants";
-import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
@@ -66,18 +66,18 @@ import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
 } from "@/components/content-editor/editor/content-editor-editor-video-sections";
-import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
-import { ContentEditorImagePreview } from "@/components/content-editor/editor/content-editor-image-preview";
-import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
+import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
 import {
   ContentEditorIcuStructureSummary,
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
-import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
-import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,
@@ -88,49 +88,49 @@ import {
   ContentEditorKeyPluralSourceForms,
   ContentEditorKeyPluralTargetForms,
 } from "@/components/content-editor/editor/content-editor-key-plural-forms";
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import {
   ContentEditorApproveSourceButton,
   ContentEditorSourceReviewBadge,
   useContentEditorSourceReview,
-} from "@/components/content-editor/segment/content-editor-source-review";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
-import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
+} from "@/packages/strings/describing-strings/source-review";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import {
   getSegmentStatusMessage,
   SegmentStatusMark,
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
+} from "@/packages/strings/describing-strings/string-status";
 import {
   CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE,
   ContentEditorSegmentCheckbox,
-} from "@/components/content-editor/segment/content-editor-segment-checkbox";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
-import { ContentEditorSegmentTags } from "@/components/content-editor/segment/content-editor-segment-tags";
+} from "@/packages/content-editor/changing-strings/string-checkbox";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
+import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/string-tags";
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
 import { useContentEditorSegmentEditing } from "@/components/content-editor/segment/content-editor-segment-edits";
 import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorSegmentLockToggle } from "@/components/content-editor/segment/content-editor-segment-lock-toggle";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
 import {
   contentEditorEditorPanelMessages,
-  contentEditorHiddenStringMessages,
-  contentEditorLockedStringMessages,
-  contentEditorOutsideTaskMessages,
-  contentEditorSourceReviewMessages,
   contentEditorSideBySidePanelMessages,
-  contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
+import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
+import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
+import { contentEditorSourceChangedMessages } from "@/packages/strings/describing-strings/source-changed-badge.messages";
+import { contentEditorHiddenStringMessages } from "@/packages/strings/describing-strings/hidden-string-badge.messages";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorSegmentStatus,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
@@ -138,7 +138,7 @@ import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-si
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { MatchScore } from "@/components/ui/match-score";
-import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
+import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
@@ -148,8 +148,8 @@ import {
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
 } from "./content-editor-side-by-side-grid";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,

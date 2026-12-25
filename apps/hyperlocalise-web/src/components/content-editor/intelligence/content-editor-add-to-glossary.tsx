@@ -19,16 +19,17 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { TeamsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   GlossaryTermMetadataFields,
   glossaryTermMetadataToPayload,
-} from "@/components/glossary/glossary-term-property-pickers";
+} from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorIntelligenceStore } from "@/components/content-editor/workspace/store/content-editor-intelligence-store";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary";
+import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary-term-properties";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -41,14 +42,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -106,7 +101,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   const primaryTermId = useId();
   const definitionId = useId();
   const targetTermId = useId();
-  const newGlossaryNameId = useId();
   const canCreate = Boolean(
     canContribute && organizationSlug && projectId && sourceLocale && teamId,
   );
@@ -461,65 +455,45 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         </Row>
         {addFailure.notice}
       </Box>
-      <Dialog
+      <FormDialog
         open={isCreateDialogOpen}
         onOpenChange={(open) => {
+          if (createGlossary.isPending) return;
           store.setGlossaryCreateDialogOpen(open);
           createFailure.clear();
         }}
+        title={
+          <FormattedMessage
+            {...contentEditorIntelligencePanelMessages.addToGlossaryCreateDialogTitle}
+          />
+        }
+        description={sharedWithTeamNote}
+        failure={createFailure.notice}
+        note={
+          <Row spacing="1u" alignY="center" width="auto">
+            <TeamsIcon aria-hidden className="size-4 shrink-0" />
+            <Text size="small" breakBehavior="anywhere">
+              {sharedWithTeamNote}
+            </Text>
+          </Row>
+        }
+        submitLabel={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryCreateAction} />
+        }
+        submitDisabled={!newGlossaryName.trim() || !canCreate}
+        pending={createGlossary.isPending}
+        onSubmit={() => createGlossary.mutate()}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryCreateDialogTitle}
-              />
-            </DialogTitle>
-          </DialogHeader>
-          <FieldGroup>
-            <Field density="compact">
-              <FieldLabel htmlFor={newGlossaryNameId}>
-                <FormattedMessage
-                  {...contentEditorIntelligencePanelMessages.addToGlossaryCreateNameLabel}
-                />
-              </FieldLabel>
-              <Input
-                id={newGlossaryNameId}
-                value={newGlossaryName}
-                onChange={(event) => store.setGlossaryNewName(event.target.value)}
-                disabled={createGlossary.isPending}
-                placeholder={defaultGlossaryName}
-              />
-            </Field>
-          </FieldGroup>
-          {createFailure.notice}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={createGlossary.isPending}
-              onClick={() => {
-                store.setGlossaryCreateDialogOpen(false);
-                createFailure.clear();
-              }}
-            >
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryCreateCancel}
-              />
-            </Button>
-            <Button
-              type="button"
-              disabled={createGlossary.isPending || !newGlossaryName.trim() || !canCreate}
-              onClick={() => createGlossary.mutate()}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryCreateAction}
-              />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <FormDialogName
+          label={intl.formatMessage(
+            contentEditorIntelligencePanelMessages.addToGlossaryCreateNameLabel,
+          )}
+          placeholder={defaultGlossaryName}
+          value={newGlossaryName}
+          disabled={createGlossary.isPending}
+          onValueChange={(name) => store.setGlossaryNewName(name)}
+        />
+      </FormDialog>
     </Box>
   );
 });

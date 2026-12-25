@@ -14,7 +14,7 @@ import { createIntl } from "react-intl";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 
 import {
   toastKeyTranslationJobProblem,

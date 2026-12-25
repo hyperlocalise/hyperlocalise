@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { TrashIcon } from "@phosphor-icons/react";
@@ -42,7 +44,7 @@ import {
   type HyperlabUsageExperiment,
 } from "./hyperlab-api";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { HyperlabTable, HyperlabTableCell, HyperlabTableRow } from "./hyperlab-ui";
 import { usageFromError } from "./hyperlab-usage";
 
@@ -139,7 +141,12 @@ export function SaveErrorAlert({ error }: { error: Error }) {
 
 /** The API's reason for refusing, or the fallback when the API could not answer. */
 export function RequestErrorText({ error, fallback }: { error: Error; fallback: ReactNode }) {
-  return error instanceof HyperlabRequestError && error.status < 500 ? error.message : fallback;
+  return requestErrorReason(error) ?? fallback;
+}
+
+/** The same as `RequestErrorText`, for a `FailureNotice`. Null when the API could not answer. */
+export function requestErrorReason(error: Error) {
+  return error instanceof HyperlabRequestError && error.status < 500 ? error.message : null;
 }
 
 /**
@@ -224,100 +231,91 @@ export function DeleteSharedItem({
         <TrashIcon data-icon="inline-start" />
         {buttonLabel}
       </Button>
-      <AlertDialog open={open} onOpenChange={(next) => !deleteMutation.isPending && setOpen(next)}>
+      <AlertDialog open={open && inUse} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              <FormattedMessage
-                {...(inUse ? messages.blockedTitle : messages.deleteTitle)}
-                values={{ name }}
-              />
+              <FormattedMessage {...messages.blockedTitle} values={{ name }} />
             </AlertDialogTitle>
             <AlertDialogDescription>
               <FormattedMessage
-                {...(inUse
-                  ? isAudience
-                    ? messages.blockedAudience
-                    : messages.blockedFlag
-                  : kind === "config"
-                    ? messages.deleteConfigBody
-                    : isAudience
-                      ? messages.deleteAudienceBody
-                      : messages.deleteFlagBody)}
+                {...(isAudience ? messages.blockedAudience : messages.blockedFlag)}
               />
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {inUse ? (
-            <ScrollArea maxHeight="medium" frame="outline">
-              <ul className="flex flex-col gap-2 p-3 text-sm">
-                {usage.experiments.map((experiment) => (
-                  <Row
-                    tagName="li"
-                    key={experiment.id}
-                    spacing="1u"
-                    spacingY="0.5u"
-                    alignY="center"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
-                  >
-                    <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
-                    <HyperlabStatusBadge experiment={experiment} />
-                    {experiment.wholeExperiment || experiment.variants.length === 0 ? null : (
-                      <span className="w-full text-xs break-words text-subtle-foreground">
-                        {intl.formatList(
-                          experiment.variants.map((variant) => variant.key),
-                          { type: "unit" },
-                        )}
-                      </span>
-                    )}
-                  </Row>
-                ))}
-              </ul>
-            </ScrollArea>
-          ) : deleteMutation.isError ? (
-            <Alert variant="destructive" announce="urgent">
-              <AlertTitle>
-                <FormattedMessage {...messages.deleteFailedTitle} />
-              </AlertTitle>
-              <AlertDescription>
-                <RequestErrorText
-                  error={deleteMutation.error}
-                  fallback={<FormattedMessage {...messages.deleteFailed} />}
-                />
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>
-              <FormattedMessage {...(inUse ? messages.close : messages.cancel)} />
-            </AlertDialogCancel>
-            {inUse ? (
-              onReview ? (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onReview();
-                  }}
+          <ScrollArea maxHeight="medium" frame="outline">
+            <ul className="flex flex-col gap-2 p-3 text-sm">
+              {usage.experiments.map((experiment) => (
+                <Row
+                  tagName="li"
+                  key={experiment.id}
+                  spacing="1u"
+                  spacingY="0.5u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
                 >
-                  <FormattedMessage {...messages.reviewAssignments} />
-                </Button>
-              ) : null
-            ) : (
+                  <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
+                  <HyperlabStatusBadge experiment={experiment} />
+                  {experiment.wholeExperiment || experiment.variants.length === 0 ? null : (
+                    <span className="w-full text-xs break-words text-subtle-foreground">
+                      {intl.formatList(
+                        experiment.variants.map((variant) => variant.key),
+                        { type: "unit" },
+                      )}
+                    </span>
+                  )}
+                </Row>
+              ))}
+            </ul>
+          </ScrollArea>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <FormattedMessage {...messages.close} />
+            </AlertDialogCancel>
+            {onReview ? (
               <Button
                 type="button"
-                variant="destructive"
-                pending={deleteMutation.isPending}
-                pendingLabel={<FormattedMessage {...messages.deleting} />}
-                onClick={() => deleteMutation.mutate()}
+                onClick={() => {
+                  setOpen(false);
+                  onReview();
+                }}
               >
-                {buttonLabel}
+                <FormattedMessage {...messages.reviewAssignments} />
               </Button>
-            )}
+            ) : null}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DeleteDialog
+        open={open && !inUse}
+        onOpenChange={setOpen}
+        title={<FormattedMessage {...messages.deleteTitle} values={{ name }} />}
+        description={
+          <FormattedMessage
+            {...(kind === "config"
+              ? messages.deleteConfigBody
+              : isAudience
+                ? messages.deleteAudienceBody
+                : messages.deleteFlagBody)}
+          />
+        }
+        confirmLabel={buttonLabel}
+        pending={deleteMutation.isPending}
+        failure={
+          deleteMutation.isError && !inUse ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailedTitle, { name })}
+              reason={
+                requestErrorReason(deleteMutation.error) ??
+                intl.formatMessage(messages.deleteFailed)
+              }
+            />
+          ) : null
+        }
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </Box>
   );
 }

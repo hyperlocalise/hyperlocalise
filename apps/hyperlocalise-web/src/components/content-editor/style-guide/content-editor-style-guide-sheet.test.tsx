@@ -45,7 +45,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-content", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value, emptyMessage }: { value: string; emptyMessage?: string }) => (
     <div>{value.trim() ? value : emptyMessage}</div>
   ),

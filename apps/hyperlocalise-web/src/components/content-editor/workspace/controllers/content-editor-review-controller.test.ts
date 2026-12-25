@@ -14,14 +14,14 @@ import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { createCatTranslation } from "@/components/content-editor/shared/content-editor-api.fixture";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
@@ -459,6 +459,27 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "qa-1" })]),
       );
+    });
+
+    it("keeps a refused save reported when the checks run again, until the text is saved", async () => {
+      const onApprove = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Provider rejected the update."))
+        .mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        services: { validateFormat: vi.fn().mockResolvedValue([]) },
+        review: { onApprove },
+      });
+      const checkIds = () =>
+        (workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? []).map((check) => check.id);
+
+      await controller.approve("seg-02", "Deuxième");
+      await controller.runChecks(workspace.getSegmentView("seg-02")!, "Deuxième");
+      expect(checkIds()).toContain("save-failed-seg-02");
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onApprove).toHaveBeenCalledTimes(2);
+      expect(checkIds()).not.toContain("save-failed-seg-02");
     });
 
     it("keeps a failed lookup reported when the checks run again", async () => {

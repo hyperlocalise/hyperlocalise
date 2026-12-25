@@ -16,20 +16,13 @@ import type { MessageDescriptor } from "react-intl";
 import { defineMessages } from "react-intl";
 
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import type { JobStatus } from "@/packages/tracking-jobs/job-status";
+import type { JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import {
   getJobStatusMessage,
   jobStatusMessages,
-} from "@/packages/tracking-jobs/job-status.messages";
-
-type JobsStatusFilter = "all" | JobStatus;
+} from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
-  statusFilterAll: {
-    defaultMessage: "All status",
-    id: "fdNYFpldO1",
-    description: "Jobs status filter option to show all statuses",
-  },
   loadErrorTitle: {
     defaultMessage: "Couldn't load jobs.",
     id: "LoIaW0/Kgp",
@@ -100,11 +93,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "kC3PfwuLdP",
     description: "Label above the jobs search field",
   },
-  filterSearchPlaceholder: {
-    defaultMessage: "Jobs, providers, locales, assignees...",
-    id: "JnBi/qJh07",
-    description: "Placeholder text in the jobs search field",
-  },
   filterStatus: {
     defaultMessage: "Status",
     id: "HxcjgjcAgw",
@@ -114,16 +102,6 @@ export const jobsPageViewMessages = defineMessages({
     defaultMessage: "View",
     id: "PATshCyE6V",
     description: "Label above the jobs view mode toggle",
-  },
-  sectionAssignedToMe: {
-    defaultMessage: "Assigned to me",
-    id: "qeeSJl75WM",
-    description: "Section heading for jobs assigned to the current user",
-  },
-  sectionCreatedByMe: {
-    defaultMessage: "Created by me",
-    id: "zirutH7PO0",
-    description: "Section heading for jobs created by the current user",
   },
   nativeJobsTitle: {
     defaultMessage: "Hyperlocalise jobs",
@@ -311,11 +289,4 @@ export function getJobDisplayStatusMessage(job: JobStatusDisplayInput): MessageD
     return jobStatusMessages.statusTaskToDo;
   }
   return personTaskStatusMessages[job.status];
-}
-
-export function getJobsStatusFilterMessage(status: JobsStatusFilter): MessageDescriptor {
-  if (status === "all") {
-    return jobsPageViewMessages.statusFilterAll;
-  }
-  return getJobStatusMessage(status);
 }

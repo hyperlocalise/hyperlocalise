@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import { ListBulletsIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
@@ -31,7 +32,7 @@ import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 
-import { ProjectFilesTree } from "../../../../files/_components/project-files-tree";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
 import { jobSourceFilesPanelMessages as messages } from "./job-source-files-panel.messages";
 
 function sortFilesByPath(files: ProjectFileRecord[]) {
@@ -271,9 +272,9 @@ export function JobSourceFilesPanel({
               paddingY="1.5u"
             >
               <Box minWidth="0">
-                <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
-                  {selectedFileLabel}
-                </TypographyP>
+                {selectedFileLabel ? (
+                  <FileLabel path={selectedFileLabel} format={selectedFile?.provider?.format} />
+                ) : null}
                 <TypographyP size="xsmall" tone="subtle">
                   {selectedTargetLocale ? (
                     <FormattedMessage

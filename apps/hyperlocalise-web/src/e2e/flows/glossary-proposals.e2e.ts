@@ -14,12 +14,14 @@
  * Glossary proposals: a contributor proposes a term, a manager approves or rejects it, and only an
  * approved term reaches the editor, its QA check and AI translation.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryProposalsMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-proposals.messages";
-import { glossarySettingsTabMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-settings-tab.messages";
+import { glossaryProposalsMessages as messages } from "@/packages/glossaries/reviewing-proposals/glossary-proposals.messages";
+import { glossarySettingsPanelMessages as settingsMessages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import {
   contentEditorGlossaryChecksMessages as checks,
@@ -230,7 +232,7 @@ describe("glossary proposals", () => {
           translation: "tableau de bord",
           reason,
         });
-        await waitForText(session.page, uiText(messages.sent));
+        await waitForDone(session.page, doneMarkMessages.sent);
         await form.waitFor({ state: "hidden" });
         const ids = await liveConceptIds(glossary.id, "dashboard");
         expect(ids).toHaveLength(1);
@@ -268,7 +270,7 @@ describe("glossary proposals", () => {
 
       await openProposals(page, world);
       await approveButton(page, "tableau de bord").click({ timeout: UI_TIMEOUT_MS });
-      await waitForText(page, uiText(messages.approved, { count: 1 }));
+      await waitForDone(page, messages.approvedMark);
       // Approving the translation approves the new concept and its source term too.
       const approved = {
         status: "approved",
@@ -316,7 +318,7 @@ describe("glossary proposals", () => {
         .click();
       await dialog.getByLabel(uiText(messages.rejectNote), { exact: true }).fill(note);
       await dialog.getByRole("button", { name: uiText(messages.reject), exact: true }).click();
-      await waitForText(page, uiText(messages.rejected, { count: 1 }));
+      await waitForDone(page, messages.rejectedMark);
 
       const rejected = {
         status: "rejected",
@@ -430,7 +432,7 @@ describe("glossary proposals", () => {
         await switchTo(page, manager);
         await openProposals(page, world);
         await approveButton(page, "tableau de bord").click({ timeout: UI_TIMEOUT_MS });
-        await waitForText(page, uiText(messages.approved, { count: 1 }));
+        await waitForDone(page, messages.approvedMark);
         const reviewed = await readReview(conceptId);
         expect(reviewed.terms["tableau de bord"]).toMatchObject({
           status: "approved",
@@ -522,7 +524,7 @@ describe("glossary proposals", () => {
       await allow.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await allow.getAttribute("aria-checked")).toBe("true");
       await allow.click();
-      await waitForText(page, uiText(settingsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readGlossarySettings(glossary.id))?.allowProposals).toBe(false);
 
       await switchTo(page, contributor);

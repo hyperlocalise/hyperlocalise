@@ -25,14 +25,14 @@ import {
   untranslatableGlossaryConceptFixture,
 } from "@/components/content-editor/intelligence/content-editor-glossary-concept-card.fixture";
 import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
-import { ContentEditorTmMatchList } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
   ContentEditorSegmentComment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorSideBySideInlineQa } from "@/components/content-editor/side-by-side/content-editor-side-by-side-inline-qa";
 
 type PanelData = {

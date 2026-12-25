@@ -14,13 +14,13 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Language } from "@/components/ui/language";
 
-import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
 export function ContentEditorEditorSourceSection({
   sourceText,

@@ -443,25 +443,23 @@ export class ChatDockStore {
   }
 
   promotePendingTab(pendingId: string, conversationId: string, title?: string) {
-    const tab = this.tabs.find((entry) => entry.id === pendingId);
-    if (!tab) {
+    if (!this.tabs.some((entry) => entry.id === pendingId)) {
       return;
-    }
-
-    tab.id = conversationId;
-    tab.isPending = false;
-    if (title?.trim()) {
-      tab.title = title.trim();
-    } else if (tab.title === "New chat" && tab.draft.trim()) {
-      tab.title = tab.draft.trim().slice(0, 48);
     }
 
     if (this.activeTabId === pendingId) {
       this.activeTabId = conversationId;
     }
 
-    this.tabs = [...this.tabs];
-    this.persist();
+    this.updateTab(pendingId, (tab) => {
+      tab.id = conversationId;
+      tab.isPending = false;
+      if (title?.trim()) {
+        tab.title = title.trim();
+      } else if (tab.title === "New chat" && tab.draft.trim()) {
+        tab.title = tab.draft.trim().slice(0, 48);
+      }
+    });
   }
 
   setStreamSnapshot(conversationId: string, snapshot: ChatDockStreamSnapshot | null) {
@@ -574,14 +572,16 @@ export class ChatDockStore {
     });
   }
 
+  /** Changes a copy: whoever reads `activeTab` is only told about a different object. */
   private updateTab(tabId: string, mutate: (tab: ChatDockTab) => void) {
-    const tab = this.tabs.find((entry) => entry.id === tabId);
-    if (!tab) {
+    const current = this.tabs.find((entry) => entry.id === tabId);
+    if (!current) {
       return;
     }
 
+    const tab = { ...current };
     mutate(tab);
-    this.tabs = [...this.tabs];
+    this.tabs = this.tabs.map((entry) => (entry === current ? tab : entry));
     this.persist();
   }
 

@@ -72,7 +72,10 @@ export function PropertyPill({
         {icon ? (
           // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
           // little larger and reaches past it on both sides.
-          <span className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]">
+          <span
+            aria-hidden
+            className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
+          >
             {icon}
           </span>
         ) : null}
@@ -295,7 +298,9 @@ export function PropertyMenu({
                           option.onSelect();
                         }}
                       >
-                        {option.icon}
+                        <span aria-hidden className="contents">
+                          {option.icon}
+                        </span>
                         <span className="min-w-0">
                           {option.cutLabel === "middle" ? (
                             <MiddleCutText>{option.label}</MiddleCutText>

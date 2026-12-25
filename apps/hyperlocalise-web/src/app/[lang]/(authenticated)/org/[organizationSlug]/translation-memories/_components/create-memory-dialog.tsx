@@ -16,7 +16,6 @@ import { useState } from "react";
 import { GlobeIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
@@ -95,7 +94,6 @@ function CreateMemoryForm({
           queryKey: ["project-translation-memories", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(messages.created));
       onClose();
       onCreated(memory.id);
     },

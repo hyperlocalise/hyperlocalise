@@ -12,7 +12,7 @@
  */
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { createStoryblokMswHandlers } from "./cms-msw-handlers";
 import { storyblokConnectionFixture, storyblokDiscoveryFixture } from "./cms.fixture";
@@ -100,5 +100,17 @@ export const ReadOnly: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "View only" }));
     await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
+  },
+};
+
+/** Asks first, because the key must be entered again. */
+export const Disconnect: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+    const question = await screen.findByRole("alertdialog", { name: "Disconnect Acme space?" });
+    await expect(
+      within(question).getByRole("button", { name: "Disconnect Storyblok" }),
+    ).toBeEnabled();
   },
 };

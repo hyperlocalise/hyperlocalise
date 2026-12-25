@@ -60,17 +60,15 @@ import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
 import {
   contentEditorBulkBarMessages,
   contentEditorBulkProgressMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorSourceReviewMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
   savedViews,

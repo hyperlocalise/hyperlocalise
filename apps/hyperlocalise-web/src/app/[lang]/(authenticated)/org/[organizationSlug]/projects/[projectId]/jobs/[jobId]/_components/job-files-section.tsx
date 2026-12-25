@@ -12,24 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { shortFolderPath, splitFilePath } from "@/components/ui/file-path";
+import { FileLabel } from "@/components/ui/file-label";
 import Link from "next/link";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { ProjectFilesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
-import { Text, Title } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
-import { UrgentBadge } from "@/packages/tracking-jobs/urgent-badge";
+import { UrgentBadge } from "@/packages/jobs/tracking-jobs/urgent-badge";
 
 import type { JobFile } from "./job-detail-types";
-import { JobUrgentField } from "./job-urgent-field";
-import { jobUrgentFieldMessages as messages } from "./job-urgent-field.messages";
+import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
+import { jobUrgentFieldMessages as messages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
 
 const SHOWN_FILES = 50;
 
@@ -84,47 +85,54 @@ export function JobFilesSection({
         <FormattedMessage {...messages.filesHeading} />
       </Title>
       <List variant="divided" density="compact" size="small">
-        {shown.map((file) => (
-          <ListItem key={file.id}>
-            <Row spacing="1u" alignY="center" constrainChildren={false}>
-              <ProjectFilesIcon aria-hidden className="size-4 shrink-0 text-subtle-foreground" />
-              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                {contentEditorHref ? (
-                  <Link
-                    href={fileHref(contentEditorHref, file)}
-                    className="font-medium text-foreground underline-offset-4 hover:underline"
-                  >
-                    {file.path}
-                  </Link>
-                ) : (
-                  file.path
-                )}
-              </Text>
-              {file.branch !== DEFAULT_PROJECT_BRANCH_NAME ? (
-                <Badge variant="secondary" size="xs" font="mono">
-                  {file.branch}
-                </Badge>
-              ) : null}
-              <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
-                <FormattedMessage {...messages.fileStrings} values={{ count: file.stringCount }} />
-              </Text>
-              {canMarkUrgent ? (
-                <Column tagName="span" width="9rem" alignY="center">
-                  <JobUrgentField
-                    organizationSlug={organizationSlug}
-                    jobId={jobId}
-                    urgent={file.urgent}
-                    file={file}
-                    queryKey={queryKey}
-                    disabled={disabled}
-                  />
-                </Column>
-              ) : showUrgent && file.urgent ? (
-                <UrgentBadge />
-              ) : null}
-            </Row>
-          </ListItem>
-        ))}
+        {shown.map((file) => {
+          const folder = shortFolderPath(splitFilePath(file.path).folders);
+          return (
+            <ListItem key={file.id}>
+              <Row spacing="1u" alignY="center" constrainChildren={false}>
+                <FileLabel
+                  path={file.path}
+                  render={
+                    contentEditorHref ? (
+                      <Link href={fileHref(contentEditorHref, file)} />
+                    ) : undefined
+                  }
+                  detail={
+                    <>
+                      <FormattedMessage
+                        {...messages.fileStrings}
+                        values={{ count: file.stringCount }}
+                      />
+                      {folder ? ` \u00b7 ${folder}` : null}
+                    </>
+                  }
+                >
+                  {file.branch !== DEFAULT_PROJECT_BRANCH_NAME ? (
+                    <Row tagName="span" spacing="0" constrainChildren={false}>
+                      <Badge variant="secondary" size="xs" font="mono">
+                        {file.branch}
+                      </Badge>
+                    </Row>
+                  ) : null}
+                </FileLabel>
+                {canMarkUrgent ? (
+                  <Column tagName="span" width="9rem" alignY="center">
+                    <WorkspaceJobUrgentField
+                      organizationSlug={organizationSlug}
+                      jobId={jobId}
+                      urgent={file.urgent}
+                      file={file}
+                      queryKey={queryKey}
+                      disabled={disabled}
+                    />
+                  </Column>
+                ) : showUrgent && file.urgent ? (
+                  <UrgentBadge />
+                ) : null}
+              </Row>
+            </ListItem>
+          );
+        })}
       </List>
       {shown.length < files.length ? (
         <Button variant="ghost" size="sm" width="content" onClick={() => setShowAll(true)}>

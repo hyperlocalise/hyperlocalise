@@ -166,14 +166,19 @@ export const integrationsPageContentMessages = defineMessages({
   },
   disconnectTmsDialogDescription: {
     defaultMessage:
-      "This removes the saved encrypted provider credentials. Reconnecting this provider will require entering the secret again.",
-    id: "pM8pgX4u47",
+      "Its projects and jobs are no longer shown here, and translations can't be saved to it. Nothing is deleted in {providerName}.",
+    id: "nGvsw1BQXg",
     description: "Description for the external TMS disconnect confirmation dialog",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "wIG4YNHURU",
-    description: "Cancel button in the TMS disconnect confirmation dialog",
+  disconnectTmsDialogWarning: {
+    defaultMessage: "To connect again, you need to sign in or enter the key again.",
+    id: "8vAXyLemcJ",
+    description: "Warning in the external TMS disconnect confirmation dialog",
+  },
+  disconnectTmsConfirm: {
+    defaultMessage: "Disconnect {providerName}",
+    id: "EAFThIrzMi",
+    description: "Button that disconnects the external TMS, in the confirmation dialog",
   },
   contentfulHelpCenterDefaultName: {
     defaultMessage: "Contentful Help Center",

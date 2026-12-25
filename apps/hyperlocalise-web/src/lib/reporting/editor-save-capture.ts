@@ -23,7 +23,7 @@ import {
   type SavedWork,
 } from "./capture";
 import { personSave, textOrigins } from "./completion-source";
-import type { CompletionSource, ReportStep } from "./report-units";
+import type { CompletionSource, ReportStep } from "@/packages/reports/measuring-work/report-units";
 import {
   keyTaskSpansForStrings,
   personTaskForSave,

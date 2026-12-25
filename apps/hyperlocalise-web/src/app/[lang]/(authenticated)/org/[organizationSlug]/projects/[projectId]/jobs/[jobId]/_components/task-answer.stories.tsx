@@ -53,6 +53,9 @@ function handlers(job: JobDetailRecord) {
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/events", () =>
       HttpResponse.json({ events: [] }),
     ),
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/reference-files", () =>
+      HttpResponse.json({ files: [] }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/assignable-owners", () =>
       HttpResponse.json({ members: [] }),
     ),
@@ -112,7 +115,7 @@ export const Offered: Story = {
 export const Declining: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(dialog).toBeVisible());
     await userEvent.type(within(dialog).getByRole("textbox"), "On holiday until Monday");
   },
@@ -127,7 +130,9 @@ export const AcceptedTooLate: Story = {
   parameters: { msw: { handlers: [failing("accept"), ...handlers(offeredTask)] } },
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't accept");
+    await expect(
+      (await screen.findByText("Couldn't accept this task")).closest("[role=alert]"),
+    ).toBeVisible();
   },
 };
 

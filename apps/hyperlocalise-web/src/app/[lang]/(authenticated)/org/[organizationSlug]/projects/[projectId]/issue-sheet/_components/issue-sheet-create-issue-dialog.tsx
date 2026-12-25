@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
@@ -81,7 +81,7 @@ import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
+import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import {
   issuePriorityValues,
   issueStatusLabel,
@@ -89,23 +89,26 @@ import {
   issueTypeLabel,
   type IssuePriorityValue,
   type IssueStatusValue,
-} from "../../../../_components/issue-detail/issue-detail-utils";
+} from "@/packages/queries/tracking-queries/issue-labels";
 import {
   buildIssueLocaleOptions,
   resolveIssueCreateLocaleOptions,
   sanitizeIssueCreateTargetLocale,
   shouldSanitizeIssueCreateTargetLocale,
-} from "../../../../_components/issue-detail/issue-locale-picker";
-import { issueLocalePickerMessages } from "../../../../_components/issue-detail/issue-locale-picker.messages";
-import { IssuePriorityIcon } from "../../../../_components/issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+} from "@/packages/queries/tracking-queries/issue-locale-picker";
+import { issueLocalePickerMessages } from "@/packages/queries/tracking-queries/issue-locale-picker.messages";
+import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
 import { isIssueSheetColumnVisible } from "../../../../_components/issue-detail/issue-sheet-column-utils";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
 import { useIssueSheetColumnsQuery } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
 import { useIssueSheetTemplateConfigQuery } from "../../../../_components/issue-detail/use-issue-sheet-template-config-query";
 import { useProjectPageQuery } from "../../_components/project-page-shell";
-import { issueTypeValues, type IssueTypeValue } from "./issue-sheet-constants";
+import {
+  issueTypeValues,
+  type IssueTypeValue,
+} from "@/packages/queries/tracking-queries/issue-labels";
 import { issueSheetCreateIssueDialogMessages as messages } from "./issue-sheet-create-issue-dialog.messages";
 import {
   composeIssueDescription,

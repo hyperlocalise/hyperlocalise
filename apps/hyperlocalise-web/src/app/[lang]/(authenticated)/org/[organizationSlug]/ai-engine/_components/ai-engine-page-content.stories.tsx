@@ -259,6 +259,18 @@ export const Loading: Story = {
 };
 export const NoAccess: Story = { args: { canManageAiEngine: false } };
 
+/** The row of the model says that it was saved. */
+export const ModelSaved: Story = {
+  parameters: { msw: { handlers: handlers(["openai"]) } },
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("combobox", { name: /^Translation/ }));
+    await userEvent.click((await page.findAllByRole("option", { name: "GPT-6 Astra" }))[0]!);
+    const saved = await canvas.findByText("Saved");
+    await waitFor(() => expect(saved).toBeVisible());
+  },
+};
+
 /** The model stays as it was, and its row says why. */
 export const ModelNotSaved: Story = {
   parameters: {

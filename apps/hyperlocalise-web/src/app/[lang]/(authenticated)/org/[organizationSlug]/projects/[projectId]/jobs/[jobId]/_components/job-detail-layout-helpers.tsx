@@ -36,7 +36,7 @@ import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/j
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
-import { isClosedJobStatus, JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
+import { isClosedJobStatus, JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
@@ -49,10 +49,13 @@ import {
   resolveProviderTaskTypeLabel,
 } from "../../../../../jobs/_components/provider-tms-job-display";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
 import { jobDetailLayoutHelpersMessages as messages } from "./job-detail-layout-helpers.messages";
 import { formatJobDetailDate, isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
-import type { JobDetailViewMetric, JobDetailViewProperty } from "./job-detail-view";
+import type {
+  JobDetailViewMetric,
+  JobDetailViewProperty,
+} from "@/packages/jobs/viewing-jobs/job-detail-view";
 
 export type JobDetailTaskLayoutInput = {
   externalAssignedUsers: string[] | null;

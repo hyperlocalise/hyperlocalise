@@ -13,10 +13,10 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { vendorTeamPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/my-team/_components/vendor-team-page-content.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { myTeamMessages } from "@/packages/workspace/managing-team/my-team.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -62,12 +62,12 @@ function taskPath(organizationSlug: string, task: TeamTaskFixture) {
 async function inviteToTeam(page: Page, email: string) {
   const dialog = await openDialog(
     page,
-    page.getByRole("button", { name: uiText(vendorTeamPageContentMessages.invite) }),
-    uiText(vendorTeamPageContentMessages.inviteTitle),
+    page.getByRole("button", { name: uiText(myTeamMessages.invite) }),
+    uiText(myTeamMessages.inviteTitle),
   );
   // Translator is the role the dialog starts on.
   await dialog.getByRole("textbox").fill(email);
-  await dialog.getByRole("button", { name: uiText(vendorTeamPageContentMessages.send) }).click();
+  await dialog.getByRole("button", { name: uiText(myTeamMessages.send) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
@@ -140,7 +140,7 @@ describe("a vendor team's manager", () => {
       await inviteToTeam(page, freelancer.email);
       const row = page.getByRole("listitem").filter({ hasText: freelancer.email });
       await row
-        .getByText(uiText(vendorTeamPageContentMessages.invited), { exact: true })
+        .getByText(uiText(myTeamMessages.invited), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       const invited = await readMembership(slug, freelancer.email);
       expect(invited).toMatchObject({ role: "translator", accepted: false });
@@ -178,7 +178,7 @@ describe("a vendor team's manager", () => {
           timeout: 60_000,
         });
         await freelancerPage
-          .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+          .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
           .waitFor({ state: "visible", timeout: 30_000 });
 
         // Taken back, it is no one's, and the freelancer can no longer open it.

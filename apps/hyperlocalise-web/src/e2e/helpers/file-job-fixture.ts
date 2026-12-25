@@ -31,7 +31,7 @@ import {
 
 /** The run ID of a job on the queued pipeline. A job in the sandbox has another. */
 export const PIPELINE_RUN = /^ftp_/;
-/** A job that has a failed message waits 30 seconds for it: see docker/floci-e2e/setup-aws.sh. */
+/** A job that has a failed message waits 30 seconds for it: see docker/floci-e2e/setup-aws.py. */
 export const FILE_JOB_WORK = { ...BACKGROUND_WORK, timeout: 180_000 };
 
 /** A source file that a job can translate, with an API key of its workspace. */

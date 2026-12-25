@@ -70,8 +70,8 @@ vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
   useAppShellStore: () => ({ chatDock: { openNewTab: vi.fn() } }),
 }));
 
-vi.mock("@/components/qa/qa-attention-card", () => ({
-  QaAttentionCard: () => null,
+vi.mock("@/components/qa/workspace-qa-attention-card", () => ({
+  WorkspaceQaAttentionCard: () => null,
 }));
 
 vi.mock("./slack-connect-invite-banner", () => ({

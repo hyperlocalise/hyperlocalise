@@ -10,7 +10,7 @@ import (
 )
 
 // CustomCheck is one QA rule a project wrote itself: text a translation must not have, or must
-// have. It mirrors QaCustomCheck in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// have. It mirrors QaCustomCheck in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 type CustomCheck struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -37,7 +37,7 @@ const (
 	// CustomCheckIDPrefix starts the ID of every Check a custom check reports.
 	CustomCheckIDPrefix = "qa-custom-check:"
 
-	// Limits of a stored rule, as in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+	// Limits of a stored rule, as in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 	MaxCustomChecks             = 50
 	maxCustomCheckIDLength      = 40
 	maxCustomCheckNameLength    = 80

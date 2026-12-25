@@ -11,17 +11,17 @@
  * Version 2.0 or later.
  */
 
-import { savedViewSearchParams, type SavedViewFormat } from "@/packages/saving-views/saved-view";
+import {
+  savedViewSearchParams,
+  type SavedViewFormat,
+} from "@/packages/workspace/saving-views/saved-view";
 
-import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
+import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
-export const JOBS_LIST_STATUS_FILTERS = ["all", ...JOB_STATUS_FILTERS] as const;
+const JOBS_LIST_STATUS_FILTERS: readonly JobStatusFilter[] = ["all", ...JOB_STATUS_FILTERS];
 
-export type JobsListStatusFilter = (typeof JOBS_LIST_STATUS_FILTERS)[number];
-
-export const MY_JOBS_TABS = ["assigned", "created"] as const;
-
-export type MyJobsTab = (typeof MY_JOBS_TABS)[number];
+const MY_JOBS_TABS: readonly MyJobsTab[] = ["assigned", "created"];
 
 export const JOBS_SOURCES = ["native", "tms"] as const;
 
@@ -35,7 +35,7 @@ const SOURCE_PARAM = "source";
 
 export type JobsListUrlState = {
   search: string;
-  status: JobsListStatusFilter;
+  status: JobStatusFilter;
   /** My Jobs only: the open tab. Unset means the page picks one. */
   tab?: MyJobsTab;
   /** Only tasks nobody has yet that the reader may claim (`task-audience.ts`). */
@@ -49,7 +49,7 @@ const DEFAULT_STATE: JobsListUrlState = {
   status: "all",
 };
 
-function isJobsListStatusFilter(value: string | null): value is JobsListStatusFilter {
+function isJobStatusFilter(value: string | null): value is JobStatusFilter {
   return value != null && (JOBS_LIST_STATUS_FILTERS as readonly string[]).includes(value);
 }
 
@@ -67,7 +67,7 @@ export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsLi
   const source = searchParams.get(SOURCE_PARAM);
   return {
     search: searchParams.get("search")?.trim() ?? "",
-    status: isJobsListStatusFilter(status) ? status : "all",
+    status: isJobStatusFilter(status) ? status : "all",
     ...(isMyJobsTab(tab) ? { tab } : {}),
     ...(searchParams.get(AVAILABLE_PARAM) === "1" ? { availableOnly: true } : {}),
     ...(isJobsSource(source) && source !== "native" ? { source } : {}),

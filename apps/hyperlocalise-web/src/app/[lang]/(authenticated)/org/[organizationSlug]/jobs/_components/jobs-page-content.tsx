@@ -39,7 +39,7 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
-import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";

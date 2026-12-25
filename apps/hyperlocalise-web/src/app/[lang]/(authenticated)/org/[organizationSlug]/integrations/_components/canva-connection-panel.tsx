@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { CheckCircleIcon, CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CheckIcon, FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -51,6 +51,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { CanvaConnectionSummary } from "@/lib/canva/types";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { canvaConnectionPanelMessages } from "./canva-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
@@ -107,6 +109,7 @@ export function CanvaConnectionPanel({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const connectionsQuery = useCanvaConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(Boolean(claimId));
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<CanvaConnectionForm>(emptyForm);
@@ -201,19 +204,15 @@ export function CanvaConnectionPanel({
           message?: string;
           error?: string;
         } | null;
-        throw new Error(
-          body?.message || intl.formatMessage(canvaConnectionPanelMessages.deleteFailed),
-        );
+        throw new Error(body?.message ?? "");
       }
     },
     onSuccess: async () => {
+      setDisconnecting(null);
       await queryClient.invalidateQueries({
         queryKey: ["canva-connections", organizationSlug],
       });
-      done.show(intl.formatMessage(doneMarkMessages.removed));
-    },
-    onError: (error) => {
-      failure.show(intl.formatMessage(canvaConnectionPanelMessages.deleteFailed), error);
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -402,10 +401,14 @@ export function CanvaConnectionPanel({
                       variant="ghost"
                       size="icon-sm"
                       disabled={disabled || deleteMutation.isPending}
-                      aria-label={intl.formatMessage(canvaConnectionPanelMessages.delete)}
-                      onClick={() => deleteMutation.mutate(connection.id)}
+                      aria-label={intl.formatMessage(disconnectMessages.label, {
+                        name: connection.displayName,
+                      })}
+                      onClick={() =>
+                        setDisconnecting({ id: connection.id, name: connection.displayName })
+                      }
                     >
-                      <TrashIcon />
+                      <LinkBreakIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -506,6 +509,21 @@ export function CanvaConnectionPanel({
             </Box>
           ) : null}
         </Rows>
+        <ConnectionDisconnectDialog
+          name={disconnecting?.name ?? null}
+          service="Canva"
+          description={<FormattedMessage {...canvaConnectionPanelMessages.disconnectBody} />}
+          warning={<FormattedMessage {...canvaConnectionPanelMessages.disconnectWarning} />}
+          pending={deleteMutation.isPending}
+          error={deleteMutation.error}
+          onClose={() => {
+            setDisconnecting(null);
+            deleteMutation.reset();
+          }}
+          onConfirm={() => {
+            if (disconnecting) deleteMutation.mutate(disconnecting.id);
+          }}
+        />
       </CollapsibleIntegrationRow>
 
       <Dialog

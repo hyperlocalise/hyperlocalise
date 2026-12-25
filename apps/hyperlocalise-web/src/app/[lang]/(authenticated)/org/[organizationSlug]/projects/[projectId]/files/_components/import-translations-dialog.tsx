@@ -13,91 +13,43 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowElbowDownRightIcon, GlobeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { LocaleMenu } from "@/components/locale-menu/locale-menu";
-import { FileDropArea, FileRow, filePathInFolder } from "@/components/ui/file-drop-area";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { LanguageList } from "@/components/ui/language";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
-import { MiddleCutText } from "@/components/ui/middle-cut-text";
-import { OperationProgress } from "@/components/ui/operation-progress";
-import { PropertyMenu } from "@/components/ui/property-menu";
-import { Text } from "@/components/ui/typography";
-import { ProjectFilesIcon } from "@/components/ui/app-icons";
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   inspectTranslationFile,
   isTranslationFileCompatible,
   matchProjectLocale,
   matchProjectLocaleInPath,
   matchSourcePathForTranslationFile,
-  type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import {
-  allowedTranslationImportProtections,
-  TranslationImportOptions,
-} from "@/packages/importing-translations/translation-import-options";
-import {
-  defaultTranslationImportProtections,
-  defaultTranslationImportStatus,
-  type TranslationImportProtections,
-  type TranslationImportStatus,
-} from "@/lib/projects/files/translation-file-import-state-schema";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
+import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
+import {
+  ImportTranslationsDialog as ImportDialog,
+  type ReadTranslationFile,
+  type TranslationImport,
+} from "@/packages/files/importing-translations/import-translations-dialog";
+import { importTranslationsDialogMessages as messages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import {
+  translationImportsPhase,
+  type StartedTranslationImport,
+} from "@/packages/files/importing-translations/translation-import-results";
 
-import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
 import {
-  TranslationImportResults,
-  TranslationImportsTitleIcon,
-  useTranslationImportRows,
+  useTranslationImportResults,
   watchTranslationImportsInBackground,
-  type StartedTranslationImport,
-} from "./translation-import-results";
+} from "./translation-imports";
 
 // Translated Office files may come back in either workbook format.
 const FILE_ACCEPT = [getSupportedFileTranslationAccept(), ".docx", ".xlsx", ".xls", ".pptx"].join(
   ",",
 );
-const MAX_IMPORT_FILES = 20;
-
-/** One import to start: a file and a locale. A String Catalog gives one row per locale. */
-type ImportFileRow = {
-  key: string;
-  /** Identifies the picked file, shared by a String Catalog's rows. */
-  fileKey: string;
-  file: File;
-  /** The file's path in the folder it came with, else its name. */
-  path: string;
-  sourcePath: string | null;
-  locale: string | null;
-  /** The locales the file names, as written. */
-  fileLocales: readonly string[];
-  format: BilingualFileFormat | null;
-  translatedUnits: number | null;
-  totalUnits: number | null;
-};
-
-function rowFormatMismatch(row: ImportFileRow) {
-  return (
-    Boolean(row.sourcePath) && !isTranslationFileCompatible(row.file.name, row.sourcePath ?? "")
-  );
-}
-
-function rowNeedsChoice(row: ImportFileRow) {
-  return !row.sourcePath || !row.locale || rowFormatMismatch(row);
-}
-
-function extensionLabel(path: string) {
-  const dot = path.lastIndexOf(".");
-  return dot === -1 ? basename(path) : path.slice(dot);
-}
 
 type ImportTranslationsDialogProps = {
   open: boolean;
@@ -118,14 +70,6 @@ type ImportTranslationsDialogProps = {
   canApprove?: boolean;
 };
 
-function basename(path: string) {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-function rowKey(file: File) {
-  return `${filePathInFolder(file)}:${file.size}:${file.lastModified}`;
-}
-
 export function ImportTranslationsDialog({
   open,
   onOpenChange,
@@ -142,30 +86,22 @@ export function ImportTranslationsDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const [rows, setRows] = useState<ImportFileRow[]>([]);
-  const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
-  const [protections, setProtections] = useState<TranslationImportProtections>(
-    defaultTranslationImportProtections,
-  );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
   const startRun = useBulkRun<"start">();
-  const isStarting = startRun.isRunning;
   const finishedRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    setRows([]);
-    setStatus(defaultTranslationImportStatus);
-    setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
     finishedRef.current = false;
   }, [open, initialImports]);
 
-  const { rows: importRows, phase } = useTranslationImportRows({
+  const results = useTranslationImportResults({
     organizationSlug,
     projectId,
     imports,
   });
+  const phase = translationImportsPhase(results);
   const showResults = imports.length > 0;
 
   const refreshFiles = () => {
@@ -174,6 +110,9 @@ export function ImportTranslationsDialog({
     });
     void queryClient.invalidateQueries({
       queryKey: ["project-file-detail", organizationSlug, projectId],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["project-file-progress", organizationSlug, projectId],
     });
     // Imported translations can change a sent file's mark.
     void queryClient.invalidateQueries({
@@ -191,10 +130,10 @@ export function ImportTranslationsDialog({
 
   const closeDialog = () => {
     if (showResults && phase === "working") {
-      const unfinished = importRows
-        .filter((row) => !row.started.startError && row.record?.state.status !== "imported")
-        .filter((row) => row.record?.state.status !== "failed")
-        .map((row) => row.started);
+      const unfinished = results.filter(
+        ({ startError, state }) =>
+          !startError && state?.status !== "imported" && state?.status !== "failed",
+      );
       watchTranslationImportsInBackground({
         client: goSvcClient,
         organizationSlug,
@@ -207,9 +146,7 @@ export function ImportTranslationsDialog({
     onOpenChange(false);
   };
 
-  const rowsForFile = async (file: File): Promise<ImportFileRow[]> => {
-    const fileKey = rowKey(file);
-    const path = filePathInFolder(file);
+  const readFile = async (file: File, path: string): Promise<ReadTranslationFile[]> => {
     const summary = await inspectTranslationFile(file).catch(() => null);
     // A catalog lists locales it barely started; only those with text are offered.
     const targets = (summary?.targets ?? []).filter(
@@ -232,23 +169,19 @@ export function ImportTranslationsDialog({
     const pathLocale =
       fileLocales.length === 0 ? matchProjectLocaleInPath(path, targetLocales) : null;
     const base = {
-      fileKey,
-      file,
-      path,
       sourcePath:
         initialSourcePath ??
         matchSourcePathForTranslationFile(file.name, sourcePaths, {
           locale: matched[0]?.fileLocale ?? fileLocales[0] ?? pathLocale,
           sourceLocale,
         }),
-      format: summary?.format ?? null,
+      countedIn: summary?.format === "xcstrings" ? ("strings" as const) : ("units" as const),
       totalUnits: summary?.totalUnits ?? null,
     };
 
     if (matched.length > 0) {
       return matched.map((entry) => ({
         ...base,
-        key: `${fileKey}:${entry.locale}`,
         locale: entry.locale,
         fileLocales,
         translatedUnits: entry.translatedUnits,
@@ -262,7 +195,6 @@ export function ImportTranslationsDialog({
     return [
       {
         ...base,
-        key: fileKey,
         locale: pathLocale ?? loneLocale ?? null,
         fileLocales,
         translatedUnits: targets[0]?.translatedUnits ?? null,
@@ -270,44 +202,26 @@ export function ImportTranslationsDialog({
     ];
   };
 
-  const addFiles = async (files: readonly File[]) => {
-    const existing = new Set(rows.map((row) => row.fileKey));
-    const fresh = files
-      .filter((file) => !existing.has(rowKey(file)))
-      .slice(0, Math.max(0, MAX_IMPORT_FILES - rows.length));
-    const added = (await Promise.all(fresh.map(rowsForFile))).flat();
-    setRows((current) => [...current, ...added]);
-  };
-
-  const updateRow = (key: string, patch: Partial<ImportFileRow>) => {
-    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-  };
-
-  const startImports = async () => {
+  const startImports = async ({ files, status, protections }: TranslationImport) => {
     const started = new Map<string, StartedTranslationImport>();
     const result = await startRun.run("start", {
-      items: rows,
-      run: async ([row]) => {
-        const target = {
-          key: row.key,
-          sourcePath: row.sourcePath as string,
-          locale: row.locale as string,
-        };
+      items: files,
+      run: async ([{ file, ...target }]) => {
         try {
           const { id } = await startTranslationImport(goSvcClient, {
             organizationSlug,
             projectId,
-            file: row.file,
+            file,
             sourcePath: target.sourcePath,
             locale: target.locale,
-            status: canApprove ? status : defaultTranslationImportStatus,
-            protections: allowedTranslationImportProtections(protections, canApprove),
+            status,
+            protections,
             branch,
             fallbackMessage: intl.formatMessage(messages.importFailed),
           });
-          started.set(row.key, { ...target, importId: id, startError: null });
+          started.set(target.key, { ...target, importId: id, startError: null });
         } catch (error) {
-          started.set(row.key, {
+          started.set(target.key, {
             ...target,
             importId: null,
             startError:
@@ -319,11 +233,9 @@ export function ImportTranslationsDialog({
         }
       },
     });
-    for (const row of result.skipped) {
-      started.set(row.key, {
-        key: row.key,
-        sourcePath: row.sourcePath as string,
-        locale: row.locale as string,
+    for (const { file: _file, ...target } of result.skipped) {
+      started.set(target.key, {
+        ...target,
         importId: null,
         startError: intl.formatMessage(messages.importStopped),
       });
@@ -331,238 +243,39 @@ export function ImportTranslationsDialog({
     setImports([...started.values()]);
   };
 
-  const blockedBecause =
-    targetLocales.length === 0
-      ? messages.noTargetLocales
-      : sourcePaths.length === 0
-        ? messages.noSourceFiles
-        : null;
-  const fileCount = new Set(rows.map((row) => row.fileKey)).size;
-  const undecidedCount = new Set(rows.filter(rowNeedsChoice).map((row) => row.fileKey)).size;
-  const isFull = rows.length >= MAX_IMPORT_FILES;
-
-  if (showResults) {
-    return (
-      <FormDialog
-        open={open}
-        onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}
-        size="2xl"
-        title={
-          <Row tagName="span" spacing="1u" alignY="center">
-            <TranslationImportsTitleIcon phase={phase} />
-            <FormattedMessage
-              {...(phase === "working"
-                ? messages.resultsTitleWorking
-                : phase === "failed"
-                  ? messages.resultsTitleFailed
-                  : messages.resultsTitleDone)}
-            />
-          </Row>
-        }
-        description={<FormattedMessage {...messages.description} />}
-        note={phase === "working" ? <FormattedMessage {...messages.closeWhileWorking} /> : null}
-        closeOnly={<FormattedMessage {...(phase === "working" ? messages.close : messages.done)} />}
-      >
-        <TranslationImportResults
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          branch={branch}
-          rows={importRows}
-          onNavigate={() => onOpenChange(false)}
-        />
-      </FormDialog>
-    );
-  }
-
   return (
-    <FormDialog
+    <ImportDialog
       open={open}
-      onOpenChange={(next) => {
-        if (next) onOpenChange(true);
-        else if (!isStarting) closeDialog();
-      }}
-      size="2xl"
-      title={<FormattedMessage {...messages.title} />}
-      description={<FormattedMessage {...messages.description} />}
-      progress={
-        startRun.progress && startRun.progress.total > 1 ? (
-          <OperationProgress
-            label={<FormattedMessage {...messages.startingImports} />}
-            {...startRun.progress}
-            onStop={startRun.stop}
-            isStopping={startRun.isStopping}
-          />
-        ) : null
-      }
-      note={
-        undecidedCount > 0 ? (
-          <FormattedMessage
-            {...messages.filesNeedChoice}
-            values={{ count: undecidedCount, total: fileCount }}
-          />
-        ) : null
-      }
-      closeOnly={blockedBecause ? <FormattedMessage {...messages.close} /> : null}
-      submitIcon={<UploadSimpleIcon data-icon="inline-start" />}
-      submitLabel={<FormattedMessage {...messages.importFiles} values={{ count: fileCount }} />}
-      submitDisabled={rows.length === 0 || undecidedCount > 0}
-      pending={isStarting}
-      onSubmit={() => void startImports()}
-    >
-      {blockedBecause ? (
-        <Text size="small">
-          <FormattedMessage {...blockedBecause} />
-        </Text>
-      ) : (
-        <>
-          <FileDropArea
-            accept={FILE_ACCEPT}
-            multiple
-            allowFolder
-            maxFiles={MAX_IMPORT_FILES - rows.length}
-            size={rows.length === 0 ? "default" : "compact"}
-            title={rows.length === 0 ? undefined : intl.formatMessage(messages.dropMoreFiles)}
-            hint={<FormattedMessage {...messages.fileTypes} values={{ count: MAX_IMPORT_FILES }} />}
-            disabled={isStarting || isFull}
-            onFiles={(files) => void addFiles(files)}
-          />
-          {rows.length > 0 ? (
-            <List variant="divided" aria-label={intl.formatMessage(messages.filesLabel)}>
-              {rows.map((row) => (
-                <ImportFileRowItem
-                  key={row.key}
-                  row={row}
-                  sourcePaths={sourcePaths}
-                  targetLocales={targetLocales}
-                  disabled={isStarting}
-                  onChange={(patch) => updateRow(row.key, patch)}
-                  onRemove={() =>
-                    setRows((current) => current.filter((entry) => entry.key !== row.key))
-                  }
-                />
-              ))}
-            </List>
-          ) : null}
-          <TranslationImportOptions
-            status={status}
-            onStatusChange={setStatus}
-            protections={protections}
-            onProtectionsChange={setProtections}
-            disabled={isStarting}
-            canApprove={canApprove}
-          />
-        </>
-      )}
-    </FormDialog>
-  );
-}
-
-/** Why a file can't be imported yet. */
-function RowProblem({ row }: { row: ImportFileRow }) {
-  if (rowFormatMismatch(row)) {
-    return (
-      <FormattedMessage
-        {...messages.formatMismatch}
-        values={{ format: extensionLabel(row.sourcePath ?? "") }}
-      />
-    );
-  }
-  if (!row.locale && row.fileLocales.length > 0) {
-    return (
-      <FormattedMessage
-        {...messages.localeNotInProject}
-        values={{
-          locale: <LanguageList locales={row.fileLocales} />,
-          count: row.fileLocales.length,
-        }}
-      />
-    );
-  }
-  if (!row.locale) {
-    return <FormattedMessage {...(row.sourcePath ? messages.needsLocale : messages.needsBoth)} />;
-  }
-  return <FormattedMessage {...messages.needsSourceFile} />;
-}
-
-function ImportFileRowItem({
-  row,
-  sourcePaths,
-  targetLocales,
-  disabled,
-  onChange,
-  onRemove,
-}: {
-  row: ImportFileRow;
-  sourcePaths: readonly string[];
-  targetLocales: readonly string[];
-  disabled: boolean;
-  onChange: (patch: Partial<ImportFileRow>) => void;
-  onRemove: () => void;
-}) {
-  const intl = useIntl();
-
-  return (
-    <ListItem>
-      <FileRow
-        file={row.file}
-        path={row.path}
-        frame="none"
-        disabled={disabled}
-        onRemove={onRemove}
-        problem={rowNeedsChoice(row) ? <RowProblem row={row} /> : null}
-        into={
-          <PropertyMenu
-            name={intl.formatMessage(messages.sourceFileLabel)}
-            value={
-              row.sourcePath ? (
-                <MiddleCutText>{row.sourcePath}</MiddleCutText>
-              ) : (
-                intl.formatMessage(messages.chooseSourceFile)
-              )
+      onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}
+      sourcePaths={sourcePaths}
+      targetLocales={targetLocales}
+      accept={FILE_ACCEPT}
+      readFile={readFile}
+      canBelongTo={isTranslationFileCompatible}
+      canApprove={canApprove}
+      starting={
+        startRun.isRunning
+          ? {
+              ...startRun.progress,
+              onStop: startRun.stop,
+              isStopping: startRun.isStopping,
             }
-            empty={!row.sourcePath}
-            icon={<ArrowElbowDownRightIcon />}
-            showCaret
-            width="2xl"
-            disabled={disabled}
-            searchPlaceholder={intl.formatMessage(messages.searchSourceFile)}
-            groups={[
-              {
-                id: "files",
-                options: sourcePaths.map((path) => ({
-                  value: path,
-                  label: path,
-                  cutLabel: "middle",
-                  icon: <ProjectFilesIcon />,
-                  checked: path === row.sourcePath,
-                  onSelect: () => onChange({ sourcePath: path }),
-                })),
-              },
-            ]}
-          />
-        }
-        detail={
-          row.totalUnits && row.translatedUnits !== null ? (
-            <FormattedMessage
-              {...(row.format === "xcstrings"
-                ? messages.stringsTranslated
-                : messages.unitsTranslated)}
-              values={{ translated: row.translatedUnits, total: row.totalUnits }}
-            />
-          ) : null
-        }
-      >
-        <LocaleMenu
-          name={intl.formatMessage(messages.targetLocaleLabel)}
-          value={row.locale}
-          locales={targetLocales}
-          placeholder={intl.formatMessage(messages.chooseLocale)}
-          icon={<GlobeIcon />}
-          showCaret
-          disabled={disabled}
-          onValueChange={(locale) => onChange({ locale })}
+          : null
+      }
+      onImport={(chosen) => void startImports(chosen)}
+      results={results}
+      renderEditorLink={({ sourcePath, locale }) => (
+        <Link
+          href={buildProjectSourceFileContentEditorHref(
+            organizationSlug,
+            projectId,
+            sourcePath,
+            locale,
+            branch ?? null,
+          )}
+          onClick={() => onOpenChange(false)}
         />
-      </FileRow>
-    </ListItem>
+      )}
+    />
   );
 }

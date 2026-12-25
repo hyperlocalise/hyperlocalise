@@ -435,8 +435,7 @@ func lokaliseProjectIDWithBranch(projectID, branch string) (string, error) {
 	if strings.Contains(projectID, ":") {
 		return "", fmt.Errorf("lokalise download translations: --branch cannot be used when projectID already includes a branch")
 	}
-	// go-lokalise-api interpolates projectID into the request path directly.
-	// Escape the branch once here; storage tests assert Resty preserves it.
+	// The storage client takes a branch that is escaped already.
 	return projectID + ":" + url.PathEscape(branch), nil
 }
 

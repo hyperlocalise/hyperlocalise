@@ -13,6 +13,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import failureMessageOpening from "./rules/failure-message-opening.ts";
+import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
@@ -45,6 +46,7 @@ export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "failure-message-opening": failureMessageOpening,
+    "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
     "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hand-made-selection-bar": noHandMadeSelectionBar,

@@ -16,13 +16,13 @@ import { useMemo, type ComponentProps } from "react";
 
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 
-import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
-import { latestWorkItem } from "./build-job-activity";
-import { JobFailureNotice } from "./job-failure-notice";
-import { JobActivityView } from "./job-activity-view";
+import { latestWorkItem, type JobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 import { isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
 import { isNativeFileTranslationJob } from "./native-job-detail-helpers";
-import type { ActivityJob, JobActivity } from "./use-job-activity";
+import type { ActivityJob } from "./use-job-activity";
+import { workspaceJobLink } from "./workspace-job-link";
 
 export function hasJobActivityFeed(job: JobDetailRecord) {
   // Tasks made of strings record the same events as file jobs.
@@ -80,7 +80,7 @@ export function JobActivitySection({
         createdAt={job.createdAt}
         createdByName={resolveActorName(job.createdByUserId)}
         resolveActorName={resolveActorName}
-        buildJobHref={(jobId) => buildJobDetailHref(organizationSlug, projectId, jobId)}
+        renderJobLink={workspaceJobLink(organizationSlug, projectId)}
         loadFailed={activity.loadFailed}
         now={activity.now}
       />

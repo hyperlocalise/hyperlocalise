@@ -17,14 +17,11 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
-import {
-  getJobsStatusFilterMessage,
-  jobsPageViewMessages,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
-import { jobBoardMessages } from "@/packages/tracking-jobs/job-board.messages";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -100,8 +97,8 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
 function toggleAvailableToMe(page: Page) {
   return toggleFilter(
     page,
-    uiText(jobsListToolbarMessages.availabilityLabel),
-    uiText(jobsListToolbarMessages.availableToMe),
+    uiText(jobToolbarMessages.availabilityLabel),
+    uiText(jobToolbarMessages.availableToMe),
   );
 }
 
@@ -116,8 +113,8 @@ function activeFilter(page: Page, field: string, value: string) {
 function activeStatus(page: Page, status: JobsListStatus) {
   return activeFilter(
     page,
-    uiText(jobsListToolbarMessages.statusLabel),
-    uiText(getJobsStatusFilterMessage(status)),
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
   );
 }
 
@@ -191,7 +188,7 @@ describe("finding jobs on the jobs list", () => {
     );
     await waitForListQuery(page, { status: "failed", search: world.projectB.name });
 
-    await removeFilterButton(page, uiText(jobsListToolbarMessages.statusLabel)).click();
+    await removeFilterButton(page, uiText(jobToolbarMessages.statusLabel)).click();
     await expectShownJobs(
       page,
       jobsWhere((job) => job.project === "b"),
@@ -249,8 +246,8 @@ describe("finding jobs on the jobs list", () => {
 
     await toggleAvailableToMe(page);
     await expectShownJobs(page, [world.openTask]);
-    const availability = uiText(jobsListToolbarMessages.availabilityLabel);
-    await activeFilter(page, availability, uiText(jobsListToolbarMessages.availableToMe)).waitFor();
+    const availability = uiText(jobToolbarMessages.availabilityLabel);
+    await activeFilter(page, availability, uiText(jobToolbarMessages.availableToMe)).waitFor();
     await waitForListQuery(page, { available: "1" });
 
     await removeFilterButton(page, availability).click();

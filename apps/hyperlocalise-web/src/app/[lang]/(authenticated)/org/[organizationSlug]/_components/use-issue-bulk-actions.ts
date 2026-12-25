@@ -25,7 +25,7 @@ import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { issueBulkActionBarMessages as messages } from "./issue-bulk-action-bar.messages";
+import { workspaceIssueBulkActionBarMessages as messages } from "./workspace-issue-bulk-action-bar.messages";
 
 /** Small enough that the count moves often; each issue is saved on its own, so a split is safe. */
 const ISSUES_PER_REQUEST = 10;

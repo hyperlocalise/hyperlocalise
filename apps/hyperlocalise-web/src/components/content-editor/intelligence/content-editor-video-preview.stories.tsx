@@ -18,7 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { err, ok } from "@/lib/primitives/result/results";
 
 import { ContentEditorVideoPreview } from "./content-editor-video-preview";
-import { videoAssetFixture, videoFixture } from "./content-editor-video-preview.fixture";
+import { videoAssetFixture } from "./content-editor-video-preview.fixture";
+import { videoFixture } from "@/packages/screenshots/timing-video-strings/capture-video.fixture";
 
 function PreviewWithDraft(props: ComponentProps<typeof ContentEditorVideoPreview>) {
   const [draft, setDraft] = useState(props.targetText);

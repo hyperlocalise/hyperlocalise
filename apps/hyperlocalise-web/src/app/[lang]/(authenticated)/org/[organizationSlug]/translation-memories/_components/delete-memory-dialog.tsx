@@ -14,7 +14,6 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { AffectedProjects } from "@/components/projects-menu/affected-projects";
@@ -44,7 +43,8 @@ export function DeleteMemoryDialog({
   /** The memory to delete, or null while the dialog is closed. */
   memory: MemoryToDelete | null;
   onClose: () => void;
-  onDeleted?: () => void;
+  /** Runs before the lists are read again, so a list can still say it on the row. */
+  onDeleted: (memoryId: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -60,7 +60,9 @@ export function DeleteMemoryDialog({
   });
   const deleteMemory = useMutation({
     mutationFn: (id: string) => client.memory.delete(organizationSlug, id),
-    onSuccess: async () => {
+    onSuccess: async (_, id) => {
+      onDeleted(id);
+      onClose();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
         // The settings of each project list the memories it uses.
@@ -68,9 +70,6 @@ export function DeleteMemoryDialog({
           queryKey: ["project-translation-memories", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(messages.deleted));
-      onClose();
-      onDeleted?.();
     },
   });
 

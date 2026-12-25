@@ -28,8 +28,8 @@ import { UploadDropzone } from "@/components/ui/upload-dropzone";
 import type {
   ContentEditorVisualContext,
   ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
 import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 

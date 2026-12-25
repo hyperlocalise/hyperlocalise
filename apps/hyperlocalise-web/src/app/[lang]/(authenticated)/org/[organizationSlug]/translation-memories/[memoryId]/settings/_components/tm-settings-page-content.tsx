@@ -17,7 +17,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -49,7 +50,7 @@ import {
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
 
-import { IssueLocalePicker } from "../../../../_components/issue-detail/issue-locale-picker";
+import { IssueLocalePicker } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
 import { buildTmEntryLocaleOptions } from "../../store/tm-entry-list-state";
 import {
@@ -224,6 +225,7 @@ const TmSettingsForm = observer(function TmSettingsForm({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const savedMark = useDoneMark();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   // Made once, so a refetch does not drop unsaved changes.
@@ -237,7 +239,7 @@ const TmSettingsForm = observer(function TmSettingsForm({
     onSuccess: (body) => {
       queryClient.setQueryData(tmSettingsQueryKey(organizationSlug, memoryId), body.settings);
       store.reset(body.settings);
-      toast.success(intl.formatMessage(messages.saved));
+      savedMark.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.saveFailed);
@@ -344,7 +346,12 @@ const TmSettingsForm = observer(function TmSettingsForm({
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.appliesToNew} />
         </Text>
-        <Button type="submit" pending={save.isPending} disabled={!store.isDirty}>
+        <Button
+          type="submit"
+          pending={save.isPending}
+          disabled={!store.isDirty}
+          done={savedMark.labelAt()}
+        >
           <FormattedMessage {...messages.save} />
         </Button>
       </Row>

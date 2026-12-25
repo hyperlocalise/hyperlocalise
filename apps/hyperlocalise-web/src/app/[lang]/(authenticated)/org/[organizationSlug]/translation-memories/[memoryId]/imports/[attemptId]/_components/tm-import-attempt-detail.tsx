@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";

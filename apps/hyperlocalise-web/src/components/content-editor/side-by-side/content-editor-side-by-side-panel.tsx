@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Column } from "@/components/ui/layout/column";
-import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -23,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
 import {
   ContentEditorQueueEmptyState,
@@ -46,7 +48,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
@@ -55,7 +57,6 @@ import { useContentEditorWorkspace } from "@/components/content-editor/workspace
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
 
 import {
@@ -173,13 +174,14 @@ function SideBySideFileToolbar({
       paddingX="2u"
       paddingY="1u"
     >
-      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <Tooltip whenTruncated>
-        <TooltipTrigger render={<Text minWidth="0" lineClamp={1} size="small" weight="medium" />}>
-          {filename}
-        </TooltipTrigger>
-        <TooltipContent>{filename}</TooltipContent>
-      </Tooltip>
+      {filename ? (
+        <>
+          <FileKindIcon path={filename} />
+          <Text tagName="div" minWidth="0" size="small" weight="medium">
+            <MiddleCutText>{filename}</MiddleCutText>
+          </Text>
+        </>
+      ) : null}
       {totalCount !== null ? (
         <Badge variant="outline" font="mono" numeric="tabular">
           <FormattedMessage

@@ -39,7 +39,7 @@ import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-syn
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
 import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import { machineTranslationChoiceSchema } from "@/lib/providers/shared/model-preferences";
-import { translationQaCheckTypes } from "@/lib/qa/types";
+import { translationQaCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import {
   JOB_CHANGE_EVENT_TYPES,
   JOB_STATUSES,

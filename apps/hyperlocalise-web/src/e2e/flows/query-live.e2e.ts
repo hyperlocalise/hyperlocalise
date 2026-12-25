@@ -21,7 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorLinkedIssuesDialogMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -75,7 +75,7 @@ async function send(page: Page, text: string) {
 }
 
 const STATUS_FIELD = issueDetailPanelMessages.fieldStatus;
-const IN_PROGRESS = uiText(issueSheetSharedMessages.statusInProgress);
+const IN_PROGRESS = uiText(issueLabelMessages.statusInProgress);
 const showsField = (
   page: Page,
   field: Parameters<typeof queryField>[1],

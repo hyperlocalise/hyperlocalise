@@ -32,11 +32,6 @@ export const webflowConnectionPanelMessages = defineMessages({
     description:
       "Error toast when saving the Webflow connection fails because the workspace integration limit is reached.",
   },
-  deleteFailed: {
-    id: "34yrrjFBxi",
-    defaultMessage: "Couldn't remove the Webflow connection.",
-    description: "Error toast when removing the Webflow connection fails.",
-  },
   discoverFailed: {
     id: "s/rrHUJcb6",
     defaultMessage: "Couldn't find Webflow sites for this token.",
@@ -122,5 +117,16 @@ export const webflowConnectionPanelMessages = defineMessages({
     defaultMessage: "Select site",
     id: "TA91imOOQY",
     description: "Placeholder of the dropdown that picks a Webflow site",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its content, and translations can't be saved to it. Translations that are already here and in Webflow stay.",
+    id: "4SOJnUy8ru",
+    description: "What happens after a Webflow connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need a site token.",
+    id: "hE99F5L/I1",
+    description: "What people need to connect Webflow again, in the question before it is removed",
   },
 });

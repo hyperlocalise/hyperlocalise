@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 /**
- * `hl crowdin`, `hl phrase`, `hl lokalise` and `hl smartling`: a person moves the files, glossaries,
+ * `hl crowdin`, `hl phrase`, `hl lokalise`, `hl smartling` and `hl sync`: a person moves the files, glossaries,
  * memories and branches of their translation tool from the command line. Each test has an account of
  * its own at the tool's mock. No test here needs a browser or a Hyperlocalise account.
  */
@@ -33,6 +33,7 @@ import {
   createPhraseForHl,
   createPoeditorForHl,
   createSmartlingForHl,
+  createStringTmsForHl,
 } from "../helpers/hl-tms-fixture";
 
 const SOURCE = "lang/en.json";
@@ -245,6 +246,11 @@ describe("hl with another translation tool", () => {
           ...["--official", "--format", "tbx"],
         ]);
         expect((await folder.read("shop.tbx")).toString()).toMatch(/cart[^]*panier/);
+        await runHl(folder, [
+          ...["smartling", "glossary", "download", ...glossary, "-l", "fr-FR"],
+          ...["-o", "shop.csv"],
+        ]);
+        expect((await folder.read("shop.csv")).toString()).toMatch(/cart.*panier/);
 
         const memory = await create("tm", ["--source-locale", "en-US"]);
         const tm = [...account, "--tm-uid", memory.translationMemoryUid];
@@ -254,6 +260,7 @@ describe("hl with another translation tool", () => {
           ...["-o", "memory.csv"],
         ]);
         expect((await folder.read("memory.csv")).toString()).toContain("Pay now,Payer");
+        expect(await runHl(folder, ["smartling", "tm", "list", ...account])).toContain("Shop");
       },
     );
   });
@@ -424,6 +431,51 @@ describe("hl with another translation tool", () => {
     );
   });
 
+  // @journey dev.tms.sync
+  it("syncs strings with Lokalise and leaves the rest of each key alone", async () => {
+    const items = { one: "{count} item", other: "{count} items" };
+    const lokalise = await createLokaliseForHl([
+      { name: "title", platform: "ios", plural: false, description: "The page's title" },
+      { name: "items", platform: "ios", plural: true, translations: { en: { text: items } } },
+    ]);
+    const config = hlConfig({
+      targets: ["fr"],
+      files: [{ from: "lang/en-US.json", to: "lang/{{target}}.json" }],
+      storage: { adapter: "lokalise", config: { projectID: lokalise.projectId } },
+    });
+    // The forms of a plural are one text here, as a pull writes them.
+    const articles = { one: "{count} article", other: "{count} articles" };
+    const french = JSON.stringify(articles);
+    const local = {
+      [CONFIG]: config,
+      "lang/en-US.json": json({ title: "Your cart", pay: "Pay now", items: JSON.stringify(items) }),
+      "lang/fr.json": json({ title: "Panier", pay: "Payer", items: french }),
+    };
+    await inFolder(local, lokalise.env, async (folder) => {
+      await runHl(folder, ["sync", "push"]);
+      const key = async (name: string) =>
+        (await lokalise.keys()).find((candidate) => candidate.name === name);
+      expect(await key("title")).toMatchObject({
+        platform: "ios",
+        translations: { fr: { text: "Panier" } },
+      });
+      // Lokalise keeps each form of a plural on its own.
+      expect(await key("items")).toMatchObject({
+        platform: "ios",
+        translations: { fr: { text: articles } },
+      });
+      expect(await key("pay")).toMatchObject({ translations: { fr: { text: "Payer" } } });
+
+      await lokalise.translate("", "title", "Votre panier");
+      expect(await runHl(folder, ["sync", "pull"])).toContain("updates=1");
+      expect(await readJson(folder, "lang/fr.json")).toEqual({
+        title: "Votre panier",
+        pay: "Payer",
+        items: french,
+      });
+    });
+  });
+
   // @journey dev.tms.others
   it("pushes strings to POEditor and pulls the translations", async () => {
     const poeditor = await createPoeditorForHl([
@@ -558,6 +610,85 @@ describe("hl with another translation tool", () => {
         [{ key: "bye", source: "Bye", target: "Salut", confirmed: false }],
       ]);
       expect(await runHl(folder, pull)).toContain("updates=0");
+    });
+  });
+
+  // @journey dev.tms.others
+  it.each([
+    { name: "Weblate", tms: "weblate" },
+    { name: "Tolgee", tms: "tolgee" },
+    { name: "Transifex", tms: "transifex" },
+    // The strings of these come from a source file, so sync can't add any.
+    { name: "a JSON file at Transifex", tms: "transifex-file", hasAllStrings: true },
+    { name: "a JSON file at Pontoon", tms: "pontoon", hasAllStrings: true },
+  ] as const)("syncs the strings of $name", async ({ tms, ...rest }) => {
+    const source = {
+      "cart.title": "Your cart",
+      items: "{count, plural, one {# item} other {# items}} left",
+      help: "Help",
+    };
+    const helpOnly = [{ key: "help", source: "Help", translations: { fr: "Aide" } }];
+    const all = Object.entries(source).map(([key, text]) => ({
+      key,
+      source: text,
+      translations: (key === "help" ? { fr: "Aide" } : {}) as Record<string, string>,
+    }));
+    // The project writes Brazilian Portuguese in its own way.
+    const project = await createStringTmsForHl(
+      tms,
+      ["fr", "pt_BR"],
+      "hasAllStrings" in rest ? all : helpOnly,
+    );
+    const french = {
+      "cart.title": "Panier",
+      items: "Encore {count, plural, one {# article} other {# articles}}",
+    };
+    const files = {
+      [CONFIG]: hlConfig({
+        targets: ["fr", "pt-BR"],
+        files: [{ from: "lang/{{source}}.json", to: "lang/{{target}}.json" }],
+        storage: project.storage,
+      }),
+      "lang/en-US.json": json(source),
+      "lang/fr.json": json(french),
+      "lang/pt-BR.json": json({ "cart.title": "Carrinho" }),
+    };
+    await inFolder(files, project.env, async (folder) => {
+      const push = ["sync", "push"];
+      const pull = ["sync", "pull"];
+      expect(await runHl(folder, push)).toContain("creates=3");
+      expect(await project.strings()).toContainEqual({
+        key: "cart.title",
+        source: "Your cart",
+        translations: { fr: "Panier", pt_BR: "Carrinho" },
+      });
+
+      // A pull brings what the person doesn't have, and leaves their way to write a plural.
+      expect(await runHl(folder, pull)).toContain("creates=1 updates=0");
+      expect(await readJson(folder, "lang/fr.json")).toEqual({ ...french, help: "Aide" });
+
+      await project.translate("fr", { "cart.title": "Votre panier" });
+      await runHlRefused(folder, [...push, "--fail-on-conflict"], "conflicts detected: 1");
+      expect(await runHl(folder, pull)).toContain("creates=0 updates=1");
+      expect(await readJson(folder, "lang/fr.json")).toEqual({
+        ...french,
+        help: "Aide",
+        "cart.title": "Votre panier",
+      });
+
+      // A correction here reaches the TMS, and the other translations there stay.
+      await folder.write(
+        "lang/fr.json",
+        json({ ...french, help: "Aide", "cart.title": "Mon panier" }),
+      );
+      expect(await runHl(folder, push)).toContain("creates=0 updates=1");
+      const strings = await project.strings();
+      expect(
+        Object.fromEntries(strings.map(({ key, translations }) => [key, translations])),
+      ).toMatchObject({
+        "cart.title": { fr: "Mon panier", pt_BR: "Carrinho" },
+        help: { fr: "Aide" },
+      });
     });
   });
 });

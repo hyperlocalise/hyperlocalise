@@ -10,15 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useState, type ReactNode } from "react";
-import {
-  FileIcon,
-  FlagIcon,
-  LayoutIcon,
-  TranslateIcon,
-  UserIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { FlagIcon, LayoutIcon, TranslateIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -47,25 +41,25 @@ import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-
 import { issueAgentReplyMessages } from "./issue-agent-reply-status.messages";
 import { IssueAssigneeMenu } from "./issue-assignee-menu";
 import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
+import { isHttpOrHttpsUrl } from "./issue-detail-utils";
 import {
-  isHttpOrHttpsUrl,
   issuePriorityValues,
   issueStatusLabel,
   issueStatusValues,
   issueTypeLabel,
   issueTypeValues,
-} from "./issue-detail-utils";
+} from "@/packages/queries/tracking-queries/issue-labels";
 import { IssueExternalLinkRow } from "./issue-external-link-row";
 import { IssueJiraRow } from "./issue-jira-row";
 import { IssueLinearRow } from "./issue-linear-row";
-import { buildIssueLocaleOptions } from "./issue-locale-picker";
+import { buildIssueLocaleOptions } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
-import { IssuePriorityIcon } from "./issue-priority-icon";
+import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import { IssueSourcePathPicker } from "./issue-source-path-picker";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
-import { IssueTypeDot } from "./issue-type-picker";
-import type { AssignableIssueMember } from "./use-assignable-issue-members";
+import { IssueTypeDot } from "@/packages/queries/tracking-queries/issue-type-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import type { IssueCommentAgentReply } from "./use-issue-comments";
 import type { IssueCurrentAgentReply } from "./use-issue-feed";
 
@@ -548,7 +542,7 @@ export function IssueStatusPanel({
           </StatusPanelControl>
         ) : issue.sourcePath ? (
           <StatusPanelRow
-            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            icon={<FileKindIcon path={issue.sourcePath} size="small" />}
             label={issue.sourcePath.split("/").at(-1)}
             detail={stringLinked ? null : editorLink}
           />

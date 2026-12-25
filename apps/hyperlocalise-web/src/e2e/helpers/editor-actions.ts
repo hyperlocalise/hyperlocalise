@@ -19,9 +19,10 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
@@ -37,11 +38,11 @@ import {
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -259,10 +260,10 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await openRow(row);
   await openPanelByTitle(page, "key");
   await page
-    .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
+    .getByRole("button", { name: uiText(lengthLimitMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
   const input = page.getByRole("textbox", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
+    name: uiText(lengthLimitMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
   await input.press("Enter");
@@ -571,7 +572,7 @@ export async function openTaskFromMyJobs(
 }
 
 function markDoneButton(scope: Page | Locator) {
-  return button(scope, nativeJobDetailContentMessages.markTaskDone);
+  return button(scope, jobStatusDialogsMessages.markTaskDone);
 }
 
 /** Opens a task's page, marks it done and confirms. */

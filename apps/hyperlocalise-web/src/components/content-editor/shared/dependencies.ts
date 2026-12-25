@@ -10,15 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
   HtmlPreviewBundle,
   HtmlPreviewBundleError,
 } from "@/lib/visual-context/html-preview-bundle";
-import type { ProjectCaptureVideo } from "@/lib/visual-context/project-captures.types";
+import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
 import type { Result } from "@/lib/primitives/result/results";
-import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
@@ -30,14 +30,14 @@ import type {
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
-} from "./types";
+} from "@/packages/strings/describing-strings/string-types";
 import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
   aiSuggestion: string;
@@ -105,17 +105,6 @@ export interface ContentEditorWorkspaceNavigation {
 }
 
 /** An AI image edit as the editor prepared it: the request and the images it sends. */
-export type ContentEditorImageEditInput = {
-  request: ImageEditRequest;
-  image: Blob;
-  mask: Blob | null;
-  references: Blob[];
-  force?: boolean;
-  /** The image the person drew on, so an edit never replaces one they have not seen. */
-  baseFileId?: string;
-  signal?: AbortSignal;
-};
-
 export interface ContentEditorWorkspaceEditing {
   onTargetChange: (segmentId: string, value: string) => void;
   onUseAiSuggestion: (segmentId: string) => void;
@@ -233,6 +222,12 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentConcordance?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentConcordanceResult>;
+  /**
+   * The glossary terms of a string from live sync, for when the server cannot be reached. They leave
+   * out what only `lookupSegmentConcordance` knows, such as a term's status, and are null for a
+   * string that is not synced. A new function means that a term changed on the server.
+   */
+  lookupSyncedGlossaryTerms?: (segment: ContentEditorSegment) => ContentEditorGlossaryTerm[] | null;
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;

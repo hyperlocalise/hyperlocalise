@@ -45,7 +45,7 @@ import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
 import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
 import { createJobDialogMessages } from "../../../jobs/_components/create-job-dialog.messages";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 
@@ -174,6 +174,9 @@ export type ProjectOverviewPageContentViewProps = {
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
   dueDateFailure?: ReactNode;
+  dueDateMark?: ReactNode;
+  /** True for the languages whose translation just started. */
+  isJustStarted?: (locale: string) => boolean;
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
@@ -301,6 +304,8 @@ export function ProjectOverviewPageContentView({
   onDueDateChange = noop,
   isSavingDueDate = false,
   dueDateFailure,
+  dueDateMark,
+  isJustStarted,
   onAttentionAction = noop,
   onLanguageAction = noop,
   onOpenLanguage = noop,
@@ -417,6 +422,7 @@ export function ProjectOverviewPageContentView({
       onDueDateChange={canEdit ? onDueDateChange : undefined}
       isSavingDueDate={isSavingDueDate}
       dueDateFailure={dueDateFailure}
+      dueDateMark={dueDateMark}
     />
   );
 
@@ -551,6 +557,7 @@ export function ProjectOverviewPageContentView({
                   onRetry={onRetryLocaleProgress}
                   onAction={onLanguageAction}
                   onOpenLanguage={onOpenLanguage}
+                  isJustStarted={isJustStarted}
                   renderDetails={renderLanguageDetails}
                   selection={
                     selection.active
@@ -639,7 +646,14 @@ export function ProjectOverviewPageContent({
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data ?? null;
   const dueDateFailure = useFailureNotice();
-  const saveDueDate = useSaveProjectDueDate(organizationSlug, projectId, dueDateFailure);
+  const dueDateDone = useDoneMark();
+  const translationStarted = useDoneMark();
+  const saveDueDate = useSaveProjectDueDate(
+    organizationSlug,
+    projectId,
+    dueDateFailure,
+    dueDateDone,
+  );
   const isTms = project?.source === "external_tms";
   const isNative = project?.source === "native";
   const jobsQuery = useProjectOverviewJobsQuery(organizationSlug, projectId, {
@@ -840,6 +854,8 @@ export function ProjectOverviewPageContent({
         onDueDateChange={(dueAt) => saveDueDate.mutate(dueAt)}
         isSavingDueDate={saveDueDate.isPending}
         dueDateFailure={dueDateFailure.notice}
+        dueDateMark={dueDateDone.markAt()}
+        isJustStarted={(locale) => translationStarted.labelAt(locale) !== null}
         onAttentionAction={handleAttentionAction}
         onLanguageAction={handleLanguageAction}
         onOpenLanguage={setLanguageRow}
@@ -924,7 +940,12 @@ export function ProjectOverviewPageContent({
         fromSelection={translateRequest?.fromSelection ?? false}
         changes={translateRequest?.changes ?? null}
         onBack={() => setTranslateRequest(null)}
-        onStarted={() => {
+        onStarted={(label) => {
+          // Their rows say "Translating" now, so a flash points at them without another word.
+          translationStarted.show(
+            label,
+            (translateRequest?.targets ?? []).map((target) => target.locale),
+          );
           setTranslateRequest(null);
           setSelection(NO_SELECTION);
         }}

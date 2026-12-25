@@ -18,8 +18,8 @@ import type {
 } from "@/lib/agents/workspace-automation-types";
 
 import type { ApiJob } from "../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../projects/_components/project-list";
-import type { RecentProjectVisit } from "../../projects/_components/recent-projects";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+import type { RecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 
 import { dashboardPageViewModelMessages } from "./dashboard-page-view-model.messages";
 

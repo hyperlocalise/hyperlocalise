@@ -14,18 +14,11 @@
  */
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon, WebhooksLogoIcon } from "@phosphor-icons/react";
+import { PlusIcon, WebhooksLogoIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -34,40 +27,24 @@ import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
-import { CONTENT_CHANGE_EVENT_TYPES } from "@/lib/content-change-events/content-change-events-contract";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { WebhookEndpoint } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { JOB_CHANGE_EVENT_TYPES } from "@/lib/job-change-events/job-change-events-contract";
 import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-endpoints";
-import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 import { List, ListItem } from "@/components/ui/list";
 
 import { SettingsPageBody } from "./settings-page-chrome";
+import { WEBHOOK_EVENTS } from "./webhook-events";
+import {
+  CreateWebhookEndpointDialog,
+  type WebhookProjectOption,
+} from "./create-webhook-endpoint-dialog";
 import { WebhooksEmptyState } from "./webhooks-empty-state";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
 
@@ -78,10 +55,6 @@ const deliveriesQueryKey = (organizationSlug: string, endpointId: string) => [
   endpointId,
   "deliveries",
 ];
-
-const ALL_PROJECTS_VALUE = "all";
-
-type WebhookProjectOption = { id: string; name: string };
 
 function useWebhookProjects(organizationSlug: string) {
   return useQuery({
@@ -98,27 +71,7 @@ function useWebhookProjects(organizationSlug: string) {
   });
 }
 
-const EVENT_LABELS: Record<WebhookEventType, MessageDescriptor> = {
-  "job.created": messages.eventCreated,
-  "job.status_changed": messages.eventStatusChanged,
-  "job.assignee_changed": messages.eventAssigneeChanged,
-  "job.due_date_changed": messages.eventDueDateChanged,
-  "job.urgency_changed": messages.eventUrgencyChanged,
-  "job.details_changed": messages.eventDetailsChanged,
-  "source_file.uploaded": messages.eventSourceFileUploaded,
-  "string.added": messages.eventStringAdded,
-  "string.updated": messages.eventStringUpdated,
-  "string.deleted": messages.eventStringDeleted,
-  "translation.updated": messages.eventTranslationUpdated,
-  "translation.approved": messages.eventTranslationApproved,
-  "translation.deleted": messages.eventTranslationDeleted,
-  "file.translated": messages.eventFileTranslated,
-  "file.approved": messages.eventFileApproved,
-  "project.translated": messages.eventProjectTranslated,
-  "project.approved": messages.eventProjectApproved,
-};
-
-type RevealedSecret = { secret: string; previousSecretExpiresAt: string | null };
+type RevealedSecret = { url: string; secret: string; previousSecretExpiresAt: string | null };
 
 const DELIVERY_STATUS_LABELS: Record<WebhookDeliverySummary["status"], MessageDescriptor> = {
   succeeded: messages.deliverySucceeded,
@@ -210,12 +163,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const rotateSecret = useMutation({
     onMutate: failure.clear,
     // No grace period given: the old secret keeps signing for the default day.
-    mutationFn: (endpointId: string) =>
-      client.settings.rotateWebhookSecret(organizationSlug, endpointId),
-    onSuccess: async (rotated) => {
-      setRevealedSecret(rotated);
-      await invalidate();
+    mutationFn: async (endpointId: string) => {
+      const rotated = await client.settings.rotateWebhookSecret(organizationSlug, endpointId);
+      const url = endpoints.find(({ id }) => id === endpointId)?.url ?? "";
+      setRevealedSecret({ url, ...rotated });
     },
+    onSuccess: invalidate,
     onError: (error, endpointId) =>
       showFailure(
         endpointId,
@@ -326,7 +279,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                           ) : (
                             endpoint.eventTypes.map((eventType) => (
                               <Badge key={eventType} variant="outline">
-                                <FormattedMessage {...EVENT_LABELS[eventType]} />
+                                <FormattedMessage {...WEBHOOK_EVENTS[eventType].label} />
                               </Badge>
                             ))
                           )}
@@ -419,19 +372,44 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         </Box>
       </Rows>
 
-      <CreateEndpointDialog
-        open={isCreateOpen}
-        organizationSlug={organizationSlug}
-        projects={projectsQuery.data ?? []}
-        onOpenChange={setIsCreateOpen}
-        onCreated={async (secret) => {
-          setIsCreateOpen(false);
-          setRevealedSecret({ secret, previousSecretExpiresAt: null });
-          await invalidate();
-        }}
-      />
+      {isCreateOpen ? (
+        <CreateWebhookEndpointDialog
+          organizationSlug={organizationSlug}
+          projects={projectsQuery.data ?? []}
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={(created) => {
+            setIsCreateOpen(false);
+            setRevealedSecret({ ...created, previousSecretExpiresAt: null });
+            void invalidate();
+          }}
+        />
+      ) : null}
 
-      <SecretDialog revealed={revealedSecret} onClose={() => setRevealedSecret(null)} />
+      {revealedSecret ? (
+        <CopyOnceDialog
+          title={<FormattedMessage {...messages.secretDialogTitle} />}
+          description={<FormattedMessage {...messages.secretDialogDescription} />}
+          label={revealedSecret.url}
+          value={revealedSecret.secret}
+          copyLabel={<FormattedMessage {...messages.copySecret} />}
+          dismissDescription={<FormattedMessage {...messages.secretLost} />}
+          onClose={() => setRevealedSecret(null)}
+        >
+          {revealedSecret.previousSecretExpiresAt ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.previousSecretValidUntil}
+                values={{
+                  date: intl.formatDate(revealedSecret.previousSecretExpiresAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }),
+                }}
+              />
+            </Text>
+          ) : null}
+        </CopyOnceDialog>
+      ) : null}
 
       <DeleteDialog
         open={deletingId !== null}
@@ -614,280 +592,5 @@ function EndpointDeliveries({
         ))}
       </List>
     </Box>
-  );
-}
-
-function CreateEndpointDialog({
-  open,
-  organizationSlug,
-  projects,
-  onOpenChange,
-  onCreated,
-}: {
-  open: boolean;
-  organizationSlug: string;
-  projects: WebhookProjectOption[];
-  onOpenChange: (open: boolean) => void;
-  onCreated: (secret: string) => Promise<void>;
-}) {
-  const intl = useIntl();
-  const { client } = useGoSvcClient();
-  const [url, setUrl] = useState("");
-  const [description, setDescription] = useState("");
-  const [projectId, setProjectId] = useState(ALL_PROJECTS_VALUE);
-  const [eventTypes, setEventTypes] = useState<WebhookEventType[]>([]);
-  const projectItems = [
-    { value: ALL_PROJECTS_VALUE, label: intl.formatMessage(messages.allProjects) },
-    ...projects.map((project) => ({ value: project.id, label: project.name })),
-  ];
-
-  const reset = () => {
-    setUrl("");
-    setDescription("");
-    setProjectId(ALL_PROJECTS_VALUE);
-    setEventTypes([]);
-  };
-
-  const createEndpoint = useMutation({
-    mutationFn: () =>
-      client.settings.createWebhookEndpoint(organizationSlug, {
-        url: url.trim(),
-        description: description.trim() || null,
-        eventTypes,
-        projectId: projectId === ALL_PROJECTS_VALUE ? null : projectId,
-      }),
-    onSuccess: async ({ secret }) => {
-      reset();
-      await onCreated(secret);
-    },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
-  });
-
-  function handleSubmit(event: React.SyntheticEvent) {
-    event.preventDefault();
-    if (!url.trim()) return;
-    createEndpoint.mutate();
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) reset();
-        onOpenChange(nextOpen);
-      }}
-    >
-      <DialogContent size="lg" scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.createDialogTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.createDialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <Field density="compact">
-            <FieldLabel htmlFor="webhook-url">
-              <FormattedMessage {...messages.urlLabel} />
-            </FieldLabel>
-            <Input
-              id="webhook-url"
-              type="url"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://example.com/hyperlocalise/webhooks"
-            />
-          </Field>
-          <Field density="compact">
-            <FieldLabel htmlFor="webhook-description">
-              <FormattedMessage {...messages.descriptionLabel} />
-            </FieldLabel>
-            <Input
-              id="webhook-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </Field>
-          <Field density="compact">
-            <FieldLabel htmlFor="webhook-project">
-              <FormattedMessage {...messages.projectLabel} />
-            </FieldLabel>
-            <Select
-              value={projectId}
-              onValueChange={(value) => {
-                if (value) {
-                  setProjectId(value);
-                }
-              }}
-            >
-              <SelectTrigger id="webhook-project">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {projectItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} label={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <EventTypeCheckboxes
-            label={messages.eventsLabel}
-            types={JOB_CHANGE_EVENT_TYPES}
-            selected={eventTypes}
-            onChange={setEventTypes}
-          />
-          <EventTypeCheckboxes
-            label={messages.contentEventsLabel}
-            hint={messages.contentEventsHint}
-            types={CONTENT_CHANGE_EVENT_TYPES}
-            selected={eventTypes}
-            onChange={setEventTypes}
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={createEndpoint.isPending}
-              pendingLabel={<FormattedMessage {...messages.creating} />}
-              disabled={!url.trim()}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.create} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function EventTypeCheckboxes({
-  label,
-  hint,
-  types,
-  selected,
-  onChange,
-}: {
-  label: MessageDescriptor;
-  hint?: MessageDescriptor;
-  types: readonly WebhookEventType[];
-  selected: WebhookEventType[];
-  onChange: (update: (current: WebhookEventType[]) => WebhookEventType[]) => void;
-}) {
-  return (
-    <Box display="grid" spacing="1u">
-      <Label>
-        <FormattedMessage {...label} />
-      </Label>
-      {hint ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...hint} />
-        </Text>
-      ) : null}
-      {types.map((eventType) => (
-        <Row key={eventType} spacing="1u" alignY="center" width="auto">
-          <Checkbox
-            id={`webhook-event-${eventType}`}
-            checked={selected.includes(eventType)}
-            onCheckedChange={(checked) =>
-              onChange((current) =>
-                checked === true
-                  ? [...new Set([...current, eventType])]
-                  : current.filter((entry) => entry !== eventType),
-              )
-            }
-          />
-          <Label htmlFor={`webhook-event-${eventType}`}>
-            <FormattedMessage {...EVENT_LABELS[eventType]} />
-          </Label>
-        </Row>
-      ))}
-    </Box>
-  );
-}
-
-function SecretDialog({
-  revealed,
-  onClose,
-}: {
-  revealed: RevealedSecret | null;
-  onClose: () => void;
-}) {
-  const intl = useIntl();
-  const secret = revealed?.secret ?? null;
-  const [copied, setCopied] = useState(false);
-
-  function handleCopy(value: string) {
-    navigator.clipboard
-      .writeText(value)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => toast.error(intl.formatMessage(messages.copyFailed)));
-  }
-
-  return (
-    <Dialog
-      open={secret !== null}
-      onOpenChange={(open) => {
-        if (!open) {
-          setCopied(false);
-          onClose();
-        }
-      }}
-    >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.secretDialogTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.secretDialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        {revealed?.previousSecretExpiresAt ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.previousSecretValidUntil}
-              values={{
-                date: intl.formatDate(revealed.previousSecretExpiresAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
-              }}
-            />
-          </Text>
-        ) : null}
-        {secret ? (
-          <InputGroup>
-            <InputGroupInput
-              readOnly
-              aria-label={intl.formatMessage(messages.secretDialogTitle)}
-              value={secret}
-              font="mono"
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton size="compact" onClick={() => handleCopy(secret)}>
-                {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-                <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-        ) : null}
-        <DialogFooter>
-          <Button type="button" onClick={onClose}>
-            <CheckIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.done} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

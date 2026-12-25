@@ -21,7 +21,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorCommentThreadsProvider } from "./content-editor-comment-threads-context";
 import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";

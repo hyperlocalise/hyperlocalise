@@ -28,9 +28,9 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { waitForDone } from "../helpers/done-mark";
-import { expectToast } from "../helpers/job-page-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
+import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import {
   addWebhookEndpoint,
@@ -53,6 +53,7 @@ import {
   setWebhookAnswers,
   takeShownSecret,
 } from "../helpers/webhook-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -99,11 +100,20 @@ describe("outgoing webhooks", () => {
 
       const dialog = await openAddEndpointDialog(page, owner);
       await dialog.getByLabel(uiText(messages.urlLabel), { exact: true }).fill(inbox.url);
-      await dialog.getByRole("combobox").click();
-      await page.getByRole("option", { name: project.projectName, exact: true }).click();
-      await dialog
-        .getByRole("checkbox", { name: uiText(messages.eventStatusChanged), exact: true })
-        .check();
+      await chooseProperty(dialog, uiText(messages.projectLabel), project.projectName);
+      await setProperties(
+        dialog,
+        uiText(messages.eventsLabel),
+        [
+          messages.eventCreated,
+          messages.eventStatusChanged,
+          messages.eventAssigneeChanged,
+          messages.eventDueDateChanged,
+          messages.eventUrgencyChanged,
+          messages.eventDetailsChanged,
+        ].map((message) => uiText(message)),
+        [uiText(messages.eventStatusChanged)],
+      );
       await dialog.getByRole("button", { name: uiText(messages.create), exact: true }).click();
       const secret = await takeShownSecret(page);
       const [endpoint] = await readWebhookEndpoints(project.organizationId);
@@ -462,7 +472,7 @@ describe("outgoing webhooks", () => {
       const dialog = await openAddEndpointDialog(page, owner);
       await dialog.getByLabel(uiText(messages.urlLabel), { exact: true }).fill(PRIVATE_URLS[0]!);
       await dialog.getByRole("button", { name: uiText(messages.create), exact: true }).click();
-      await expectToast(page, URL_REFUSED);
+      await expectFailure(page, URL_REFUSED);
 
       const { secret: apiKey } = await createApiKey(page, owner);
       const refused = { error: "webhook_url_invalid", message: URL_REFUSED };

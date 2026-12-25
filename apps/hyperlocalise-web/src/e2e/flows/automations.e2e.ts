@@ -16,15 +16,19 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
+import { automationListMessages } from "@/packages/automations/tracking-automations/automation-list.messages";
+import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
+import { runStatusBadgeMessages } from "@/packages/automations/following-runs/run-status-badge.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -54,6 +58,7 @@ import {
 } from "../helpers/automation-fixture";
 import { SAVED } from "../helpers/content-editor-fixture";
 import { waitForFileJob } from "../helpers/file-job-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -62,6 +67,7 @@ import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile } from "../helpers/public-api";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -128,8 +134,8 @@ describe("automations", () => {
       // The history says it finished, and what it made.
       await openAutomation(page, project.organizationSlug, id);
       const row = await openRunHistoryRow(page, {
-        status: uiText(formMessages.runStatusSucceeded),
-        trigger: uiText(formMessages.triggerSourceManual),
+        status: uiText(runStatusBadgeMessages.runStatusSucceeded),
+        trigger: uiText(runHistoryMessages.triggerSourceManual),
       });
       await row.click();
       await page
@@ -200,8 +206,8 @@ describe("automations", () => {
       // This trigger adds the tools that create the job and have the agent translate it.
       await chooseFormMenuItem(
         page,
-        uiText(triggerMessages.manual),
-        uiText(triggerMessages.sourceUpload),
+        uiText(choosingTriggersMessages.manual),
+        uiText(choosingTriggersMessages.sourceUpload),
       );
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({
@@ -299,8 +305,8 @@ describe("automations", () => {
 
       await openAutomation(page, project.organizationSlug, id);
       const row = await openRunHistoryRow(page, {
-        status: uiText(formMessages.runStatusFailed),
-        trigger: uiText(formMessages.triggerSourceSourceUpload),
+        status: uiText(runStatusBadgeMessages.runStatusFailed),
+        trigger: uiText(runHistoryMessages.triggerSourceSourceUpload),
       });
       await row.click();
       await page.locator("dd").getByText(reason, { exact: true }).waitFor({ state: "visible" });
@@ -337,8 +343,8 @@ describe("automations", () => {
       const save = formButton(page, uiText(detailMessages.saveChanges));
       await save.click();
       const notice = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: uiText(detailMessages.updateConflictTitle) });
+        .locator('[data-slot="failure-notice"]')
+        .filter({ hasText: uiText(detailMessages.updateConflictDescription) });
       await notice.waitFor({ state: "visible", timeout: 30_000 });
       await vi.waitFor(async () => {
         expect(await nameField(page).inputValue()).toBe("Shared automation");
@@ -363,6 +369,75 @@ describe("automations", () => {
       });
       expect(late.status).toBe(409);
       expect((await readAutomation(id)).instructions).toBe(instructions);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey flow.automation.save
+  it(
+    "saves the filters of the list as a view, and opens it again after a reload",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const owner = await loginAsAdmin(page);
+      const shop = await provisionNativeProjectFixture(owner, "Shop E2E");
+      const manual = await provisionNativeProjectFixture(owner, "Manual E2E");
+      await seedUploadAutomation(shop, "Shop uploads");
+      const paused = [
+        await seedUploadAutomation(shop, "Old shop uploads"),
+        await seedUploadAutomation(manual, "Old manual uploads"),
+      ];
+      await db
+        .update(schema.workspaceAutomations)
+        .set({ status: "paused" })
+        .where(inArray(schema.workspaceAutomations.id, paused));
+
+      const openList = async (path: string) => {
+        await page.goto(e2eUrl(organizationPath(shop.organizationSlug, path)), {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
+        await page.getByTestId("page-automations").waitFor({ state: "visible", timeout: 60_000 });
+      };
+      const expectListed = (names: string[]) =>
+        vi.waitFor(async () => {
+          const rows = await page
+            .getByTestId("page-automations")
+            .getByRole("link", { name: /uploads/ })
+            .allTextContents();
+          expect(rows).toHaveLength(names.length);
+          for (const name of names) {
+            expect(rows).toContainEqual(expect.stringMatching(new RegExp(`^${name}`)));
+          }
+        }, SAVED);
+
+      await openList("/automations");
+      await expectListed(["Shop uploads", "Old shop uploads", "Old manual uploads"]);
+      await toggleFilter(page, uiText(automationListMessages.columnProject), shop.projectName);
+      await expectListed(["Shop uploads", "Old shop uploads"]);
+      await page.getByRole("button", { name: /^Paused/ }).click();
+      await expectListed(["Old shop uploads"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Paused in the shop");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Paused in the shop", { open: true }).waitFor();
+
+      await openList("/automations");
+      await expectListed(["Shop uploads", "Old shop uploads", "Old manual uploads"]);
+      await savedView(page, "Paused in the shop").click();
+      await savedView(page, "Paused in the shop", { open: true }).waitFor();
+      await expectListed(["Old shop uploads"]);
+
+      // A project's own list has no project filter, so it leaves the view out.
+      await openList(`/projects/${shop.projectId}/automations`);
+      await expectListed(["Shop uploads", "Old shop uploads"]);
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+        .waitFor();
+      expect(await savedView(page, "Paused in the shop").count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

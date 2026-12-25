@@ -15,13 +15,13 @@ import JSZip from "jszip";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import type { ProjectCaptureUnresolvedKey } from "@/lib/visual-context/project-captures.types";
 import type {
   ProjectCapture,
   ProjectCaptureProblem,
   ProjectCaptureSource,
-  ProjectCaptureUnresolvedKey,
   ProjectCaptureViewport,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 
 /**
  * Manual import of portable HTML preview bundles (`.hlpreview.zip`), such as the CLI's

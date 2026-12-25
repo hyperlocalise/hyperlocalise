@@ -21,7 +21,7 @@ import {
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 
 import { readPlaywrightDownload, type UploadFile } from "./project-files";
 import { uiText } from "./ui-text";

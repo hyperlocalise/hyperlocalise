@@ -63,8 +63,11 @@ import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/t
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
-import { ProjectDueDateButton, ProjectDueDate } from "../../_components/project-due-date";
-import type { ProjectListRow } from "../../_components/project-list";
+import {
+  ProjectDueDateButton,
+  ProjectDueDate,
+} from "@/packages/projects/tracking-projects/project-due-date";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
@@ -246,6 +249,8 @@ export type ProjectOverviewHeaderProps = {
   isSavingDueDate?: boolean;
   /** Shown under the due date. */
   dueDateFailure?: ReactNode;
+  /** "Saved" beside the due date. */
+  dueDateMark?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -267,6 +272,7 @@ export function ProjectOverviewHeader({
   onDueDateChange,
   isSavingDueDate = false,
   dueDateFailure,
+  dueDateMark,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -367,6 +373,7 @@ export function ProjectOverviewHeader({
           ) : (
             <ProjectDueDate project={project} />
           )}
+          {dueDateMark}
         </>
       ) : null}
     </Row>

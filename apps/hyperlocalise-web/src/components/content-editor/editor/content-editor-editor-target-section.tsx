@@ -25,17 +25,15 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Language } from "@/components/ui/language";
 
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorLockedStringMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorSourceReviewNotice } from "@/components/content-editor/segment/content-editor-source-review";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorIcuStructureSummary,
@@ -43,7 +41,7 @@ import {
 } from "./content-editor-target-editor";
 import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-forms";
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { useWordCompletionSource } from "./word-completion/use-word-completion-source";
 
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({

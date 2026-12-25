@@ -50,11 +50,6 @@ export const slackConnectInviteBannerMessages = defineMessages({
     id: "BrzNDtGGWt",
     description: "Dashboard Slack Connect banner primary action while sending",
   },
-  requestSuccess: {
-    defaultMessage: "Check your email for the Slack channel invite.",
-    id: "rDKQx99X0Z",
-    description: "Toast after a Slack Connect invite is sent",
-  },
   requestFailed: {
     defaultMessage: "Couldn't send a Slack invite",
     id: "z+xOb3OXKK",

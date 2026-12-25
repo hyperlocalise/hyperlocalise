@@ -1,5 +1,5 @@
 {
-  "id": "80059da2-a7e3-429c-8c13-bc777997ea06",
+  "id": "868fc89a-c50c-4728-82df-f47ece287cfd",
   "prevId": "eaef460a-392c-42f1-ae90-51a8ea3609ce",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -50326,7 +50319,7 @@
       "checkConstraints": {
         "sync_changes_entity_kind_check": {
           "name": "sync_changes_entity_kind_check",
-          "value": "\"sync_changes\".\"entity_kind\" IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'reset')"
+          "value": "\"sync_changes\".\"entity_kind\" IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'glossary_concept', 'dictionary', 'reset')"
         },
         "sync_changes_reset_shape_check": {
           "name": "sync_changes_reset_shape_check",

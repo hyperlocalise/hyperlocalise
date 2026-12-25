@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import { readStoryAddedGlossaryConcepts } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import {
@@ -33,7 +33,7 @@ import {
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
 import {
   contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,

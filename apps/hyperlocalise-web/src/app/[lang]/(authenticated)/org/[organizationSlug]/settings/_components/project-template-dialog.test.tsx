@@ -15,7 +15,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ProjectTemplateDialog } from "./project-template-dialog";
@@ -63,10 +63,9 @@ describe("ProjectTemplateDialog", () => {
     const onSubmit = vi.fn();
     renderDialog(onSubmit, null);
 
-    const select = await screen.findByRole("combobox", { name: "Default job template" });
-    expect(select).toHaveTextContent("None");
+    const select = await screen.findByRole("button", { name: "Job template: None" });
     await user.click(select);
-    await user.click(await screen.findByRole("option", { name: "TEP (edit, proofread)" }));
+    await user.click(await screen.findByRole("option", { name: /TEP \(edit, proofread\)/ }));
     await user.click(screen.getByRole("button", { name: /Save/ }));
 
     await waitFor(() =>
@@ -81,7 +80,7 @@ describe("ProjectTemplateDialog", () => {
     const onSubmit = vi.fn();
     renderDialog(onSubmit, null);
 
-    const select = await screen.findByRole("combobox", { name: "Deliver translations" });
+    const select = await screen.findByRole("combobox", { name: "Deliver" });
     expect(select).toHaveTextContent("Any time");
     await user.click(select);
     await user.click(await screen.findByRole("option", { name: "After two reviews" }));
@@ -99,10 +98,9 @@ describe("ProjectTemplateDialog", () => {
     const onSubmit = vi.fn();
     renderDialog(onSubmit, "jt-mtpe");
 
-    const select = await screen.findByRole("combobox", { name: "Default job template" });
-    expect(select).toHaveTextContent("MTPE (post-edit)");
+    const select = await screen.findByRole("button", { name: "Job template: MTPE (post-edit)" });
     await user.click(select);
-    await user.click(await screen.findByRole("option", { name: "None" }));
+    await user.click(await screen.findByRole("option", { name: /None/ }));
     await user.click(screen.getByRole("button", { name: /Save/ }));
 
     await waitFor(() =>
@@ -124,12 +122,10 @@ describe("ProjectTemplateDialog", () => {
       placeholderPatterns: "%\\w+%",
     });
 
-    const status = await screen.findByTestId("project-template-qa-status");
-    expect(status).toHaveTextContent("with 1 check turned on");
-    expect(status).toHaveTextContent("quality scoring settings");
+    expect(await screen.findByText("1 check on, Own quality scoring")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Use default QA checks" }));
-    expect(status).toHaveTextContent("New projects start with the default QA checks");
+    expect(screen.getByText("Default checks")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Save/ }));
 
     await waitFor(() =>
