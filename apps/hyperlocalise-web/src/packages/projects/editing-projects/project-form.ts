@@ -309,6 +309,31 @@ export function toProjectPayload(
   };
 }
 
+/**
+ * What a person changed in the form they opened for a project. The row can be older than the
+ * project, so what they left alone is not sent: it would undo somebody else's change. Null when
+ * nothing changed.
+ */
+export function toProjectChanges(
+  project: EditableProject,
+  values: ProjectFormValues,
+  options: { includeLocales?: boolean; includeMetadata?: boolean; includeDueAt?: boolean },
+): ProjectUpdatePayload | null {
+  const before: ProjectUpdatePayload = toProjectPayload(createProjectFormFromRow(project), {
+    ...options,
+    mode: "edit",
+  });
+  // The form suggests languages to a project without any. Those are not saved yet.
+  if (!project.sourceLocale) delete before.sourceLocale;
+  if (!project.targetLocales?.length) delete before.targetLocales;
+  const after = toProjectPayload(values, { ...options, mode: "edit" });
+  const changes = Object.entries(after).filter(
+    ([field, value]) =>
+      JSON.stringify(value) !== JSON.stringify(before[field as keyof ProjectUpdatePayload]),
+  );
+  return changes.length > 0 ? (Object.fromEntries(changes) as ProjectUpdatePayload) : null;
+}
+
 export type ProjectSettingsSection = "general" | "styleGuide" | "locales";
 
 function normalizedText(value: string | undefined) {

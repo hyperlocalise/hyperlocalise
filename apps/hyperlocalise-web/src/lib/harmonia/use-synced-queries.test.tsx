@@ -158,3 +158,21 @@ it("patches a list's changed rows, and reads the list once for a burst of change
   act(() => void vi.advanceTimersByTime(5000));
   expect(onChange).toHaveBeenCalledTimes(3);
 });
+
+it("keeps an unsent field or column value on top of REST, like a status", () => {
+  const edits: EditIntent[] = [
+    { case: "updateQuery", value: { queryId: "a", title: "New" } },
+    { case: "setQueryValue", value: { queryId: "a", columnKey: "priority", value: '"P1"' } },
+  ];
+  for (const edit of edits) {
+    const { result, unmount } = followOne();
+    const list = renderHook(() => useSyncedQueryList({ projectId: "project", onChange: vi.fn() }));
+    publish([query("a")]);
+    publish([query("a")], [], { pending: [unsent(edit)] });
+    expect(result.current.queryAfter(Date.now() + 1)).toBeDefined();
+    expect(result.current.repliesAfter(Date.now() + 1)).toBeUndefined();
+    expect(list.result.current("a", Date.now() + 1)).toBeDefined();
+    list.unmount();
+    unmount();
+  }
+});

@@ -40,6 +40,7 @@ import type { JobTemplateApplication } from "@/lib/go-svc/go-svc-job-template-ap
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadingError } from "@/lib/loading-error";
 import { newDraftKey } from "@/lib/projects/job-templates/job-template-assignment-draft";
 import type {
   JobTemplateApplyBody,
@@ -1121,7 +1122,7 @@ export function WorkspaceNewJobDialog({
         options: fileOptions,
         meta: fileMeta,
         isLoading: filesQuery.isLoading,
-        loadError: filesQuery.error?.message,
+        loadError: loadingError<Error>(filesQuery)?.message,
         onRetry: () => void filesQuery.refetch(),
       }}
       people={{

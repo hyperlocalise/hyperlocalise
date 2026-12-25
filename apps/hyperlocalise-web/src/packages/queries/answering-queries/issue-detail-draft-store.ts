@@ -143,6 +143,45 @@ export class IssueDetailDraftStore {
     };
   }
 
+  /**
+   * Puts back text that the server refused. The page showed it as saved for a moment, so it may be
+   * gone from the draft by now. It leaves a draft alone that the person has changed since.
+   */
+  restoreRefused({
+    title,
+    description,
+    values = {},
+  }: {
+    title?: string;
+    description?: string;
+    /** By column key. */
+    values?: Readonly<Record<string, string>>;
+  }) {
+    const { baseline, customColumnBaseline } = this;
+    // An empty baseline is not what is saved, so the next sync keeps the draft.
+    if (baseline) {
+      if (title && this.titleDraft === baseline.title) {
+        this.titleDraft = title;
+        baseline.title = "";
+      }
+      if (description && this.descriptionDraft === baseline.description) {
+        this.descriptionDraft = description;
+        baseline.description = "";
+      }
+      if (values.owner_note && this.ownerNoteDraft === baseline.ownerNote) {
+        this.ownerNoteDraft = values.owner_note;
+        baseline.ownerNote = "";
+      }
+    }
+    if (!customColumnBaseline) return;
+    for (const [key, text] of Object.entries(values)) {
+      if (!text || this.customColumnDrafts[key] === undefined) continue;
+      if (this.customColumnDrafts[key] !== customColumnBaseline.drafts[key]) continue;
+      this.customColumnDrafts = { ...this.customColumnDrafts, [key]: text };
+      customColumnBaseline.drafts = { ...customColumnBaseline.drafts, [key]: "" };
+    }
+  }
+
   syncCustomColumns(issue: IssueDetailIssue | undefined, detailColumns: IssueSheetColumn[]) {
     if (!issue) {
       this.hydratedIssueId = null;

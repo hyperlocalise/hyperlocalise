@@ -64,6 +64,46 @@ function createColumn(overrides?: Partial<IssueSheetColumn>): IssueSheetColumn {
 }
 
 describe("IssueDetailDraftStore", () => {
+  it.each(["before", "after"])(
+    "puts refused text back when the refusal comes %s the old text",
+    (order) => {
+      const columns = [createColumn()];
+      const store = new IssueDetailDraftStore();
+      const show = (overrides?: Partial<IssueDetailIssue>) => {
+        const issue = createIssue(overrides);
+        store.syncIssue(issue);
+        store.syncCustomColumns(issue, columns);
+      };
+      const text = { title: "New title", description: "New text" };
+      const values = { owner_note: "New note", notes: "New value" };
+      show();
+      store.setTitleDraft(text.title);
+      store.setDescriptionDraft(text.description);
+      store.setOwnerNoteDraft(values.owner_note);
+      store.setCustomColumnDraft("notes", values.notes);
+      // Live sync shows the edit at once.
+      show({ ...text, values });
+      if (order === "before") store.restoreRefused({ ...text, values });
+      show();
+      if (order === "after") store.restoreRefused({ ...text, values });
+      // Any later news about the query.
+      show({ status: "resolved" });
+
+      expect(store.titleDraft).toBe(text.title);
+      expect(store.descriptionDraft).toBe(text.description);
+      expect(store.ownerNoteDraft).toBe(values.owner_note);
+      expect(store.customColumnDrafts.notes).toBe(values.notes);
+    },
+  );
+
+  it("does not replace what was typed after a refused change", () => {
+    const store = new IssueDetailDraftStore();
+    store.syncIssue(createIssue());
+    store.setTitleDraft("Typed later");
+    store.restoreRefused({ title: "Refused" });
+    expect(store.titleDraft).toBe("Typed later");
+  });
+
   it("hydrates drafts from a new issue and reports clean until the user edits", () => {
     const store = new IssueDetailDraftStore();
     const issue = createIssue();

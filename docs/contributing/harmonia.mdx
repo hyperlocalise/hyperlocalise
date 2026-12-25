@@ -91,7 +91,8 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_token_rejected` | Why a session token was not accepted |
 | `harmonia_feed_poll_failed`, `harmonia_feed_recovered` | The change log could not be read, and for how long |
 | `harmonia_feed_join_failed` | What someone missed could not be read. It is tried again, and after two timeouts the client loads the file again. |
-| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active could not be read. Pages that follow them catch up once it recovers. |
+| `harmonia_list_slow` | A list takes so long to read that it is read alone, and less often. `list` and `owner_id` name it. |
+| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active, or which lists changed, could not be read. Pages that follow them catch up once it recovers. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
 | `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
 
@@ -103,9 +104,30 @@ A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `s
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
 
+The status, the other fields, the column values and the replies of a query sync both ways, also when they were changed offline. An edit names only the fields it changes, so two people who change different ones both keep their change. In the same field or column the last one wins, as over REST. New queries, CSV imports, deletions, links between queries and columns themselves are saved over REST.
+
 ## Glossaries and dictionaries
 
 A project's approved terms and accepted words sync one language at a time, for people who may read that language in the project. Vendors, and people who only own a task, look them up over REST. A project with more than 5000 concepts syncs its accepted words but no terms; when it has fewer again, clients load the language again. An import or a change of a project's glossaries makes clients load the language again.
+
+## Lists
+
+Lists of projects, files, tasks and guidelines do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them and has a sign of its own, so that a page counts it again without reading the files. Counting takes longer than reading a list, so a page does it at most every ten seconds.
+
+| List | Counts as changed when | Who may follow it |
+| --- | --- | --- |
+| Projects | A native project, a grant, a team or the number of open jobs changes | Members who read projects, not vendors |
+| Files of a project | A file, an import or the state of an open job changes | Members who may open the project, not vendors |
+| Progress of a project's files | A string or a translation changes. This comes from the change log, not from a mark that is read every two seconds. | Members who may open the project, not vendors |
+| Tasks | An open job, one of the 100 jobs that ended last, an audience, an answer, a grant, a team, or a project's name or team changes. A running job's heartbeat does not count, nor do copies of another system's jobs. | Members who read projects, not vendors |
+| A person's tasks | An open task that the person has, can take, or manages for their vendor team changes, or their answers, teams or grants | That person only. It is the one list for vendors, and other people's work never moves it. |
+| Guidelines | A guideline, what a page shows of its source, or the projects it applies to change | Members who read projects, not vendors |
+
+What a person sees in a list is decided by REST alone: the sign that it changed has no names, numbers or IDs in it.
+
+Every open page of a workspace with Harmonia follows its projects, tasks and guidelines, and one connection for each open tab is normal. Each task reads the marks of all followed lists every two seconds, with one query for each kind of list (`internal/harmoniaservice/lists.go`), at most two at a time.
+
+A list that takes longer than two seconds to read does not hold up the others for long. The task halves the group until it finds that list, logs `harmonia_list_slow`, and from then on reads it alone, every 30 seconds, with up to ten seconds for it (`internal/harmoniaservice/list-watch.go`). It goes back to the others once it takes less than a second. During the search, which can take half a minute, the other lists of that kind can be late.
 
 ## Metrics
 

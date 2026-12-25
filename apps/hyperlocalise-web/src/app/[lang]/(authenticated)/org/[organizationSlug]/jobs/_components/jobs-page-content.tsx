@@ -37,6 +37,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadingError } from "@/lib/loading-error";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
@@ -309,7 +310,9 @@ export const JobsPageContent = observer(function JobsPageContent({
   const tmsJobs = filterJobsByStatus(toJobRows(tmsJobsQuery.data ?? []), statusFilter);
 
   const nativeError =
-    nativeJobsQuery.error ?? assignedNativeJobsQuery.error ?? createdNativeJobsQuery.error;
+    loadingError(nativeJobsQuery) ??
+    loadingError(assignedNativeJobsQuery) ??
+    loadingError(createdNativeJobsQuery);
   const isNativeLoading =
     scope === "personal"
       ? assignedNativeJobsQuery.isLoading || (!isVendor && createdNativeJobsQuery.isLoading)

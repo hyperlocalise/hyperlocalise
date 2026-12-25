@@ -37,6 +37,8 @@ message Mutation {
     CreateQuery create_query = 16;
     AddQueryReply add_query_reply = 17;
     SetQueryStatus set_query_status = 18;
+    UpdateQuery update_query = 19;
+    SetQueryValue set_query_value = 20;
   }
 }
 
@@ -160,6 +162,34 @@ message SetQueryStatus {
   string query_id = 1;
   // As the REST API names it: "open", "in_progress", "resolved" or "wont_fix".
   string status = 2;
+}
+
+// UpdateQuery changes fields of a query. A field that is not set stays as it is,
+// and an empty one is cleared. Two people who change different fields both keep
+// their change; in the same field the last one wins, as over REST.
+message UpdateQuery {
+  string query_id = 1;
+  optional string title = 2;
+  optional string description = 3;
+  // As the REST API names them.
+  optional string issue_type = 4;
+  optional string status = 5;
+  optional string target_locale = 6;
+  optional string source_path = 7;
+  optional string segment_id = 8;
+  optional string translation_key_id = 9;
+  optional string assignee_user_id = 10;
+  optional string link_kind = 11;
+  optional string link_label = 12;
+  optional string link_url = 13;
+}
+
+// SetQueryValue changes a query's value in one column of the issue sheet.
+message SetQueryValue {
+  string query_id = 1;
+  string column_key = 2;
+  // JSON, for example "\"P0\"". "null" clears the value.
+  string value = 3;
 }
 
 message PushResult {

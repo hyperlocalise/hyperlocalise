@@ -15,16 +15,15 @@ import { useEffect, useRef, useState } from "react";
 import type { Query, QueryReply } from "./gen/harmonia/v1/entities_pb";
 import type { ScopeView } from "./harmonia-client";
 import { useHarmoniaReads } from "./harmonia-provider";
-import type { Pending } from "./replica";
+import { changedQueryId, type Pending } from "./replica";
 
 /** Changes closer together than this are answered with one read of a list. */
 const MIN_REFRESH_INTERVAL_MS = 1000;
 
-/** The query that an unsent edit changes. */
-function editedQueryId({ mutation: { intent } }: Pending) {
-  return intent.case === "addQueryReply" || intent.case === "setQueryStatus"
-    ? intent.value.queryId
-    : undefined;
+/** The query that an unsent edit changes or replies to. */
+function editedQueryId(edit: Pending) {
+  const { intent } = edit.mutation;
+  return intent.case === "addQueryReply" ? intent.value.queryId : changedQueryId(edit);
 }
 
 /**
@@ -108,20 +107,18 @@ export function useSyncedQuery({
       if (isQueryChanged) queryChangedAt = Date.now();
       if (areRepliesChanged) repliesChangedAt = Date.now();
       previous = { view, query, replies, hadUnsent: unsent.length > 0 };
-      const isUnsent = (kind: "addQueryReply" | "setQueryStatus") =>
-        unsent.some(({ mutation }) => mutation.intent.case === kind);
-      const hasUnsentStatus = isUnsent("setQueryStatus");
-      const hasUnsentReply = isUnsent("addQueryReply");
+      const hasUnsentChange = unsent.some((edit) => changedQueryId(edit) !== undefined);
+      const hasUnsentReply = unsent.some((edit) => changedQueryId(edit) === undefined);
       const [queryAt, repliesAt] = [queryChangedAt, repliesChangedAt];
       if (isFirstLive || isQueryChanged || areRepliesChanged || unsent.length > 0 || !isLive)
         setSynced({
           isLive,
-          queryAfter: (readAt) => (isNewer(hasUnsentStatus, queryAt, readAt) ? query : undefined),
+          queryAfter: (readAt) => (isNewer(hasUnsentChange, queryAt, readAt) ? query : undefined),
           repliesAfter: (readAt) =>
             isNewer(hasUnsentReply, repliesAt, readAt) ? replies : undefined,
         });
       // REST has nothing new to say about an edit that the server does not have.
-      if ((isFirstLive || isQueryChanged) && !hasUnsentStatus) latest.current("query");
+      if ((isFirstLive || isQueryChanged) && !hasUnsentChange) latest.current("query");
       if ((isFirstLive || areRepliesChanged) && !hasUnsentReply) latest.current("replies");
     });
     return () => {

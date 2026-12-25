@@ -13,8 +13,8 @@
 /**
  * Queries with the workspace-harmonia-reads flag on (HL-1118): what one person does shows for
  * another without a refresh or polling, on the query's page, in the project's list and in the
- * editor. Replies and a status made without a connection are sent when it is back. Without the flag
- * the page saves over REST and polls, as before.
+ * editor. Replies and changes made without a connection are sent when it is back (HL-1121 added the
+ * fields and columns). Without the flag the page saves over REST and polls, as before.
  */
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -76,6 +76,7 @@ async function send(page: Page, text: string) {
 
 const STATUS_FIELD = issueDetailPanelMessages.fieldStatus;
 const IN_PROGRESS = uiText(issueLabelMessages.statusInProgress);
+const QA_FAILURE = uiText(issueLabelMessages.issueTypeQaFailure);
 const showsField = (
   page: Page,
   field: Parameters<typeof queryField>[1],
@@ -161,6 +162,34 @@ describe("queries, live", () => {
           async () => expect(await comment(theirs, "Written on the train").count()).toBe(1),
           LIVE,
         );
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.work > query.work.live > query.work.offline
+  it(
+    "keeps two people's changes to different fields, also those made without a connection",
+    async () => {
+      await twoPeople(async ({ mine, theirs, query, connection }) => {
+        const priority = issueDetailPanelMessages.fieldPriority;
+        const type = issueDetailPanelMessages.fieldType;
+        await connection.down();
+        await chooseOption(theirs, queryField(theirs, priority), "P1");
+        await showsField(theirs, priority, "P1");
+        // Meanwhile someone changes another field.
+        await chooseOption(mine, queryField(mine, type), QA_FAILURE);
+        await showsField(mine, type, QA_FAILURE);
+        await vi.waitFor(
+          async () => expect((await readQuery(query.id)).issueType).toBe("qa_failure"),
+          LIVE,
+        );
+
+        await connection.up();
+        await showsField(mine, priority, "P1", POLLED);
+        await showsField(theirs, type, QA_FAILURE, POLLED);
+        await showsField(theirs, priority, "P1");
+        expect((await readQuery(query.id)).issueType).toBe("qa_failure");
       });
     },
     TEST_TIMEOUT_MS,

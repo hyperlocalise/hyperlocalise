@@ -110,7 +110,7 @@ function DocumentText({
       state={{
         content: query.data,
         isPending: query.isPending,
-        isError: query.isError,
+        isError: query.isLoadingError,
         refetch: () => void query.refetch(),
       }}
     />
