@@ -46,6 +46,8 @@ import { syncPageMessages as messages } from "./sync-page.messages";
 export type SyncPageLinks = {
   source: (source: ContentSource) => ReactElement;
   newAutomation: ReactElement;
+  /** Where accounts are connected again. */
+  integrations: ReactElement;
   /** The project's files, where people upload. */
   files: ReactElement;
 };
@@ -190,6 +192,7 @@ export function SyncPage({
         <SourcesTable
           project={project}
           sourceLink={links.source}
+          integrationsLink={canManageWorkspace ? links.integrations : undefined}
           onSyncNow={canManage ? onSyncNow : undefined}
         />
       )}

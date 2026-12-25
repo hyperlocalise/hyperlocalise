@@ -42,6 +42,11 @@ const meta = {
       refresh: fn(done),
     },
     renderReviewLink: (finding) => <a href={`#${finding.key}`} />,
+    renderQueryLink: ({ issueIdentifier, className }) => (
+      <a href={`#${issueIdentifier}`} className={className}>
+        {issueIdentifier}
+      </a>
+    ),
     renderCheckSetting: (finding) => (
       <QaCheckSettingCard
         checks={DEFAULT_QA_POLICY}

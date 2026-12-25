@@ -159,11 +159,8 @@ export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">)
   return job.kind.replace("_", " ");
 }
 
-export function formatJobDetailDate(
-  value: string | null | undefined,
-  intl: Pick<IntlShape, "formatDate">,
-) {
-  return value ? formatTimestamp(value, intl) : "—";
+export function formatJobDetailDate(value: string, intl: Pick<IntlShape, "formatDate">) {
+  return formatTimestamp(value, intl);
 }
 
 export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {

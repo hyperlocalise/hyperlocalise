@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import {
   useEffect,
   useId,
@@ -275,6 +276,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   canPromote,
   actions,
   renderReviewLink,
+  renderQueryLink,
   renderCheckSetting,
   renderSendMenus,
   lastCompletedByProject,
@@ -291,6 +293,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   actions: QaFindingActions;
   /** The link to the string in the editor. Its label is added to it. */
   renderReviewLink: (finding: QaFindingRow) => ReactElement;
+  /** The link to the query made from a finding. It shows the query's identifier. */
+  renderQueryLink: (query: { issueIdentifier: string; className: string }) => ReactElement;
   /** How strict the finding's check is, for its details. See `QaCheckSettingCard`. */
   renderCheckSetting?: (finding: QaFindingRow) => ReactNode;
   /** The menus that file the selected findings in Linear or Jira. */
@@ -739,7 +743,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 text={qaExcerpt(target, tokens)}
                 source={compared ? source : undefined}
                 {...text}
-                lang={finding.targetLocale}
+                lang={contentLang(finding.targetLocale)}
               />
             </div>
           </Grid>
@@ -1006,6 +1010,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           {annotating ? (
             <QaMqmSelectableText
               text={finding.targetText}
+              locale={finding.targetLocale}
               selection={selection}
               className="-mx-1 rounded-md bg-background px-1"
             />
@@ -1015,7 +1020,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               source={tone === "settled" ? undefined : source}
               tokens={tokens}
               tone={tone}
-              lang={finding.targetLocale}
+              lang={contentLang(finding.targetLocale)}
               visibleWhitespace={showWhitespace}
             />
           )}
@@ -1024,6 +1029,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           <QaMqmErrorForm
             mode="classify"
             targetText={finding.targetText}
+            locale={finding.targetLocale}
             initial={{
               dimension: mqm.dimension ?? "accuracy",
               subcategory: mqm.subcategory,
@@ -1048,6 +1054,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           <QaMqmErrorForm
             mode="annotate"
             targetText={finding.targetText}
+            locale={finding.targetLocale}
             selection={selection}
             pending={annotate.isPending}
             onCancel={() => store.closeMqmForms()}
@@ -1096,6 +1103,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               ]
                 .filter(Boolean)
                 .join(" · ")}
+            </DescriptionItem>
+          ) : null}
+          {finding.issueIdentifier ? (
+            <DescriptionItem label={intl.formatMessage(originalMessages.query)}>
+              {renderQueryLink({
+                issueIdentifier: finding.issueIdentifier,
+                className: "underline underline-offset-2",
+              })}
             </DescriptionItem>
           ) : null}
           {finding.linearIssue ? (

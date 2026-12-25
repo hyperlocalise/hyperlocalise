@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -38,7 +39,6 @@ export function IssueCustomColumnField({
   column,
   value,
   draft,
-  emptyValue,
   disabled = false,
   readOnly = false,
   variant,
@@ -52,7 +52,6 @@ export function IssueCustomColumnField({
   column: IssueSheetColumn;
   value: unknown;
   draft: string;
-  emptyValue: string;
   disabled?: boolean;
   /** Shows the value only, for someone who may not change it. */
   readOnly?: boolean;
@@ -81,7 +80,7 @@ export function IssueCustomColumnField({
     return (
       <Box paddingX={variant === "sidebar" ? "1u" : undefined}>
         <TypographyP breakBehavior="word" size="small" tone="content">
-          {label?.trim() ? label : emptyValue}
+          {label?.trim() ? label : <NoValue />}
         </TypographyP>
       </Box>
     );
@@ -109,7 +108,7 @@ export function IssueCustomColumnField({
             ? ({ variant: "ghost", size: "sm", width: "full" } as const)
             : ({ width: "xl" } as const))}
         >
-          <SelectValue placeholder={emptyValue} />
+          <SelectValue placeholder={intl.formatMessage(messages.chooseOption)} />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
@@ -183,7 +182,7 @@ export function IssueCustomColumnField({
       onChange={(event) => onDraftChange(event.currentTarget.value)}
       onBlur={onCommit}
       disabled={disabled}
-      placeholder={emptyValue}
+      placeholder={intl.formatMessage(messages.addValue)}
       variant={variant === "sidebar" ? "inline" : "default"}
     />
   );

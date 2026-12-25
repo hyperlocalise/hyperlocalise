@@ -25,17 +25,18 @@ import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 
-import type { SyncDraft } from "./content-sync";
+import type { SyncContentLoad, SyncDraft } from "./content-sync";
 import { projectContentSyncPanelMessages as messages } from "./content-sync-panel.messages";
 import { syncForm, type SyncConnectionsLoad } from "./sync-form";
 import { SyncOptions, type RenderIntegrationsLink } from "./choosing-options/sync-options";
 
 /**
- * Sets up a new repository sync. Mount it when it opens. The app keeps the draft, because the
- * GitLab connection chosen in it decides which repositories to load.
+ * Sets up a new repository sync. Mount it when it opens. The app keeps the draft, because what
+ * is chosen in it decides what to load.
  */
 export function CreateSyncDialog({
   connections,
+  content,
   draft,
   renderIntegrationsLink,
   onDraftChange,
@@ -44,6 +45,7 @@ export function CreateSyncDialog({
   onCreate,
 }: {
   connections: SyncConnectionsLoad;
+  content: SyncContentLoad;
   /** What people chose so far, or null. */
   draft: SyncDraft | null;
   renderIntegrationsLink: RenderIntegrationsLink;
@@ -62,7 +64,14 @@ export function CreateSyncDialog({
     run: onCreate,
     onFail: (_draft, error) => failure.show(intl.formatMessage(messages.addError), error),
   });
-  const form = syncForm({ saved: null, draft, connections, canManage: true, onDraftChange });
+  const form = syncForm({
+    saved: null,
+    draft,
+    connections,
+    content,
+    canManage: true,
+    onDraftChange,
+  });
   const { values, isDirty } = form;
   const isLoading = !connections.isLoaded && !connections.isError;
 
@@ -71,7 +80,9 @@ export function CreateSyncDialog({
   }, [isDirty, onDirtyChange]);
 
   const note = values.syncOnPush
-    ? messages.notePush
+    ? form.isContentful
+      ? messages.notePublish
+      : messages.notePush
     : {
         manual: messages.noteManual,
         hourly: messages.noteHourly,

@@ -64,26 +64,19 @@ describe("mock gateway", () => {
   it("blocks a host that is not in the stack", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
-    const credentialUrl = e2eUrl(
-      `/api/orgs/${identity.organizationSlug}/external-tms-provider-credential`,
-    );
-    const saved = await page.request.put(credentialUrl, {
-      data: {
-        providerKind: "smartling",
-        displayName: "Smartling",
-        secretMaterial: JSON.stringify({ userIdentifier: "e2e", userSecret: randomUUID() }),
-      },
-    });
-    expect(saved.status(), await saved.text()).toBe(200);
+    const host = `not-in-the-stack-${randomUUID()}.com`;
 
-    const response = await page.request.post(`${credentialUrl}/smartling/health-check`);
-
-    // The real service would answer that the secret is wrong.
-    expect(response.status(), await response.text()).toBe(200);
-    expect(await response.json()).toMatchObject({
-      externalTmsProviderHealth: { errorCode: "provider_unavailable" },
+    const connections = e2eUrl(`/api/orgs/${identity.organizationSlug}/mcp-server-connections`);
+    const created = await page.request.post(connections, {
+      data: { displayName: "Outside", serverUrl: `https://${host}/mcp`, authKind: "none" },
     });
-    expect(await wasBlocked("api.smartling.com")).toBe(true);
+    expect(created.status(), await created.text()).toBe(201);
+    const { mcpServerConnection } = await created.json();
+
+    const tools = await page.request.get(`${connections}/${mcpServerConnection.id}/tools`);
+    expect(tools.status(), await tools.text()).toBe(502);
+    expect(await wasBlocked(host)).toBe(true);
+    expect(await gatewayRequests(host)).toEqual([]);
   });
 
   it("passes a worker's calls on to their mock", { timeout: WORKER_TIMEOUT_MS }, async () => {

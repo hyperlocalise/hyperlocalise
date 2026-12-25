@@ -20,12 +20,10 @@ import {
   EyeIcon,
   EyeSlashIcon,
   LinkIcon,
-  LockSimpleOpenIcon,
-  LockSimpleIcon,
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
+import { JobsIcon, PadlockIcon, QueriesIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
@@ -273,7 +271,7 @@ const RowMenuItems = observer(function RowMenuItems({
     selection.lock && anyUnlocked ? (
       <RowMenuItem
         key="lock"
-        icon={<LockSimpleIcon aria-hidden />}
+        icon={<PadlockIcon aria-hidden />}
         label={label(messages.lock)}
         onSelect={selection.lock}
       />
@@ -281,7 +279,7 @@ const RowMenuItems = observer(function RowMenuItems({
     selection.unlock && anyLocked ? (
       <RowMenuItem
         key="unlock"
-        icon={<LockSimpleOpenIcon aria-hidden />}
+        icon={<OpenPadlockIcon aria-hidden />}
         label={label(messages.unlock)}
         onSelect={selection.unlock}
       />

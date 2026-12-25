@@ -91,8 +91,8 @@ export const qaOverviewMessages = defineMessages({
     description: "Project QA overview: every language reached the pass threshold",
   },
   completionDetail: {
-    defaultMessage: "{percent, number, percent} translated",
-    id: "9EnP3hx7Fr",
+    defaultMessage: "{percent} translated",
+    id: "kiVfFUNQ++",
     description:
       "Project QA overview: share of source words that have a translation; the quality score covers only these",
   },

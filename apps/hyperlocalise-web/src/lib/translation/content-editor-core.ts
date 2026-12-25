@@ -355,6 +355,7 @@ function toCatTranslationMemoryMatch(
     contextLabel: match.memoryName,
     ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
+    ...(match.matchPenalty ? { matchPenalty: match.matchPenalty } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
 }
@@ -566,6 +567,7 @@ export async function generateContentEditorAiRecommendation(
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
   const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
     acceptsMachineTranslation: input.acceptsMachineTranslation,
+    targetLocale: input.targetLocale,
   });
   // Who pays decides the credit check. That is not always the workspace's translation preference:
   // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.

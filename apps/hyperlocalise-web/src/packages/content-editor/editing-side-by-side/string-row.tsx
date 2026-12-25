@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
+import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
+import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
+import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -24,8 +28,6 @@ import {
   EraserIcon,
   FloppyDiskIcon,
   ImageIcon,
-  LockSimpleOpenIcon,
-  LockSimpleIcon,
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
@@ -570,7 +572,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showMediaSourceEditor = isFocused && canEdit && isAssetSegment;
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const treatAsImageButton =
-    showTreatAsImageAction && !showMediaSourceEditor ? (
+    showTreatAsImageAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -578,7 +580,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsImage ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsImage?.(!treatAsImage)}
             />
           }
@@ -596,7 +598,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </Tooltip>
     ) : null;
   const treatAsVideoButton =
-    showTreatAsVideoAction && !showMediaSourceEditor ? (
+    showTreatAsVideoAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -604,7 +606,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsVideo ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsVideo?.(!treatAsVideo)}
             />
           }
@@ -896,9 +898,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
-            <LockSimpleOpenIcon className="size-4" aria-hidden />
+            <OpenPadlockIcon className="size-4" aria-hidden />
           ) : (
-            <LockSimpleIcon className="size-4" aria-hidden />
+            <PadlockIcon className="size-4" aria-hidden />
           )}
           <FormattedMessage
             {...(segment.isLocked
@@ -920,34 +922,36 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     : segment.sourceReviewPending
       ? contentEditorSourceReviewMessages.banner
       : contentEditorOutsideTaskMessages.banner;
-  const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
-    showLockToggle &&
-    onToggleLocked ? (
-    <ContentEditorSegmentLockToggle
-      segmentId={segment.id}
-      size="icon-2xs"
-      isLocked
-      onToggle={onToggleLocked}
-      disabled={isActionBlocked}
-    />
-  ) : (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-2xs"
-
-            aria-label={intl.formatMessage(lockedReason)}
-          />
-        }
-      >
-        <LockSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
-      </TooltipTrigger>
-      <TooltipContent>{intl.formatMessage(lockedReason)}</TooltipContent>
-    </Tooltip>
-  );
+  // An empty string that can't be translated says so, and doesn't invite a click.
+  const emptyReadOnlyMessage = segment.isLocked
+    ? contentEditorLockedStringMessages.locked
+    : segment.sourceReviewPending
+      ? contentEditorSourceReviewMessages.badge
+      : segment.outsideTask
+        ? contentEditorOutsideTaskMessages.badge
+        : sideBySideMessages.noTranslation;
+  const lockReason = isReadOnly ? <LockedStringReason segment={segment} /> : null;
+  // Compact marks the row with a padlock. Opening the row says why in a note that floats, so the
+  // row keeps its height.
+  const compactLock = isReadOnly ? (
+    <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
+  ) : null;
+  const unlockButton =
+    segment.isLocked && showLockToggle && onToggleLocked ? (
+      <ContentEditorSegmentLockToggle
+        segmentId={segment.id}
+        isLocked
+        showLabel
+        onToggle={onToggleLocked}
+        disabled={isActionBlocked}
+      />
+    ) : null;
+  const compactLockNote =
+    isCompact && isFocused && isLockedTextTarget ? (
+      <LockedNote kind="locked" placement="floating" action={unlockButton}>
+        {lockReason}
+      </LockedNote>
+    ) : null;
   const compactEditActions = (
     <div
       data-slot="cell-actions"
@@ -1034,7 +1038,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
-        <Text size="editor" dir="auto" wrapStyle="pretty">
+        <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
           <ContentEditorMessagePreview
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
@@ -1044,11 +1048,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Text>
       ) : (
         <Text size={isCompact ? "editor" : "small"} tone="subtle">
-          <FormattedMessage
-            {...(isCompact && segment.sourceReviewPending
-              ? contentEditorSourceReviewMessages.badge
-              : sideBySideMessages.noTranslation)}
-          />
+          <FormattedMessage {...sideBySideMessages.noTranslation} />
         </Text>
       )}
     </div>
@@ -1060,20 +1060,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <Rows spacing="1.5u">
       {lockedText}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <LockSimpleIcon className="size-3.5 text-muted-foreground" aria-hidden />
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...lockedReason} />
-        </Text>
+        <LockedIcon kind="locked" size="sm" />
+        <Text size="xsmall">{lockReason}</Text>
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
-          {segment.isLocked && showLockToggle && onToggleLocked ? (
-            <ContentEditorSegmentLockToggle
-              segmentId={segment.id}
-              isLocked
-              showLabel
-              onToggle={onToggleLocked}
-              disabled={isActionBlocked}
-            />
-          ) : null}
+          {unlockButton}
           <ContentEditorApproveSourceButton segment={segment} />
           {secondaryActions}
         </Row>
@@ -1105,6 +1095,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
       data-density={density}
+      data-larger-text={
+        needsLargerText(segment.sourceLocale) || needsLargerText(segment.targetLocale)
+          ? ""
+          : undefined
+      }
       data-segment-row=""
       data-focused={isFocused ? "true" : undefined}
       onMouseEnter={() => setIsPointerHovered(true)}
@@ -1222,6 +1217,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     minWidth="0"
                     flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
+                    lang={contentLang(segment.sourceLocale)}
                     wrapStyle="pretty"
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
@@ -1257,6 +1253,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 <Text
                   size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
+                  lang={contentLang(segment.sourceLocale)}
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
@@ -1353,6 +1350,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {bestTmMatch && onUseTmMatch ? (
                     <ContentEditorSideBySideTmSuggestion
+                      locale={segment.targetLocale}
                       key={`${segment.id}:${bestTmMatch.id}`}
                       match={bestTmMatch}
                       onUse={() => onUseTmMatch(bestTmMatch)}
@@ -1360,6 +1358,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
                     <ContentEditorSideBySideAiSuggestion
+                      locale={segment.targetLocale}
                       upgradeButton={upgradeButton}
                       key={segment.id}
                       intelligence={intelligence}
@@ -1477,6 +1476,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         footerActions={pluralFooterActions}
                         renderRaw={() => (
                           <ContentEditorTargetEditor
+                            locale={segment.targetLocale}
                             sourceText={segment.sourceText}
                             value={segment.targetText}
                             maxLength={segment.maxLength}
@@ -1513,6 +1513,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             framed
                             renderRaw={() => (
                               <ContentEditorTargetEditor
+                                locale={segment.targetLocale}
                                 sourceText={segment.sourceText}
                                 value={segment.targetText}
                                 maxLength={segment.maxLength}
@@ -1551,6 +1552,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
+                          locale={segment.targetLocale}
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
                           pluralTarget={pluralSuggestionTarget}
@@ -1559,6 +1561,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
                         <ContentEditorSideBySideAiSuggestion
+                          locale={segment.targetLocale}
                           upgradeButton={upgradeButton}
                           key={segment.id}
                           pluralTarget={pluralSuggestionTarget}
@@ -1645,7 +1648,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text size="editor" dir="auto" wrapStyle="pretty" data-slot={SEGMENT_TEXT_SLOT}>
+                    <Text
+                      size="editor"
+                      dir="auto"
+                      lang={contentLang(segment.targetLocale)}
+                      wrapStyle="pretty"
+                      data-slot={SEGMENT_TEXT_SLOT}
+                    >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
@@ -1660,10 +1669,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 ) : (
                   <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
-                      <TranslateIcon className="size-4" aria-hidden />
+                      {isReadOnly || !canEdit ? null : (
+                        <TranslateIcon className="size-4" aria-hidden />
+                      )}
                       <Text size="editor" tone="subtle">
-                        {segment.sourceReviewPending ? (
-                          <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
+                        {isReadOnly || !canEdit ? (
+                          <FormattedMessage {...emptyReadOnlyMessage} />
                         ) : (
                           <FormattedMessage
                             defaultMessage="Click to translate"
@@ -1685,10 +1696,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
             {isCompact ? null : stringFailure}
           </Column>
+          {isCompact && !showCompactEditActions ? compactLock : null}
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
+        {compactLockNote}
         {isCompact ? stringFailure : null}
         <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (

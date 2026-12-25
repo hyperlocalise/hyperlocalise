@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
@@ -101,7 +102,10 @@ export function ContentEditorSideBySideAiSuggestion({
   renderToolbar,
   pluralTarget,
   upgradeButton,
+  locale,
 }: {
+  /** The language of the translation. */
+  locale?: string;
   /** Shown in place of the suggestion where the plan has no AI. */
   upgradeButton?: ReactNode;
   /** The plural the suggestion is for, to say which forms it fills. */
@@ -210,7 +214,13 @@ export function ContentEditorSideBySideAiSuggestion({
           <UnicornIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="fluid">
-          <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
+          <Text
+            size="xsmall"
+            wrapStyle="pretty"
+            lineClamp={2}
+            dir="auto"
+            lang={contentLang(locale)}
+          >
             {suggestion}
           </Text>
           <ContentEditorPluralSuggestionCoverage

@@ -61,9 +61,9 @@ export type DomainResearchDomain = {
   locales: DomainResearchMarket[];
   status: DomainResearchStatus;
   keywordCount: number;
-  keywordCountLabel: string;
+  keywordCountLabel: string | null;
   traffic: number;
-  trafficLabel: string;
+  trafficLabel: string | null;
   score: number | null;
   trackedCount: number;
   aiMentions: number;
@@ -942,9 +942,9 @@ const RESEARCH_PROTOTYPE_CATALOG: DomainResearchCatalog[] = [
     locales: [GERMANY_DE],
     status: "pending_verification",
     keywordCount: 0,
-    keywordCountLabel: "—",
+    keywordCountLabel: null,
     traffic: 0,
-    trafficLabel: "—",
+    trafficLabel: null,
     score: null,
     trackedCount: 0,
     aiMentions: 0,
@@ -1084,9 +1084,9 @@ const RESEARCH_PROTOTYPE_CATALOG: DomainResearchCatalog[] = [
     locales: [GERMANY_DE],
     status: "pending_verification",
     keywordCount: 0,
-    keywordCountLabel: "—",
+    keywordCountLabel: null,
     traffic: 0,
-    trafficLabel: "—",
+    trafficLabel: null,
     score: null,
     trackedCount: 0,
     aiMentions: 0,
@@ -1202,9 +1202,9 @@ export function linkedDomainToResearchDomain(input: {
     locales,
     status: input.status === "verified" ? "verified" : "pending_verification",
     keywordCount: 0,
-    keywordCountLabel: "—",
+    keywordCountLabel: null,
     traffic: 0,
-    trafficLabel: "—",
+    trafficLabel: null,
     score: input.auditScore,
     trackedCount: 0,
     aiMentions: 0,

@@ -32,6 +32,8 @@ export async function runVisualWorkflowV3Interpreter(input: {
   triggerInput?: Record<string, unknown>;
   executeNode?: VisualWorkflowInterpreterExecuteNode;
   onNodeUpdate?: (update: VisualWorkflowInterpreterNodeUpdate) => Promise<void> | void;
+  /** Hears of an exception a node ended in; the run itself only shows a general message. */
+  onNodeException?: (error: unknown, node: { nodeId: string; iteration?: number }) => void;
   signal?: AbortSignal;
   shouldCancel?: () => Promise<boolean>;
   mockMode?: boolean;
@@ -65,6 +67,7 @@ export async function runVisualWorkflowV3Interpreter(input: {
     triggerInput: input.triggerInput,
     executeNode: input.executeNode,
     onNodeUpdate: input.onNodeUpdate,
+    onNodeException: input.onNodeException,
     signal: input.signal,
     shouldCancel: input.shouldCancel,
     mockMode: input.mockMode,

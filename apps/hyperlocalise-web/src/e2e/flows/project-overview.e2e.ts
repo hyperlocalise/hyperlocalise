@@ -200,13 +200,13 @@ describe("project overview", () => {
       // 2, 6 and 3 words. Fixed numbers too, so the database reader cannot hide a mistake.
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 11,
-        translated: 72.73,
-        approved: 18.18,
+        translated: 72,
+        approved: 18,
       });
       expect(await expectRowMatchesDatabase(page, project, GERMAN)).toEqual({
         words: 11,
-        translated: 27.27,
-        approved: 27.27,
+        translated: 27,
+        approved: 27,
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
@@ -247,12 +247,12 @@ describe("project overview", () => {
       await expectNextStep(page, focusMessages.readyTitle);
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 20_101,
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
       });
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusWordsLeft, { count: 1 }),
       });
 
@@ -260,8 +260,8 @@ describe("project overview", () => {
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusStringsLeft, { count: 1 }),
       });
 

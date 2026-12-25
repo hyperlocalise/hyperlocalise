@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
+import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
 import { useIntl } from "react-intl";
 
 import { Text } from "@/components/ui/typography";
@@ -79,7 +81,7 @@ export function CostsTab({
           />
           <Stat
             label={intl.formatMessage(messages.ai)}
-            value={formatUsd(intl, costs.data.totals.aiUsd)}
+            value={<UsdAmount value={costs.data.totals.aiUsd} />}
             hint={intl.formatMessage(messages.aiDetail)}
           />
         </StatGroup>
@@ -111,10 +113,18 @@ export function CostsTab({
                   {data.rows.map((row) => (
                     <TableRow key={row.projectId}>
                       <TableCell>{row.projectName}</TableCell>
-                      <TableCell numeric>{formatUsd(intl, row.peopleUsd)}</TableCell>
-                      <TableCell numeric>{formatUsd(intl, row.aiOnTasksUsd)}</TableCell>
-                      <TableCell numeric>{formatUsd(intl, row.aiOutsideTasksUsd)}</TableCell>
-                      <TableCell numeric>{formatUsd(intl, row.totalUsd)}</TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={row.peopleUsd} />
+                      </TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={row.aiOnTasksUsd} />
+                      </TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={row.aiOutsideTasksUsd} />
+                      </TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={row.totalUsd} />
+                      </TableCell>
                     </TableRow>
                   ))}
                   {data.outsideProjects && hasOutsideProjects(data) ? (
@@ -122,22 +132,34 @@ export function CostsTab({
                       <TableCell tone="subtle">
                         {intl.formatMessage(messages.outsideProjects)}
                       </TableCell>
-                      <TableCell numeric>{formatUsd(intl, null)}</TableCell>
                       <TableCell numeric>
-                        {formatUsd(intl, data.outsideProjects.aiOnTasksUsd)}
+                        <NoValue />
                       </TableCell>
                       <TableCell numeric>
-                        {formatUsd(intl, data.outsideProjects.aiOutsideTasksUsd)}
+                        <UsdAmount value={data.outsideProjects.aiOnTasksUsd} />
                       </TableCell>
-                      <TableCell numeric>{formatUsd(intl, data.outsideProjects.aiUsd)}</TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={data.outsideProjects.aiOutsideTasksUsd} />
+                      </TableCell>
+                      <TableCell numeric>
+                        <UsdAmount value={data.outsideProjects.aiUsd} />
+                      </TableCell>
                     </TableRow>
                   ) : null}
                   <TableRow weight="medium">
                     <TableCell>{intl.formatMessage(reportSectionMessages.total)}</TableCell>
-                    <TableCell numeric>{formatUsd(intl, data.totals.peopleUsd)}</TableCell>
-                    <TableCell numeric>{formatUsd(intl, data.totals.aiOnTasksUsd)}</TableCell>
-                    <TableCell numeric>{formatUsd(intl, data.totals.aiOutsideTasksUsd)}</TableCell>
-                    <TableCell numeric>{formatUsd(intl, data.totals.totalUsd)}</TableCell>
+                    <TableCell numeric>
+                      <UsdAmount value={data.totals.peopleUsd} />
+                    </TableCell>
+                    <TableCell numeric>
+                      <UsdAmount value={data.totals.aiOnTasksUsd} />
+                    </TableCell>
+                    <TableCell numeric>
+                      <UsdAmount value={data.totals.aiOutsideTasksUsd} />
+                    </TableCell>
+                    <TableCell numeric>
+                      <UsdAmount value={data.totals.totalUsd} />
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>

@@ -32,6 +32,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 import { qaCustomCheckError, type QaCustomCheckError } from "./custom-check-error";
 import {
   MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH,
@@ -70,6 +71,7 @@ export const QaCustomChecks = observer(function QaCustomChecks({
   store: QaSettingsStore;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const rules = policy.custom_check.rules ?? [];
   const draft = store.customCheckDraft;
   const isNew = draft !== null && !rules.some((rule) => rule.id === draft.id);
@@ -117,28 +119,30 @@ export const QaCustomChecks = observer(function QaCustomChecks({
                     : null}
                 </Text>
               </Rows>
-              <Row spacing="0.5u" width="auto">
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={disabled || draft !== null}
-                  aria-label={intl.formatMessage(messages.edit, { name: rule.name })}
-                  onClick={() => store.editCustomCheck(rule)}
-                >
-                  <PencilSimpleIcon />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={disabled || draft !== null}
-                  aria-label={intl.formatMessage(messages.remove, { name: rule.name })}
-                  onClick={() => store.removeCustomCheck(policy, rule.id)}
-                >
-                  <TrashIcon />
-                </Button>
-              </Row>
+              {viewOnly ? null : (
+                <Row spacing="0.5u" width="auto">
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={disabled || draft !== null}
+                    aria-label={intl.formatMessage(messages.edit, { name: rule.name })}
+                    onClick={() => store.editCustomCheck(rule)}
+                  >
+                    <PencilSimpleIcon />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={disabled || draft !== null}
+                    aria-label={intl.formatMessage(messages.remove, { name: rule.name })}
+                    onClick={() => store.removeCustomCheck(policy, rule.id)}
+                  >
+                    <TrashIcon />
+                  </Button>
+                </Row>
+              )}
             </Row>
           </Box>
         ),
@@ -153,7 +157,7 @@ export const QaCustomChecks = observer(function QaCustomChecks({
           store={store}
         />
       ) : null}
-      {draft ? null : (
+      {draft || viewOnly ? null : (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Button
             type="button"

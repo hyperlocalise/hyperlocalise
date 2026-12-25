@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
@@ -186,8 +187,11 @@ export function QaMqmSelectableText({
   selection,
   className,
   describedBy,
+  locale,
 }: {
   text: string;
+  /** The language of the translation. */
+  locale?: string;
   selection: QaMqmSpanSelection;
   className?: string;
   describedBy?: string;
@@ -197,6 +201,7 @@ export function QaMqmSelectableText({
     <p
       ref={selection.textRef}
       dir="auto"
+      lang={contentLang(locale)}
       tabIndex={0}
       aria-describedby={describedBy}
       className={cn(
@@ -237,7 +242,10 @@ export function QaMqmErrorForm({
   onCancel,
   onReset,
   className,
+  locale,
 }: {
+  /** The language of the translation. */
+  locale?: string;
   mode: "annotate" | "classify";
   targetText: string;
   selection?: QaMqmSpanSelection;
@@ -310,6 +318,7 @@ export function QaMqmErrorForm({
           {selection ? null : (
             <QaMqmSelectableText
               text={targetText}
+              locale={locale}
               selection={ownSelection}
               describedBy={`${id}-hint`}
               className="rounded-md bg-muted-faint px-3 py-2"
@@ -444,7 +453,7 @@ export function QaMqmErrorForm({
                 <span className={cn(value === severity && mqmSeverityTextClass(value))}>
                   {label}
                 </span>
-                <span className="tabular-nums opacity-75">{valuePoints}</span>
+                <span className="font-normal tabular-nums">{valuePoints}</span>
               </TooltipTrigger>
               <TooltipContent>
                 {intl.formatMessage(severityMessages[`${value}Help`])}

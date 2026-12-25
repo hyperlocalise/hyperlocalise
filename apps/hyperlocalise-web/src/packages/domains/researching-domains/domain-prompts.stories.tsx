@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
 
 import { DomainPrompts } from "./domain-prompts";
 import { storyAnswers } from "./researching-domains.fixture";
@@ -23,18 +22,12 @@ const meta = {
   args: {
     prompt: "What is the best localisation platform for a product team?",
     answers: storyAnswers,
-    onRun: fn(),
   },
 } satisfies Meta<typeof DomainPrompts>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Run prompt" }));
-    await expect(args.onRun).toHaveBeenCalledWith(args.prompt);
-  },
-};
+export const Default: Story = {};
 
 export const NoAnswers: Story = { args: { answers: [] } };

@@ -884,6 +884,7 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   targetText: z.string(),
   originalTargetText: z.string().optional(),
   matchPercent: z.number(),
+  matchPenalty: z.number().optional(),
   matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
@@ -1274,6 +1275,8 @@ export const projectFileCatSegmentSchema = z.object({
   isHidden: z.boolean().optional(),
   /** Explicit CAT lock. Not derived from approved or hidden. */
   isLocked: z.boolean().optional(),
+  /** Who locked the string, and when. Missing for a lock that no member set. */
+  lockedBy: z.object({ name: z.string(), at: z.string() }).optional(),
   /** Translators only: no open task of theirs covers this string in the queue's language. */
   outsideTask: z.boolean().optional(),
   contentKind: projectFileCatContentKindSchema.optional(),

@@ -81,6 +81,58 @@
           ]
         },
         {
+          "id": "translate.models",
+          "title": "Give a language a model or engine of its own, and mix them in one job",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "translate.models.base",
+              "title": "A language covers its regions: French also covers French (Canada)",
+              "who": "Admin"
+            },
+            {
+              "id": "translate.models.engine",
+              "title": "One language with DeepL on the company's own key, the others with a model",
+              "who": "Admin"
+            },
+            {
+              "id": "translate.models.picked",
+              "title": "A model picked for one job translates all its languages",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.models.suggest",
+              "title": "Suggestions in the editor use the language's model",
+              "who": "Translator"
+            },
+            {
+              "id": "translate.models.page",
+              "title": "The job shows which model did which languages",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.models.keep",
+              "title": "A running job keeps its models when the setting changes",
+              "who": "System"
+            },
+            {
+              "id": "translate.models.rejected",
+              "title": "One key is refused, and the other languages are still delivered",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.models.key",
+              "title": "A key that a language uses can't be disconnected",
+              "who": "Admin"
+            },
+            {
+              "id": "translate.models.remove",
+              "title": "A language goes back to the default model",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
           "id": "translate.lara",
           "title": "Translate with Lara instead of a model",
           "who": "Manager",
@@ -132,6 +184,33 @@
               "id": "translate.lara.refused",
               "title": "Not switched on, or a file it can't take",
               "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "translate.evals",
+          "title": "Compare two models or prompts on approved translations",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.evals.review",
+              "title": "Compare the translations yourself, without seeing the versions",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.refused",
+              "title": "The two versions are the same, or too few strings are approved",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.cancel",
+              "title": "Cancel it while it runs",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.roles",
+              "title": "Developers and reviewers can't open it",
+              "who": "Developer"
             }
           ]
         }

@@ -309,6 +309,8 @@ The AI mock works out each reply from the request:
 | A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
 | A message to the assistant or a public chat that contains `MOCK_AI_HOLD_<name>` | The first half of the usual reply, then nothing until the test calls `releaseHeldReply` in `helpers/ai-provider-fixture.ts`. Use it to stop a reply, or to reload the page during one. |
 | A source text that contains `MOCK_AI_KEEP` | The source text unchanged, so you can test a translation that is the same as its source |
+| `MOCK_AI_END_WITH_<word>` in the instructions of a file translation | Each translation ends with the word, so the two versions of an eval can differ |
+| The judge of an eval | The translation that equals the approved one wins, else it is a tie. `MOCK_AI_JUDGE_FIRST` in the source text makes the judge pick what it is shown first |
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
 | A source text or message that contains `MOCK_AI_BUSY_2` | "Too many requests" (429) twice, then the usual reply, so you can test that the app tries again. Any number works. The mock counts by prompt, so make the text new in each test. A string in a file is counted for each language. One try of the app can be several requests, because its AI clients also try again on their own. |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
@@ -519,7 +521,7 @@ The repositories are real Git repositories. The sandbox clones and pushes with t
 
 Limits:
 
-- Files and branches change only through Git, or with the test controls for pull requests. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
+- Files and branches change through Git, the Git database API (`/git/blobs`, `/git/trees`, `/git/commits` and `/git/refs`, which a project's content sync uses), or the test controls. The API's other calls for that, such as `/contents`, get 501.
 - The app hears of `installation`, `pull_request`, `push` and comments. Reviews send no event.
 - Nothing runs on a pull request, and there are no rate limits.
 
@@ -870,7 +872,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 ## Add a service
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
-- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.py` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
+- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.py` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` and `eval` do, because the OpenAI client sends a key over plain HTTP only to its own machine.
 - **A service with a fixed HTTPS address:** add its host to `docker/mock-gateway-e2e/routes.mjs` with the address of its mock, or `null` while it has none, and to the `aliases` of `mock-gateway` in `docker-compose.e2e.yml`. Then rebuild `mock-gateway`, and run `down` and `up`. The gateway does not start when an alias is missing. A mock behind it needs only plain HTTP.
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.

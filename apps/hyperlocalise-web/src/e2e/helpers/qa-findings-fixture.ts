@@ -38,7 +38,7 @@ import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { escapeRegExp, uiText } from "./ui-text";
+import { escapeRegExp, uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -413,8 +413,16 @@ export async function openFinding(page: Page, key: string) {
   return panel;
 }
 
-/** Waits until the findings list shows these strings and no others, and the page counts them. */
+/**
+ * Waits until the findings list shows these strings and no others, and the page counts them. A
+ * finding that was just handled stays in the list with Undo, and doesn't count.
+ */
 export async function expectListedFindings(page: Page, keys: readonly string[]) {
+  const listed = findingsList(page)
+    .getByRole("listitem")
+    .filter({
+      hasNot: page.getByRole("button", { name: uiPattern(qaFindingsTableMessages.undoFor) }),
+    });
   await page
     .getByRole("status")
     .filter({ hasText: uiText(qaMessages.resultCount, { count: keys.length }) })
@@ -424,7 +432,7 @@ export async function expectListedFindings(page: Page, keys: readonly string[]) 
   }
   await vi.waitFor(
     async () => {
-      expect(await findingsList(page).getByRole("listitem").count()).toBe(keys.length);
+      expect(await listed.count()).toBe(keys.length);
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );

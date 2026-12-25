@@ -24,10 +24,20 @@ export type SavedSegmentTranslation = {
  * Counts saves to the rows of a file, so a preview written from them loads again. A row
  * loading for the first time is not a save, and neither is typing. Calling `update` again
  * with the same rows returns the same revision.
+ *
+ * A row that gets the text the preview itself saved is not counted either: the preview has that
+ * text already, and loading it again would drop its open suggestions, its undo history and the
+ * place of the caret.
  */
 export class SavedTranslationsTracker {
   private readonly seen = new Map<string, string>();
+  private readonly fromPreview = new Map<string, string>();
   private revision = 0;
+
+  /** Call before the preview saves a row, with the text it saves. */
+  savedFromPreview(id: string, text: string) {
+    this.fromPreview.set(id, text);
+  }
 
   update(rows: readonly SavedSegmentTranslation[]): number {
     let changed = false;
@@ -37,7 +47,8 @@ export class SavedTranslationsTracker {
       }
       const value = `${row.saved.status}\u0000${row.saved.text}`;
       const previous = this.seen.get(row.id);
-      if (previous !== undefined && previous !== value) {
+      const isShown = this.fromPreview.get(row.id) === row.saved.text;
+      if (previous !== undefined && previous !== value && !isShown) {
         changed = true;
       }
       this.seen.set(row.id, value);

@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
@@ -22,7 +24,6 @@ import {
   CopyIcon,
   EraserIcon,
   InfoIcon,
-  LockSimpleIcon,
 } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -382,7 +383,12 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               {ai.error}
             </Text>
           ) : suggestion ? (
-            <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
+            <Text
+              lineClamp={2}
+              wrapStyle="pretty"
+              size="xsmall"
+              lang={contentLang(controller.store.locale)}
+            >
               {suggestion}
             </Text>
           ) : (
@@ -606,7 +612,7 @@ const VariantEditor = observer(function VariantEditor({
                 {occurrence.sourcePath}
               </Text>
               {occurrence.isLocked && unlockedCount > 0 ? (
-                <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
+                <PadlockIcon className="size-3 shrink-0" aria-label={lockedLabel} />
               ) : null}
             </Row>
           ))}
@@ -625,6 +631,7 @@ const VariantEditor = observer(function VariantEditor({
         targetLocale={group.locale}
       >
         {renderTranslationField({
+          locale: group.locale,
           sourceText: segment.sourceText,
           value: text,
           maxLength: variant.editorMaxLength,

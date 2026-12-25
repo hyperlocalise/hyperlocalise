@@ -20,6 +20,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -45,6 +46,7 @@ import {
   type MailchimpRemoteCopyFields,
   serializeMailchimpEnvelope,
 } from "./html-envelope";
+import { selectedMailchimpResourceIds } from "./import-scope";
 import { mailchimpCopyName, resolveMailchimpSourceLocale } from "./locale";
 import { loadMailchimpCopyRemoteFields } from "./remote-html";
 
@@ -229,6 +231,7 @@ async function pushLocale(input: {
   overwriteWhenRemoteNewer: boolean;
   campaignRecreate: MailchimpCampaignRecreateFields | null;
   pushWarning: (message: string) => void;
+  onRemoteNewer: () => void;
 }): Promise<"pushed" | "skipped"> {
   const { client, mapping, locale, campaignRecreate: recreate } = input;
   const skip = (reason: string) => {
@@ -297,6 +300,7 @@ async function pushLocale(input: {
         }),
       });
     if (isNewer) {
+      input.onRemoteNewer();
       return skip(
         "Mailchimp copy was edited after the last Hyperlocalise push. Turn on overwrite when remote is newer, or edit only in Hyperlocalise.",
       );
@@ -326,6 +330,8 @@ export async function runPushMailchimpContent(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
   workflowRunId?: string | null;
   fetchImpl?: typeof fetch;
 }): Promise<PushMailchimpContentResult> {
@@ -344,7 +350,7 @@ export async function runPushMailchimpContent(input: {
     fetchImpl: input.fetchImpl,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -384,6 +390,16 @@ export async function runPushMailchimpContent(input: {
       ),
     );
 
+  // What was taken out of a sync isn't sent any more.
+  const chosen = {
+    campaign: selectedMailchimpResourceIds(mailchimp.campaignIds),
+    template: selectedMailchimpResourceIds(mailchimp.templateIds),
+  };
+  const isChosen = ({ resourceKind, sourceId }: SyncState) =>
+    !input.sync ||
+    chosen.campaign.size + chosen.template.size === 0 ||
+    chosen[resourceKind].has(sourceId);
+
   const translationService = new ProjectTranslationService();
   const overwriteWhenRemoteNewer = mailchimp.overwriteWhenRemoteNewer !== false;
   const result: PushMailchimpContentResult = {
@@ -400,7 +416,7 @@ export async function runPushMailchimpContent(input: {
   };
 
   for (const mapping of mappings) {
-    if (pathFilter && !pathFilter.has(mapping.sourcePath)) {
+    if ((pathFilter && !pathFilter.has(mapping.sourcePath)) || !isChosen(mapping)) {
       continue;
     }
     result.itemsProcessed += 1;
@@ -434,6 +450,10 @@ export async function runPushMailchimpContent(input: {
         approvedTranslationsOnly: true,
         readyTranslationsOnly: true,
       });
+      if (waitsForApproval(input.sync, approved, locale)) {
+        result.skippedLocales += 1;
+        continue;
+      }
       if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
         result.skippedLocales += 1;
         pushWarning(
@@ -452,6 +472,7 @@ export async function runPushMailchimpContent(input: {
           overwriteWhenRemoteNewer,
           campaignRecreate,
           pushWarning,
+          onRemoteNewer: () => input.sync?.onSkipped("remote_newer", locale),
         });
         if (outcome === "pushed") {
           result.pushedLocales += 1;

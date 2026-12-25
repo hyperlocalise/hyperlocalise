@@ -10,7 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, isNotNull, lt, lte, ne, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  max,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import {
   contentSyncFingerprintFromConfig,
@@ -18,7 +31,8 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
-  contentSyncNeedsProviderFolder,
+  isSameSyncItem,
+  isServiceSyncProvider,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
@@ -39,6 +53,8 @@ import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
+
+import { executeServiceContentSync, saveServiceSyncAutomation } from "./service-sync";
 
 const logger = createLogger("project-content-sync");
 
@@ -125,7 +141,8 @@ export type ContentSyncClash = {
   code:
     | "content_sync_folder_taken"
     | "content_sync_repository_taken"
-    | "content_sync_content_types_taken";
+    | "content_sync_content_types_taken"
+    | "content_sync_items_taken";
   /** The sync that is in the way. */
   resourceKey: string;
 };
@@ -135,10 +152,36 @@ function foldersOverlap(left: string, right: string) {
 }
 
 /**
+ * Whether two syncs of one service bring in the same content. No items means everything in the
+ * workspace, site or space that the project folder is named after.
+ */
+function itemsOverlap(left: ContentSyncConfig, right: ContentSyncConfig) {
+  const isSamePlace =
+    left.projectFolder === right.projectFolder ||
+    (left.container !== undefined && left.container.id === right.container?.id);
+  return (
+    isSamePlace &&
+    (!left.items?.length ||
+      !right.items?.length ||
+      left.items.some((item) =>
+        right.items!.some(
+          (other) =>
+            isSameSyncItem(item, other) ||
+            // A folder of Storyblok has its path as an id, and brings in the folders inside it.
+            (item.kind === "folder" &&
+              other.kind === "folder" &&
+              foldersOverlap(item.id, other.id)),
+        ),
+      ))
+  );
+}
+
+/**
  * What keeps a sync from being saved next to the project's other ones. Two syncs can't share a
  * project folder, because each hides the files there that its own repository doesn't have. Nor can
  * they move the same files of one branch, because both would open a pull request for them, or the
  * same entries of one Contentful space, because each would take the other's translations for edits.
+ * The syncs of one connected service share its folder, and can't bring in the same content.
  */
 export function findContentSyncClash(
   config: ContentSyncConfig,
@@ -146,6 +189,12 @@ export function findContentSyncClash(
 ): ContentSyncClash | null {
   const next = normalizeStoredContentSyncConfig(config);
   for (const other of others.map(normalizeStoredContentSyncConfig)) {
+    if (isServiceSyncProvider(next.provider) && next.provider === other.provider) {
+      if (itemsOverlap(next, other)) {
+        return { code: "content_sync_items_taken", resourceKey: other.resourceKey };
+      }
+      continue;
+    }
     if (foldersOverlap(next.projectFolder, other.projectFolder)) {
       return { code: "content_sync_folder_taken", resourceKey: other.resourceKey };
     }
@@ -230,6 +279,7 @@ export async function saveProjectContentSync(input: {
       if (!created) {
         throw new Error("project content sync insert returned no row");
       }
+      await saveServiceSyncAutomation(tx, created, input.syncConfig);
       return ok(created);
     }
 
@@ -251,7 +301,11 @@ export async function saveProjectContentSync(input: {
         ),
       )
       .returning();
-    return updated ? ok(updated) : err({ code: "content_sync_not_found" as const });
+    if (!updated) {
+      return err({ code: "content_sync_not_found" as const });
+    }
+    await saveServiceSyncAutomation(tx, updated, input.syncConfig);
+    return ok(updated);
   });
 }
 
@@ -334,13 +388,52 @@ export async function startGithubPushContentSyncs(input: {
         sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.githubInstallationRepositoryId}`,
       ),
     );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      const branch = config?.branch?.trim() || input.defaultBranch;
+      return contentSyncRunsOnPush(config) && branch === input.branch;
+    }),
+    queue: input.queue,
+  });
+}
+
+/** Starts the Contentful syncs that run on publish and bring in the published entry's type. */
+export async function startContentfulPublishContentSyncs(input: {
+  organizationId: string;
+  connectionId: string;
+  /** Null when Contentful didn't name it: then every sync of the connection looks. */
+  contentTypeId: string | null;
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
+  const syncs = await db
+    .select()
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        eq(schema.projectContentSyncs.organizationId, input.organizationId),
+        sql`${schema.projectContentSyncs.syncConfig}->>'provider' = 'contentful'`,
+        sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.connectionId}`,
+      ),
+    );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      return (
+        contentSyncRunsOnPush(config) &&
+        (input.contentTypeId === null || config?.contentTypeIds?.includes(input.contentTypeId))
+      );
+    }),
+    queue: input.queue,
+  });
+}
+
+async function startPushRuns(input: {
+  syncs: ProjectContentSyncRow[];
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
   let started = 0;
-  for (const sync of syncs) {
-    const config = normalizeContentSyncConfig(sync.syncConfig);
-    const branch = config?.branch?.trim() || input.defaultBranch;
-    if (!contentSyncRunsOnPush(config) || branch !== input.branch) {
-      continue;
-    }
+  for (const sync of input.syncs) {
     try {
       const run = await startProjectContentSyncRun({
         sync,
@@ -353,7 +446,7 @@ export async function startGithubPushContentSyncs(input: {
       // One sync that can't start doesn't keep the push from the others.
       logger.error(
         { syncId: sync.id, err: serializeErrorForLog(error) },
-        "project content sync for a github push could not start",
+        "project content sync for a push could not start",
       );
     }
   }
@@ -405,6 +498,33 @@ export async function listProjectContentSyncRuns(input: {
     )
     .orderBy(desc(schema.projectContentSyncRuns.createdAt))
     .limit(input.limit);
+}
+
+/** When each sync last brought content in. A sync that never did is left out. */
+export async function lastSyncedTimes(input: {
+  organizationId: string;
+  syncIds: string[];
+}): Promise<Map<string, Date>> {
+  if (input.syncIds.length === 0) {
+    return new Map();
+  }
+  const runs = schema.projectContentSyncRuns;
+  const rows = await db
+    .select({ syncId: runs.syncId, lastSyncedAt: max(runs.completedAt) })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.organizationId, input.organizationId),
+        inArray(runs.syncId, input.syncIds),
+        eq(runs.status, "succeeded"),
+      ),
+    )
+    .groupBy(runs.syncId);
+  return new Map(
+    rows.flatMap(({ syncId, lastSyncedAt }) =>
+      lastSyncedAt ? [[syncId, lastSyncedAt] as const] : [],
+    ),
+  );
 }
 
 async function failStaleContentSyncRuns(input: {
@@ -467,10 +587,12 @@ async function setPushWaiting(
     .where(eq(schema.projectContentSyncs.id, syncId));
 }
 
-/** Whether a push to its repository starts this sync. */
+/** Whether a push to its repository, or an entry published in Contentful, starts this sync. */
 export function contentSyncRunsOnPush(config: ContentSyncConfig | null): boolean {
   return (
-    config !== null && contentSyncNeedsProviderFolder(config.provider) && config.syncOnPush === true
+    config !== null &&
+    PROJECT_CONTENT_SYNC_PROVIDERS.has(config.provider) &&
+    config.syncOnPush === true
   );
 }
 
@@ -643,8 +765,9 @@ export async function executeProjectContentSyncRun(input: {
       runId: row.run.id,
       syncConfig: config.value,
     };
-    const result =
-      provider === "contentful"
+    const result = isServiceSyncProvider(provider)
+      ? await executeServiceContentSync({ ...run, syncId: row.sync.id, provider })
+      : provider === "contentful"
         ? await executeContentfulContentSync({ ...run, syncId: row.sync.id })
         : await executeContentSyncConfig({
             ...run,

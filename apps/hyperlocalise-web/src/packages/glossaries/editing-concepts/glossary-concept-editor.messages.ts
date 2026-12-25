@@ -289,4 +289,10 @@ export const glossaryConceptEditorMessages = defineMessages({
     description:
       "Name for screen readers of the Undo button beside a term that goes when the concept is saved",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this glossary.",
+    id: "9Pfv0b6Afx",
+    description:
+      "Follows 'View only.' under the title of a glossary concept, for people who can't change it",
+  },
 });

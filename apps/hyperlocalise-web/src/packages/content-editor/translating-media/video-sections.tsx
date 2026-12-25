@@ -92,7 +92,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
         )}
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {showTreatToggle ? (
+          {showTreatToggle && canEdit ? (
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -100,7 +100,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
                     type="button"
                     variant={treatAsVideo ? "secondary" : "outline"}
                     size="xs"
-                    disabled={!canEdit || isBusy}
+                    disabled={isBusy}
                     onClick={() => onTreatAsVideo?.(!treatAsVideo)}
                   />
                 }
@@ -118,13 +118,12 @@ export const ContentEditorEditorVideoSourceSection = observer(
             </Tooltip>
           ) : null}
 
-          {isVideoMode(segment) && onRegenerate ? (
+          {isVideoMode(segment) && onRegenerate && canEdit ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
               pending={isBusy}
-              disabled={!canEdit}
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
@@ -189,13 +188,12 @@ export const ContentEditorEditorVideoTargetSection = observer(
         )}
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {onRegenerate ? (
+          {onRegenerate && canEdit ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
               pending={isBusy}
-              disabled={!canEdit}
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
@@ -203,10 +201,10 @@ export const ContentEditorEditorVideoTargetSection = observer(
             </Button>
           ) : null}
 
-          {onUpload ? (
+          {onUpload && canEdit ? (
             <label
               className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
+                isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >
               <UploadSimpleIcon className="size-3" aria-hidden />
@@ -215,7 +213,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
                 type="file"
                 accept="video/mp4,.mp4"
                 className="sr-only"
-                disabled={!canEdit || isBusy}
+                disabled={isBusy}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {

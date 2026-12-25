@@ -133,7 +133,9 @@ describe("ProjectContentEditorBehaviorSettings", () => {
 
   it("keeps the delivery choice from people who cannot manage the project", async () => {
     renderSettings(false);
-    expect(await screen.findByRole("combobox", { name: "Deliver translations" })).toBeDisabled();
+    expect(await screen.findByText("Deliver translations")).toBeInTheDocument();
+    expect(await screen.findByText("Any time")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("turns source text editing on at once and asks before turning it off", async () => {
@@ -175,14 +177,13 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     );
   });
 
-  it("keeps the setting read-only for non-managers", async () => {
+  it("shows plain values and who to ask to people who can only view", async () => {
     renderSettings(false);
-    const setting = await screen.findByRole("switch", {
-      name: "Automatically merge identical strings",
-    });
-    await waitFor(() => expect(setting).toHaveAttribute("aria-disabled", "true"));
+    expect(await screen.findByText("Automatically merge identical strings")).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect((await screen.findAllByText("Off")).length).toBeGreaterThan(0);
     expect(
-      screen.getByText("Only admins and localization managers can change these settings."),
+      screen.getByText(/Ask an admin or localization manager to change these settings/),
     ).toBeInTheDocument();
   });
 });

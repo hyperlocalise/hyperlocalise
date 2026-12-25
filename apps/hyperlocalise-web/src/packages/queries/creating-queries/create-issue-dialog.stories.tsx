@@ -98,6 +98,34 @@ export const AboutString: Story = {
   },
 };
 
+/** Text properties are picked in the menu and typed in the form, where screen readers reach them. */
+export const AddingTextProperties: Story = {
+  play: async ({ userEvent, args }) => {
+    await userEvent.type(await screen.findByLabelText("Title"), "Where is this shown?");
+    await userEvent.click(screen.getByRole("button", { name: "More properties" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Set source path" }));
+    const path = await screen.findByLabelText("Source path");
+    await waitFor(() => expect(path).toHaveFocus());
+    await userEvent.type(path, "marketing/home.json");
+    await userEvent.click(screen.getByRole("button", { name: "More properties" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add link…" }));
+    const label = await screen.findByLabelText("Link label");
+    await waitFor(() => expect(label).toHaveFocus());
+    await userEvent.type(label, "Tracker");
+    await userEvent.type(screen.getByLabelText("Link URL"), "https://example.com/1");
+    await userEvent.click(screen.getByRole("button", { name: "Create query" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourcePath: "marketing/home.json",
+          linkLabel: "Tracker",
+          linkUrl: "https://example.com/1",
+        }),
+      ),
+    );
+  },
+};
+
 /** The app says why, and what was written stays. */
 export const NotCreated: Story = {
   args: {

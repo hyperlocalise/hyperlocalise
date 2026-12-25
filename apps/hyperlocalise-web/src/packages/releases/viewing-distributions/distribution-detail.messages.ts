@@ -247,4 +247,10 @@ export const distributionDetailMessages = defineMessages({
     id: "gxrh7qY9EF",
     description: "Link from a distribution to the activity feed filtered to that distribution",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change or release this distribution.",
+    id: "+nKJF5T193",
+    description:
+      "Follows 'View only.' under the name of a CDN distribution, for members who can't change it",
+  },
 });

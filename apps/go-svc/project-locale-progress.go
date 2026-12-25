@@ -13,6 +13,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -191,13 +192,14 @@ func nativeWordCountJoinSQL(pending []nativeWordCount, branch string, pluralTarg
 //
 // Up to one batch is stored here. Storing more takes far longer than counting, about 20 seconds
 // for 100,000 keys because each write updates the key's search index too, so those counts are
-// returned. The caller answers from them and then calls startNativeWordCountSave.
+// returned, and so are the counts of keys that an import is changing now. The caller answers from
+// them and then calls startNativeWordCountSave.
 func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizationID, projectID string) ([]nativeWordCount, error) {
 	pending, err := api.countMissingNativeSourceWords(ctx, organizationID, projectID)
 	if err != nil || len(pending) > nativeWordCountFillBatchSize {
 		return pending, err
 	}
-	return nil, api.saveNativeWordCounts(ctx, pending)
+	return api.saveNativeWordCounts(ctx, pending)
 }
 
 func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organizationID, projectID string) ([]nativeWordCount, error) {
@@ -236,13 +238,17 @@ func (api *projectAPI) startNativeWordCountSave(ctx context.Context, projectID s
 		Name: "native_word_count_save", Timeout: nativeWordCountSaveTimeout, LogAttrs: []any{"project_id", projectID},
 	}, func(ctx context.Context) {
 		defer api.savingWordCounts.Store(false)
-		if err := api.saveNativeWordCounts(ctx, pending); err != nil {
+		if _, err := api.saveNativeWordCounts(ctx, pending); err != nil {
 			slog.WarnContext(ctx, "native_word_count_save_failed", "project_id", projectID, "keys", len(pending), "error", err)
 		}
 	})
 }
 
-func (api *projectAPI) saveNativeWordCounts(ctx context.Context, counted []nativeWordCount) error {
+// saveNativeWordCounts stores counts and returns those it did not store. It never waits for a key
+// that another transaction holds: an import or a branch merge holds its keys until it ends, and the
+// file list would wait as long.
+func (api *projectAPI) saveNativeWordCounts(ctx context.Context, counted []nativeWordCount) ([]nativeWordCount, error) {
+	var unsaved []nativeWordCount
 	for batch := range slices.Chunk(counted, nativeWordCountFillBatchSize) {
 		ids := make([]pgtype.UUID, len(batch))
 		words := make([]int, len(batch))
@@ -252,16 +258,41 @@ func (api *projectAPI) saveNativeWordCounts(ctx context.Context, counted []nativ
 		}
 		// The source text must still be the counted text, so a concurrent edit keeps its cleared count.
 		// Untagged: a word count alone bumps no sync version, so sync_changes logs nothing.
-		if _, err := api.pool.Exec(ctx, `
+		rows, err := api.pool.Query(ctx, `
+			with free as (
+				select k.id, v.words
+				from project_translation_keys k
+				join unnest($1::uuid[], $2::int[], $3::text[]) as v(id, words, source_text) on v.id = k.id
+				where k.source_text = v.source_text and k.source_word_count is null
+				for no key update of k skip locked
+			)
 			update project_translation_keys k
-			set source_word_count = v.words
-			from unnest($1::uuid[], $2::int[], $3::text[]) as v(id, words, source_text)
-			where k.id = v.id and k.source_text = v.source_text and k.source_word_count is null
-			`, ids, words, texts); err != nil {
-			return fmt.Errorf("store native key word counts: %w", err)
+			set source_word_count = free.words
+			from free
+			where k.id = free.id
+			returning k.id
+			`, ids, words, texts)
+		if err != nil {
+			return nil, fmt.Errorf("store native key word counts: %w", err)
+		}
+		saved, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+		if err != nil {
+			return nil, fmt.Errorf("store native key word counts: %w", err)
+		}
+		if len(saved) == len(batch) {
+			continue
+		}
+		isSaved := make(map[pgtype.UUID]bool, len(saved))
+		for _, id := range saved {
+			isSaved[id] = true
+		}
+		for _, count := range batch {
+			if !isSaved[count.keyID] {
+				unsaved = append(unsaved, count)
+			}
 		}
 	}
-	return nil
+	return unsaved, nil
 }
 
 // nativeProjectSourceTotals counts the keys every target locale has. Plural forms only some

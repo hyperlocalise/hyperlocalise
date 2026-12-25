@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +79,13 @@ export function ImportSamples({ samples }: { samples: readonly MemoryImportSampl
                     <Language locale={sample.sourceLocale} show="code" />
                   </Badge>
                 ) : null}
-                <Text tagName="span" size="small" tone="content">
+                <Text
+                  tagName="span"
+                  size="small"
+                  tone="content"
+                  dir="auto"
+                  lang={contentLang(sample.sourceLocale)}
+                >
                   <MessageText text={sample.sourceText} />
                 </Text>
               </Row>
@@ -88,7 +95,13 @@ export function ImportSamples({ samples }: { samples: readonly MemoryImportSampl
                     <Language locale={sample.targetLocale} show="code" />
                   </Badge>
                 ) : null}
-                <Text tagName="span" size="small" tone="subtle">
+                <Text
+                  tagName="span"
+                  size="small"
+                  tone="subtle"
+                  dir="auto"
+                  lang={contentLang(sample.targetLocale)}
+                >
                   <MessageText text={sample.targetText} />
                 </Text>
               </Row>

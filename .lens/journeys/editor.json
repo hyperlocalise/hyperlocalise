@@ -277,7 +277,7 @@
             { "id": "editor.tick.tag", "title": "Add or remove tags", "who": "Manager" },
             {
               "id": "editor.tick.filter",
-              "title": "A filter takes ticked strings off the list",
+              "title": "Change only what a search or filter shows",
               "who": "Manager"
             },
             {

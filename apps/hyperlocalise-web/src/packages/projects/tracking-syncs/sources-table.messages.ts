@@ -80,10 +80,10 @@ export const sourcesTableMessages = defineMessages({
     id: "OTyc6UPAZ2",
     description: "Shown when the files of one sync are in different folders of the project",
   },
-  folderUnknown: {
-    defaultMessage: "Not set",
-    id: "gykTpGlLv5",
-    description: "Shown when the project folder of a sync is not known",
+  noFolder: {
+    defaultMessage: "No folder",
+    id: "J9+213lxmp",
+    description: "Read by screen readers for the dash that stands where a sync has no folder set",
   },
   fileCount: {
     defaultMessage: "{count, plural, one {# file} other {# files}}",
@@ -150,6 +150,11 @@ export const sourcesTableMessages = defineMessages({
     id: "wgLKmlCFGQ",
     description: "The sync runs when someone pushes to the repository",
   },
+  publish: {
+    defaultMessage: "On publish",
+    id: "eOdbBT/cDf",
+    description: "The sync runs when someone publishes an entry in Contentful",
+  },
   service_change: {
     defaultMessage: "On changes",
     id: "Bn3mEVv7D+",
@@ -180,6 +185,11 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "By a sync",
     id: "mXM8iStoiq",
     description: "Files arrived through a sync that is not listed",
+  },
+  alsoOnPublish: {
+    defaultMessage: "And on every publish",
+    id: "0wIPQh+dgv",
+    description: "Second line under a schedule: the sync also runs on every publish",
   },
   alsoOnPush: {
     defaultMessage: "And on every push",
@@ -215,41 +225,6 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "Nothing comes in",
     id: "kjkVAjwQev",
     description: "The sync only sends translations back",
-  },
-  never: {
-    defaultMessage: "Not run yet",
-    id: "Rkh6srC6mW",
-    description: "Status of a sync without runs",
-  },
-  running: {
-    defaultMessage: "Syncing",
-    id: "c33EeufDkp",
-    description: "Status of a sync that is running",
-  },
-  synced: {
-    defaultMessage: "Synced",
-    id: "vkA26dHv2G",
-    description: "Status of a sync whose last run went well",
-  },
-  needs_look: {
-    defaultMessage: "Needs a look",
-    id: "DGUxRp/pWT",
-    description: "Status of a sync whose last run left out some files",
-  },
-  failed: {
-    defaultMessage: "Couldn't sync",
-    id: "HghABmNS9g",
-    description: "Status of a sync whose last run failed",
-  },
-  skipped: {
-    defaultMessage: "Skipped",
-    id: "UXXjcaPp4S",
-    description: "Status of a sync whose last run was skipped or cancelled",
-  },
-  paused: {
-    defaultMessage: "Paused",
-    id: "LFgSGbGwF1",
-    description: "Status of a sync that is turned off",
   },
   lastAdded: {
     defaultMessage: "Added {time}",
@@ -371,5 +346,20 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "Brought in by a sync",
     id: "coYWEmuoE9",
     description: "Detail of files from a service whose sync is not listed",
+  },
+  reconnect: {
+    defaultMessage: "Reconnect",
+    id: "pFgzgSYNRP",
+    description: "Button that opens Integrations, where the account of a sync is connected again",
+  },
+  reconnectLabel: {
+    defaultMessage: "Reconnect: {name}",
+    id: "DE+aAxZu76",
+    description: "Accessible name of the Reconnect button; name is the sync",
+  },
+  askAnAdmin: {
+    defaultMessage: "Ask an admin",
+    id: "sJtZF8QyuD",
+    description: "In place of the Reconnect button for people who may not connect accounts",
   },
 });

@@ -14,12 +14,10 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useState, type ReactNode } from "react";
-import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
@@ -34,6 +32,7 @@ import type {
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -98,14 +97,11 @@ export function CaptureBindingsDialog(props: CaptureBindingsDialogProps) {
       closeOnly={<FormattedMessage {...messages.close} />}
     >
       {!canChange ? (
-        <Alert intent="info" size="compact">
-          <InfoIcon weight="fill" />
-          <AlertDescription>
-            <FormattedMessage
-              {...(inherited ? messages.bindingsInherited : messages.bindingsReadOnly)}
-            />
-          </AlertDescription>
-        </Alert>
+        <LockedNote kind="viewOnly">
+          <FormattedMessage
+            {...(inherited ? messages.bindingsInherited : messages.bindingsReadOnly)}
+          />
+        </LockedNote>
       ) : null}
       {isError ? (
         <FailureNotice title={intl.formatMessage(messages.bindingsLoadFailed)} />

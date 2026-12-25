@@ -143,6 +143,7 @@ function DeleteDialog({
                 autoCorrect="off"
                 spellCheck={false}
                 dir="auto"
+                lang=""
                 value={typed}
                 disabled={props.pending}
                 onChange={(event) => setTyped(event.target.value)}

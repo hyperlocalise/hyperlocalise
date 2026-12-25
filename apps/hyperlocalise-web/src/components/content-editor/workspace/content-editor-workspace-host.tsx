@@ -89,7 +89,6 @@ import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
 import { useViewAvailabilityContext } from "./views/use-content-editor-view-availability";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
-  contentEditorLayoutFamilyForFileFamily,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTab,
@@ -97,7 +96,7 @@ import {
   type ContentEditorLayoutTabset,
   type ContentEditorLayoutTabsetData,
 } from "@/packages/content-editor/arranging-panels/layout-model";
-import { selectFileFamily, selectViewBadge } from "./views/content-editor-workspace-view-model";
+import { selectViewBadge } from "./views/content-editor-workspace-view-model";
 
 import {
   ContentEditorEditorPanelSkeleton,
@@ -716,7 +715,7 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   loading?: boolean;
 }) {
   const store = useContentEditorWorkspace();
-  const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
+  const family = store.layoutFamily;
   const layout = store.layout;
   // Open the family's layout before paint, not while rendering: other observers read it.
   useLayoutEffect(() => {

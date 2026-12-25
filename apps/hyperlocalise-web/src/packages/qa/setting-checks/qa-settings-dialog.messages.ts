@@ -388,11 +388,6 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "uZalLkwS55",
     description: "Project QA schedule help",
   },
-  settingsReadOnly: {
-    defaultMessage: "You don't have permission to change these settings.",
-    id: "B45dmP3Ag+",
-    description: "Project QA check settings note for members who cannot edit",
-  },
   saveSettings: {
     defaultMessage: "Save changes",
     id: "ym+SefNrfo",
@@ -468,5 +463,11 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "Critical",
     id: "uXu5iikA3V",
     description: "MQM penalty level: critical, 25 points; any critical finding fails the language",
+  },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change these settings.",
+    id: "/cHWQTahza",
+    description:
+      "Follows 'View only.' at the top of the QA settings, for people who can't change them",
   },
 });

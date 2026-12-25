@@ -19,6 +19,9 @@ import * as SDK from "@ui-sdk/react/checkbox";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
+import { SwitchValue } from "./switch";
+import { useViewOnly } from "./view-only-fields";
+
 type CheckedState = SDK.CheckedState;
 
 /**
@@ -47,6 +50,14 @@ function Checkbox({
   /** `shiftKey` is for lists where Shift selects a range: see `useRangeSelection`. */
   onCheckedChange?: (checked: CheckedState, details: { shiftKey: boolean }) => void;
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly && !decorative) {
+    return (
+      <span id={props.id}>
+        <SwitchValue checked={(props.checked ?? props.defaultChecked) === true} />
+      </span>
+    );
+  }
   const checkbox = (
     <SDK.Checkbox
       {...withoutLayoutOverrides(props)}

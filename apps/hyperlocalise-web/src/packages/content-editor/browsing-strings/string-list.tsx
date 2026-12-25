@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { observer } from "mobx-react-lite";
+import { contentLang } from "@/lib/i18n/content-language";
 import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
@@ -51,7 +53,8 @@ function NoBoundary({ children }: { children: ReactNode }) {
   return children;
 }
 
-export function ContentEditorQueueVirtualList({
+/** An observer, because it reads which strings have changes. */
+export const ContentEditorQueueVirtualList = observer(function ContentEditorQueueVirtualList({
   segments,
   selectedSegmentId,
   dirtySegmentIds,
@@ -187,7 +190,10 @@ export function ContentEditorQueueVirtualList({
                       flexDirection="column"
                       spacing="0.5u"
                     >
-                      <p className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground">
+                      <p
+                        lang={contentLang(segment.sourceLocale)}
+                        className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground"
+                      >
                         <MessageText
                           text={segment.sourceText}
                           placeholderPatterns={segment.placeholderPatterns}
@@ -263,4 +269,4 @@ export function ContentEditorQueueVirtualList({
       </ul>
     </div>
   );
-}
+});

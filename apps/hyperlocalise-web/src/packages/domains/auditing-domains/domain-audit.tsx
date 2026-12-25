@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -26,6 +27,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
+import { percentOf } from "@/lib/primitives/percent-done";
 
 import {
   isDeepAuditInFlight,
@@ -75,7 +77,7 @@ function AuditStatusBadge({ status }: { status: DomainAuditStatus }) {
   );
 }
 
-function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
+function Metric({ label, value }: { label: MessageDescriptor; value: ReactNode }) {
   return (
     <Box display="grid" spacing="0.25u">
       <TypographyP size="small" tone="subtle">
@@ -91,7 +93,7 @@ function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
 function RunProgress({ run }: { run: DomainAuditRun }) {
   const labelId = useId();
   const discovered = Math.max(run.pagesDiscovered, run.pagesRendered);
-  const percent = discovered > 0 ? Math.round((run.pagesRendered / discovered) * 100) : 0;
+  const percent = Math.floor(percentOf(run.pagesRendered, discovered));
   return (
     <Box display="grid" spacing="1u">
       <Progress value={run.status === "scoring" ? 100 : percent} aria-labelledby={labelId} />
@@ -111,7 +113,7 @@ const METRIC_COLUMNS: GridTemplate = ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr", 
 function RunSummary({ run }: { run: DomainAuditRun }) {
   const intl = useIntl();
   const format = (value: number | null | undefined) =>
-    value == null ? "–" : intl.formatNumber(value);
+    value == null ? <NoValue /> : intl.formatNumber(value);
   return (
     <Card size="sm">
       <CardContent spacing="2u">

@@ -20,6 +20,7 @@ import { guidelineSourceProblem } from "@/packages/guidelines/linking-notion-pag
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
+import { workspaceUpdatePath } from "@/lib/notifications/workspace-update-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { relatedJobNotifications } from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
@@ -39,6 +40,11 @@ import { QaUpdatePanel } from "@/packages/inbox/reading-updates/qa-update-panel"
 import { RunFailedPanel } from "@/packages/inbox/reading-updates/run-failed-panel";
 import { SourceChangedPanel } from "@/packages/inbox/reading-updates/source-changed-panel";
 import { StringCommentPanel } from "@/packages/inbox/reading-updates/string-comment-panel";
+import {
+  isWorkspaceUpdate,
+  WorkspaceUpdatePanel,
+} from "@/packages/inbox/reading-updates/workspace-update-panel";
+import { contentSyncRequestError } from "@/packages/projects/syncing-content/content-sync-errors";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 import { HumanApprovalPanel } from "./human-approval-panel";
@@ -159,6 +165,15 @@ export function InboxNotificationPanel({
             ? guidelineDocumentPath(organizationSlug, payload.guidelineDocumentId)
             : null,
         )}
+      />
+    );
+  }
+  if (isWorkspaceUpdate(notification)) {
+    return (
+      <WorkspaceUpdatePanel
+        notification={notification}
+        reason={payload.errorCode ? contentSyncRequestError(payload.errorCode, intl) : null}
+        link={linkTo(workspaceUpdatePath(organizationSlug, notification))}
       />
     );
   }

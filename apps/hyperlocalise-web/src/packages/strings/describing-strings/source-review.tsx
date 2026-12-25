@@ -15,7 +15,7 @@
 import { createContext, useContext } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { LockedIcon, LockedLabel } from "@/components/ui/locked";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -42,11 +42,11 @@ export function useContentEditorSourceReview() {
 }
 
 /** A string whose source text waits for approval, so that nobody can translate it yet. */
-export function ContentEditorSourceReviewBadge({ size }: { size?: BadgeProps["size"] }) {
+export function ContentEditorSourceReviewBadge({ size }: { size?: "sm" | "default" }) {
   return (
-    <Badge intent="warning" appearance="outline" weight="regular" size={size}>
+    <LockedLabel kind="locked" size={size}>
       <FormattedMessage {...messages.badge} />
-    </Badge>
+    </LockedLabel>
   );
 }
 
@@ -73,7 +73,8 @@ export function ContentEditorSourceReviewNotice({ segment }: { segment: Reviewed
   if (!segment.sourceReviewPending) return null;
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-      <Text size="xsmall" tone="subtle">
+      <LockedIcon kind="locked" size="sm" />
+      <Text size="xsmall">
         <FormattedMessage {...messages.banner} />
       </Text>
       <ContentEditorApproveSourceButton segment={segment} />

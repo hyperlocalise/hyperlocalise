@@ -173,23 +173,23 @@ describe("editor changes that reach many strings", () => {
 
       // The preview shows each match, what it would become, and why one is left alone.
       const match = dialog.getByTestId("find-replace-current");
-      const previewed = [
-        ["cart.open", "Ouvrir le chariot"],
-        ["cart.empty", "Vider le chariot"],
-        ["cart.terms", uiText(contentEditorFindReplaceMessages.skipReasonLocked)],
-        ["cart.title", uiText(contentEditorFindReplaceMessages.skipReasonApproved)],
-      ] as const;
-      for (const [index, [key, shown]] of previewed.entries()) {
-        if (index > 0) {
-          await dialog
-            .getByRole("button", {
-              name: uiText(contentEditorFindReplaceMessages.skip),
-              exact: true,
-            })
-            .click();
-        }
-        await match.filter({ hasText: key }).getByText(shown).waitFor({ state: "visible" });
+      const shown = (key: string) => match.filter({ hasText: key });
+      const skip = () =>
+        dialog
+          .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.skip), exact: true })
+          .click();
+      for (const key of ["cart.open", "cart.empty"]) {
+        await shown(key).locator("del", { hasText: "panier" }).waitFor({ state: "visible" });
+        await shown(key).locator("ins", { hasText: "chariot" }).waitFor({ state: "visible" });
+        await skip();
       }
+      await shown("cart.terms")
+        .getByText(uiText(contentEditorFindReplaceMessages.skipReasonLocked))
+        .waitFor({ state: "visible" });
+      await skip();
+      await shown("cart.title")
+        .getByText(uiText(contentEditorFindReplaceMessages.skipReasonApproved))
+        .waitFor({ state: "visible" });
       expect(await readTranslations(project.projectId)).toEqual(before);
 
       await dialog

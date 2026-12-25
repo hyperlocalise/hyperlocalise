@@ -12,8 +12,11 @@
  */
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
+import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
   initialPreferences,
+  isSameLocale,
+  MAX_LANGUAGE_MODELS,
   readPreferences,
   validChoiceOr,
   type ModelPreferences,
@@ -90,21 +93,50 @@ export async function withModelSettings<T>(
 
 export async function setModelPreference(
   organizationId: string,
-  { capability, choice }: ModelPreferenceUpdate,
-) {
+  update: ModelPreferenceUpdate,
+): Promise<
+  Result<ModelPreferences, { code: "provider_credential_not_found" | "too_many_language_models" }>
+> {
+  const { choice } = update;
   return withModelSettings(organizationId, async (tx, current) => {
     if (
-      choice.source === "byok" &&
+      choice?.source === "byok" &&
       ![...current.connections, ...current.engineConnections].some(
         (c) => c.provider === choice.provider,
       )
     )
-      return null;
-    const preferences: ModelPreferences = { ...current.preferences, [capability]: choice };
+      return err({ code: "provider_credential_not_found" });
+    const preferences = applyUpdate(current.preferences, update);
+    if (Object.keys(preferences.translationByLocale).length > MAX_LANGUAGE_MODELS)
+      return err({ code: "too_many_language_models" });
     await tx
       .update(settings)
       .set({ preferences })
       .where(eq(settings.organizationId, organizationId));
-    return preferences;
+    return ok(preferences);
   });
+}
+
+function applyUpdate(
+  preferences: ModelPreferences,
+  update: ModelPreferenceUpdate,
+): ModelPreferences {
+  if (update.capability !== "translationByLocale")
+    return { ...preferences, [update.capability]: update.choice };
+  const { locale, choice } = update;
+  const models = Object.entries(preferences.translationByLocale);
+  const saved = models.some(([key]) => isSameLocale(key, locale));
+  return {
+    ...preferences,
+    translationByLocale: Object.fromEntries([
+      ...models.flatMap(([key, model]) =>
+        isSameLocale(key, locale)
+          ? choice
+            ? [[key, choice] as const]
+            : []
+          : [[key, model] as const],
+      ),
+      ...(choice && !saved ? [[locale, choice] as const] : []),
+    ]),
+  };
 }

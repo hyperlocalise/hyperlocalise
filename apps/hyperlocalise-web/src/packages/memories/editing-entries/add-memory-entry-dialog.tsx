@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { contentLang } from "@/lib/i18n/content-language";
 import { useRef } from "react";
 import { KeyIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -25,6 +26,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { StatusMark } from "@/components/ui/status-badge";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { localeDirection } from "@/lib/i18n/locales";
 
@@ -135,7 +137,7 @@ export function AddMemoryEntryDialog({
           }
           label={intl.formatMessage(messages.sourceTextLabel)}
           placeholder={intl.formatMessage(messages.sourceTextLabel)}
-          lang={entry.sourceLocale || undefined}
+          lang={contentLang(entry.sourceLocale)}
           dir={localeDirection(entry.sourceLocale)}
           autoFocus
           value={entry.sourceText}
@@ -156,7 +158,7 @@ export function AddMemoryEntryDialog({
           }
           label={intl.formatMessage(messages.targetTextLabel)}
           placeholder={intl.formatMessage(messages.targetTextLabel)}
-          lang={entry.targetLocale || undefined}
+          lang={contentLang(entry.targetLocale)}
           dir={localeDirection(entry.targetLocale)}
           ref={targetRef}
           value={entry.targetText}
@@ -174,17 +176,21 @@ export function AddMemoryEntryDialog({
           label={reviewLabel}
           help={<FormattedMessage {...memoryEntryEffectMessage(reviewStatus)} />}
         >
-          <OptionSelect
-            label={reviewLabel}
-            value={reviewStatus}
-            options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
-              value: status,
-              label: intl.formatMessage(MEMORY_ENTRY_STATUS_MESSAGES[status]),
-              icon: <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />,
-            }))}
-            disabled={!canReview || addition.isPending}
-            onValueChange={(status) => onEntryChange({ reviewStatus: status })}
-          />
+          <ViewOnlyFields when={!canReview}>
+            <OptionSelect
+              label={reviewLabel}
+              value={reviewStatus}
+              options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
+                value: status,
+                label: intl.formatMessage(MEMORY_ENTRY_STATUS_MESSAGES[status]),
+                icon: (
+                  <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />
+                ),
+              }))}
+              disabled={addition.isPending}
+              onValueChange={(status) => onEntryChange({ reviewStatus: status })}
+            />
+          </ViewOnlyFields>
         </OptionRow>
         <OptionRow label={keyLabel} help={<FormattedMessage {...messages.keyHint} />}>
           <OptionInput

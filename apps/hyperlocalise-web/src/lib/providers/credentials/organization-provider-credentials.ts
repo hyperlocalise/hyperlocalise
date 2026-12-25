@@ -23,6 +23,7 @@ import type {
   OrganizationMembershipRole,
 } from "@/lib/database/types";
 import { isSupportedModelForProvider } from "@/lib/providers/shared/catalog";
+import { chosenModels } from "@/lib/providers/shared/model-preferences";
 import { validateProviderCredential } from "@/lib/providers/credentials/validation";
 import {
   decryptProviderCredential,
@@ -215,9 +216,7 @@ export async function deleteOrganizationProviderCredential(input: {
   assertProviderCredentialAdmin(input.role);
 
   return withModelSettings(input.organizationId, async (tx, { preferences }) => {
-    if (
-      Object.values(preferences).some((m) => m.source === "byok" && m.provider === input.provider)
-    )
+    if (chosenModels(preferences).some((m) => m.source === "byok" && m.provider === input.provider))
       throw new Error("provider_in_use");
     const deleted = await tx
       .delete(schema.organizationLlmProviderCredentials)

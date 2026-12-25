@@ -35,7 +35,7 @@ import {
 } from "../catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "../runtime/limits";
 
-import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
+import { WORKFLOW_SYNC_PROVIDERS } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
 import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import { machineTranslationChoiceSchema } from "@/lib/providers/shared/model-preferences";
@@ -500,7 +500,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("action.content_sync"),
     projectId: z.string().trim().max(128),
-    provider: contentSyncProviderSchema,
+    provider: z.enum(WORKFLOW_SYNC_PROVIDERS),
     connectionId: z.string().trim().max(256),
     resourceKey: z.string().trim().max(512),
     providerFolder: z

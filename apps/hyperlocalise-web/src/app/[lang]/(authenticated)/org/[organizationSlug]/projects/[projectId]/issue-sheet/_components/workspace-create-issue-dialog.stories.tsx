@@ -101,13 +101,6 @@ export const OrganizationScoped: Story = {
 };
 
 export const WithStringLink: Story = {
-  parameters: {
-    a11y: {
-      // Known problem: these submenus hold text fields, and a menu may only hold menu items. The
-      // fields need to move out of the menu (HL-1963).
-      config: { rules: [{ id: "aria-required-children", enabled: false }] },
-    },
-  },
   args: {
     stringLink: {
       translationKeyId: "key_1",
@@ -132,11 +125,7 @@ export const WithStringLink: Story = {
     await expect(
       await body.findByRole("menuitemradio", { name: /German \(Germany\)/i }),
     ).toBeChecked();
-    (await body.findByRole("menuitem", { name: "Set source path" })).focus();
-    await userEvent.keyboard("{ArrowRight}");
     await expect(await body.findByLabelText("Source path")).toHaveValue("marketing/home.json");
-    (await body.findByRole("menuitem", { name: "Add link…" })).focus();
-    await userEvent.keyboard("{ArrowRight}");
     await expect(await body.findByLabelText("Link label")).toHaveValue("Open in Content Editor");
   },
 };

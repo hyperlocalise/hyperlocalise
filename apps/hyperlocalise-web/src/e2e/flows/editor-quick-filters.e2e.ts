@@ -68,6 +68,7 @@ import {
   editorRow,
   filterQueue,
   openContentEditor,
+  openFileFromFilesPanel,
   openRow,
   readTranslations,
   saveDraft,
@@ -318,10 +319,6 @@ function editorUrlWith(
   return url.toString();
 }
 
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
  * Picks an option of one category of the filter menu, then closes the menu. The category's name
  * is followed by a count while one of its options is on, so it is matched by its start.
@@ -388,23 +385,6 @@ async function switchLanguage(page: Page, locale: QuickLocale) {
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
     .first()
     .click();
-}
-
-/** Opens another file of the project from the editor's Files panel, showing the panel first. */
-async function switchFile(page: Page, sourcePath: string) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click({ timeout: UI_TIMEOUT });
-  // The label ends with the shortcut, so it is matched by its start.
-  const filesPanel = page.getByRole("switch", {
-    name: new RegExp(`^${escapeRegExp(uiText(contentEditorViewMenuMessages.filesPanel))}`),
-  });
-  if ((await filesPanel.getAttribute("aria-checked")) !== "true") {
-    await filesPanel.click();
-  }
-  await page.keyboard.press("Escape");
-  const filename = sourcePath.split("/").at(-1)!;
-  await page.getByText(filename, { exact: true }).first().click({ timeout: UI_TIMEOUT });
 }
 
 /** The row the editor has open. */
@@ -1123,7 +1103,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         locale: GERMAN,
         sourcePath: other.sourcePath,
       });
-      await switchFile(page, other.sourcePath);
+      await openFileFromFilesPanel(page, other.sourcePath);
       await expectShown(
         page,
         await otherFile,
@@ -1233,8 +1213,8 @@ describe("quick filters, search, sort and links in the editor", () => {
         await tab.close();
       }
 
-      // A link to a string that was deleted opens the whole file on its first row, without an
-      // error: the search for its key is cleared.
+      // A link to a string that was deleted opens the whole file on its first row, with a
+      // notice: the search for its key is cleared.
       await db
         .delete(schema.projectTranslationKeys)
         .where(eq(schema.projectTranslationKeys.id, file.keyIds[target.key]!));
@@ -1248,7 +1228,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       await vi.waitFor(async () => {
         expect(await focusedRow(page).textContent()).toContain(stringAt(seed, 1).sourceText);
       }, SAVED);
-      expect(await errorAlerts(page).count()).toBe(0);
+      await page.getByText(uiText(workspaceMessages.linkedStringNotOpened)).waitFor();
 
       // Someone from another workspace sees none of the project's strings.
       const stranger = await provisionWorkspaceIdentity();

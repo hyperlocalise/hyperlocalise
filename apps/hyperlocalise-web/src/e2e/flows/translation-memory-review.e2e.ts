@@ -1202,7 +1202,7 @@ describe("translation memory entries", () => {
       expect(await selectionActions(page)).toEqual([uiText(listMessages.exportSelected)]);
       const details = await openEntryDetails(page, "Save changes");
       await details
-        .getByText(uiText(detailMessages.readOnlyNotice), { exact: true })
+        .getByText(uiText(detailMessages.askToChange), { exact: true })
         .waitFor({ state: "visible" });
       expect(
         await details
@@ -1280,7 +1280,7 @@ describe("translation memory entries", () => {
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "hidden" });
       const details = await openEntryDetails(page, "Save changes");
       await details
-        .getByText(uiText(detailMessages.readOnlyNotice), { exact: true })
+        .getByText(uiText(detailMessages.askToChange), { exact: true })
         .waitFor({ state: "visible" });
 
       const url = (...path: string[]) =>

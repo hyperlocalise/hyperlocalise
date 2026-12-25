@@ -71,7 +71,10 @@ import {
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
-import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
+import {
+  generationModelForLocale,
+  parseGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import {
   awaitsSourceReviewSql,
@@ -1310,6 +1313,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     loadedKeyCount: number;
     maxKeyCount: number;
     translatedKeyCount: number;
+    /** Visible strings that have no translation of the wanted kind yet. */
+    openKeyCount: number;
     /** Source text of each split or joined segment the file has now, for `foldEditedSegments`. */
     editedSegmentSources: Record<string, string>;
   }> {
@@ -1323,6 +1328,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount: 0,
+      openKeyCount: 0,
     };
     let sourceFileId: string | null;
     if (input.jobId?.trim()) {
@@ -1372,6 +1378,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
+    let openKeyCount = 0;
     let offset = 0;
 
     while (true) {
@@ -1432,6 +1439,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
           }
           continue;
         }
+        if (!canPrefill && key.hiddenBySyncAt === null) {
+          openKeyCount += 1;
+        }
 
         // A job may not translate it again before its source text is approved.
         const waiting = Boolean(input.jobId?.trim()) && key.awaitsSourceReview;
@@ -1490,6 +1500,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount,
+      openKeyCount,
       editedSegmentSources,
     };
   }
@@ -1713,10 +1724,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }
 
   /**
-   * The machine translation engine a file job ran on, for the strings' activity, or null when it
-   * ran on an LLM.
+   * The machine translation engine a file job ran a language on, for the strings' activity, or null
+   * when it ran on an LLM.
    */
-  private async loadFileJobEngineModelId(input: { organizationId: string; jobId: string }) {
+  private async loadFileJobEngineModelId(input: {
+    organizationId: string;
+    jobId: string;
+    targetLocale: string;
+  }) {
     const [job] = await this.database
       .select({ provenance: schema.jobs.generationProvenance })
       .from(schema.jobs)
@@ -1724,7 +1739,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
         and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
       )
       .limit(1);
-    const model = parseGenerationProvenance(job?.provenance)?.model;
+    const model = generationModelForLocale(
+      parseGenerationProvenance(job?.provenance),
+      input.targetLocale,
+    );
     return model && isMachineTranslationProvider(model.provider)
       ? `${model.provider}/${model.model}`
       : null;

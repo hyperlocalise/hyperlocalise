@@ -24,10 +24,12 @@ import {
   chooseOption,
   newestSyncRun,
   openSyncSettings,
+  readSyncRuns,
   readStrings,
   runSync,
   saveSyncSettings,
   syncNowInBrowser,
+  waitForSync,
 } from "../helpers/content-sync-fixture";
 import {
   connectSpace,
@@ -45,6 +47,8 @@ import { uiText } from "../helpers/ui-text";
 const FLOW_TIMEOUT_MS = 600_000;
 /** The page asks for a run's result every five seconds. */
 const RUN_SHOWN_TIMEOUT_MS = 30_000;
+/** It looks once a minute for runs that started by themselves. */
+const SELF_STARTED_RUN_TIMEOUT_MS = 90_000;
 
 const LINK = { nodeType: "hyperlink", data: { uri: "https://example.com/guide" } };
 const words = (value: string) => ({ nodeType: "text", value, marks: [], data: {} });
@@ -142,5 +146,23 @@ describe("Contentful sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       kept: 1,
     });
     expect((await readStrings(project.projectId)).title?.text).toBe("Harbour is open");
+
+    // With Sync on publish, publishing the entry in Contentful is enough.
+    await page
+      .getByRole("checkbox", { name: uiText(syncMessages.syncOnPublishHelp), exact: true })
+      .check();
+    await saveSyncSettings(page);
+    await editEntry(space, "harbour", { title: { "en-US": "Harbour is busy" } });
+    const earlier = await readSyncRuns(page, project);
+    expect(await publishEntry(space, "harbour")).toMatchObject([{ status: 202 }]);
+    expect(await waitForSync(page, project, earlier)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, skipped: 0 },
+    });
+    expect((await readStrings(project.projectId)).title?.text).toBe("Harbour is busy");
+    await newestSyncRun(page, syncMessages.runOnPublish).waitFor({
+      state: "visible",
+      timeout: SELF_STARTED_RUN_TIMEOUT_MS,
+    });
   });
 });

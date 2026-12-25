@@ -254,11 +254,6 @@ export const billingSettingsContentMessages = defineMessages({
     id: "RMhxTkKsf0",
     description: "Button to open the external billing portal",
   },
-  adminOnlyPortal: {
-    defaultMessage: "Only workspace admins can open the billing portal.",
-    id: "67CBDWHaYl",
-    description: "Note shown when the user cannot open the billing portal",
-  },
   planUsageTitle: {
     defaultMessage: "Plan usage",
     id: "/HYQsZiVvN",
@@ -274,11 +269,6 @@ export const billingSettingsContentMessages = defineMessages({
     defaultMessage: "Resets {date}",
     id: "b5I27EcBHD",
     description: "Usage row showing the next reset date for a billing feature",
-  },
-  noResetDate: {
-    defaultMessage: "—",
-    id: "+auDy+Mwce",
-    description: "Placeholder when a usage feature has no reset date",
   },
   usageUnavailable: {
     defaultMessage: "Usage unavailable",
@@ -402,5 +392,11 @@ export const billingSettingsContentMessages = defineMessages({
     id: "+EvJh27MGp",
     description:
       "Title of the message shown when the page for managing billing and invoices does not open",
+  },
+  viewOnly: {
+    defaultMessage: "Ask a workspace admin to change the plan or the payment details.",
+    id: "X114E+ikuV",
+    description:
+      "Follows 'View only.' under the title of the billing page, for people who can't manage billing",
   },
 });

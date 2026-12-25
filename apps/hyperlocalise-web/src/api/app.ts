@@ -23,6 +23,7 @@ import type {
 } from "@/lib/workflow/types";
 import { createApiTranslationJobQueue } from "./queues/api-translation-job-queue";
 import { handleUnexpectedError, notFoundHandler } from "./errors";
+import { requestLog } from "./request-log";
 import { createCanvaIntegrationRoutes } from "./routes/canva-integration/canva-integration.route";
 import { createCanvaOauthRoutes } from "./routes/canva-oauth/canva-oauth.route";
 import { createFigmaOauthRoutes } from "./routes/figma-oauth/figma-oauth.route";
@@ -97,6 +98,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
     .use("*", evlog())
+    .use("*", requestLog())
     .basePath("/api")
     .onError(handleUnexpectedError)
     .notFound(notFoundHandler)
@@ -210,7 +212,10 @@ function createWebhookRoutes(options: CreateAppOptions) {
         emailAgentTaskQueue: options.emailAgentTaskQueue,
       }),
     )
-    .route("/contentful", createContentfulWebhookRoutes())
+    .route(
+      "/contentful",
+      createContentfulWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/slack", createSlackWebhookRoutes())
     .route("/visual-workflows", createVisualWorkflowWebhookRoutes());
 }

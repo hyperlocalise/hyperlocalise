@@ -19,7 +19,9 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { LockedNote } from "@/components/ui/locked";
 import { Spinner } from "@/components/ui/spinner";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
@@ -71,18 +73,25 @@ export function PretranslationSettings({
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
+      {canManage ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
+        </LockedNote>
+      )}
       {isLoading || !policy ? (
         isError ? null : (
           <Spinner />
         )
       ) : (
-        <PretranslationFields
-          idPrefix="project-pretranslation"
-          value={policy}
-          markAt={done.markAt}
-          disabled={!canManage || update.isPending}
-          onChange={(change) => update.start(change)}
-        />
+        <ViewOnlyFields when={!canManage}>
+          <PretranslationFields
+            idPrefix="project-pretranslation"
+            value={policy}
+            markAt={done.markAt}
+            disabled={update.isPending}
+            onChange={(change) => update.start(change)}
+          />
+        </ViewOnlyFields>
       )}
       {failure.notice}
     </Box>

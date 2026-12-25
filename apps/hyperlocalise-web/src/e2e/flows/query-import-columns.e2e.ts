@@ -97,7 +97,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
     button(queries, issueSheetImportMenuMessages.import),
     uiText(issueSheetImportMenuMessages.importCsv),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(importMessages.title), exact: true });
+  // Its title changes with the step.
+  const dialog = page.getByRole("dialog");
   await dialog.locator('input[type="file"]').setInputFiles(csvFile("queries.csv", rows));
   return dialog;
 }
@@ -106,8 +107,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
 const mappingName = (column: string) => uiText(importMessages.mappingFor, { column });
 
 async function expectMapping(dialog: Locator, header: string, label: string) {
-  await propertyField(dialog, mappingName(header))
-    .getByText(label, { exact: true })
+  await dialog
+    .getByRole("button", { name: `${mappingName(header)}: ${label}`, exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 

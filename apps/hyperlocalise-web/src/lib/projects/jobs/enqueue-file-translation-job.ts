@@ -58,9 +58,13 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { nativeFileJobSourceDisplayFields } from "./native-job-source-file-display";
+
+const logger = createLogger("enqueue-file-translation-job");
 
 export type CreateFileTranslationJobInput = {
   organizationId: string;
@@ -259,8 +263,12 @@ async function markFileTranslationJobEnqueueFailed(input: {
       projectId: failedJob.projectId,
       status: "failed",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; preserve the original enqueue failure response.
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "unqueued file translation job could not be marked as failed",
+    );
   }
 }
 
@@ -280,6 +288,10 @@ async function enqueueFileTranslationJobEvent(input: {
 
     return { ok: true, jobId: input.jobId };
   } catch (error) {
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "file translation job could not be queued",
+    );
     await markFileTranslationJobEnqueueFailed({
       organizationId: input.organizationId,
       jobId: input.jobId,
@@ -377,6 +389,7 @@ export async function createFileTranslationJob(
     organizationId: input.organizationId,
     projectId: input.projectId,
     metadata: input.metadata,
+    targetLocales: input.targetLocales,
   });
   if (!aiFeatures.ok) {
     return {
@@ -605,12 +618,27 @@ export async function createFileTranslationJob(
 
 class WorkflowTranslationJobIdempotencyRaceError extends Error {}
 
-function storedJobMetadata(inputPayload: unknown): Record<string, unknown> | null {
-  if (!inputPayload || typeof inputPayload !== "object") return null;
-  const { metadata } = inputPayload as { metadata?: unknown };
-  return metadata && typeof metadata === "object" && !Array.isArray(metadata)
-    ? (metadata as Record<string, unknown>)
-    : null;
+/** What decides which models a stored job translates on: its metadata and its languages. */
+function storedJobModelInput(inputPayload: unknown): {
+  metadata: Record<string, unknown> | null;
+  targetLocales: string[];
+} {
+  if (!inputPayload || typeof inputPayload !== "object") {
+    return { metadata: null, targetLocales: [] };
+  }
+  const { metadata, targetLocales } = inputPayload as {
+    metadata?: unknown;
+    targetLocales?: unknown;
+  };
+  return {
+    metadata:
+      metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? (metadata as Record<string, unknown>)
+        : null,
+    targetLocales: Array.isArray(targetLocales)
+      ? targetLocales.filter((locale) => typeof locale === "string")
+      : [],
+  };
 }
 
 export async function enqueueExistingFileTranslationJob(
@@ -673,7 +701,7 @@ export async function enqueueExistingFileTranslationJob(
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
     projectId: job.projectId,
-    metadata: storedJobMetadata(job.inputPayload),
+    ...storedJobModelInput(job.inputPayload),
   });
   if (!aiFeatures.ok) {
     return {

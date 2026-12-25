@@ -42,6 +42,9 @@ vi.mock("@/lib/providers/organization-language-model", () => ({
   organizationHasOwnModelKey: organizationHasOwnModelKeyMock,
 }));
 
+const { storedPreferencesMock } = vi.hoisted(() => ({ storedPreferencesMock: vi.fn() }));
+vi.mock("@/lib/providers/model-preferences", () => ({ storedPreferences: storedPreferencesMock }));
+
 import {
   AI_CREDIT_EXHAUSTED_CODE,
   AI_CREDIT_EXHAUSTED_MESSAGE,
@@ -52,6 +55,7 @@ import {
   ensureTranslationAiFeaturesAllowed,
   formatAiFeaturesRefusal,
 } from "./ai-features";
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 
 function mockAutumnChecks(allowed: { aiFeatures: boolean; aiCredit: boolean }) {
   autumnCheckMock.mockImplementation(async (params: { featureId: string }) => ({
@@ -301,6 +305,28 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
   afterEach(() => {
     autumnCheckMock.mockReset();
     organizationHasOwnModelKeyMock.mockReset();
+    storedPreferencesMock.mockReset();
+  });
+
+  it("checks the credit when one language of the job has a managed model", async () => {
+    const own = { source: "byok", provider: "openai", id: "gpt-6-luna" } as const;
+    storedPreferencesMock.mockResolvedValue({
+      ...initialPreferences(own),
+      translationByLocale: {
+        ja: { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" },
+      },
+    });
+    mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+    const input = {
+      organizationId: "org_123",
+      projectId: "project_1",
+      autumnApiKey: "am_sk_test",
+      metadata: undefined,
+    };
+
+    await expect(
+      ensureTranslationAiFeaturesAllowed({ ...input, targetLocales: ["fr-FR", "ja-JP"] }),
+    ).resolves.toMatchObject({ ok: false, error: { code: AI_CREDIT_EXHAUSTED_CODE } });
   });
 
   it("checks the credit by the workspace's translation preference, not its ask one", async () => {
@@ -312,7 +338,9 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
       projectId: "project_1",
+      targetLocales: ["fr-FR"],
       autumnApiKey: "am_sk_test",
+      metadata: undefined,
     });
 
     expect(organizationHasOwnModelKeyMock).toHaveBeenCalledWith("org_123", "translation");
@@ -326,6 +354,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
       projectId: "project_1",
+      targetLocales: ["fr-FR"],
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "byok", modelProvider: "openai", modelId: "gpt-6-luna" },
     });
@@ -341,6 +370,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
       projectId: "project_1",
+      targetLocales: ["fr-FR"],
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
     });
@@ -352,6 +382,7 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",
       projectId: "project_1",
+      targetLocales: ["fr-FR"],
       autumnApiKey: "am_sk_test",
       metadata: { modelSource: "managed", modelProvider: "openai", modelId: "retired" },
     });

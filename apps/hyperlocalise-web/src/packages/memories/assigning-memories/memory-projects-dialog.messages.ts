@@ -183,4 +183,11 @@ export const memoryProjectsDialogMessages = defineMessages({
     description:
       "Warning when the projects of a translation memory changed while the person was editing them",
   },
+  viewOnly: {
+    defaultMessage:
+      "Ask an admin or localization manager to change which projects use this memory.",
+    id: "NkrEMiixDa",
+    description:
+      "Follows 'View only.' in the dialog that lists the projects of a translation memory, for people who can't change them",
+  },
 });

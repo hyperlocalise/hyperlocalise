@@ -285,6 +285,7 @@ describe("project templates", () => {
         pretranslationLockExactMatches: true,
         pretranslationAiFill: false,
         pretranslationStrictTerminology: true,
+        pretranslationMemoryExamples: true,
         qaCheckPolicy: {
           ...DEFAULT_QA_POLICY,
           numbers_mismatch: { enabled: true, severity: "error" as const, dismissible: false },
@@ -522,7 +523,7 @@ describe("project templates", () => {
         description: "Mobile app",
         translationContext: "Informal tone",
         sourceLocale: "en-GB",
-        targetLocales: ["de-DE", "it-IT"],
+        targetLocales: ["it-IT", "de-DE"],
         teamId,
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "needs_review",

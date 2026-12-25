@@ -47,3 +47,24 @@ func TestErrorKindAndFailureText(t *testing.T) {
 	require.Equal(t, []string{"de-DE"}, RemainingLocales([]string{"fr-FR", "de-DE"}, []string{"fr-FR"}))
 	require.Equal(t, []string{"a", "b"}, UniqueLocales([]string{"a", "b", "a"}))
 }
+
+func TestMergeLanguageModels(t *testing.T) {
+	luna := GenerationModelFromGatewayID("openai/gpt-6-luna", CredentialSourceGateway)
+	sonnet := GenerationModelFromGatewayID("anthropic/claude-sonnet-4.6", CredentialSourceGateway)
+	german := []LanguageModel{{GenerationModel: sonnet, Locales: []string{"de"}}}
+	encode := func(provenance GenerationProvenance) []byte {
+		encoded, err := encodeJSON(provenance)
+		require.NoError(t, err)
+		return []byte(encoded)
+	}
+	locales := []byte(`["fr","de","ja"]`)
+
+	require.Equal(t, german, mergeLanguageModels(nil, locales, german), "a first run")
+	require.Equal(t, []LanguageModel{{luna, []string{"fr", "ja"}}, {sonnet, []string{"de"}}},
+		mergeLanguageModels(encode(GenerationProvenance{Model: &luna}), locales, german),
+		"a retry of one language keeps the model of the others")
+	require.Equal(t, []LanguageModel{{luna, []string{"fr"}}, {sonnet, []string{"de", "ja"}}},
+		mergeLanguageModels(encode(GenerationProvenance{Model: &luna, LanguageModels: []LanguageModel{
+			{luna, []string{"fr", "de"}}, {sonnet, []string{"ja"}},
+		}}), locales, german), "a retried language moves to its new model")
+}

@@ -64,6 +64,39 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "e+fUJS8rqe",
     description: "Help under the checkbox that runs a GitLab sync on every push",
   },
+  syncOnPublishLabel: {
+    defaultMessage: "Sync on publish",
+    id: "t3oL+kJf1H",
+    description: "Label of the row with the checkbox that runs a Contentful sync on every publish",
+  },
+  syncOnPublishHelp: {
+    defaultMessage: "Run each time someone publishes an entry",
+    id: "40FJ8vt5gK",
+    description:
+      "Checkbox that runs a Contentful sync when an entry of its content types is published",
+  },
+  syncOnPublishTokenHelp: {
+    defaultMessage:
+      "The Contentful connection's token needs permission to manage webhooks in the space.",
+    id: "nvFf1lDl1X",
+    description: "Help under the checkbox that runs a Contentful sync on every publish",
+  },
+  runOnPublish: {
+    defaultMessage: "On publish",
+    id: "PCAouT3Hdx",
+    description: "Label for a sync run started by an entry that was published in Contentful",
+  },
+  notePublish: {
+    defaultMessage: "First sync when the next entry is published.",
+    id: "imYqVQElX0",
+    description: "Note beside the buttons of a new Contentful sync that runs on a publish",
+  },
+  errorContentfulWebhookFailed: {
+    defaultMessage:
+      "Contentful didn't let Hyperlocalise run this sync on publish. The connection's token needs permission to manage webhooks in the space; turn off Sync on publish to save without it.",
+    id: "2fz46rWYjh",
+    description: "Error when Contentful refused to add the publish webhook while saving a sync",
+  },
   loadError: {
     defaultMessage: "Couldn't load the sync settings.",
     id: "R+xz3tZj99",
@@ -195,12 +228,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "dWlyJzszXO",
     description: "Error shown when removing the project sync settings fails",
   },
-  readOnly: {
-    defaultMessage: "You can see these settings but not change them.",
-    id: "2BDMq4KV+/",
-    description:
-      "Note shown in the project Sync panel to people who cannot change project settings",
-  },
   runsTitle: {
     defaultMessage: "Recent syncs",
     id: "4oWir+lPBP",
@@ -210,21 +237,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "No syncs yet.",
     id: "vrbsvX/uWN",
     description: "Shown when the project has no sync runs",
-  },
-  runRunning: {
-    defaultMessage: "Running",
-    id: "um3tvZk8RN",
-    description: "Status of a project sync run that has not finished",
-  },
-  runSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "Ol/CLajqiN",
-    description: "Status of a project sync run that finished without errors",
-  },
-  runFailed: {
-    defaultMessage: "Failed",
-    id: "DCn9Wmv+Wt",
-    description: "Status of a project sync run that failed",
   },
   runManual: {
     defaultMessage: "Started by hand",
@@ -730,15 +742,15 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   nothingConnected: {
     defaultMessage:
-      "No service is connected yet. Connect GitHub, GitLab, Bitbucket or Contentful in Integrations, then add a sync here.",
-    id: "42T0BHKKtf",
+      "No service is connected yet. Connect one in Integrations, then add a sync here.",
+    id: "Y/Cc4p4YnP",
     description:
       "Shown in the dialog of a new repository sync when the workspace has no repository service",
   },
   setUpOthers: {
-    defaultMessage: "Set up {services} in Integrations",
-    id: "Q2/+NsTsqs",
-    description: "Link under the service picker; services is a list such as GitHub and Bitbucket",
+    defaultMessage: "Connect more services in Integrations",
+    id: "EpBrvm9GaO",
+    description: "Link under the service picker, for services that aren't connected yet",
   },
   searchRepositories: {
     defaultMessage: "Search repositories…",
@@ -970,5 +982,710 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "s0AxLyocPY",
     description:
       "Summary of the strings a sync run hid because their Contentful entry or text is gone",
+  },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this sync.",
+    id: "eVXPplkYOx",
+    description:
+      "Follows 'View only.' under the title of a project's sync, for people who can't change it",
+  },
+  zendeskBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the articles as drafts, unless you publish them. Text that someone wrote in Zendesk is never replaced, and translations it already has come in while the project has none.",
+    id: "XHM1Svn+TN",
+    description: "Help under the service picker of a sync while Zendesk is chosen",
+  },
+  notionBehaviour: {
+    defaultMessage:
+      "Approved translations go back to a page of their own beside each original, one per language. Text that someone changed there is never replaced.",
+    id: "ap8rNHroYV",
+    description: "Help under the service picker of a sync while Notion is chosen",
+  },
+  googleDriveBehaviour: {
+    defaultMessage:
+      "Approved translations go back to a folder for each language beside the original file.",
+    id: "H9XfDf0Afq",
+    description: "Help under the service picker of a sync while Google Drive is chosen",
+  },
+  serviceConnectionRequired: {
+    defaultMessage: "Choose a connection.",
+    id: "4Ag6j6xRqc",
+    description: "Error when a new sync with Zendesk, Webflow or Storyblok has no connection",
+  },
+  errorServiceConnectionRemoved: {
+    defaultMessage: "This connection was removed in Integrations. Choose another connection.",
+    id: "bt4PVlv/BT",
+    description:
+      "Shown when the connection of a sync with Zendesk, Webflow or Storyblok no longer exists",
+  },
+  sectionsLabel: {
+    defaultMessage: "Sections",
+    id: "6T6MPpB/9B",
+    description: "Label of the picker of the Zendesk help center sections that a sync brings in",
+  },
+  sectionsAll: {
+    defaultMessage: "All sections",
+    id: "D1bBClcwb/",
+    description:
+      "Shown in the Zendesk sections picker when nothing is chosen, so the whole help center comes in",
+  },
+  sectionsHelp: {
+    defaultMessage:
+      "Choose sections to bring in only their articles, with the sections inside them.",
+    id: "r86naQQSqe",
+    description: "Help under the picker of Zendesk sections",
+  },
+  sectionsSearch: {
+    defaultMessage: "Search sections…",
+    id: "/m1clIDwWM",
+    description: "Search field of the picker of Zendesk sections",
+  },
+  sectionsNone: {
+    defaultMessage: "This help center has no sections yet.",
+    id: "2yU8eATMl/",
+    description: "Shown when a Zendesk help center has nothing to choose from",
+  },
+  notionItemsLabel: {
+    defaultMessage: "Pages and databases",
+    id: "LA4jtVYRmk",
+    description: "Label of the picker of the Notion pages and databases that a sync brings in",
+  },
+  notionItemsPlaceholder: {
+    defaultMessage: "Choose pages or databases",
+    id: "SDHPPkI7Vy",
+    description: "Placeholder of the picker of Notion pages and databases",
+  },
+  notionItemsHelp: {
+    defaultMessage: "Each page comes in as a file of its own, and so does each row of a database.",
+    id: "DWleYJ8569",
+    description: "Help under the picker of Notion pages and databases",
+  },
+  notionItemsSearch: {
+    defaultMessage: "Search, or paste a link from Notion…",
+    id: "eV/tAmbT7C",
+    description: "Search field of the picker of Notion pages and databases",
+  },
+  notionItemsNone: {
+    defaultMessage: "Nothing found. Share the page with Hyperlocalise in Notion.",
+    id: "7LRwvBz7BL",
+    description: "Shown when Notion has no page or database to choose from",
+  },
+  notionPages: {
+    defaultMessage: "Pages",
+    id: "eRosByPXKD",
+    description: "Heading of the pages in the picker of Notion content",
+  },
+  notionDatabases: {
+    defaultMessage: "Databases",
+    id: "hRLM37rHda",
+    description: "Heading of the databases in the picker of Notion content",
+  },
+  foldersLabel: {
+    defaultMessage: "Folders and files",
+    id: "pjoTvD9Wwo",
+    description: "Label of the picker of the Google Drive folders that a sync brings in",
+  },
+  foldersPlaceholder: {
+    defaultMessage: "Choose folders or files",
+    id: "LWlwmbZMCS",
+    description: "Placeholder of the picker of Google Drive folders",
+  },
+  foldersHelp: {
+    defaultMessage:
+      "Every file in a folder comes in, also from the folders inside. Add more to this list in Integrations.",
+    id: "EmTTRptZc8",
+    description: "Help under the picker of Google Drive folders",
+  },
+  foldersSearch: {
+    defaultMessage: "Search folders and files…",
+    id: "/teNaE8pza",
+    description: "Search field of the picker of Google Drive folders",
+  },
+  foldersNone: {
+    defaultMessage: "No folders or files yet. Add them in Integrations.",
+    id: "ftTTOVxRJp",
+    description: "Shown when the person has added no Google Drive folders in Integrations",
+  },
+  untitledItem: {
+    defaultMessage: "Untitled",
+    id: "sSQyOpsX2q",
+    description: "Name of a page, database, folder or section that has no title",
+  },
+  includeDraftsLabel: {
+    defaultMessage: "Draft articles",
+    id: "pmORVqYmVs",
+    description: "Label of the row with the checkbox that also brings in drafts of help articles",
+  },
+  includeDraftsHelp: {
+    defaultMessage: "Bring in articles that aren't published yet",
+    id: "HEjKZVH24B",
+    description: "Checkbox that also brings in Zendesk or Intercom articles that are still drafts",
+  },
+  publishTranslationsLabel: {
+    defaultMessage: "Publish",
+    id: "3mfXHOKhiv",
+    description:
+      "Label of the row with the checkbox that publishes translations in Zendesk or Webflow",
+  },
+  publishTranslationsHelp: {
+    defaultMessage: "Publish translations right away, instead of saving them as drafts",
+    id: "sSXfkDaM7M",
+    description:
+      "Checkbox that publishes translations in Zendesk or Webflow as soon as they are sent",
+  },
+  includeSubpagesLabel: {
+    defaultMessage: "Subpages",
+    id: "CCWPVKBTov",
+    description:
+      "Label of the row with the checkbox that also brings in Notion pages inside the chosen ones",
+  },
+  includeSubpagesHelp: {
+    defaultMessage: "Bring in the pages inside them too",
+    id: "dYmKn6SrQ8",
+    description: "Checkbox that also brings in Notion pages inside the chosen ones",
+  },
+  accountOwn: {
+    defaultMessage: "Runs with your {service} account.",
+    id: "AhSKRcpHe1",
+    description: "Says whose account a sync uses to read and write in a service such as Notion",
+  },
+  accountOther: {
+    defaultMessage:
+      "Runs with the {service} account of {name}. Choosing other content switches it to yours.",
+    id: "AZ5JRoR8x3",
+    description: "Says whose account a sync uses, when a colleague set it up",
+  },
+  accountUnknown: {
+    defaultMessage:
+      "Runs with the {service} account of someone who left. Choose the content again to use yours.",
+    id: "mzUpy47tmw",
+    description: "Says that the person whose account a sync uses is no longer known",
+  },
+  serviceNotConnected: {
+    defaultMessage: "Connect your {service} account to choose what comes in.",
+    id: "VF3xgZZLCi",
+    description:
+      "Shown under a picker when the person has not connected the service themselves. A link to Integrations follows.",
+  },
+  serviceNeedsReconnect: {
+    defaultMessage: "Connect your {service} account again to choose what comes in.",
+    id: "q6Q1ukCqi7",
+    description:
+      "Shown under a picker when the person has to sign in to the service again. A link to Integrations follows.",
+  },
+  serviceContentFailed: {
+    defaultMessage: "Couldn't load what is in {service}. Try again or check the connection.",
+    id: "jssJNH6MBJ",
+    description:
+      "Shown under a picker when a service can not be read. A link to Integrations follows.",
+  },
+  errorItemsRequired: {
+    defaultMessage: "Choose what to bring in.",
+    id: "cT+uq8WqPX",
+    description: "Error when nothing is chosen in the service of a sync",
+  },
+  errorItemsMissing: {
+    defaultMessage:
+      "Some of the chosen content is no longer there, or isn't shared with your account. Choose it again.",
+    id: "bW5KlVZylu",
+    description: "Error when a chosen page, section or folder can no longer be used",
+  },
+  errorItemsTaken: {
+    defaultMessage:
+      "Another sync in this project already brings in some of this content. Change that sync, or choose other content.",
+    id: "dBcVqN9AvS",
+    description:
+      "Error when two syncs of a project would bring in the same pages, sections or folders",
+  },
+  errorServiceNotConnected: {
+    defaultMessage:
+      "The account this sync needs isn't connected. Connect it in Integrations, then try again.",
+    id: "wLo6fA9+bv",
+    description: "Error when a sync can not use its service because nobody connected it",
+  },
+  errorServiceNeedsReconnect: {
+    defaultMessage: "The account this sync uses has to be connected again in Integrations.",
+    id: "HVrezvka5z",
+    description: "Error when the sign-in to the service of a sync has expired",
+  },
+  errorServiceUnavailable: {
+    defaultMessage:
+      "Couldn't reach the service. Try again or check the connection in Integrations.",
+    id: "oG1O39oBwf",
+    description: "Error when the service of a sync does not answer",
+  },
+  runServicePullFailed: {
+    defaultMessage:
+      "Nothing could be imported. Check that the content can still be opened in the service.",
+    id: "74EUfqfHQG",
+    description: "Reason that a sync run failed: every page, article or file failed",
+  },
+  runSourceLocaleMissing: {
+    defaultMessage:
+      "The service doesn't have the project's source language. Turn it on there, or change the project's source language.",
+    id: "vpudx0g/cY",
+    description: "Reason that a sync run failed: the service lacks the source language",
+  },
+  runServiceFailed: {
+    defaultMessage:
+      "{count, plural, one {# file couldn't be imported. The next sync tries again.} other {# files couldn't be imported. The next sync tries again.}}",
+    id: "y+a2bRRhnV",
+    description: "Count of pages, articles or files that a sync run could not import",
+  },
+  runLeftOut: {
+    defaultMessage:
+      "{count, plural, one {# file left out: a draft, in another language, or a kind that can't be translated} other {# files left out: drafts, in another language, or a kind that can't be translated}}",
+    id: "VOPCthOoSZ",
+    description: "Count of pages, articles or files that a sync run did not import on purpose",
+  },
+  runLimited: {
+    defaultMessage: "There is more to import. The next sync goes on from here.",
+    id: "KHN/ZIQRCg",
+    description: "Shown when a sync run stopped before it had read everything in the service",
+  },
+  runTranslationsSent: {
+    defaultMessage:
+      "{count, plural, =0 {No new translations to send} one {# translation sent to {service}} other {# translations sent to {service}}}",
+    id: "olAcuKROBx",
+    description:
+      "Count of translated files a sync run sent to a service, one for each file and language",
+  },
+  runTranslationsHeldBack: {
+    defaultMessage:
+      "{count, plural, one {# translation waits until every string in it is approved} other {# translations wait until every string in them is approved}}",
+    id: "eGvHzbNiOY",
+    description:
+      "Count of translated files, one for each file and language, that a sync run did not send yet",
+  },
+  runTranslationsKept: {
+    defaultMessage:
+      "{count, plural, one {Kept # translation that someone changed or published in {service}} other {Kept # translations that someone changed or published in {service}}}",
+    id: "1xo5zX/wQP",
+    description:
+      "Count of translations that a sync run did not replace, because a person wrote, changed or published them in the service",
+  },
+  runTranslationsWaiting: {
+    defaultMessage:
+      "{count, plural, one {# translation waits for the next sync, because its source changed} other {# translations wait for the next sync, because their source changed}}",
+    id: "OkY+h4K2Zr",
+    description:
+      "Count of translations that a sync run did not send, because the original changed meanwhile",
+  },
+  runTranslationsFailed: {
+    defaultMessage:
+      "{count, plural, one {# translation couldn't be sent. The next sync tries again.} other {# translations couldn't be sent. The next sync tries again.}}",
+    id: "/7Oa1Q18FR",
+    description: "Count of translations that the service refused or that failed on the way",
+  },
+  runServiceMissingLocales: {
+    defaultMessage:
+      "{service} doesn't have {languages}. {count, plural, one {Nothing is sent for it.} other {Nothing is sent for them.}}",
+    id: "QXcV07INXm",
+    description: "Lists the project languages that are not switched on in the service",
+  },
+  contentSection: {
+    defaultMessage: "Content",
+    id: "nWvyk5tnz2",
+    description: "Heading of the options about what a sync brings in and sends back",
+  },
+  errorTooManyItems: {
+    defaultMessage:
+      "One sync brings in {count, number} at most. Choose fewer, or add another sync for the rest.",
+    id: "lnSImuOmD9",
+    description: "Error when more sections, pages or folders are chosen than one sync can bring in",
+  },
+  intercomBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the articles as drafts. Text that someone wrote in Intercom is never replaced, and translations it already has come in while the project has none.",
+    id: "vzU1auO1yU",
+    description: "Help under the service picker of a sync while Intercom is chosen",
+  },
+  sanityBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the documents as drafts. Text that someone wrote in Sanity is never replaced, and translations it already has come in while the project has none.",
+    id: "1EED7Qj0H5",
+    description: "Help under the service picker of a sync while Sanity is chosen",
+  },
+  webflowBehaviour: {
+    defaultMessage:
+      "Approved translations go back to each item as drafts, unless you publish them. Text that someone wrote in Webflow is never replaced, and translations it already has come in while the project has none.",
+    id: "fOfW4+h23Y",
+    description: "Help under the service picker of a sync while Webflow is chosen",
+  },
+  storyblokBehaviour: {
+    defaultMessage:
+      "Approved translations go back to each story, and you publish them in Storyblok. Text that someone wrote there is never replaced, and translations it already has come in while the project has none.",
+    id: "rWTI4zMW1M",
+    description: "Help under the service picker of a sync while Storyblok is chosen",
+  },
+  brazeBehaviour: {
+    defaultMessage:
+      "Each template and Content Block gets a separate copy per language, and campaigns and Canvases get the translation in their draft. A language goes out once all its text is approved. Text that someone changed in Braze is never replaced.",
+    id: "ooE/yqIwYY",
+    description: "Help under the service picker of a sync while Braze is chosen",
+  },
+  iterableBehaviour: {
+    defaultMessage:
+      "A language goes out once all its text is approved, and Iterable uses it from the next send, because it has no drafts. Text that someone wrote in Iterable is never replaced, and translations it already has come in while the project has none.",
+    id: "atmZmWlluM",
+    description: "Help under the service picker of a sync while Iterable is chosen",
+  },
+  customerIoBehaviour: {
+    defaultMessage:
+      "A language goes out once all its text is approved. Design Studio emails get a draft, and Customer.io uses the other messages from the next send. Text that someone changed there is never replaced.",
+    id: "DXQUmwlXqx",
+    description: "Help under the service picker of a sync while Customer.io is chosen",
+  },
+  loopsBehaviour: {
+    defaultMessage:
+      "Each email gets a separate, unpublished copy per language, once all its text in that language is approved. Copies that someone changed in Loops are never replaced.",
+    id: "znox3lGJI3",
+    description: "Help under the service picker of a sync while Loops is chosen",
+  },
+  hubspotBehaviour: {
+    defaultMessage:
+      "Emails and blog posts get a draft per language, and each form gets a separate form per language, once all the text in that language is approved. Text that someone changed in HubSpot is never replaced.",
+    id: "addIaiKZfQ",
+    description: "Help under the service picker of a sync while HubSpot is chosen",
+  },
+  mailchimpBehaviour: {
+    defaultMessage:
+      "Each campaign and template gets a separate draft per language, once all its text in that language is approved. Mailchimp never sends them by itself, and drafts that someone changed are never replaced.",
+    id: "yI9MpQ5Gog",
+    description: "Help under the service picker of a sync while Mailchimp is chosen",
+  },
+  messagesLabel: {
+    defaultMessage: "Messages",
+    id: "N/NCLdSqh8",
+    description:
+      "Label of the picker of the marketing messages that a sync brings in, such as email templates and campaigns",
+  },
+  messagesPlaceholder: {
+    defaultMessage: "Choose messages",
+    id: "TzeizkJswn",
+    description: "Placeholder of the picker of marketing messages",
+  },
+  messagesSearch: {
+    defaultMessage: "Search by name…",
+    id: "nLkPjlhWXp",
+    description: "Search field of the picker of marketing messages",
+  },
+  brazeMessagesHelp: {
+    defaultMessage:
+      "Each one comes in as a file of its own. Campaigns and Canvases show when they are drafts and the API key may read them.",
+    id: "74aynj1ugm",
+    description: "Help under the picker of Braze templates, Content Blocks, campaigns and Canvases",
+  },
+  brazeMessagesNone: {
+    defaultMessage: "This Braze workspace has nothing to translate yet.",
+    id: "DNnhYdLCsy",
+    description:
+      "Shown when Braze has no templates, Content Blocks, campaigns or Canvases to choose from",
+  },
+  iterableMessagesHelp: {
+    defaultMessage: "Each template and snippet comes in as a file of its own.",
+    id: "a1T9UYsv/3",
+    description: "Help under the picker of Iterable templates and snippets",
+  },
+  iterableMessagesNone: {
+    defaultMessage: "This Iterable project has no templates or snippets yet.",
+    id: "cL9NKE+f22",
+    description: "Shown when Iterable has no templates or snippets to choose from",
+  },
+  customerIoMessagesHelp: {
+    defaultMessage:
+      "Each message in them comes in as a file of its own. Add the languages to the message in Customer.io first, so that its translations have a place.",
+    id: "I7AdZINSY6",
+    description:
+      "Help under the picker of Customer.io campaigns, broadcasts, newsletters and transactional messages",
+  },
+  customerIoMessagesNone: {
+    defaultMessage: "This Customer.io workspace has no messages yet.",
+    id: "conhREfNIH",
+    description: "Shown when Customer.io has no messages to choose from",
+  },
+  loopsMessagesAll: {
+    defaultMessage: "Every email",
+    id: "U/0qudoSWq",
+    description:
+      "Shown in the picker of Loops emails when nothing is chosen, so all of them come in",
+  },
+  loopsMessagesHelp: {
+    defaultMessage:
+      "Choose emails to bring in only those. Each email comes in as a file of its own, also new ones while nothing is chosen.",
+    id: "LxaUponXwj",
+    description: "Help under the picker of Loops emails",
+  },
+  loopsMessagesNone: {
+    defaultMessage: "This Loops team has no emails yet.",
+    id: "RAY2VodcLu",
+    description: "Shown when Loops has no emails to choose from",
+  },
+  hubspotContentLabel: {
+    defaultMessage: "Emails, blog posts and forms",
+    id: "30wmpwq0Mo",
+    description: "Label of the picker of the HubSpot content that a sync brings in",
+  },
+  hubspotContentPlaceholder: {
+    defaultMessage: "Choose emails, posts or forms",
+    id: "xr1cF2J4/C",
+    description: "Placeholder of the picker of HubSpot content",
+  },
+  hubspotContentHelp: {
+    defaultMessage:
+      "Each one comes in as a file of its own. Add the languages to the blog in HubSpot first, so that its posts have a place.",
+    id: "UQ7mFqA/lO",
+    description: "Help under the picker of HubSpot emails, blog posts and forms",
+  },
+  hubspotContentNone: {
+    defaultMessage: "This HubSpot account has no emails, blog posts or forms yet.",
+    id: "Ifio4j9UHm",
+    description: "Shown when HubSpot has nothing to choose from",
+  },
+  mailchimpMessagesLabel: {
+    defaultMessage: "Campaigns and templates",
+    id: "gjk3F+QuiS",
+    description:
+      "Label of the picker of the Mailchimp campaigns and templates that a sync brings in",
+  },
+  mailchimpMessagesAll: {
+    defaultMessage: "Every campaign and template",
+    id: "8HLEhmGXNg",
+    description:
+      "Shown in the picker of Mailchimp content when nothing is chosen, so all of it comes in",
+  },
+  mailchimpMessagesHelp: {
+    defaultMessage:
+      "Choose some to bring in only those. For a template made with drag and drop, choose a campaign that uses it.",
+    id: "JG9ub27tNB",
+    description: "Help under the picker of Mailchimp campaigns and templates",
+  },
+  mailchimpMessagesNone: {
+    defaultMessage: "This Mailchimp account has no campaigns or HTML templates yet.",
+    id: "AWyeKx6+QU",
+    description: "Shown when Mailchimp has nothing to choose from",
+  },
+  kindTemplates: {
+    defaultMessage: "Templates",
+    id: "vr7aE36BB2",
+    description: "Heading of the message templates in the picker of marketing messages",
+  },
+  kindContentBlocks: {
+    defaultMessage: "Content Blocks",
+    id: "1ptXNoByEP",
+    description:
+      "Heading of the Braze Content Blocks in the picker of marketing messages; the name Braze uses",
+  },
+  kindCampaigns: {
+    defaultMessage: "Campaigns",
+    id: "JIGmpAypdc",
+    description: "Heading of the campaigns in the picker of marketing messages",
+  },
+  kindCanvases: {
+    defaultMessage: "Canvases",
+    id: "E03QnRAa2E",
+    description:
+      "Heading of the Braze Canvases in the picker of marketing messages; the name Braze uses",
+  },
+  kindSnippets: {
+    defaultMessage: "Snippets",
+    id: "vbpbXyI3EO",
+    description: "Heading of the Iterable snippets in the picker of marketing messages",
+  },
+  kindBroadcasts: {
+    defaultMessage: "Broadcasts",
+    id: "+RQ+dOiSFP",
+    description: "Heading of the Customer.io broadcasts in the picker of marketing messages",
+  },
+  kindNewsletters: {
+    defaultMessage: "Newsletters",
+    id: "KoC/nSO7rC",
+    description: "Heading of the Customer.io newsletters in the picker of marketing messages",
+  },
+  kindTransactional: {
+    defaultMessage: "Transactional",
+    id: "fvEDLRRL4l",
+    description:
+      "Heading of messages such as receipts and password resets in the picker of marketing messages",
+  },
+  kindWorkflows: {
+    defaultMessage: "Workflows",
+    id: "uZFcqJWOJj",
+    description: "Heading of the Loops workflows in the picker of marketing messages",
+  },
+  kindEmails: {
+    defaultMessage: "Emails",
+    id: "aCdPVM1WLr",
+    description: "Heading of the HubSpot marketing emails in the picker of HubSpot content",
+  },
+  kindForms: {
+    defaultMessage: "Forms",
+    id: "RmedwB/C6I",
+    description: "Heading of the HubSpot forms in the picker of HubSpot content",
+  },
+  kindBlogPosts: {
+    defaultMessage: "Blog posts",
+    id: "Fp0+0RhXyp",
+    description: "Heading of the HubSpot blog posts in the picker of HubSpot content",
+  },
+  helpCenterLabel: {
+    defaultMessage: "Help Center",
+    id: "dJ0LG01ASk",
+    description: "Label of the picker of the Intercom Help Center that a sync reads",
+  },
+  helpCenterPlaceholder: {
+    defaultMessage: "Choose a Help Center",
+    id: "s81G1KXD8r",
+    description: "Placeholder of the picker of the Intercom Help Center",
+  },
+  helpCenterSearch: {
+    defaultMessage: "Search Help Centers…",
+    id: "BaPHYPdsii",
+    description: "Search field of the picker of the Intercom Help Center",
+  },
+  helpCenterNone: {
+    defaultMessage: "This Intercom workspace has no Help Center yet.",
+    id: "GoI2QW7eS6",
+    description: "Shown when Intercom has no Help Center to choose from",
+  },
+  helpCenterRequired: {
+    defaultMessage: "Choose a Help Center.",
+    id: "J5dJPji9Vh",
+    description: "Error when a new Intercom sync has no Help Center",
+  },
+  datasetLabel: {
+    defaultMessage: "Dataset",
+    id: "0hzA+E8nVe",
+    description: "Label of the picker of the Sanity dataset that a sync reads",
+  },
+  datasetPlaceholder: {
+    defaultMessage: "Choose a dataset",
+    id: "+MTLk5HPGS",
+    description: "Placeholder of the picker of the Sanity dataset",
+  },
+  datasetSearch: {
+    defaultMessage: "Search projects and datasets…",
+    id: "6nYTesRAU4",
+    description: "Search field of the picker of the Sanity dataset",
+  },
+  datasetNone: {
+    defaultMessage: "Your Sanity account can't open any dataset.",
+    id: "LCRNwVRM6J",
+    description: "Shown when Sanity has no dataset to choose from",
+  },
+  datasetRequired: {
+    defaultMessage: "Choose a dataset.",
+    id: "8CWFxaN5ew",
+    description: "Error when a new Sanity sync has no dataset",
+  },
+  collectionsLabel: {
+    defaultMessage: "Collections",
+    id: "z7FozUcVOb",
+    description: "Label of the picker of the Intercom or Webflow collections that a sync brings in",
+  },
+  collectionsAll: {
+    defaultMessage: "All collections",
+    id: "ZfEs3gbafO",
+    description:
+      "Shown in the picker of Intercom collections when nothing is chosen, so the whole Help Center comes in",
+  },
+  collectionsPlaceholder: {
+    defaultMessage: "Choose collections",
+    id: "sOD9n+84Tq",
+    description: "Placeholder of the picker of Webflow collections",
+  },
+  collectionsSearch: {
+    defaultMessage: "Search collections…",
+    id: "9S4+eycC/H",
+    description: "Search field of the picker of Intercom or Webflow collections",
+  },
+  intercomCollectionsHelp: {
+    defaultMessage:
+      "Choose collections to bring in only their articles. Each article comes in as a file of its own.",
+    id: "FZLpcBwh+7",
+    description: "Help under the picker of Intercom collections",
+  },
+  intercomCollectionsNone: {
+    defaultMessage: "This Help Center has no collections yet.",
+    id: "UMsuFKojJ2",
+    description: "Shown when an Intercom Help Center has no collections to choose from",
+  },
+  webflowCollectionsHelp: {
+    defaultMessage: "Each item of a collection comes in as a file of its own.",
+    id: "e7aC9fGQ5P",
+    description: "Help under the picker of Webflow collections",
+  },
+  webflowCollectionsNone: {
+    defaultMessage: "This site has no CMS collections yet.",
+    id: "NB6tKpcr1l",
+    description: "Shown when a Webflow site has no collections to choose from",
+  },
+  documentTypesLabel: {
+    defaultMessage: "Document types",
+    id: "2hfjj137PZ",
+    description: "Label of the picker of the Sanity document types that a sync brings in",
+  },
+  documentTypesPlaceholder: {
+    defaultMessage: "Choose document types",
+    id: "UlgnFrBw4z",
+    description: "Placeholder of the picker of Sanity document types",
+  },
+  documentTypesHelp: {
+    defaultMessage:
+      "Each document comes in as a file of its own. The list has the types that Sanity keeps in several languages.",
+    id: "TzqKMqOvXk",
+    description: "Help under the picker of Sanity document types",
+  },
+  documentTypesSearch: {
+    defaultMessage: "Search document types…",
+    id: "pkvMZkaeip",
+    description: "Search field of the picker of Sanity document types",
+  },
+  documentTypesNone: {
+    defaultMessage: "No document type here is set up for several languages.",
+    id: "iWM894cySX",
+    description: "Shown when a Sanity dataset has no document types that can be translated",
+  },
+  storyblokFoldersLabel: {
+    defaultMessage: "Folders",
+    id: "gBP58jDf7J",
+    description: "Label of the picker of the Storyblok folders that a sync brings in",
+  },
+  storyblokFoldersAll: {
+    defaultMessage: "Everything in the connection",
+    id: "IVLmStH7Dt",
+    description: "Shown in the picker of Storyblok folders when nothing is chosen",
+  },
+  storyblokFoldersHelp: {
+    defaultMessage:
+      "Choose folders to bring in only their stories, with the folders inside them. Each story comes in as a file of its own.",
+    id: "mnP5zazh7B",
+    description: "Help under the picker of Storyblok folders",
+  },
+  storyblokFoldersSearch: {
+    defaultMessage: "Search folders…",
+    id: "BSP6dPt/Yy",
+    description: "Search field of the picker of Storyblok folders",
+  },
+  storyblokFoldersNone: {
+    defaultMessage: "This space has no folders.",
+    id: "/BHlsjjCq6",
+    description: "Shown when a Storyblok space has no folders to choose from",
+  },
+  draftDocumentsLabel: {
+    defaultMessage: "Drafts",
+    id: "19ORrcKA7L",
+    description: "Label of the row with the checkbox that also brings in Sanity drafts",
+  },
+  draftDocumentsHelp: {
+    defaultMessage: "Bring in text that isn't published yet",
+    id: "hqoSW1Z8k/",
+    description: "Checkbox that also brings in Sanity documents and changes that are still drafts",
+  },
+  runStoryblokPlan: {
+    defaultMessage:
+      "The plan of this Storyblok space doesn't include exporting translations, so nothing can be synced.",
+    id: "CkQub9ZOqp",
+    description: "Reason that a sync run failed: Storyblok only offers this on some plans",
   },
 });

@@ -116,7 +116,7 @@ export const InvalidToken: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
     await waitFor(() =>
       expect(canvas.getByText("Invalid or expired Webflow token.")).toBeVisible(),
     );

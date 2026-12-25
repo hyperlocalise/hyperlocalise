@@ -43,6 +43,7 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
     items: [
       { id: "general", href: "" },
       { id: "members", href: "members" },
+      { id: "sign-in", href: "sign-in", requiredCapability: "workspace:manage" },
       {
         id: "project-templates",
         href: "project-templates",
@@ -156,6 +157,10 @@ export function resolveActiveSettingsNavItem(
 
   if (normalizedPath === settingsRoot) {
     return "general";
+  }
+
+  if (normalizedPath.startsWith(`${settingsRoot}/sign-in`)) {
+    return "sign-in";
   }
 
   if (normalizedPath.startsWith(`${settingsRoot}/project-templates`)) {

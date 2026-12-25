@@ -17,7 +17,9 @@ import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
+  isServiceSyncProvider,
   RUNNABLE_CONTENT_SYNC_PROVIDERS,
+  SERVICE_SYNC_SETUP,
   type ContentSyncConfig,
   type ContentSyncProvider,
 } from "./content-sync-types";
@@ -139,6 +141,18 @@ export function validateContentSyncConfig(
     return err({
       code: "content_sync_content_types_required",
       message: "Choose which content types to bring in.",
+    });
+  }
+  const setup = isServiceSyncProvider(normalized.provider)
+    ? SERVICE_SYNC_SETUP[normalized.provider]
+    : null;
+  if (
+    (setup?.needsItems && !normalized.items?.length) ||
+    (setup?.hasContainer && !normalized.container)
+  ) {
+    return err({
+      code: "content_sync_items_required",
+      message: "Choose what to bring in.",
     });
   }
   if (contentSyncNeedsPathTemplate(normalized.provider)) {

@@ -87,6 +87,17 @@ describe("settings nav config", () => {
     ]);
   });
 
+  it("shows sign-in and user sync to admins only", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["workspace:manage"])).toContain("sign-in");
+    expect(ids(["projects:read"])).not.toContain("sign-in");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/sign-in", "acme")).toBe("sign-in");
+  });
+
   it("shows Integrations to reviewers, who connect their own Linear account there", () => {
     const visible = filterVisibleSettingsNavGroups(settingsNavGroups, ["reviews:approve"]);
 

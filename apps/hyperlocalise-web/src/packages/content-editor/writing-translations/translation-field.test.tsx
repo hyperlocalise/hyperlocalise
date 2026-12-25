@@ -105,6 +105,7 @@ describe("ContentEditorTargetEditor dual-sentinel markdown display", () => {
 
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={sourceProtected}
         value={targetProtected}
         onChange={vi.fn()}
@@ -124,6 +125,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   it("keeps plain text mode for .txt sources even when the segment looks like markdown", async () => {
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourcePath="docs/notes.txt"
         sourceText="# Heading"
         value="# Überschrift"
@@ -141,6 +143,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   it("hides heading ids and structural MD required tokens", async () => {
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={`Use Articles to power Fin AI Agent and Fin AI Copilot ${md0}`}
         value="Nutzen Sie Articles als Grundlage {#h_8b76258d80}"
         onChange={vi.fn()}
@@ -163,6 +166,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
 
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={sourceText}
         value={`${open}4人分${close}8人`}
         onChange={onChange}
@@ -195,6 +199,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
       const [value, setValue] = useState("");
       return (
         <ContentEditorTargetEditor
+          locale="de-DE"
           sourceText={`The quick brown fox${joinPoint}jumps over the lazy dog.`}
           value={value}
           onChange={(next) => {
@@ -222,6 +227,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   it("keeps ICU required tokens while hiding markdown link tokens", async () => {
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={`Hello {name}, see ${md0}docs${md1}`}
         value={`Hallo {name}, siehe [docs](https://example.com/docs)`}
         onChange={vi.fn()}
@@ -240,6 +246,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
     const sourceText = `Use Articles to power Fin AI Agent and Fin AI Copilot ${md0}`;
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={sourceText}
         value="Nutzen Sie Articles als Grundlage {#h_8b76258d80}"
         onChange={onChange}
@@ -264,6 +271,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   it("does not use markdown CAT display for .txt sources even when text looks like markdown", async () => {
     renderWithIntl(
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourcePath="docs/notes.txt"
         sourceText="# Title"
         value="# Überschrift"
@@ -282,7 +290,12 @@ describe("ContentEditorTargetEditor unicode insert", () => {
   it("inserts a registry character at the cursor", async () => {
     const onChange = vi.fn();
     renderWithIntl(
-      <ContentEditorTargetEditor sourceText="Hello" value="Hello" onChange={onChange} />,
+      <ContentEditorTargetEditor
+        locale="de-DE"
+        sourceText="Hello"
+        value="Hello"
+        onChange={onChange}
+      />,
     );
 
     const editor = await waitFor(() => {

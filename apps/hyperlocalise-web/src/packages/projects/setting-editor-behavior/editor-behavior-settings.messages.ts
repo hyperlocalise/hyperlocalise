@@ -90,9 +90,10 @@ export const projectContentEditorBehaviorMessages = defineMessages({
       "Option: a translation is delivered once approved and two people have each finished a review task",
   },
   managerOnly: {
-    defaultMessage: "Only admins and localization managers can change these settings.",
-    id: "uv1LlzZgUw",
-    description: "CAT setting permission help",
+    defaultMessage: "Ask an admin or localization manager to change these settings.",
+    id: "3dInfT8XOr",
+    description:
+      "Follows 'View only.' above the content editor settings, for people who can't change them",
   },
   enableTitle: {
     defaultMessage: "Merge identical strings?",

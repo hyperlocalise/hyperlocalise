@@ -38,6 +38,7 @@ import {
 import { Language } from "@/components/ui/language";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -210,6 +211,11 @@ export function DictionaryHeader({
           ) : null
         }
       />
+      {dictionary && !canWrite && status !== "archived" ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      ) : null}
       {failure}
       {loadError ? (
         <TypographyP tone="critical" size="small">

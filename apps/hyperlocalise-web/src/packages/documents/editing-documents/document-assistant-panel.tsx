@@ -358,7 +358,7 @@ export function DocumentEditorAssistantPanel({
               }
             >
               {ai.status === "idle" ? (
-                <Button size="sm" variant="outline" onClick={suggest} disabled={!canEdit}>
+                <Button size="sm" variant="outline" onClick={suggest}>
                   <UnicornIcon data-icon="inline-start" className="text-category-2" />
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>

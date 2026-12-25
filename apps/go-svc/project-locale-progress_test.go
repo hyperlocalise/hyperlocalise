@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -478,4 +479,33 @@ func TestProgressDoesNotWaitForWordCountsToBeStored(t *testing.T) {
 	require.Equal(t, count, stored, "every string but the edited one")
 	require.Nil(t, edited, "a count of the old text is not stored for the new text")
 	require.Equal(t, 2*count+3, read("/locale-progress").Locales[0].Words.Total)
+}
+
+// An import holds the rows of its strings until it ends. The file list must not wait for it, even
+// in a small project, whose counts are stored before the answer.
+func TestProgressDoesNotWaitForAnImport(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+        select $1, $2, $3, 'k' || i, 'Two words', '' from generate_series(1, 3) i`,
+		scope.OrganizationID, scope.ProjectID, fileID)
+	require.NoError(t, err)
+	held, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = held.Rollback(t.Context()) }()
+	_, err = held.Exec(t.Context(), `select 1 from project_translation_keys where project_id = $1 and key = 'k1' for no key update`, scope.ProjectID)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	unsaved, err := api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+	require.Len(t, unsaved, 1, "the held string's count is returned, not stored")
+	require.Equal(t, 2, unsaved[0].words)
+
+	require.NoError(t, held.Commit(t.Context()))
+	unsaved, err = api.fillNativeSourceWordCounts(ctx, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+	require.Empty(t, unsaved)
 }

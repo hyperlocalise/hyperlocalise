@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { Column } from "@/components/ui/layout/column";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { observer } from "mobx-react-lite";
@@ -294,7 +295,7 @@ const VideoCapture = observer(function VideoCapture(
                 {lines.map((line) => (
                   <p
                     key={line.key}
-                    lang={line.locale || undefined}
+                    lang={contentLang(line.locale)}
                     dir="auto"
                     className={cn(
                       "max-w-full rounded-sm bg-black/75 px-2 py-0.5 text-center text-sm whitespace-pre-line text-white",

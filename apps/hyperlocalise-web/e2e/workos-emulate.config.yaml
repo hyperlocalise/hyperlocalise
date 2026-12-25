@@ -62,6 +62,9 @@ featureFlags:
   - slug: workspace-domains
     name: Domain keywords and ranks
     default_value: false
+  - slug: workspace-evals
+    name: Evals
+    default_value: false
   - slug: workspace-file-translation-pipeline
     name: File translation pipeline
     default_value: false

@@ -163,7 +163,7 @@ import {
   contentSyncNeedsProviderFolder,
   contentSyncNeedsPathTemplate,
   defaultContentSyncProjectFolder,
-  type ContentSyncProvider,
+  type WorkflowSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 
 import { changingStepSettingsMessages as messages } from "./changing-step-settings.messages";
@@ -239,7 +239,8 @@ const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
 const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
-const CONTENT_SYNC_PROVIDERS: ContentSyncProvider[] = ["github", "gitlab", "bitbucket"];
+type StepSyncProvider = "github" | "gitlab" | "bitbucket";
+const CONTENT_SYNC_PROVIDERS: StepSyncProvider[] = ["github", "gitlab", "bitbucket"];
 
 const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const ERROR_BEHAVIORS: VisualNodeErrorBehavior[] = ["stop", "continue", "branch"];
@@ -6209,7 +6210,7 @@ function ContentSyncConfigFields({
   ]);
 
   function applyResource(next: {
-    provider: ContentSyncProvider;
+    provider: WorkflowSyncProvider;
     connectionId: string;
     resourceKey: string;
   }) {
@@ -7364,11 +7365,11 @@ function isErrorBehavior(value: string): value is VisualNodeErrorBehavior {
   return ERROR_BEHAVIORS.includes(value as VisualNodeErrorBehavior);
 }
 
-function isContentSyncProvider(value: string): value is ContentSyncProvider {
-  return CONTENT_SYNC_PROVIDERS.includes(value as ContentSyncProvider);
+function isContentSyncProvider(value: string): value is StepSyncProvider {
+  return CONTENT_SYNC_PROVIDERS.some((provider) => provider === value);
 }
 
-function contentSyncProviderMessage(provider: ContentSyncProvider) {
+function contentSyncProviderMessage(provider: WorkflowSyncProvider) {
   switch (provider) {
     case "github":
       return messages.providerGithub;

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
@@ -419,10 +420,10 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
             // One file row can hold several skipped terms.
             <TableRow key={index} alignY="top">
               <TableCell numeric align="start" width="icon" tone="subtle">
-                {entry.sourceRow === null ? "–" : intl.formatNumber(entry.sourceRow)}
+                {entry.sourceRow === null ? <NoValue /> : intl.formatNumber(entry.sourceRow)}
               </TableCell>
               <TableCell weight="medium" overflow="anywhere">
-                {entry.term || "–"}
+                {entry.term || <NoValue />}
               </TableCell>
               <TableCell>{reason ? <FormattedMessage {...reason} /> : entry.message}</TableCell>
             </TableRow>

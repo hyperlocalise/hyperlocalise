@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaOverviewMessages } from "@/packages/qa/following-scans/qa-overview.messages";
@@ -102,7 +103,9 @@ describe("QA scan findings", () => {
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
       await filterFindings(page, "check", uiText(qaCheckMessages.spelling));
       await expectListedFindings(page, [PROBLEM_KEYS.spelling]);
-      await page.getByRole("button", { name: uiText(qaMessages.clearAll), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+        .click();
       await expectListedFindings(page, ALL_KEYS);
       await filterFindings(page, "check", uiText(qaCheckMessages.numbers_mismatch));
       await expectListedFindings(page, [PROBLEM_KEYS.numbers]);
@@ -256,9 +259,7 @@ describe("QA scan findings", () => {
 
       const panel = await openFinding(page, PROBLEM_KEYS.numbers);
       await panel
-        .getByRole("link", {
-          name: uiText(qaMessages.linkedIssue, { identifier: issue!.identifier! }),
-        })
+        .getByRole("link", { name: issue!.identifier!, exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
       const [editor] = await Promise.all([

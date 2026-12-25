@@ -12,16 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowsClockwiseIcon,
-  LockSimpleIcon,
-  PencilSimpleIcon,
-  PlugIcon,
-} from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, PencilSimpleIcon, PlugIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { ProjectsIcon } from "@/components/ui/app-icons";
+import { PadlockIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
@@ -134,7 +129,7 @@ function useMemoryFilterMenu({
     {
       id: "access",
       label: intl.formatMessage(messages.accessLabel),
-      icon: <LockSimpleIcon {...iconProps} />,
+      icon: <PadlockIcon {...iconProps} />,
       options: [
         { value: "edit", label: intl.formatMessage(messages.accessEdit) },
         { value: "view", label: intl.formatMessage(messages.accessView) },

@@ -19,6 +19,7 @@ import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
+import noHandTypedDash from "./rules/no-hand-typed-dash.ts";
 import noNameWithoutRole from "./rules/no-name-without-role.ts";
 import noNativeTitleTooltip from "./rules/no-native-title-tooltip.ts";
 import noPageImports from "./rules/no-page-imports.ts";
@@ -37,6 +38,7 @@ import requireIconButtonName from "./rules/require-icon-button-name.ts";
 import messageTextChips from "./rules/message-text-chips.ts";
 import requireLanguageCue from "./rules/require-language-cue.ts";
 import requirePlural from "./rules/require-plural.ts";
+import requireTextLanguage from "./rules/require-text-language.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
 import spacingSteps from "./rules/spacing-steps.ts";
 import statusBadge from "./rules/status-badge.ts";
@@ -51,6 +53,7 @@ export default definePlugin({
     "group-spacing": groupSpacing,
     "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hand-made-selection-bar": noHandMadeSelectionBar,
+    "no-hand-typed-dash": noHandTypedDash,
     "no-hard-coded-text": noHardCodedText,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,
@@ -71,6 +74,7 @@ export default definePlugin({
     "message-text-chips": messageTextChips,
     "require-language-cue": requireLanguageCue,
     "require-plural": requirePlural,
+    "require-text-language": requireTextLanguage,
     "require-title-role": requireTitleRole,
     "spacing-steps": spacingSteps,
     "status-badge": statusBadge,

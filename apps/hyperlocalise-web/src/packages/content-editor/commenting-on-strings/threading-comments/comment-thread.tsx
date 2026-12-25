@@ -20,11 +20,11 @@ import { FormattedMessage, type IntlShape } from "react-intl";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 
 import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
@@ -166,12 +166,11 @@ export function ContentEditorCommentThreadItem({
       }
     >
       {isResolved ? (
-        <Badge variant="outline">
-          <CheckIcon className="size-3" />
+        <StatusBadge status="done" maxWidth="full">
           {root.resolvedBy
             ? intl.formatMessage(threadMessages.resolvedBy, { name: root.resolvedBy })
             : intl.formatMessage(threadMessages.resolved)}
-        </Badge>
+        </StatusBadge>
       ) : null}
       <ThreadCommentBody comment={root} intl={intl} />
       {replies.length > 0 ? (

@@ -25,6 +25,7 @@ const meta = {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: false,
+      memoryExamples: false,
     },
     isLoading: false,
     isError: false,

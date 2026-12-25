@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 
 import { rolloutControlMessages as messages } from "./rollout-control.messages";
 import { percentToRollout, rolloutToPercent } from "./rollout";
@@ -27,16 +28,26 @@ export function HyperlabRolloutControl({
   id,
   value,
   onChange,
-  disabled,
   label,
 }: {
   id: string;
   value: number;
   onChange: (next: number) => void;
-  disabled?: boolean;
   label?: ReactNode;
 }) {
+  const intl = useIntl();
+  const viewOnly = useViewOnly();
   const percent = rolloutToPercent(value);
+  if (viewOnly) {
+    return (
+      <Field>
+        <FieldLabel>{label ?? <FormattedMessage {...messages.rolloutLabel} />}</FieldLabel>
+        <ViewOnlyValue>
+          {intl.formatNumber(percent / 100, { style: "percent", maximumFractionDigits: 2 })}
+        </ViewOnlyValue>
+      </Field>
+    );
+  }
   return (
     <Field>
       <FieldLabel id={`${id}-label`} htmlFor={id}>
@@ -50,9 +61,8 @@ export function HyperlabRolloutControl({
           max={10000}
           step={100}
           value={value}
-          disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="h-2 w-full flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary disabled:cursor-not-allowed"
+          className="h-2 w-full flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary"
         />
         <Field width="2xs">
           <Input
@@ -61,7 +71,6 @@ export function HyperlabRolloutControl({
             max={100}
             step={1}
             value={percent}
-            disabled={disabled}
             onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
             inputMode="decimal"
             aria-labelledby={`${id}-label ${id}-unit`}

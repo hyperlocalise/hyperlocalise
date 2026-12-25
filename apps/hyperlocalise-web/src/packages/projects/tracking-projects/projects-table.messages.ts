@@ -117,11 +117,6 @@ export const projectsTableMessages = defineMessages({
     id: "gzw597zx6d",
     description: "Project card metadata label for last updated time",
   },
-  updatedUnavailable: {
-    defaultMessage: "Updated date unavailable",
-    id: "dcbWLpn6f2",
-    description: "Fallback when a project has no usable updated timestamp",
-  },
   emptyTmsTitle: {
     defaultMessage: "No TMS projects found",
     id: "LskMKNMd3j",

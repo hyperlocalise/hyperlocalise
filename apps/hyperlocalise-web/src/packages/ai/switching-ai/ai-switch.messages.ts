@@ -115,4 +115,9 @@ export const aiSwitchMessages = defineMessages({
     id: "8cJbJ1H0lc",
     description: "Shown in place of an AI box when the project has switched AI off",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to turn AI on or off.",
+    id: "n3KphEsdRh",
+    description: "Follows 'View only.' under the AI switch, for people who can't change it",
+  },
 });

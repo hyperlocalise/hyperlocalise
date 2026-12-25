@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useEffect, useRef, type ComponentProps } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
@@ -191,6 +192,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
             onChange={(text) => draft.change(text)}
             renderRaw={() => (
               <ContentEditorTargetEditor
+                locale={locale}
                 sourceText={segment.sourceText}
                 sourcePath={segment.sourcePath}
                 value={draft.text}
@@ -269,6 +271,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
             render={
               <span
                 dir="auto"
+                lang={contentLang(locale)}
                 className={cn(
                   "col-start-2 row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
                   lines === 2 ? "line-clamp-2" : "line-clamp-1",

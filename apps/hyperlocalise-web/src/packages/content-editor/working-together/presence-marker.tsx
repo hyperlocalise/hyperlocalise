@@ -89,7 +89,7 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
             tint.flag,
           )}
         >
-          <Text tagName="span" dir="auto" lineClamp={1} size="inherit">
+          <Text tagName="span" dir="auto" lang="" lineClamp={1} size="inherit">
             {nameOf(first)}
           </Text>
           {people.length > 1 ? (

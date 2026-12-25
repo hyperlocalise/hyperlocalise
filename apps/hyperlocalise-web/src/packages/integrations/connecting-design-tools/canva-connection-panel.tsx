@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
 import { canvaConnectionPanelMessages as messages } from "./canva-connection-panel.messages";
@@ -87,14 +88,16 @@ export function CanvaConnectionPanel({
       }
       renderActions={(connection) =>
         onAuthorize ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={!props.canManage || authorize.isPending}
-            onClick={() => authorize.start(connection.id)}
-          >
-            <FormattedMessage {...messages.authorize} />
-          </Button>
+          <EditOnly>
+            <Button
+              type="button"
+              size="sm"
+              disabled={authorize.isPending}
+              onClick={() => authorize.start(connection.id)}
+            >
+              <FormattedMessage {...messages.authorize} />
+            </Button>
+          </EditOnly>
         ) : null
       }
     />

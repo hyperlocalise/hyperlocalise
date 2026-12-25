@@ -36,6 +36,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -149,17 +150,21 @@ describe("delivering after reviews", () => {
           { kind: "task", status: "queued", ownerUserId: ben.userId, title: "Second review" },
         ],
       })) as [string, string, string];
-      const finish = async (jobId: string) => {
+      const finish = async (jobId: string, next?: string) => {
         await openJobPage(page, project, jobId);
         await markDone(page);
         await expect.poll(() => readStatuses([jobId]), SAVED).toEqual(["succeeded"]);
+        if (!next) return;
+        // The next step opens with the job changes, which run every minute.
+        await runCron("job-change-events");
+        await expect.poll(() => readStatuses([next]), SAVED).toEqual(["waiting_for_review"]);
       };
 
-      await finish(edit);
+      await finish(edit, first);
       expect(await downloadFrench(page, project, sourcePath)).toEqual(source);
 
       await switchTo(page, ana);
-      await finish(first);
+      await finish(first, second);
       await backToAdmin();
       expect(await downloadFrench(page, project, sourcePath)).toEqual(source);
 

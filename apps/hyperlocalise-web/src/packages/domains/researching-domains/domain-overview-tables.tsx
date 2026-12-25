@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -96,7 +97,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainRankings })
               <TableRow key={row.keyword}>
                 <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
                 <TableCell numeric tone="subtle">
-                  {row.position ?? "—"}
+                  {row.position ?? <NoValue />}
                 </TableCell>
                 <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.volume)}

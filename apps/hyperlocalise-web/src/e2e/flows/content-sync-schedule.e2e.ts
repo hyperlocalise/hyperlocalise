@@ -25,6 +25,7 @@ import { connectionDisconnectDialogMessages as disconnectMessages } from "@/pack
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
+import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -285,7 +286,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await newest
       .getByText(reason, { exact: true })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT });
-    await newest.getByText(uiText(syncMessages.runFailed), { exact: true }).waitFor();
+    await newest.getByText(uiText(sourceStateMessages.couldNotSync), { exact: true }).waitFor();
 
     expect(await runDueSync(world)).toMatchObject({
       trigger: "scheduled",
@@ -429,7 +430,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
 
     await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
     await runScheduledSyncs();
-    expect(await readContentSync(page, project)).toEqual({ sync: null, runs: [] });
+    expect(await readContentSync(page, project)).toMatchObject({ sync: null, runs: [] });
     expect(await readSourceFiles(project.projectId)).toEqual(files);
     expect(await readTranslations(project.projectId)).toEqual(translations);
     expect(translations.signOut).toMatchObject(approved("Se déconnecter"));

@@ -32,7 +32,7 @@ export function createProjectListRow(overrides: Partial<ProjectListRow> = {}): P
     externalProjectUrl: null,
     isActive: true,
     logoUrl: null,
-    lastActivityAt: null,
+    lastActivityAt: "2026-04-30T09:00:00.000Z",
     lastSyncedAt: null,
     lastSyncErrorAt: null,
     lastSyncErrorMessage: null,
