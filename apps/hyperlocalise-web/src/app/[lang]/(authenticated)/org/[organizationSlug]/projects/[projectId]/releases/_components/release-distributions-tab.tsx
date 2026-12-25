@@ -40,11 +40,9 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../../../hyperlab/_components/hyperlab-ui";
+import { HyperlabTable } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import { CreateDistributionDialog } from "./create-distribution-dialog";
 import { DistributionDetail } from "./distribution-detail";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
@@ -72,7 +70,6 @@ import {
   distributionLocationSearch,
   distributionStatus,
   filterDistributions,
-  paginate,
   readDistributionLocation,
   truncateHash,
   writeDistributionLocation,
@@ -81,6 +78,7 @@ import {
   type DistributionStatus,
   type OtaDistributionFormat,
 } from "./releases-overview-model";
+import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -88,8 +86,8 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "./releases-states";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 
 type DistributionFilterField = "status" | "format";
 
@@ -472,7 +470,7 @@ export function ReleaseDistributionsTab({
                 );
               })}
             </HyperlabTable>
-            <ReleasesPagination page={current} onPageChange={setPage} />
+            <ListPagination page={current} onPageChange={setPage} />
           </>
         )}
       </Rows>

@@ -13,7 +13,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, waitFor, within } from "storybook/test";
 
-import { hyperlabJapanAudience, hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import {
+  hyperlabJapanAudience,
+  hyperlabOrganizationSlug,
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 

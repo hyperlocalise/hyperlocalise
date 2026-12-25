@@ -32,11 +32,9 @@ import {
 } from "@/components/ui/view-toolbar";
 import type { OtaReleaseHistoryItem } from "@/lib/ota/release-history";
 
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../../../hyperlab/_components/hyperlab-ui";
+import { HyperlabTable } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
 import {
@@ -54,8 +52,8 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "./releases-states";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 
 type FilterField = "publishedBy" | "dates";
 
@@ -225,7 +223,7 @@ export function DistributionHistory({
               <ReleaseRow key={release.id} release={release} onOpen={onOpenRelease} />
             ))}
           </HyperlabTable>
-          <ReleasesPagination
+          <ListPagination
             page={{
               items: releases,
               page,

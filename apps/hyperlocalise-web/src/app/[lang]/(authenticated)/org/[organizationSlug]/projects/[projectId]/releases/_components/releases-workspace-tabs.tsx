@@ -35,12 +35,10 @@ import {
 import { TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 
-import {
-  hyperlabQueryKeys,
-  useHyperlabClient,
-  type HyperlabExperiment,
-  type HyperlabExperimentListItem,
-} from "../../../../hyperlab/_components/hyperlab-api";
+import { hyperlabQueryKeys } from "../../../../hyperlab/_components/hyperlab-api";
+import { useHyperlabClient } from "../../../../hyperlab/_components/hyperlab-api";
+import type { HyperlabExperiment } from "@/packages/hyperlab/running-experiments/experiment";
+import type { HyperlabExperimentListItem } from "@/packages/hyperlab/running-experiments/experiment";
 import { experimentUsesProject } from "@/packages/hyperlab/running-experiments/experiment-state";
 import {
   HyperlabAudienceLibrary,
@@ -48,16 +46,13 @@ import {
 } from "../../../../hyperlab/_components/hyperlab-library";
 import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
 import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../../../hyperlab/_components/hyperlab-ui";
-import { HyperlabWorkspaceProvider } from "../../../../hyperlab/store/hyperlab-workspace-context";
+import { HyperlabTable } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import { ReleasesLoadFailure, isReleasesAccessDenied } from "./distributions-api";
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
-import { paginate } from "./releases-overview-model";
+import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -65,8 +60,8 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "./releases-states";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 
 type WorkspaceResource = "experiments" | "audiences" | "flags";
 
@@ -231,7 +226,7 @@ function WorkspaceResourceList<T extends { id: string }>({
       ) : (
         <>
           <HyperlabTable headers={headers}>{current.items.map(renderRow)}</HyperlabTable>
-          <ReleasesPagination page={current} onPageChange={setPage} />
+          <ListPagination page={current} onPageChange={setPage} />
         </>
       )}
     </Rows>
@@ -402,7 +397,7 @@ function WorkspaceLibraryTab({
   if (access === "feature_disabled") {
     return <HyperlabDisabled organizationSlug={organizationSlug} icon={icon} />;
   }
-  return <HyperlabWorkspaceProvider>{children}</HyperlabWorkspaceProvider>;
+  return children;
 }
 
 export function ReleasesAudiencesTab({

@@ -139,26 +139,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "ffklsD9zc7",
     description: "Button that resets the filters on the Releases page",
   },
-  paginationLabel: {
-    defaultMessage: "Pagination",
-    id: "o3p71/uZL5",
-    description: "Accessible label for the Releases page pagination controls",
-  },
-  paginationSummary: {
-    defaultMessage: "{start}–{end} of {total}",
-    id: "e1B3gUK8Pv",
-    description: "Range of rows shown on the current page of a Releases page table",
-  },
-  previousPage: {
-    defaultMessage: "Previous page",
-    id: "2ZgeAgNXl3",
-    description: "Button that shows the previous page of a Releases page table",
-  },
-  nextPage: {
-    defaultMessage: "Next page",
-    id: "TXSylA6G5j",
-    description: "Button that shows the next page of a Releases page table",
-  },
   searchExperiments: {
     defaultMessage: "Search experiments",
     id: "AeNx1msKO4",

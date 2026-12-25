@@ -15,19 +15,36 @@
 import { hashKey, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import type {
+  HyperlabAudienceListItem,
+  HyperlabFlagListItem,
+} from "@/packages/hyperlab/browsing-library/library-item";
+import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
 import type { HyperlabAudienceSource } from "@/packages/hyperlab/building-audiences/audience-store";
-import {
-  hyperlabQueryKeys,
-  readHyperlabJson,
-  useHyperlabClient,
-  type HyperlabAudience,
-  type HyperlabAudienceListItem,
-  type HyperlabExperimentListItem,
-  type HyperlabFlagListItem,
-  type HyperlabOtaDistribution,
-  type HyperlabReadiness,
-} from "./hyperlab-api";
-import { hyperlabMessages as messages } from "./hyperlab.messages";
+import type {
+  HyperlabExperimentListItem,
+  HyperlabOtaDistribution,
+  HyperlabReadiness,
+} from "@/packages/hyperlab/running-experiments/experiment";
+import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
+import { loadErrorMessages } from "@/packages/hyperlab/showing-pages/load-error.messages";
+
+import { hyperlabQueryKeys, readHyperlabJson, useHyperlabClient } from "./hyperlab-api";
+
+/** A query as the pages in the packages take it. */
+export function loadedFrom<T>(query: {
+  data: T | undefined;
+  isPending: boolean;
+  error: Error | null;
+  refetch: () => unknown;
+}): Loaded<T> {
+  return {
+    data: query.data,
+    isPending: query.isPending,
+    error: query.error,
+    onRetry: () => void query.refetch(),
+  };
+}
 
 /** Publishing or revoking a distribution elsewhere changes these, and they decide what may start. */
 const ALWAYS_FRESH = { staleTime: 0, refetchOnWindowFocus: true } as const;
@@ -41,7 +58,7 @@ export function useHyperlabExperimentsQuery(organizationSlug: string) {
       const response = await client.experiments.$get({ param: { organizationSlug } });
       const body = await readHyperlabJson<{ experiments: HyperlabExperimentListItem[] }>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
       return body.experiments;
     },
@@ -57,7 +74,7 @@ export function useHyperlabFlagsQuery(organizationSlug: string) {
       const response = await client.flags.$get({ param: { organizationSlug } });
       const body = await readHyperlabJson<{ flags: HyperlabFlagListItem[] }>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
       return body.flags;
     },
@@ -75,7 +92,7 @@ export function useHyperlabDistributionsQuery(organizationSlug: string) {
       const response = await client["ota-distributions"].$get({ param: { organizationSlug } });
       const body = await readHyperlabJson<{ distributions: HyperlabOtaDistribution[] }>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
       return body.distributions;
     },
@@ -94,7 +111,7 @@ export function useHyperlabReadinessQuery(organizationSlug: string, experimentId
       });
       const body = await readHyperlabJson<{ readiness: HyperlabReadiness }>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
       return body.readiness;
     },
@@ -110,7 +127,7 @@ export function useHyperlabAudiencesQuery(organizationSlug: string) {
       const response = await client.audiences.$get({ param: { organizationSlug } });
       const body = await readHyperlabJson<{ audiences: HyperlabAudienceListItem[] }>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
       return body.audiences;
     },

@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
 import { releaseHistoryMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-history.messages";
+import { listPaginationMessages } from "@/packages/workspace/paging-lists/list-pagination.messages";
 import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -383,12 +384,14 @@ describe("Releases: history", () => {
       const newestFirst = Array.from({ length: total }, (_, index) => total - index);
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
       const pages = page.getByRole("navigation", {
-        name: uiText(overviewMessages.paginationLabel),
+        name: uiText(listPaginationMessages.paginationLabel),
       });
-      await pages.getByRole("button", { name: uiText(overviewMessages.nextPage) }).click();
+      await pages.getByRole("button", { name: uiText(listPaginationMessages.nextPage) }).click();
       await expectHistory(page, newestFirst.slice(HISTORY_PAGE_SIZE));
       expect((await readHistory(page)).at(-1)![2]).toContain(fullName(leaverName));
-      await pages.getByRole("button", { name: uiText(overviewMessages.previousPage) }).click();
+      await pages
+        .getByRole("button", { name: uiText(listPaginationMessages.previousPage) })
+        .click();
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
 
       await openReleases(page, project, { tab: "activity" });

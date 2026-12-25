@@ -21,7 +21,6 @@ import {
   writeDistributionLocation,
   distributionStatus,
   filterDistributions,
-  paginate,
   parseReleasesTab,
   truncateHash,
   type OtaDistributionView,
@@ -111,33 +110,6 @@ describe("filterDistributions", () => {
       ),
     ).toEqual(["b"]);
     expect(filterDistributions(rows, { query: "", status: "live", format: "all" })).toEqual([]);
-  });
-});
-
-describe("paginate", () => {
-  const items = Array.from({ length: 45 }, (_, index) => index);
-
-  it("returns the requested page and its range", () => {
-    expect(paginate(items, 2, 20)).toMatchObject({
-      items: items.slice(20, 40),
-      page: 2,
-      pageCount: 3,
-      start: 21,
-      end: 40,
-      total: 45,
-    });
-  });
-
-  it("clamps out-of-range pages", () => {
-    expect(paginate(items, 9, 20).page).toBe(3);
-    expect(paginate(items, 0, 20).page).toBe(1);
-    expect(paginate([], 4, 20)).toMatchObject({
-      items: [],
-      page: 1,
-      pageCount: 1,
-      start: 0,
-      end: 0,
-    });
   });
 });
 

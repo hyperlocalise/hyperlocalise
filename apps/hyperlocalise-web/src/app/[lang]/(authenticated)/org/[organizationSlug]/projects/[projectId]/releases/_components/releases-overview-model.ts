@@ -136,32 +136,6 @@ export function filterDistributions(
   });
 }
 
-export type Page<T> = {
-  items: T[];
-  page: number;
-  pageCount: number;
-  start: number;
-  end: number;
-  total: number;
-};
-
-/** Clamps `page` (1-based) into range so a shrinking list never shows an empty page. */
-export function paginate<T>(items: readonly T[], page: number, pageSize = RELEASES_PAGE_SIZE) {
-  const total = items.length;
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
-  const startIndex = (current - 1) * pageSize;
-  const pageItems = items.slice(startIndex, startIndex + pageSize);
-  return {
-    items: pageItems,
-    page: current,
-    pageCount,
-    start: total === 0 ? 0 : startIndex + 1,
-    end: startIndex + pageItems.length,
-    total,
-  } satisfies Page<T>;
-}
-
 /** Keeps the start and end of a public hash so it stays recognizable in a narrow column. */
 export function truncateHash(hash: string, head = 6, tail = 4) {
   if (hash.length <= head + tail + 1) {

@@ -53,15 +53,16 @@ import { releaseDistributionsTabMessages as tabMessages } from "./release-distri
 import { isReleaseNotFound, useReleaseComparisonQuery } from "./release-history-api";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
-import { paginate, type OtaDistributionView } from "./releases-overview-model";
+import { type OtaDistributionView } from "./releases-overview-model";
+import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "./releases-states";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 
 const CHANGE_FILTERS = ["all", "added", "updated", "removed"] as const;
 type ChangeFilter = (typeof CHANGE_FILTERS)[number];
@@ -457,7 +458,7 @@ function ComparisonChanges({
           ))}
         </Table>
       )}
-      <ReleasesPagination page={current} onPageChange={setPage} />
+      <ListPagination page={current} onPageChange={setPage} />
     </Rows>
   );
 }
