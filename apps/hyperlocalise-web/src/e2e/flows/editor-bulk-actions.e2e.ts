@@ -34,6 +34,7 @@ import {
   SAVED,
   scrollGridToBottom,
   scrollGridToTop,
+  scrollGridUpTo,
   scrollUntilNextPage,
   seedLargeSourceFile,
   seedTaskForFile,
@@ -191,10 +192,7 @@ describe("bulk actions in the editor", () => {
 
       await tickRows(page, [file.sourceText(from)]);
       await scrollUntilNextPage(page);
-      await editorRow(page, file.sourceText(to)).waitFor({
-        state: "attached",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await scrollGridUpTo(page, file.sourceText(to));
       await shiftClickRow(page, file.sourceText(to));
       await expectTicked(page, to - from + 1);
 
@@ -441,17 +439,25 @@ describe("bulk actions in the editor", () => {
 
   // @journey editor.tick.filter
   it(
-    "leaves out ticked strings that a search or a filter took off the list",
+    "selects and changes only the strings that a search or a filter shows",
     async () => {
       const { page, project, file, projectId } = await openAsManager();
       await openContentEditor(page, project, file.sourcePath);
 
-      // The first string is the open one, which the editor keeps open when a search hides it.
-      await tickRows(page, ["Your cart", "Pay now", "Cancel order"]);
-      await expectTicked(page, 3);
+      const selectAll = async (count: number) => {
+        await tickRows(page, []);
+        await page
+          .getByRole("button", {
+            name: uiText(contentEditorBulkBarMessages.selectAllVisible, { count }),
+            exact: true,
+          })
+          .click();
+        await expectTicked(page, count);
+      };
+
       await searchFor(page, "Cancel order");
       await expectQueueRows(page, ["Cancel order"]);
-      await expectTicked(page, 1);
+      await selectAll(1);
       await chooseBulkAction(page, bulkActionMessages.bulkLock);
       await expectResult(page, uiText(messages.stringsLocked, { count: 1 }));
       await expectLocks(projectId, inFrench("cancel"));
@@ -461,14 +467,15 @@ describe("bulk actions in the editor", () => {
         page,
         STRINGS.map(({ sourceText }) => sourceText),
       );
-      await tickRows(page, ["Your cart", "Pay now"]);
-      await expectTicked(page, 2);
-      await showHidden(page, false);
-      await expectTicked(page, 0);
       await tickRows(page, ["Shipping"]);
       await chooseBulkAction(page, bulkActionMessages.bulkHide);
       await expectResult(page, uiText(messages.stringsHidden, { count: 1 }));
       await expectHidden(projectId, "shipping");
+      await showHidden(page, true);
+      await expectQueueRows(page, ["Shipping"]);
+      await selectAll(1);
+      await chooseBulkAction(page, bulkActionMessages.bulkUnhide);
+      await expectHidden(projectId);
     },
     TIMEOUT,
   );

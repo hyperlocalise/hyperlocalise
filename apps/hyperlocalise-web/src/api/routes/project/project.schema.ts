@@ -884,6 +884,7 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   targetText: z.string(),
   originalTargetText: z.string().optional(),
   matchPercent: z.number(),
+  matchPenalty: z.number().optional(),
   matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),

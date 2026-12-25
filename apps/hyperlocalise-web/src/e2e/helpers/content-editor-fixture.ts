@@ -1061,6 +1061,20 @@ export const scrollGridToTop = (page: Page) => scrollGridTo(page, "top");
 /** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
 export const scrollGridToBottom = (page: Page) => scrollGridTo(page, "bottom");
 
+/** Scrolls the grid back up until it has drawn the row that shows a source text. */
+export async function scrollGridUpTo(page: Page, sourceText: string) {
+  const row = editorRow(page, sourceText);
+  await vi.waitFor(
+    async () => {
+      if ((await row.count()) === 0) {
+        await page.locator("[data-segment-row]").first().scrollIntoViewIfNeeded();
+      }
+      expect(await row.count()).toBe(1);
+    },
+    { timeout: EDITOR_TIMEOUT_MS, interval: 200 },
+  );
+}
+
 async function scrollGridTo(page: Page, end: "top" | "bottom") {
   await page
     .locator("[data-segment-row]")

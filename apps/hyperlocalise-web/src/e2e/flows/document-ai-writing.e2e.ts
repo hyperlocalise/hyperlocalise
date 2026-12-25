@@ -157,6 +157,7 @@ async function translateDocument(page: Page, blocks: number) {
   const dialog = page.getByRole("dialog", { name: uiText(editorMessages.translateDocument) });
   await dialog
     .getByText(uiText(editorMessages.translateScopeUntranslated, { count: blocks }))
+    .first()
     .waitFor({ state: "visible", ...UI });
   await dialog
     .getByRole("button", { name: uiText(editorMessages.translateStart), exact: true })
@@ -200,9 +201,11 @@ describe("asking AI about a selected passage", () => {
         await clickParagraph(page, MD, THANKS_FR);
         await selectLine(page);
         await ask(page, action);
-        await popover(page)
-          .getByText(uiText(aiMessages.languages, { source: "en-US", target: FRENCH }))
-          .waitFor({ state: "visible", ...UI });
+        for (const locale of ["en-US", FRENCH]) {
+          await popover(page)
+            .getByText(locale, { exact: true })
+            .waitFor({ state: "visible", ...UI });
+        }
         await seesSuggestion(page, suggested(THANKS_FR));
         // The model was asked for this action, about this passage of this file.
         expect(

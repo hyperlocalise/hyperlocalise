@@ -106,8 +106,8 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
 const mappingName = (column: string) => uiText(importMessages.mappingFor, { column });
 
 async function expectMapping(dialog: Locator, header: string, label: string) {
-  await propertyField(dialog, mappingName(header))
-    .getByText(label, { exact: true })
+  await dialog
+    .getByRole("button", { name: `${mappingName(header)}: ${label}`, exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 

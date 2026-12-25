@@ -597,7 +597,12 @@ export function useContentEditorMutations(input: {
       );
       const group = resolveGroupSave(input.groupScope, segment, mutationInput.variant);
       // Hidden is informational (hidden-string ADRs). Only an explicit lock blocks saves.
-      if (segment?.isLocked) {
+      // `isLocked` is for the queue's language: a string can be locked in that one only.
+      // go-svc refuses a save to another language that is locked too.
+      if (
+        segment?.isLocked &&
+        (mutationInput.targetLocale ?? input.targetLocale) === input.targetLocale
+      ) {
         throw new Error(
           intl.formatMessage(useContentEditorMutationsMessages.cannotEditLockedStringTranslation),
         );

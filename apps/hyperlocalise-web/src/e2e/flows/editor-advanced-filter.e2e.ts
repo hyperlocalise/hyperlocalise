@@ -889,11 +889,13 @@ describe("advanced filter in the editor", () => {
           includeLabelMode: "include_any",
           includeLabelIds: chosen,
         };
-        const full = waitForQueue(page, { advanced: filter });
+        let full: ReturnType<typeof waitForQueue> | undefined;
         await queueFilterField(page, fieldMessages.labels, async () => {
           const label = (index: number) =>
             page.getByRole("menuitemcheckbox", { name: tag(index), exact: true });
           for (let index = 0; index < limit; index += 1) {
+            // Ticking them all takes longer than the wait for one answer.
+            if (index === limit - 1) full = waitForQueue(page, { advanced: filter });
             if ((await label(index).getAttribute("aria-checked")) !== "true") {
               await label(index).click();
             }
@@ -907,7 +909,7 @@ describe("advanced filter in the editor", () => {
           await label(limit).click();
           expect(await label(limit).getAttribute("aria-checked")).toBe("false");
         });
-        await expectShown(page, await full, expectedKeys(seed, filter));
+        await expectShown(page, await full!, expectedKeys(seed, filter));
         const sizes = asked
           .map((url) => url.searchParams.get("queueAdvanced"))
           .filter((raw): raw is string => Boolean(raw))

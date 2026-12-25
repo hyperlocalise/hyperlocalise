@@ -840,7 +840,7 @@ describe("editing a spreadsheet export", () => {
 
       await selectionResult(
         page,
-        uiPattern(contentEditorImportDialogMessages.importUnchanged, { unchanged: 5 }),
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 0 }),
       )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });

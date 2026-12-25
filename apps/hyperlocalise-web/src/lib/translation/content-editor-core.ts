@@ -355,6 +355,7 @@ function toCatTranslationMemoryMatch(
     contextLabel: match.memoryName,
     ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
+    ...(match.matchPenalty ? { matchPenalty: match.matchPenalty } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
 }

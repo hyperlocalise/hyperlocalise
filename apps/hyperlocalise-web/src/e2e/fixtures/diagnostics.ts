@@ -45,7 +45,7 @@ export type TestDiagnosticsSession = {
   /** Captures a screenshot and error summary while the page is still at the failure state. */
   captureFailure(errors?: TestFailure[]): Promise<void>;
   /** Stops the active trace chunk, writing trace.zip only if the test failed. */
-  finish(failed: boolean): Promise<void>;
+  finish(failed: boolean, errors?: TestFailure[]): Promise<void>;
 };
 
 export function createTestDiagnosticsSession(input: {
@@ -122,7 +122,7 @@ export function createTestDiagnosticsSession(input: {
       }
     },
 
-    async finish(failed: boolean) {
+    async finish(failed, errors) {
       if (finished) {
         return;
       }
@@ -133,7 +133,7 @@ export function createTestDiagnosticsSession(input: {
       page.off("response", onResponse);
 
       if (failed) {
-        await this.captureFailure();
+        await this.captureFailure(errors);
       }
 
       if (tracingActive) {

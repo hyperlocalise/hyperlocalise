@@ -546,6 +546,7 @@ describe("hl sync options", () => {
           locale: FRENCH,
           skipUntranslatedFiles: true,
           skipUntranslatedStrings: true,
+          leavesOut: true,
         });
         expect(Object.keys(zipped)).toEqual([`${FRENCH}/${CART}`]);
         const pulledCart = await workspace.read("cart/fr-FR.json");

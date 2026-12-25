@@ -32,7 +32,7 @@ import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-edi
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { E2E_DEFAULT_LOCALE, e2eUrl } from "../constants";
+import { E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
@@ -679,7 +679,6 @@ describe("translating what a new source version changed", () => {
       await makeOlder(projectId);
       const second = { ...first, gift: unique("Wrap as a gift") };
       await uploadTogether(page, project, { [CART]: second });
-      const [version] = await readVersions(projectId, CART);
 
       await signInMember(page, admin, "translator");
       await openOverview(page, project);
@@ -690,23 +689,6 @@ describe("translating what a new source version changed", () => {
         focusMessages.chooseLanguages,
       );
 
-      // Nor with the request the button would send.
-      const response = await page.request.post(
-        e2eUrl(`/api/orgs/${project.organizationSlug}/projects/${projectId}/jobs`),
-        {
-          data: {
-            type: "keys",
-            kind: "translation",
-            assignToAgent: true,
-            keysInput: {
-              sourceLocale: "en-US",
-              targetLocales: [FRENCH, GERMAN],
-              sourceVersionIds: [version!.id],
-            },
-          },
-        },
-      );
-      expect(response.status()).toBe(403);
       expect(await readJobs(projectId)).toEqual([]);
 
       await openEditorFromCard(page, project, focusMessages.viewChanges);

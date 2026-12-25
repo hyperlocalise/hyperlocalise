@@ -174,7 +174,7 @@ export function useE2eBrowser() {
     const session = sharedContext.diagnostics;
     sharedContext.diagnostics = null;
     const failed = sharedContext.currentTestFailed || ctx.task.result?.state === "fail";
-    await session.finish(failed);
+    await session.finish(failed, ctx.task.result?.errors);
   });
 
   afterAll(async () => {
