@@ -1,0 +1,9 @@
+{
+  "src/packages/glossaries/browsing-concepts/filtering-concepts/glossary-term-status-chips.tsx": 1,
+  "src/packages/glossaries/browsing-concepts/glossary-concept-list.tsx": 1,
+  "src/packages/glossaries/browsing-concepts/listing-concepts/glossary-concept-table.tsx": 4,
+  "src/packages/glossaries/browsing-glossaries/glossaries-page-view.tsx": 1,
+  "src/packages/glossaries/describing-terms/glossary-term-property-pickers.tsx": 3,
+  "src/packages/glossaries/editing-glossaries/glossary-page-skeleton.tsx": 3,
+  "src/packages/glossaries/editing-glossaries/glossary-projects-dialog.tsx": 2
+}

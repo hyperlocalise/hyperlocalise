@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 
 import type { NativeProjectFixture } from "./issue-sheet-fixture";

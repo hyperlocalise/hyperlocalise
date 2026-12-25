@@ -26,10 +26,11 @@ import { TypographyP } from "@/components/ui/typography";
 import { GSC_PIPES_SLUG } from "@/lib/gsc/constants";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 
+import { searchConsoleMessages as messages } from "@/packages/domains/following-search/search-console.messages";
+
 import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
 import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 import { usePipesStatus } from "../../integrations/_components/pipes-connection-panel";
-import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
 
 export function DomainSearchConsoleConnect({
   organizationSlug,

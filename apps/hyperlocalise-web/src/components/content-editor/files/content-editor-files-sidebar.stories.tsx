@@ -19,7 +19,7 @@ import {
   TYPICAL_FILES,
   UNREADABLE_SAMPLE_PATH,
   WORST_FILES,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-samples.fixture";
+} from "@/packages/files/browsing-files/project-files-samples.fixture";
 
 import { ContentEditorFilesSidebar } from "./content-editor-files-sidebar";
 
@@ -33,9 +33,6 @@ const meta = {
     onSelectAllFiles: fn(),
     onHiddenFilesHiddenChange: fn(),
     fileActions: {
-      organizationSlug: "acme",
-      projectId: "project_1",
-      highlightLocale: "fr",
       onDownloadFile: fn(),
       onSetFileHidden: fn(),
     },

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AiUsageDimension } from "@/lib/reporting/ai-usage-origins";
+import type { AiUsageDimension } from "@/packages/reports/measuring-work/ai-usage-origins";
 import type {
   RateBasis,
   RatePricing,
@@ -22,8 +22,8 @@ import type {
   WordCountInterval,
   WordCountSplit,
   WordTaskStep,
-} from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+} from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 import type { GoSvcDownload, GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";

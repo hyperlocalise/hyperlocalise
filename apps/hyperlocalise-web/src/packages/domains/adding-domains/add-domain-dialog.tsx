@@ -1,0 +1,707 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { IconTile } from "@/components/ui/icon-tile";
+import { type FormEvent, useEffect, useId, useLayoutEffect, useState } from "react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  InfoIcon,
+} from "@phosphor-icons/react";
+import { observer } from "mobx-react-lite";
+import { useIntl } from "react-intl";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldSet,
+  FieldLegend,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/primitives/cn";
+import { Grid } from "@/components/ui/layout/grid";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+
+import {
+  AddDomainController,
+  supportedMarketRecommendations,
+  type AddDomainPorts,
+} from "./store/add-domain-controller";
+import { AddDomainStore, type AddDomainStep } from "./store/add-domain-store";
+
+import type {
+  AddDomainApi,
+  DomainMarket,
+  LinkedDomain,
+  MarketRecommendation,
+} from "./linked-domain";
+import { addDomainDialogMessages as messages } from "./add-domain-dialog.messages";
+
+type Project = { id: string; name: string };
+type Step = AddDomainStep;
+type MarketTier = "strong" | "emerging" | "discovery";
+function getMarketTier(market: MarketRecommendation): MarketTier {
+  if (market.top10Count >= 10) return "strong";
+  if (market.organicCount > 0 || market.organicEtv > 0 || market.hasOrganicVisibility) {
+    return "emerging";
+  }
+  return "discovery";
+}
+
+const MAX_MARKET_SELECTIONS = 16;
+
+/** Links a domain in four steps, or changes only its locales when `mode` is `edit`. */
+export const AddDomainDialog = observer(function AddDomainDialog({
+  open,
+  onOpenChange,
+  api,
+  markets,
+  initialDomainSlug,
+  mode = "create",
+  initialStep = "details",
+  initialLinkedDomain,
+  initialRecommendations = [],
+  initialSelectedMarketIds = [],
+  existingDomains = [],
+  projects = [],
+  projectsLoading = false,
+  onComplete,
+  onVerified,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  api: AddDomainApi;
+  /** Every market that research can cover. */
+  markets: readonly DomainMarket[];
+  initialDomainSlug?: string;
+  mode?: "create" | "edit";
+  initialStep?: Step;
+  initialLinkedDomain?: LinkedDomain;
+  initialRecommendations?: MarketRecommendation[];
+  initialSelectedMarketIds?: string[];
+  existingDomains?: { domainKey: string; status: string }[];
+  projects?: Project[];
+  projectsLoading?: boolean;
+  onComplete?: (domain: LinkedDomain) => void;
+  onVerified?: (domain: LinkedDomain) => void;
+}) {
+  const intl = useIntl();
+  const domainId = useId();
+  const ports: AddDomainPorts = {
+    api,
+    markets,
+    isVerifiedAlready: (key) =>
+      existingDomains.some((item) => item.domainKey === key && item.status === "verified"),
+    onVerified: (verified) => {
+      onVerified?.(verified);
+      onOpenChange(false);
+    },
+    onComplete: (completed) => {
+      onComplete?.(completed);
+      onOpenChange(false);
+    },
+  };
+  const [store] = useState(() => new AddDomainStore());
+  const [controller] = useState(() => new AddDomainController(store, ports));
+  useEffect(() => {
+    controller.configure(ports);
+  });
+
+  const { step, domain, linkedDomain, projectMode, projectId, method, recommendations } = store;
+  const { selectedMarketIds, needsMarket, isPending: pending } = store;
+  const error = store.error
+    ? (store.error.reason ?? intl.formatMessage(messages[store.error.code]))
+    : null;
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    store.start({
+      step: initialStep,
+      claimDomainSlug: initialDomainSlug,
+      linkedDomain: initialLinkedDomain,
+      recommendations:
+        initialRecommendations.length || mode !== "edit"
+          ? initialRecommendations
+          : supportedMarketRecommendations(markets),
+      selectedMarketIds:
+        initialSelectedMarketIds.length || !initialLinkedDomain
+          ? initialSelectedMarketIds
+          : initialLinkedDomain.marketIds,
+    });
+    if (mode !== "edit" && initialDomainSlug) {
+      void controller.claim();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once, when the dialog opens
+  }, [open]);
+
+  function close() {
+    if (!pending) onOpenChange(false);
+  }
+
+  function startClaim(event: FormEvent) {
+    event.preventDefault();
+    void controller.claim();
+  }
+
+  const record = linkedDomain?.challenges.dnsTxt;
+  return (
+    <Dialog open={open} onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : close())}>
+      <DialogContent size="2xl" scroll="content">
+        <form onSubmit={startClaim} className="grid gap-6">
+          <DialogHeader>
+            <DialogTitle>
+              {intl.formatMessage(mode === "edit" ? messages.editLocalesTitle : messages.title)}
+            </DialogTitle>
+            <DialogDescription>
+              {intl.formatMessage(
+                mode === "edit" ? messages.editLocalesDescription : messages.description,
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          {mode === "edit" ? null : (
+            <Grid
+              tagName="ol"
+              columns={{ base: 2, small: 4 }}
+              spacing="1.5u"
+              aria-label={intl.formatMessage(messages.title)}
+            >
+              {(["details", "connect", "markets", "project"] as const).map((item, index) => {
+                const labels = [
+                  messages.detailsStep,
+                  messages.connectStep,
+                  messages.marketsStep,
+                  messages.projectStep,
+                ];
+                const active = step === item;
+                const complete = ["details", "connect", "markets", "project"].indexOf(step) > index;
+                return (
+                  <li
+                    key={item}
+                    aria-current={active ? "step" : undefined}
+                    data-state={complete ? "complete" : active ? "current" : "upcoming"}
+                    className={cn(
+                      "flex items-center gap-2 border-b-2 pb-2 text-xs font-medium transition-colors",
+                      complete && "border-primary-border text-primary",
+                      active && "border-primary text-foreground",
+                      !active && !complete && "border-border text-muted-foreground",
+                    )}
+                  >
+                    <IconTile
+                      tone={complete || active ? "primary" : "subtle"}
+                      appearance={complete ? "solid" : "muted"}
+                      size="sm"
+                      shape="circle"
+                    >
+                      {complete ? <CheckCircleIcon /> : index + 1}
+                    </IconTile>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {intl.formatMessage(labels[index]!)}
+                    </Text>
+                    {active ? (
+                      <VisuallyHidden>{intl.formatMessage(messages.currentStep)}</VisuallyHidden>
+                    ) : null}
+                    {complete ? (
+                      <VisuallyHidden>{intl.formatMessage(messages.completedStep)}</VisuallyHidden>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </Grid>
+          )}
+          {error ? (
+            <Alert variant="destructive">
+              <InfoIcon />
+              <AlertTitle>{intl.formatMessage(messages.errorTitle)}</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
+          {step === "details" ? (
+            <>
+              <Field invalid={Boolean(error)}>
+                <FieldLabel htmlFor={domainId}>
+                  {intl.formatMessage(messages.domainLabel)}
+                </FieldLabel>
+                <Input
+                  id={domainId}
+                  value={domain}
+                  onChange={(event) => {
+                    store.setDomain(event.target.value);
+                  }}
+                  placeholder={intl.formatMessage(messages.domainPlaceholder)}
+                  autoComplete="url"
+                  aria-invalid={Boolean(error)}
+                />
+                <FieldDescription>
+                  {intl.formatMessage(messages.domainDescription)}
+                </FieldDescription>
+                {error ? <FieldError>{error}</FieldError> : null}
+              </Field>
+              <DialogFooter>
+                <Button
+                  type="submit"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.preparing)}
+                  disabled={!domain.trim()}
+                >
+                  {intl.formatMessage(messages.continue)}
+                  <ArrowRightIcon data-icon="inline-end" />
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+          {step === "connect" && linkedDomain && record ? (
+            <>
+              <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
+                <Box>
+                  <Title tagName="h3" typographyRole="group-title">
+                    {intl.formatMessage(messages.verifyDomain, { domain: linkedDomain.domainKey })}
+                  </Title>
+                  <Text size="small" tone="subtle">
+                    {intl.formatMessage(messages.verifyDescription)}
+                  </Text>
+                </Box>
+                <Badge variant="secondary">{intl.formatMessage(messages.pending)}</Badge>
+              </Row>
+              <FieldSet density="compact">
+                <FieldLegend variant="label">
+                  {intl.formatMessage(messages.verificationMethod)}
+                </FieldLegend>
+                <Grid columns={{ small: 3, base: 1 }} spacing="1u">
+                  {(
+                    [
+                      ["dns_txt", messages.dnsTxt, messages.dnsTxtDescription, true],
+                      ["html_file", messages.htmlFile, messages.htmlFileDescription, false],
+                      ["meta_tag", messages.metaTag, messages.metaTagDescription, false],
+                    ] as const
+                  ).map(([value, label, description, recommended]) => (
+                    <Button
+                      key={value}
+                      type="button"
+                      variant={method === value ? "default" : "outline"}
+                      aria-pressed={method === value}
+                      align="start"
+                      size="lg"
+                      height="content"
+                      onClick={() => {
+                        store.setMethod(value);
+                      }}
+                    >
+                      <Box tagName="span" display="grid" spacing="0.25u">
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                          <Text tagName="span" size="inherit">
+                            {intl.formatMessage(label)}
+                          </Text>
+                          {recommended ? (
+                            <Badge variant="secondary" size="sm">
+                              {intl.formatMessage(messages.recommended)}
+                            </Badge>
+                          ) : null}
+                        </Row>
+                        <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
+                          {intl.formatMessage(description)}
+                        </Text>
+                      </Box>
+                    </Button>
+                  ))}
+                </Grid>
+              </FieldSet>
+              {method === "dns_txt" ? (
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.host)} mono>
+                    {record.host}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.type)} mono>
+                    TXT
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.value)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
+                        {record.value}
+                      </Text>
+                      <CopyButton
+                        value={linkedDomain.challenges.dnsTxt.value}
+                        label={intl.formatMessage(messages.copyTxt)}
+                        variant="outline"
+                      />
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
+              ) : method === "html_file" ? (
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.path)} mono>
+                    {linkedDomain.challenges.htmlFile.path}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.contents)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
+                        {linkedDomain.challenges.htmlFile.body}
+                      </Text>
+                      <CopyButton
+                        value={linkedDomain.challenges.htmlFile.body}
+                        label={intl.formatMessage(messages.copyFile)}
+                        variant="outline"
+                      />
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
+              ) : (
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="panel"
+                  border="standard"
+                  background="faint"
+                  padding="2u"
+                  textSize="small"
+                >
+                  <Text size="inherit">{intl.formatMessage(messages.metaInstruction)}</Text>
+                  <Box
+                    display="flex"
+                    minWidth="0"
+                    alignY="center"
+                    spacing="1u"
+                    borderRadius="standard"
+                    background="canvas"
+                    padding="1u"
+                  >
+                    <code className="min-w-0 flex-1 truncate font-mono">
+                      {linkedDomain.challenges.metaTag.html}
+                    </code>
+                    <CopyButton
+                      value={linkedDomain.challenges.metaTag.html}
+                      label={intl.formatMessage(messages.copyMeta)}
+                      variant="outline"
+                    />
+                  </Box>
+                </Box>
+              )}
+              <Text role="status" size="small" tone="subtle">
+                {method === "dns_txt"
+                  ? intl.formatMessage(messages.dnsPropagation)
+                  : method === "html_file"
+                    ? intl.formatMessage(messages.fileReachable)
+                    : intl.formatMessage(messages.homepageReachable)}
+              </Text>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => store.goTo("details")}>
+                  <ArrowLeftIcon data-icon="inline-start" />
+                  {intl.formatMessage(messages.back)}
+                </Button>
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.findingMarkets)}
+                  onClick={() => void controller.recommendMarkets()}
+                >
+                  {intl.formatMessage(messages.continue)}
+                  <ArrowRightIcon data-icon="inline-end" />
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+          {step === "markets" ? (
+            <>
+              {mode === "edit" ? (
+                <Text size="small" tone="subtle">
+                  {intl.formatMessage(messages.editLocalesHelp, { domain })}
+                </Text>
+              ) : (
+                <Box>
+                  <Title tagName="h3" typographyRole="group-title">
+                    {intl.formatMessage(messages.marketsTitle)}
+                  </Title>
+                  <Text size="small" tone="subtle">
+                    {intl.formatMessage(messages.marketsDescription, { domain })}
+                  </Text>
+                  <Text size="xsmall" tone="subtle">
+                    {intl.formatMessage(messages.dataForSeo)}
+                  </Text>
+                </Box>
+              )}
+              {pending && !recommendations.length ? (
+                <Text role="status" size="small" tone="subtle">
+                  {intl.formatMessage(messages.findingMarkets)}
+                </Text>
+              ) : recommendations.length ? (
+                <Box display="grid" spacing="1.5u">
+                  {recommendations.map((market) =>
+                    (() => {
+                      const tier = getMarketTier(market);
+                      const selected = selectedMarketIds.includes(market.marketId);
+                      const tierLabel =
+                        tier === "strong"
+                          ? intl.formatMessage(messages.strongSignal)
+                          : tier === "emerging"
+                            ? intl.formatMessage(messages.emergingSignal)
+                            : intl.formatMessage(messages.newOpportunity);
+                      return (
+                        <label
+                          key={market.marketId}
+                          className={cn(
+                            "flex items-start gap-3 rounded-lg border border-s-4 p-3 transition-colors",
+                            selected
+                              ? "border-border bg-muted text-foreground"
+                              : "border-border bg-background",
+                            tier === "strong" && "border-s-success",
+                            tier === "emerging" && "border-s-warning",
+                            tier === "discovery" && "border-s-neutral-border",
+                          )}
+                        >
+                          <Checkbox
+                            checked={selectedMarketIds.includes(market.marketId)}
+                            disabled={
+                              !selected && selectedMarketIds.length >= MAX_MARKET_SELECTIONS
+                            }
+                            onCheckedChange={(checked) =>
+                              store.toggleMarket(market.marketId, checked === true)
+                            }
+                          />
+                          <Box tagName="span" display="grid" spacing="0.5u" textSize="small">
+                            <Row
+                              tagName="span"
+                              spacing="1.5u"
+                              alignX="spaceBetween"
+                              alignY="center"
+                              textWeight="medium"
+                            >
+                              <Text tagName="span" size="inherit">
+                                {markets.find((item) => item.id === market.marketId)?.label ??
+                                  market.marketId.replaceAll("-", " ")}
+                              </Text>
+                              <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
+                                {tierLabel}
+                              </Text>
+                            </Row>
+                            <Text tagName="span" tone="subtle" size="inherit">
+                              {intl.formatMessage(messages.rankingKeywords, {
+                                count: market.organicCount,
+                              })}
+                              {" · "}
+                              {intl.formatMessage(messages.estimatedVisits, {
+                                count: Math.round(market.organicEtv),
+                              })}
+                              {" · "}
+                              {intl.formatMessage(messages.topTen, { count: market.top10Count })}
+                            </Text>
+                          </Box>
+                        </label>
+                      );
+                    })(),
+                  )}
+                </Box>
+              ) : (
+                <Text size="small" tone="subtle">
+                  {intl.formatMessage(messages.noRecommendations)}
+                </Text>
+              )}
+              {selectedMarketIds.length >= MAX_MARKET_SELECTIONS ? (
+                <Text role="status" size="small" tone="subtle">
+                  {intl.formatMessage(messages.marketSelectionLimit)}
+                </Text>
+              ) : null}
+              {needsMarket ? (
+                <Text role="alert" size="small" tone="critical">
+                  {intl.formatMessage(messages.marketSelectionRequired)}
+                </Text>
+              ) : null}
+              <DialogFooter>
+                {mode === "edit" ? (
+                  <>
+                    <Button type="button" variant="outline" onClick={close}>
+                      {intl.formatMessage(messages.cancel)}
+                    </Button>
+                    <Button
+                      type="button"
+                      pending={pending}
+                      pendingLabel={intl.formatMessage(messages.finishing)}
+                      disabled={needsMarket}
+                      onClick={() => void controller.saveMarkets()}
+                    >
+                      <CheckIcon data-icon="inline-start" />
+                      {intl.formatMessage(messages.saveSelectedMarkets)}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button type="button" variant="outline" onClick={() => store.goTo("connect")}>
+                      <ArrowLeftIcon data-icon="inline-start" />
+                      {intl.formatMessage(messages.back)}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={pending || needsMarket}
+                      onClick={() => store.goTo("project")}
+                    >
+                      {intl.formatMessage(messages.continueToProject)}
+                      <ArrowRightIcon data-icon="inline-end" />
+                    </Button>
+                  </>
+                )}
+              </DialogFooter>
+            </>
+          ) : null}
+          {step === "project" && mode !== "edit" ? (
+            <>
+              <Box>
+                <Title tagName="h3" typographyRole="group-title">
+                  {intl.formatMessage(messages.projectTitle)}
+                </Title>
+                <Text size="small" tone="subtle">
+                  {intl.formatMessage(messages.projectDescription, { domain })}
+                </Text>
+              </Box>
+              <FieldSet density="compact">
+                <FieldLegend variant="label">
+                  {intl.formatMessage(messages.projectAttachment)}
+                </FieldLegend>
+                <Text size="small" tone="subtle">
+                  {intl.formatMessage(messages.lastStep)}
+                </Text>
+                <Grid columns={{ small: 3, base: 1 }} spacing="1u">
+                  <Button
+                    type="button"
+                    variant={projectMode === "create" ? "default" : "outline"}
+                    aria-pressed={projectMode === "create"}
+                    align="start"
+                    size="lg"
+                    height="content"
+                    onClick={() => {
+                      store.setProjectMode("create");
+                    }}
+                  >
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.createProject)}
+                      </Text>
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
+                        {intl.formatMessage(messages.namedAfterDomain)}
+                      </Text>
+                    </Box>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={projectMode === "existing" ? "default" : "outline"}
+                    disabled={projectsLoading || projects.length === 0}
+                    aria-pressed={projectMode === "existing"}
+                    align="start"
+                    size="lg"
+                    height="content"
+                    onClick={() => {
+                      store.setProjectMode("existing");
+                    }}
+                  >
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.existingProject)}
+                      </Text>
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
+                        {projectsLoading
+                          ? intl.formatMessage(messages.loadingProjects)
+                          : projects.length
+                            ? intl.formatMessage(messages.availableProjects, {
+                                count: projects.length,
+                              })
+                            : intl.formatMessage(messages.noProjects)}
+                      </Text>
+                    </Box>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={projectMode === "unassigned" ? "default" : "outline"}
+                    aria-pressed={projectMode === "unassigned"}
+                    align="start"
+                    size="lg"
+                    height="content"
+                    onClick={() => {
+                      store.setProjectMode("unassigned");
+                    }}
+                  >
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.leaveUnassigned)}
+                      </Text>
+                      <Text tagName="span" size="xsmall" weight="regular" tone="inherit">
+                        {intl.formatMessage(messages.assignLater)}
+                      </Text>
+                    </Box>
+                  </Button>
+                </Grid>
+                {projectMode === "existing" ? (
+                  <Field invalid={Boolean(error)}>
+                    <FieldLabel htmlFor={`${domainId}-project`}>
+                      {intl.formatMessage(messages.existingProject)}
+                    </FieldLabel>
+                    <select
+                      id={`${domainId}-project`}
+                      className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                      value={projectId}
+                      onChange={(event) => {
+                        store.setProjectId(event.target.value);
+                      }}
+                    >
+                      <option value="">{intl.formatMessage(messages.selectExisting)}</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                    {error ? <FieldError>{error}</FieldError> : null}
+                  </Field>
+                ) : null}
+              </FieldSet>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => store.goTo("markets")}>
+                  <ArrowLeftIcon data-icon="inline-start" />
+                  {intl.formatMessage(messages.back)}
+                </Button>
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.finishing)}
+                  disabled={needsMarket}
+                  onClick={() => void controller.link()}
+                >
+                  <CheckIcon data-icon="inline-start" />
+                  {intl.formatMessage(messages.addSelectedMarkets)}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+});

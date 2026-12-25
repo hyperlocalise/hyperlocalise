@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import type { ProjectScreenshot } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshot } from "@/packages/screenshots/describing-screenshots/screenshot";
 import { announce } from "@ui-sdk/core";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -38,14 +38,14 @@ import { uploadVisualContextScreenshotFile } from "@/lib/translation/upload-nati
 import {
   createUploadRows,
   runProjectScreenshotUploads,
-  type ProjectScreenshotUploadRow,
 } from "@/lib/visual-context/project-screenshot-uploads";
+import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 import {
   PROJECT_SCREENSHOT_PAGE_SIZE,
   PROJECT_SCREENSHOT_ZIP_MAX,
   type ProjectScreenshotListQuery,
-  type ProjectScreenshotMatchStatus,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMatchStatus } from "@/packages/screenshots/describing-screenshots/screenshot";
 
 import { useProjectPageQuery } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
@@ -55,14 +55,14 @@ import {
   matchScopeBody,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
-} from "./project-screenshots-match-dialog";
-import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
+} from "@/packages/screenshots/matching-strings/match-strings-dialog";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import {
   DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  ProjectScreenshotsPageContentView,
+  ScreenshotsPage,
   type ProjectScreenshotMatchOutcome,
   type ProjectScreenshotsQueryState,
-} from "./project-screenshots-page-content-view";
+} from "@/packages/screenshots/managing-screenshots/screenshots-page";
 import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -495,7 +495,7 @@ export function ProjectScreenshotsPageContent({
 
   return (
     <>
-      <ProjectScreenshotsPageContentView
+      <ScreenshotsPage
         coverageCard={
           isProviderProject ? null : (
             <ContextCoverageCard

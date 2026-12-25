@@ -16,13 +16,13 @@ import {
   createReportsWordCounts,
   reportsActivity,
   reportsAiUsage,
-  reportsBudgets,
   reportsContributors,
   reportsCosts,
   reportsLaraAiUsage,
   reportsLoggedTime,
-} from "@/components/reports/reports.fixture";
-import { DEFAULT_REPORTS_STATE } from "@/components/reports/reports-url-state";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsBudgets } from "@/packages/reports/pricing-work/pricing-work.fixture";
+import { DEFAULT_REPORTS_STATE } from "@/packages/reports/filtering-reports/reports-url-state";
 import type { InternalReport } from "@/lib/go-svc/go-svc-reports-api";
 
 import { formatReportDates, reportEmailContent, reportEmailFilters } from "./report-email-content";

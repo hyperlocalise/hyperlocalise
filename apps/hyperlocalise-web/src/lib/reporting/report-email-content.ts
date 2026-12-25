@@ -25,11 +25,15 @@ import type {
   WordCountRow,
   WordCountsReport,
 } from "@/lib/go-svc/go-svc-reports-api";
-import type { ReportEmailReport } from "@/components/reports/report-email-view";
-import type { ReportsUrlState } from "@/components/reports/reports-url-state";
-import type { AiUsageDimension } from "@/lib/reporting/ai-usage-origins";
-import { describeChange } from "@/lib/reporting/report-period";
-import type { ReportStep, ReportUnit, WordTaskStep } from "@/lib/reporting/report-units";
+import type { ReportEmailReport } from "@/packages/reports/emailing-reports/report-email-view";
+import type { ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
+import type { AiUsageDimension } from "@/packages/reports/measuring-work/ai-usage-origins";
+import { describeChange } from "@/packages/reports/measuring-work/report-period";
+import type {
+  ReportStep,
+  ReportUnit,
+  WordTaskStep,
+} from "@/packages/reports/measuring-work/report-units";
 
 /**
  * What a report's email says: its headline figures and the first rows of its table, from the same

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -273,7 +274,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
       expect(await exportScopeButton(dialog, "filtered").isDisabled()).toBe(true);
       expect(await exportScopeButton(dialog, "complete").isEnabled()).toBe(true);
       await dialog
-        .getByText(uiText(messages.exportFilteredHint), { exact: true })
+        .getByText(uiText(exportGlossaryDialogMessages.exportFilteredHint), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
 
       await dialog.getByRole("button", { name: uiText(messages.cancelEdit), exact: true }).click();

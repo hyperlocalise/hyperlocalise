@@ -17,7 +17,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { aiModelName } from "@/components/reports/ai-model-name";
+import { aiGroupLabel } from "@/packages/reports/showing-figures/ai-usage-labels";
 import { Text } from "@/components/ui/typography";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
@@ -69,7 +70,7 @@ export function BillingAiUsageCard({
   const rows = (usageQuery.data?.rows ?? [])
     .map((row) => ({
       key: row.key ?? "none",
-      label: aiGroupLabel(intl, "area", row),
+      label: aiGroupLabel(intl, "area", row, aiModelName),
       charge: Number(row.chargeUsd),
     }))
     .filter((row) => row.charge > 0)
