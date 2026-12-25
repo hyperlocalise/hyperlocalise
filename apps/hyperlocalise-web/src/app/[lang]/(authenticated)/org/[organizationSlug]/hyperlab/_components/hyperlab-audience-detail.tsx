@@ -22,21 +22,12 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Grid } from "@/components/ui/layout/grid";
-import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -74,8 +65,7 @@ import { libraryPaths, usageFromError, usageOf } from "./hyperlab-usage";
 import {
   AudienceUsageTable,
   DeleteSharedItem,
-  ExperimentLink,
-  ExperimentProjects,
+  ExperimentList,
   SaveErrorAlert,
 } from "./hyperlab-usage-ui";
 
@@ -533,87 +523,62 @@ function AudienceReviewDialog({
   }));
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !isPending && onCancel()}>
-      <AlertDialogContent size="xl">
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.confirmTitle} values={{ name }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.confirmDescription} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <dl className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-2">
-          {(
-            [
-              [messages.currentRules, current],
-              [messages.proposedRules, proposed],
-            ] as const
-          ).map(([label, criterion]) => (
-            <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
-              <dt className="text-xs text-muted-foreground">
-                <FormattedMessage {...label} />
-              </dt>
-              <dd className="break-words">
-                {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
-              </dd>
-            </Rows>
-          ))}
-        </dl>
-        <ScrollArea maxHeight="medium">
-          <Rows spacing="1.5u" textSize="small">
-            {groups.map((group) =>
-              group.experiments.length > 0 ? (
-                <Rows key={group.title.defaultMessage as string} spacing="0.5u">
-                  <Text size="xsmall" weight="medium" tone="subtle">
-                    <FormattedMessage {...group.title} />
-                  </Text>
-                  <List spacing="0.5u">
-                    {group.experiments.map((experiment) => (
-                      <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
-                        <ExperimentLink
-                          organizationSlug={organizationSlug}
-                          experiment={experiment}
-                        />
-                        <Text tagName="span" size="xsmall" tone="subtlest">
-                          {experiment.wholeExperiment
-                            ? null
-                            : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
-                          <ExperimentProjects experiment={experiment} />
-                        </Text>
-                      </li>
-                    ))}
-                  </List>
-                </Rows>
-              ) : null,
-            )}
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && onCancel()}
+      title={<FormattedMessage {...messages.confirmTitle} values={{ name }} />}
+      description={<FormattedMessage {...messages.confirmDescription} />}
+      confirmLabel={<FormattedMessage {...messages.confirmButton} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      pending={isPending}
+      failure={
+        !error ? null : usageFromError(error) ? (
+          <Alert intent="warning" announce="urgent">
+            <WarningIcon weight="fill" />
+            <AlertDescription>
+              <FormattedMessage {...messages.usageChanged} />
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <SaveErrorAlert error={error} />
+        )
+      }
+      onConfirm={onConfirm}
+    >
+      <dl className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-2">
+        {(
+          [
+            [messages.currentRules, current],
+            [messages.proposedRules, proposed],
+          ] as const
+        ).map(([label, criterion]) => (
+          <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
+            <dt className="text-xs text-muted-foreground">
+              <FormattedMessage {...label} />
+            </dt>
+            <dd className="wrap-anywhere">
+              {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
+            </dd>
           </Rows>
-        </ScrollArea>
-        {error ? (
-          usageFromError(error) ? (
-            <Alert intent="warning" announce="urgent">
-              <AlertDescription>
-                <FormattedMessage {...messages.usageChanged} />
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <SaveErrorAlert error={error} />
-          )
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            pending={isPending}
-            pendingLabel={<FormattedMessage {...messages.saving} />}
-            onClick={onConfirm}
-          >
-            <FormattedMessage {...messages.confirmButton} />
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        ))}
+      </dl>
+      <ScrollArea maxHeight="medium">
+        <Rows spacing="2u">
+          {groups.map((group) =>
+            group.experiments.length > 0 ? (
+              <Rows key={group.title.defaultMessage as string} spacing="1u">
+                <Title tagName="h3" typographyRole="row-title">
+                  <FormattedMessage {...group.title} />
+                </Title>
+                <ExperimentList
+                  organizationSlug={organizationSlug}
+                  experiments={group.experiments}
+                />
+              </Rows>
+            ) : null,
+          )}
+        </Rows>
+      </ScrollArea>
+    </ConfirmDialog>
   );
 }

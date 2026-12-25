@@ -399,7 +399,7 @@ describe("flag editor", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/is running/)).toBeInTheDocument();
-    const value = within(dialog).getByLabelText("JSON value");
+    const value = within(dialog).getByRole("textbox", { name: "JSON value" });
     fireEvent.change(value, { target: { value: '{"label":"Order"}' } });
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(await within(dialog).findByText("Your changes were not saved")).toBeInTheDocument();

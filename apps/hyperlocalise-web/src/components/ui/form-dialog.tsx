@@ -12,7 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  type ComponentProps,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { isComposing } from "@ui-sdk/core";
 import {
   ArrowsInSimpleIcon,
@@ -76,7 +83,11 @@ export function FormDialog({
   children,
 }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** `details.reason` says how it was closed, except by its own buttons. */
+  onOpenChange: (
+    open: boolean,
+    details?: Parameters<NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>>[1],
+  ) => void;
   title: ReactNode;
   /** Read out, not shown. What people have to know goes in a field's help text or in `note`. */
   description: ReactNode;
@@ -154,9 +165,9 @@ export function FormDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(nextOpen) => {
+      onOpenChange={(nextOpen, details) => {
         if (!nextOpen && expanded) expanded.onBack();
-        else onOpenChange(nextOpen);
+        else onOpenChange(nextOpen, details);
       }}
     >
       <DialogContent
