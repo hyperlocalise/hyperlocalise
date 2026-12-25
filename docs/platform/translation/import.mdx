@@ -24,6 +24,7 @@ A translation-file import is different from [importing a translation memory](/pl
 | --- | --- |
 | A file in the **same format** as the source (for example `.json` beside `.json`) | Keys in the translation file map to the source file's keys. In a Rails YAML file, the locale at the top (`fr:`) stands for the source's (`en:`), and plurals can hold the forms the target language needs, such as `few` and `many` for Polish. |
 | A **bilingual XLIFF** file (`.xlf`, `.xliff`, `.xlif`) | Source and target units are read together. Hyperlocalise matches units by `id`, `resname`, or `name`, including when the XLIFF `id` is a tool-specific identifier. Pick the source file the XLIFF belongs to. |
+| A **Trados** or **memoQ** file (`.sdlxliff`, `.mqxliff`, `.mqxlz`) | The source file must be from the same tool. Only segments confirmed in the file can be approved. Drafts go to review, and locked segments are locked for the language. See [Trados Studio and memoQ files](/platform/file-formats#trados-studio-and-memoq-files). |
 | An **Apple String Catalog** (`.xcstrings`) with translations | Each string's locale variants import into the project. You can upload one catalog per locale or a multilingual catalog. |
 
 For each row, the dialog shows how many strings or units already carry a translation and which target locale the file names. When the locale is not in the project yet, choose one from the list before importing.

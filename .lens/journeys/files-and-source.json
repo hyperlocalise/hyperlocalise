@@ -151,6 +151,11 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.cat",
+              "title": "Trados and memoQ files keep each segment's status and lock",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.documents",
               "title": "Subtitles, MDX, AsciiDoc, plain text and PDF",
               "who": "Manager"

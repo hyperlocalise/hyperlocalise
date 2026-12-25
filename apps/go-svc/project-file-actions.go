@@ -193,6 +193,9 @@ func translationFileFamily(filename string) string {
 		return "html"
 	case "xlf", "xlif":
 		return "xliff"
+	case "mqxlz":
+		// The same document, zipped.
+		return "mqxliff"
 	}
 	return extension
 }
