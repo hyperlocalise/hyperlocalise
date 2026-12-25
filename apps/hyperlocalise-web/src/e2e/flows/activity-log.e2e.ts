@@ -274,9 +274,7 @@ describe("activity log", () => {
       const entry = activityEntry(page, text);
       await entry.waitFor({ state: "visible", timeout: 30_000 });
       await entry
-        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }), {
-          exact: true,
-        })
+        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }))
         .waitFor({ state: "visible" });
       await entry.getByRole("button", { name: uiText(messages.showDetails) }).click();
       for (const detail of [keyName, keyPrefix, created!.targetId, project.projectId]) {

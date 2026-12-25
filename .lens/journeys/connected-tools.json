@@ -15,6 +15,11 @@
           "who": "Developer",
           "steps": [
             {
+              "id": "connect.github.project",
+              "title": "Sync it from the project's Sync page, by hand or on a push",
+              "who": "Developer"
+            },
+            {
               "id": "connect.github.once",
               "title": "One run for each push, and none for a forged one",
               "who": "System"
@@ -113,6 +118,18 @@
               "id": "connect.schedule.trouble",
               "title": "A run fails or is still going, or its connection is removed",
               "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "connect.several",
+          "title": "Run several syncs in one project",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.several.clash",
+              "title": "A sync that would clash with another one is refused",
+              "who": "Developer"
             }
           ]
         },
@@ -293,6 +310,11 @@
                   "id": "connect.cms.webflow.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.webflow.sync",
+                  "title": "Keep a collection in step with a project, and leave text that someone wrote in Webflow",
+                  "who": "Manager"
                 }
               ]
             },
@@ -335,6 +357,11 @@
                   "id": "connect.cms.storyblok.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.storyblok.sync",
+                  "title": "Keep a folder in step with a project: stories come in, and approved text goes back to the story",
+                  "who": "Manager"
                 }
               ]
             },
@@ -377,6 +404,11 @@
                   "id": "connect.cms.sanity.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.sanity.sync",
+                  "title": "Keep a document type in step with a project: documents come in, and each translation is a linked draft",
+                  "who": "Manager"
                 }
               ]
             },
@@ -419,6 +451,11 @@
                   "id": "connect.cms.intercom.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.intercom.sync",
+                  "title": "Keep a collection in step with a project: articles come in, and approved text goes back as a draft",
+                  "who": "Manager"
                 }
               ]
             },
@@ -450,6 +487,11 @@
                 {
                   "id": "connect.cms.notion.database",
                   "title": "Translate the rows of a database into rows of their own",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.sync",
+                  "title": "Keep pages in step with a project: text comes in, and each translation goes to a page of its own",
                   "who": "Manager"
                 }
               ]
@@ -498,6 +540,11 @@
                   "id": "connect.cms.zendesk.disconnect",
                   "title": "Disconnect, and keep the translations",
                   "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.zendesk.sync",
+                  "title": "Keep a section in step with a project: articles come in, and approved text goes back as a draft",
+                  "who": "Manager"
                 }
               ]
             }
@@ -651,6 +698,11 @@
               "id": "connect.email.hubspot.disconnect",
               "title": "Keep translators out, and keep the translations after disconnecting",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.hubspot.sync",
+              "title": "Keep emails in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
             }
           ]
         },
@@ -703,6 +755,11 @@
               "id": "connect.email.braze.disconnect",
               "title": "Keep translators out, and keep the translations after disconnecting",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.braze.sync",
+              "title": "Keep templates in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
             }
           ]
         },
@@ -740,6 +797,11 @@
               "id": "connect.email.mailchimp.disconnect",
               "title": "Disconnect, and keep the translations",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.mailchimp.sync",
+              "title": "Keep campaigns in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
             }
           ]
         },
@@ -777,6 +839,11 @@
               "id": "connect.email.iterable.disconnect",
               "title": "Disconnect, and keep the translations",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.iterable.sync",
+              "title": "Keep templates in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
             }
           ]
         },
@@ -824,6 +891,11 @@
               "id": "connect.email.customerio.connect",
               "title": "A key from another region, translators kept out, and translations kept after disconnecting",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.customerio.sync",
+              "title": "Keep campaigns in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
             }
           ]
         },
@@ -861,6 +933,11 @@
               "id": "connect.email.loops.connect",
               "title": "A wrong key, translators kept out, and translations kept after disconnecting",
               "who": "Admin"
+            },
+            {
+              "id": "connect.email.loops.sync",
+              "title": "Keep every email in step with a project, and leave a copy that somebody changed",
+              "who": "Manager"
             }
           ]
         }

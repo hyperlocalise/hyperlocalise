@@ -27,6 +27,7 @@ import {
 import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { stringHeaderMessages } from "../../packages/content-editor/editing-one-string/string-header.messages";
@@ -851,7 +852,7 @@ describe("a translator's everyday loop in the content editor", () => {
           expect(refused.status()).toBe(500);
           // The editor shows the failure on the string, not as a toast.
           await segmentEditor(page)
-            .getByText(uiText(contentEditorWorkspaceContainerMessages.saveFailedLabel))
+            .getByText(uiText(useContentEditorMutationsMessages.failedToSaveTranslation))
             .first()
             .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
           expect(await segmentText(page)).toBe(ADD_IN_FRENCH);

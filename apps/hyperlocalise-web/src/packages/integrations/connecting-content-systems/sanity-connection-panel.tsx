@@ -65,6 +65,7 @@ export type SanityConnectionMethods = {
 export function SanityConnectionPanel({
   service,
   connection,
+  syncs,
   methods: { canConnect, canSignIn, canUseToken },
   projects,
   canManage,
@@ -189,6 +190,7 @@ export function SanityConnectionPanel({
       failure={failure.notice}
       done={done.markAt()}
       icon={service.logo}
+      syncs={syncs}
       isConnected={isConnected}
       state={
         needsReauthorization

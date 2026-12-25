@@ -40,6 +40,7 @@ import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { ConnectionDisconnectDialog } from "@/packages/integrations/browsing-integrations/disconnect-dialog";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
@@ -84,7 +85,10 @@ export function GitLabServerConnectionPanel({
   onSave,
   onMakeDefault,
   onDisconnect,
+  syncs,
 }: {
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   connections: readonly GitLabConnection[];
   isLoading: boolean;
   isError: boolean;
@@ -215,6 +219,7 @@ export function GitLabServerConnectionPanel({
 
   return (
     <CollapsibleIntegrationRow
+      syncs={syncs}
       name={intl.formatMessage(messages.name)}
       description={
         isError

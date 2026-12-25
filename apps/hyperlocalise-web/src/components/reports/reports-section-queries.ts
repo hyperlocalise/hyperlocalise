@@ -13,6 +13,7 @@
 import type { ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 
 import { reportDates, type ReportView } from "@/packages/reports/filtering-reports/report-dates";
+import { defaultReportStep } from "@/packages/reports/filtering-reports/reports-url-state";
 
 /** What each section of the Reports page asks go-svc for, from the page's state. */
 
@@ -39,8 +40,13 @@ function scope({ state, today, startedDay }: SectionInput) {
   };
 }
 
+/** The step a section is asked for: the chosen one, or its tab's own. */
+function stepOf({ state }: SectionInput) {
+  return optional(state.step ?? defaultReportStep(state.tab));
+}
+
 export function activityQuery(input: SectionInput) {
-  return compact({ ...scope(input), step: input.state.step });
+  return compact({ ...scope(input), step: stepOf(input) });
 }
 
 export function stepTimesQuery(input: SectionInput) {
@@ -73,7 +79,7 @@ export function wordCountsQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: state.unit,
-    step: state.step,
+    step: stepOf(input),
     mode: state.mode,
     groupBy: state.groupBy,
     page: String(state.page),
@@ -85,7 +91,7 @@ export function wordSeriesQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: state.unit,
-    step: state.step,
+    step: stepOf(input),
     mode: state.mode,
     split: state.split,
     per: optional(state.per),
@@ -100,7 +106,7 @@ export function contributorsQuery(input: SectionInput) {
   return compact({
     ...scope(input),
     unit: input.state.unit,
-    step: input.state.step,
+    step: stepOf(input),
     person: optional(input.state.person),
   });
 }

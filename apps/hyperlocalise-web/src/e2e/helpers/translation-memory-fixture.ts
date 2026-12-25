@@ -289,6 +289,15 @@ async function chooseOption(dialog: Locator, label: string, option: string) {
   await row.waitFor({ state: "hidden" });
 }
 
+/** Presses one of the buttons that stand side by side for an import option. */
+async function pressOption(scope: Locator, label: string, option: string) {
+  const button = scope
+    .getByRole("group", { name: label, exact: true })
+    .getByRole("button", { name: option, exact: true });
+  await button.click();
+  await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+}
+
 /** A field of an export dialog that says its name before its value, such as "Include: Keys". */
 export function exportField(dialog: Locator, name: string) {
   return dialog.getByRole("button", { name: `${name}:` });
@@ -583,14 +592,14 @@ export async function previewMemoryImport(
   await preview.waitFor({ state: "visible", timeout: 60_000 });
   const report = page.getByTestId("page-translation-memory-import");
   if (choices.approved) {
-    await chooseOption(
+    await pressOption(
       report,
       uiText(memoryImportOptionsFieldsMessages.importReviewStatusLabel),
       uiText(memoryImportOptionsFieldsMessages.importReviewStatusApproved),
     );
   }
   if (choices.overwrite) {
-    await chooseOption(
+    await pressOption(
       report,
       uiText(memoryImportOptionsFieldsMessages.importConflictModeLabel),
       uiText(memoryImportOptionsFieldsMessages.importConflictModeOverwrite),

@@ -70,6 +70,7 @@ async function signInWithDomains() {
   const page = getE2ePage();
   await page.context().clearCookies();
   const admin = await loginAsAdmin(page);
+  // The suggested markets come from DataForSEO.
   await enableWorkspaceFlag(admin, "workspace-domains");
   await openDomains(page, admin);
   return { page, admin };
@@ -268,7 +269,6 @@ describe("a domain that two workspaces want", () => {
       const other = await openSecondBrowser(page);
       try {
         const rival: EmulatorIdentity = await loginAsAdmin(other.page);
-        await enableWorkspaceFlag(rival, "workspace-domains");
         await openDomains(other.page, rival);
         const loser = await startLinkingDomain(other.page, domain);
         await chooseMethod(loser, "dns_txt");

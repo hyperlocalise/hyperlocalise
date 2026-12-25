@@ -79,6 +79,11 @@
             {
               "id": "files.drive.access",
               "title": "Access to the drive is lost, and comes back after a new connection"
+            },
+            {
+              "id": "files.drive.sync",
+              "title": "Keep a folder in step with a project: files come in, and translations go to a folder beside it",
+              "who": "Manager"
             }
           ]
         },

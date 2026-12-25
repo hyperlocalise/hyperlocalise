@@ -979,7 +979,7 @@ func (c *screenshotsClient) putObject(ctx context.Context, upload screenshotUplo
 }
 
 func isLoopbackURLHost(host string) bool {
-	return host == "localhost" || host == "127.0.0.1" || host == "::1"
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") || host == "127.0.0.1" || host == "::1"
 }
 
 type screenshotListFilter struct {

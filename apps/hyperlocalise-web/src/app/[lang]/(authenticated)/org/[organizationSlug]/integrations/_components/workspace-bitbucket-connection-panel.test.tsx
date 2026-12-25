@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   disconnectBitbucket: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { devTools: mocks }, loading: mocks.tokenLoading }),
 }));

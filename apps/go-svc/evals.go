@@ -51,7 +51,12 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 	route := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		method, path, _ := strings.Cut(pattern, " ")
 		registerAuthenticated(mux, verifier, method+" "+base+path, h.workspaceHandle(
-			workspaceEvalsFlag, "Evals are not enabled for this workspace", "Only admins and localization managers can use evals", allow, fn))
+			"Only admins and localization managers can use evals", allow, func(r *http.Request, actor workspaceActor) (any, int, error) {
+				if err := h.workspace.requireFlag(r.Context(), actor, workspaceEvalsFlag, "Evals are not enabled for this workspace"); err != nil {
+					return nil, 0, err
+				}
+				return fn(r, actor)
+			}))
 	}
 	route("GET /test-sets", api.listTestSets)
 	route("POST /test-sets", api.createTestSet)

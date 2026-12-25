@@ -221,9 +221,8 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
 
     const queriesItem = annotated
@@ -255,9 +254,8 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
 
     const flaggedItems = annotated
@@ -279,9 +277,8 @@ describe("filterNavigationByWorkspaceFlags", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -307,9 +304,8 @@ describe("filterNavigationByWorkspaceFlags", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -334,9 +330,8 @@ describe("groupPreviewNavigationGroups", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -367,9 +362,8 @@ describe("groupPreviewNavigationGroups", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

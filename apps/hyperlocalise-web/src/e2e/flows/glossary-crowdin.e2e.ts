@@ -336,9 +336,10 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
         new RegExp(`/glossaries/${liveGlossaryId(glossary)}$`),
       );
       const row = libraryRow(page, glossary.name);
-      await expect
-        .poll(async () => row.innerText(), { timeout: UI_TIMEOUT_MS })
-        .toContain(`${CROWDIN} · ${uiText(glossariesTableMessages.sourceReadOnly)}`);
+      await expect.poll(async () => row.innerText(), { timeout: UI_TIMEOUT_MS }).toContain(CROWDIN);
+      await row
+        .getByRole("img", { name: uiText(glossariesTableMessages.sourceViewOnly), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await row.innerText()).toContain(storefront.name);
 
       // Each project shows only the Crowdin glossaries linked to it.

@@ -276,7 +276,8 @@ describe("uploading a file that already holds translations", () => {
       const file = catalogFile(CATALOG);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(uiText(filesToUploadMessages.catalogBadge, { source: "en-US", count: 2 }))
+        .getByText(uiPattern(filesToUploadMessages.catalogBadge, { count: 2 }))
+        .filter({ hasText: "en-US" })
         .waitFor({ state: "visible" });
       await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
@@ -366,12 +367,8 @@ describe("uploading a file that already holds translations", () => {
       const { page, project } = await provisionProject();
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(filesToUploadMessages.bilingualWrongSource, {
-            fileLocale: "de-DE",
-            projectLocale: "en-US",
-          }),
-        )
+        .getByText(uiPattern(filesToUploadMessages.bilingualWrongSource))
+        .filter({ hasText: /de-DE.*en-US/ })
         .waitFor({ state: "visible" });
 
       expect(await uploadButton(page).isDisabled()).toBe(true);
@@ -606,7 +603,7 @@ describe("importing several translation files from the toolbar", () => {
       ] as const) {
         await results
           .getByRole("listitem")
-          .filter({ hasText: locale })
+          .filter({ hasText: languageNameText(locale) })
           .getByText(text)
           .waitFor({ state: "visible" });
       }

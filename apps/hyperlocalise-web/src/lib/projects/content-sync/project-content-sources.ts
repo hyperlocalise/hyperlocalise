@@ -341,7 +341,7 @@ function readCount(value: unknown, key: string): number {
 }
 
 /** Why a run that brought content in couldn't send translations back. */
-function pushErrorOf(run: ProjectContentSyncRunRow): { code?: unknown } | null {
+function pushErrorOf(run: Pick<ProjectContentSyncRunRow, "summary">): { code?: unknown } | null {
   const pushed = run.summary?.pushed;
   const error =
     pushed && typeof pushed === "object" ? (pushed as { error?: unknown }).error : undefined;
@@ -352,7 +352,7 @@ function pushErrorOf(run: ProjectContentSyncRunRow): { code?: unknown } | null {
 }
 
 /** Whether a run that finished left something for a person to look at. */
-function runNeedsLook(run: ProjectContentSyncRunRow): boolean {
+export function runNeedsLook(run: Pick<ProjectContentSyncRunRow, "summary">): boolean {
   const pushed = run.summary?.pushed;
   return (
     readCount(run.summary?.pulled, "failed") > 0 ||

@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   disconnect: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {

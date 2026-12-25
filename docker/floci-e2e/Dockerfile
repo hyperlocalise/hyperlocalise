@@ -15,6 +15,7 @@ RUN go mod download
 COPY internal ./internal
 COPY proto ./proto
 COPY apps/activity-log-lambda ./apps/activity-log-lambda
+COPY apps/eval-lambda ./apps/eval-lambda
 COPY apps/file-translation-chunk-lambda ./apps/file-translation-chunk-lambda
 COPY apps/file-translation-finish-lambda ./apps/file-translation-finish-lambda
 COPY apps/file-translation-prepare-lambda ./apps/file-translation-prepare-lambda
@@ -37,9 +38,12 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         mkdir "${worker}"; \
         mv "${lambda}" "${worker}/bootstrap"; \
     done; \
-    : "The chunk worker calls the AI mock, so it starts through the forwarder."; \
-    mv file-translation-chunk/bootstrap file-translation-chunk/handler; \
-    mv forward file-translation-chunk/bootstrap; \
+    : "These workers call the AI mock, so they start through the forwarder."; \
+    for worker in eval file-translation-chunk; do \
+        mv "${worker}/bootstrap" "${worker}/handler"; \
+        cp forward "${worker}/bootstrap"; \
+    done; \
+    rm forward; \
     for worker in */; do \
         zip -j "/workers/${worker%/}.zip" "${worker}"*; \
     done

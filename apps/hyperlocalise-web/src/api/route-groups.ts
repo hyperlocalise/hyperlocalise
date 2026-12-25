@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -46,6 +47,7 @@ import { createPublicTranslationSourceRoutes } from "./routes/public-files/publi
 import { createPublicImageRoutes } from "./routes/public-images/public-images.route";
 import { createPublicJobRoutes } from "./routes/public-jobs/public-jobs.route";
 import { createPublicTranslationRoutes } from "./routes/public-translations/public-translations.route";
+import { createSlackDirectMessagesRoutes } from "./routes/slack-direct-messages/slack-direct-messages.route";
 import { createSlackOAuthRoutes } from "./routes/slack-oauth/slack-oauth.route";
 import { createFileRoutes } from "./routes/file/file.route";
 import { createAutomationAssistantRoutes } from "./routes/workspace-automation/automation-assistant.route";
@@ -149,6 +151,7 @@ export function createOrgIntegrationsRoutes() {
   return new Hono()
     .route("/contentful-connections", createContentfulConnectionRoutes())
     .route("/zendesk-connections", createZendeskConnectionRoutes())
+    .route("/account-syncs", createAccountSyncsRoutes())
     .route("/mcp-server-connections", createMcpServerConnectionRoutes())
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())
@@ -159,6 +162,7 @@ export function createOrgAgentsRoutes() {
   return new Hono()
     .route("/agent-slack", createAgentSlackRoutes())
     .route("/slack-connect", createSlackConnectRoutes())
+    .route("/slack-direct-messages", createSlackDirectMessagesRoutes())
     .route("/github-installation", createGithubInstallationRoutes())
     .route("/gitlab", createGitlabRoutes());
 }

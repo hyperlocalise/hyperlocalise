@@ -21,6 +21,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { WorkspaceGoogleDriveConnectionPanel } from "./workspace-google-drive-connection-panel";
 
 // Folder management has its own tests.
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("./workspace-google-drive-folder-management", () => ({
   WorkspaceGoogleDriveFolderManagement: () => <div>Folders</div>,
 }));

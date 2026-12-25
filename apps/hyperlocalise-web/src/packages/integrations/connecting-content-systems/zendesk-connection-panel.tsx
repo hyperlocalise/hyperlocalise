@@ -28,6 +28,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { Text } from "@/components/ui/typography";
 import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 import { ConnectionList } from "@/packages/integrations/listing-connections/connection-list";
@@ -89,7 +90,10 @@ export function ZendeskConnectionPanel({
   onRetry,
   onSave,
   onDisconnect,
+  syncs,
 }: {
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   service: ConnectedService;
   connections: readonly ZendeskConnection[];
   isLoading: boolean;
@@ -129,6 +133,7 @@ export function ZendeskConnectionPanel({
 
   return (
     <CollapsibleIntegrationRow
+      syncs={syncs}
       name={service.name}
       description={service.detail}
       failure={failure.notice}

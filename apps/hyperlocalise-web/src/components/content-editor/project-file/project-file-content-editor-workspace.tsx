@@ -1588,12 +1588,14 @@ export function ProjectFileContentEditorWorkspace({
       parsed,
       compareAgain: options.baseContent === undefined ? undefined : () => compare(),
       uploadCopy,
-      saveDraft: (externalStringId, targetText, baseVersion) =>
-        handleSaveDraft(externalStringId, targetText, {
+      saveDraft: (externalStringId, targetText, baseVersion) => {
+        options.onStringSave?.(externalStringId, targetText);
+        return handleSaveDraft(externalStringId, targetText, {
           allowQaOverride: false,
           baseVersion,
           requireAnswer: true,
-        }),
+        });
+      },
     });
     reportDocumentDrafts(result);
     if (result.conflicts > 0) {

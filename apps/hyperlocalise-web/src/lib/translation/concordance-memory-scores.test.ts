@@ -269,10 +269,14 @@ describe("content editor memory match scores", () => {
     });
 
     expect(
-      concordance.translationMemoryMatches.map((match) => [match.matchPercent, match.matchKind]),
+      concordance.translationMemoryMatches.map((match) => [
+        match.matchPercent,
+        match.matchKind,
+        match.matchPenalty,
+      ]),
     ).toEqual([
-      [90, "fuzzy"],
-      [90, "fuzzy"],
+      [90, "fuzzy", 10],
+      [90, "fuzzy", 10],
     ]);
   });
 });

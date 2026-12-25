@@ -16,9 +16,10 @@ type notificationPreferencesBody struct {
 	EmailFormat  *string `json:"emailFormat"`
 	// Whether to hear about tasks the person can claim (job_available). Kept when left out.
 	AvailableTasks *bool `json:"availableTasks"`
-	// The groups turned off in the Inbox and in email. Kept when left out: older clients don't know them.
+	// The groups turned off in the Inbox, in email and in Slack. Kept when left out: older clients don't know them.
 	InboxOff *[]string `json:"inboxOff"`
 	EmailOff *[]string `json:"emailOff"`
+	SlackOff *[]string `json:"slackOff"`
 }
 
 func invalidNotificationPreferencesPayload() error {
@@ -37,6 +38,10 @@ func readNotificationPreferencesBody(r *http.Request, dest *notificationPreferen
 	return nil
 }
 
+// defaultSlackOff keeps Slack to tasks, mentions and a workspace in trouble until someone chooses
+// more. It is the default of the slack_off column too (DEFAULT_SLACK_OFF in the web app).
+var defaultSlackOff = []string{"claimable", "glossaries", "projects", "qa", "queries"}
+
 func defaultNotificationPreferences() map[string]any {
 	return map[string]any{"emailEnabled": false, "emailFormat": "digest", "availableTasks": true}
 }
@@ -45,14 +50,14 @@ func defaultNotificationPreferences() map[string]any {
 // one workspace.
 func (api *notificationsAPI) workspaceNotificationPreferences(ctx context.Context, actor notificationsActor) (map[string]any, error) {
 	preferences := defaultNotificationPreferences()
-	inboxOff, emailOff := []string{}, []string{}
+	inboxOff, emailOff, slackOff := []string{}, []string{}, slices.Clone(defaultSlackOff)
 	var emailEnabled, availableTasks bool
 	var emailFormat string
 	err := api.pool.QueryRow(ctx, `
-        select email_enabled, email_format, available_tasks_enabled, inbox_off, email_off
+        select email_enabled, email_format, available_tasks_enabled, inbox_off, email_off, slack_off
         from user_notification_preferences where user_id = $1`,
 		actor.userID,
-	).Scan(&emailEnabled, &emailFormat, &availableTasks, &inboxOff, &emailOff)
+	).Scan(&emailEnabled, &emailFormat, &availableTasks, &inboxOff, &emailOff, &slackOff)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -64,9 +69,10 @@ func (api *notificationsAPI) workspaceNotificationPreferences(ctx context.Contex
 			// Nobody is told of tasks to claim while this is off, whatever the groups say.
 			inboxOff, _ = cleanNotificationGroups(append(inboxOff, claimableNotificationGroup))
 			emailOff, _ = cleanNotificationGroups(append(emailOff, claimableNotificationGroup))
+			slackOff, _ = cleanNotificationGroups(append(slackOff, claimableNotificationGroup))
 		}
 	}
-	preferences["inboxOff"], preferences["emailOff"] = inboxOff, emailOff
+	preferences["inboxOff"], preferences["emailOff"], preferences["slackOff"] = inboxOff, emailOff, slackOff
 
 	rows, err := api.pool.Query(ctx, `
         select nl.project_id, nl.level
@@ -106,11 +112,11 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}
 	switch *body.EmailFormat {
-	case "digest", "immediate":
+	case "digest", "immediate", "daily":
 	default:
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}
-	for _, groups := range []*[]string{body.InboxOff, body.EmailOff} {
+	for _, groups := range []*[]string{body.InboxOff, body.EmailOff, body.SlackOff} {
 		if groups == nil {
 			continue
 		}
@@ -124,14 +130,15 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
 	if body.InboxOff != nil && body.EmailOff != nil {
 		// Off everywhere is the same as the single setting of older clients.
 		on := !slices.Contains(*body.InboxOff, claimableNotificationGroup) ||
-			!slices.Contains(*body.EmailOff, claimableNotificationGroup)
+			!slices.Contains(*body.EmailOff, claimableNotificationGroup) ||
+			(body.SlackOff != nil && !slices.Contains(*body.SlackOff, claimableNotificationGroup))
 		availableTasks = &on
 	}
 
 	if _, err := api.pool.Exec(r.Context(), `
         insert into user_notification_preferences as np
-            (user_id, email_enabled, email_format, available_tasks_enabled, inbox_off, email_off, updated_at)
-        values ($1, $2, $3, coalesce($4, true), coalesce($5::text[], '{}'), coalesce($6::text[], '{}'), now())
+            (user_id, email_enabled, email_format, available_tasks_enabled, inbox_off, email_off, slack_off, updated_at)
+        values ($1, $2, $3, coalesce($4, true), coalesce($5::text[], '{}'), coalesce($6::text[], '{}'), coalesce($8::text[], $9::text[]), now())
         on conflict (user_id) do update set
             email_enabled = excluded.email_enabled,
             email_format = excluded.email_format,
@@ -139,9 +146,10 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
             -- An older client that turns tasks to claim on again means everywhere.
             inbox_off = coalesce($5::text[], case when $4 then array_remove(np.inbox_off, $7) else np.inbox_off end),
             email_off = coalesce($6::text[], case when $4 then array_remove(np.email_off, $7) else np.email_off end),
+            slack_off = coalesce($8::text[], np.slack_off),
             updated_at = excluded.updated_at`,
 		actor.userID, *body.EmailEnabled, *body.EmailFormat, availableTasks, body.InboxOff, body.EmailOff,
-		claimableNotificationGroup,
+		claimableNotificationGroup, body.SlackOff, defaultSlackOff,
 	); err != nil {
 		return nil, 0, err
 	}

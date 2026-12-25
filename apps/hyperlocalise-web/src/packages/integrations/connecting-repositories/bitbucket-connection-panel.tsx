@@ -23,6 +23,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import { SignInWindowBlocked } from "@/packages/integrations/browsing-integrations/sign-in-window-blocked";
 
@@ -49,7 +50,10 @@ export function BitbucketConnectionPanel({
   onExpandedChange,
   onConnect,
   onDisconnect,
+  syncs,
 }: {
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   /** Null when this person can't see it. */
   connection: BitbucketConnection | null;
   isLoading: boolean;
@@ -105,6 +109,7 @@ export function BitbucketConnectionPanel({
 
   return (
     <IntegrationRow
+      syncs={syncs}
       name={intl.formatMessage(messages.name)}
       description={description}
       loadFailed={isError}

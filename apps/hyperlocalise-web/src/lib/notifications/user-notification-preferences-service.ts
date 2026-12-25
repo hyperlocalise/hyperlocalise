@@ -13,10 +13,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import type {
-  ProjectNotificationLevel,
-  UserNotificationEmailFormat,
-} from "@/lib/database/schema/issue-sheet";
+import type { ProjectNotificationLevel } from "@/lib/database/schema/issue-sheet";
 import { createLogger } from "@/lib/log";
 
 import {
@@ -46,6 +43,7 @@ export class UserNotificationPreferencesService {
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
         inboxOff: schema.userNotificationPreferences.inboxOff,
         emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, userId))
@@ -92,12 +90,12 @@ export class UserNotificationPreferencesService {
     input: UserNotificationPreferences,
     database: DatabaseClient = this.database,
   ): Promise<UserNotificationPreferences> {
-    const emailFormat: UserNotificationEmailFormat =
-      input.emailFormat === "immediate" ? "immediate" : "digest";
+    const { emailFormat } = input;
 
     const channels = {
       ...(input.inboxOff ? { inboxOff: input.inboxOff } : {}),
       ...(input.emailOff ? { emailOff: input.emailOff } : {}),
+      ...(input.slackOff ? { slackOff: input.slackOff } : {}),
     };
 
     const [row] = await database
@@ -130,6 +128,7 @@ export class UserNotificationPreferencesService {
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
         inboxOff: schema.userNotificationPreferences.inboxOff,
         emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       });
 
     if (!row) {

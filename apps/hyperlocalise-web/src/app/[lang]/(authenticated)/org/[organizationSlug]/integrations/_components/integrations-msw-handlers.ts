@@ -13,6 +13,7 @@
 import { delay, http, HttpResponse } from "msw";
 
 import {
+  integrationsAccountSyncsFixture,
   integrationsContentfulConnectionsFixture,
   integrationsCrowdinCredentialFixture,
   integrationsEmailAgentFixture,
@@ -53,6 +54,9 @@ function createIntegrationsGetHandlers({
   contentfulConnections?: typeof integrationsContentfulConnectionsFixture;
 } = {}) {
   return [
+    http.get("/api/orgs/:organizationSlug/account-syncs", () =>
+      HttpResponse.json({ accountSyncs: integrationsAccountSyncsFixture }),
+    ),
     http.get("/api/orgs/:organizationSlug/provider-credential", () =>
       HttpResponse.json({
         providerCredentials,

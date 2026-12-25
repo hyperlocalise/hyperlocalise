@@ -62,7 +62,10 @@ import { reportSectionMessages } from "@/packages/reports/showing-figures/report
 import type { ReportFile, ReportRead } from "@/packages/reports/showing-figures/report-read";
 import type { ActivityReport, StepTimesReport } from "./activity-report";
 import type { ReportView } from "@/packages/reports/filtering-reports/report-dates";
-import type { ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
+import {
+  defaultReportStep,
+  type ReportsUrlState,
+} from "@/packages/reports/filtering-reports/reports-url-state";
 import { SegmentedSwitch } from "@/packages/reports/showing-figures/segmented-switch";
 
 type StepTimesProps = {
@@ -246,7 +249,9 @@ function FinishedWordsChart({
             label={intl.formatMessage(messages.chartStep)}
             value={data.step}
             options={REPORT_STEPS.map((step) => ({ value: step, label: stepLabel(intl, step) }))}
-            onChange={(step) => onChange({ step })}
+            onChange={(step) =>
+              onChange({ step: step === defaultReportStep("activity") ? null : step })
+            }
           />
         </>
       }

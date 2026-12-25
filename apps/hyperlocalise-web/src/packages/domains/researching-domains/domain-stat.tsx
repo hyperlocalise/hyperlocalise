@@ -36,12 +36,15 @@ function utcDay(date: string) {
 export function DomainStat({
   label,
   value,
+  source,
   history,
   goodWhen = "up",
   formatOptions,
 }: {
   label: string;
   value: ReactNode;
+  /** Who estimated or measured it: a `NumberSource`. */
+  source?: ReactNode;
   history?: readonly DomainMetricPoint[];
   /** `down` for a figure such as the average position, where 1 is the best. */
   goodWhen?: "up" | "down";
@@ -51,7 +54,14 @@ export function DomainStat({
   const intl = useIntl();
   const summary = summarizeMetricHistory(history);
   if (!history || !summary) {
-    return <Stat label={label} value={value} change={intl.formatMessage(messages.noHistory)} />;
+    return (
+      <Stat
+        label={label}
+        value={value}
+        change={intl.formatMessage(messages.noHistory)}
+        detail={source}
+      />
+    );
   }
 
   const trend = TREND[summary.direction];
@@ -77,7 +87,13 @@ export function DomainStat({
                 maximumFractionDigits: 1,
               }),
       })}
-      detail={intl.formatMessage(messages.comparison, { period })}
+      detail={
+        <>
+          {source}
+          {source ? <br /> : null}
+          {intl.formatMessage(messages.comparison, { period })}
+        </>
+      }
       chart={
         <Sparkline
           size="large"

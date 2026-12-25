@@ -225,9 +225,10 @@ export function ReleaseDistributionsTab({
       ) : null}
       {body}
 
+      {/* The detail above is a sibling with this id as its key, so the dialogs' keys must differ. */}
       {reviewDistribution ? (
         <WorkspaceReleaseReviewDialog
-          key={reviewDistribution.id}
+          key={`review-${reviewDistribution.id}`}
           scope={param}
           distribution={reviewDistribution}
           filters={reviewState.filters}
@@ -240,7 +241,7 @@ export function ReleaseDistributionsTab({
 
       {settingsDistribution ? (
         <DistributionSettingsDialog
-          key={settingsDistribution.id}
+          key={`settings-${settingsDistribution.id}`}
           open
           distribution={settingsDistribution}
           files={listQuery.data?.files ?? []}

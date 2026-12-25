@@ -49,7 +49,19 @@ func missingQaProject() error {
 	return qaReportFailure(404, "project_not_found", "Project not found")
 }
 
+// ownedNativeProject finds a project whose QA the actor may change: any project, or their team's.
 func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
+	return api.nativeProjectWith(ctx, actor, rawProjectID, formatQaProjectTeamAccessSQL(3, 4, 2))
+}
+
+// readableNativeProject also finds a project that is shared with the actor. ReadLocales then holds
+// the languages of the share. The content editor checks each save against the project's QA rules, so
+// someone who cannot read them cannot save.
+func (api *qaReportAPI) readableNativeProject(ctx context.Context, actor qaReportActor, rawProjectID string) (nativeQaProject, error) {
+	return api.nativeProjectWith(ctx, actor, rawProjectID, formatProjectReadAccessSQL(3, 4, 2))
+}
+
+func (api *qaReportAPI) nativeProjectWith(ctx context.Context, actor qaReportActor, rawProjectID, accessSQL string) (nativeQaProject, error) {
 	projectID := normalizeDictionaryProjectID(rawProjectID)
 	if projectID == "" {
 		return nativeQaProject{}, missingQaProject()
@@ -61,7 +73,7 @@ func (api *qaReportAPI) ownedNativeProject(ctx context.Context, actor qaReportAc
                coalesce(p.target_locales, '[]'::jsonb), `+qaReadLocalesSQL(3, 4, 2)+`
         from projects p
         where p.id = $1 and p.organization_id = $2
-        and `+formatQaProjectTeamAccessSQL(3, 4, 2),
+        and `+accessSQL,
 		projectID, actor.organizationID, actor.canWriteProjectTeam(), actor.userID,
 	).Scan(&project.ID, &source, &project.QaScanCadence, &project.QaScanLastRunAt, &project.QaCheckPolicy, &project.QaScoringPolicy, &project.TargetLocales, &project.ReadLocales)
 	if errors.Is(err, pgx.ErrNoRows) {

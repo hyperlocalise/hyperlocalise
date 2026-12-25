@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { NumberSource } from "@/components/ui/estimate";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -232,16 +233,18 @@ export function SearchConsole({
         />
       </StatGroup>
 
-      <TypographyP size="small" tone="subtle">
-        {performance.status === "sample" ? (
+      {performance.status === "sample" ? (
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.sampleData} />
-        ) : (
+        </TypographyP>
+      ) : (
+        <NumberSource kind="measured">
           <FormattedMessage
             {...messages.liveData}
             values={{ property: performance.siteUrl ?? domainKey }}
           />
-        )}
-      </TypographyP>
+        </NumberSource>
+      )}
 
       <SearchConsoleTables performance={performance} tab={tab} onTabChange={setTab} />
 

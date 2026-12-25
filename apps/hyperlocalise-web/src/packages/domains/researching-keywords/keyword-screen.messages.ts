@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const keywordScreenMessages = defineMessages({
+  numbersSource: {
+    defaultMessage: "Volume, KD, CPC and competition estimated by DataForSEO",
+    id: "9SpNC6exb/",
+    description:
+      "Under the table of keyword ideas: where its Volume, KD, CPC and Competition columns come from",
+  },
+  trendsSource: {
+    defaultMessage: "Estimated by DataForSEO",
+    id: "Rd7YGaQEr+",
+    description: "Under the chart of monthly searches: where its numbers come from",
+  },
   preview: {
     defaultMessage:
       "Sample research data. Search explores the available sample keywords; live discovery is not connected.",

@@ -196,6 +196,19 @@ describe("ContentEditorDetailsKeySection", () => {
     expect(screen.getByText("Not searched yet")).toBeInTheDocument();
   });
 
+  it("does not take the string's own file and key for an answer", () => {
+    renderAgentContext({
+      intelligence: {
+        ...contentEditorIntelligenceFixture,
+        agentContext: undefined,
+        locationBreadcrumb: "cart.title",
+        componentName: "json",
+        filePath: "locales/en-US.json",
+      },
+    });
+    expect(screen.getByText("Not searched yet")).toBeInTheDocument();
+  });
+
   it("keeps the last answer readable while it searches again", () => {
     renderAgentContext({ isLookingUpContext: true }, "Rendered inside CheckoutFooter");
 

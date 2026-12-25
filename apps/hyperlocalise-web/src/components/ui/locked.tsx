@@ -131,7 +131,10 @@ export function LockedNote({
   title?: ReactNode;
   /** What this person can do about it, such as an Unlock or a Restore button. */
   action?: ReactNode;
-  /** `floating` hangs below a row with `position: relative`, so the row keeps its height. */
+  /**
+   * `floating` hangs below a row with `position: relative`, so the row keeps its height. A click on
+   * its text goes to the row it covers.
+   */
   placement?: "inline" | "floating";
   /** One short sentence: who can change it, or where. */
   children: ReactNode;
@@ -142,7 +145,7 @@ export function LockedNote({
       className={cn(
         "flex items-center gap-2 rounded-lg border border-border bg-background",
         placement === "floating"
-          ? "absolute end-2 top-full z-20 mt-1 w-fit max-w-full px-2 py-1 shadow-raised"
+          ? "pointer-events-none absolute end-2 top-full z-20 mt-1 w-fit max-w-full px-2 py-1 shadow-raised"
           : "min-h-9 w-full px-3 py-1.5",
       )}
     >
@@ -157,7 +160,7 @@ export function LockedNote({
         ) : null}
         {children}
       </Text>
-      {action ? <span className="ms-auto flex shrink-0">{action}</span> : null}
+      {action ? <span className="pointer-events-auto ms-auto flex shrink-0">{action}</span> : null}
     </div>
   );
 }

@@ -124,11 +124,6 @@ func TestDeepAuditStartRequiresVerifiedDomainAndMarksStartFailures(t *testing.T)
 	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status from localisation_deep_audits where id=$1`, starter.runIDs[len(starter.runIDs)-1]).Scan(&status))
 	require.Equal(t, "queued", status)
-
-	disabled := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: false})
-	disabled.deepAudits = starter
-	rec = workspaceRequest(t, disabled, scope, http.MethodGet, deepAuditPath(scope, verified), "")
-	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 }
 
 func insertDeepAuditFinding(t *testing.T, scope *testenv.Scope, runID, creditID, severity, fingerprint, diffState string) {

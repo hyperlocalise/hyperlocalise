@@ -20,6 +20,7 @@ import {
 } from "mobx";
 
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 import type {
   ProjectFileContentEditorComment,
@@ -585,9 +586,18 @@ export class ContentEditorWorkspaceOrchestrator {
     }).family;
   }
 
-  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  /**
+   * The layout family of the open file, which picks the docked layout and the narrow one.
+   * All Files keeps the list of strings when the selected one comes from a document: File view
+   * shows one file, so it would hide the strings of the others.
+   */
   get layoutFamily(): ContentEditorLayoutFamily {
-    return contentEditorLayoutFamilyForFileFamily(this.fileViewFamily);
+    const family = this.fileViewFamily;
+    const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
+    if (family === "document" && fileContext.sourcePath === CONTENT_EDITOR_ALL_FILES_SOURCE_PATH) {
+      return "strings";
+    }
+    return contentEditorLayoutFamilyForFileFamily(family);
   }
 
   /**

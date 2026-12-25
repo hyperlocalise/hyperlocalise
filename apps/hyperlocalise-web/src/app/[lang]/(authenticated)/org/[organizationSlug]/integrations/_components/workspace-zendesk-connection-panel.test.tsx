@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("@/lib/api-client-instance", () => ({
   apiClient: {
     api: {

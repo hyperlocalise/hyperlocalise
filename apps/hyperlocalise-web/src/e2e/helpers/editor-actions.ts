@@ -290,7 +290,10 @@ export async function writeContextNote(page: Page, row: Locator, note: string) {
 }
 
 /** Opens a panel by its tab's title, as `openPanel` does by its id. */
-async function openPanelByTitle(page: Page, title: keyof typeof contentEditorViewTitleMessages) {
+export async function openPanelByTitle(
+  page: Page,
+  title: keyof typeof contentEditorViewTitleMessages,
+) {
   const open = await page.evaluate((id) => {
     const tab = document.querySelector<HTMLElement>(`[data-tab][data-tab-id="${id}"]`);
     return Boolean(
@@ -425,6 +428,7 @@ export async function skipRow(page: Page, sourceText: string) {
 
 /** Sends a translated string back to its translator with a reason, from the string's menu. */
 export async function sendBackString(page: Page, row: Locator, reason: string) {
+  await openRow(row);
   await chooseStringAction(page, row, sendBackMessages.sendBackAction);
   const dialog = page.getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) });
   await dialog
@@ -459,7 +463,8 @@ export async function postComment(page: Page, row: Locator, text: string, mentio
 /** As `postComment`, on the string or the image that is open. */
 export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
-  await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
+  // An image or a video has its comments beside the translation too, and either place will do.
+  await commentComposer(page).first().click({ timeout: UI_TIMEOUT_MS });
   if (mention) {
     await page.keyboard.type(`@${mention.firstName}`);
     await page
@@ -469,7 +474,7 @@ export async function postCommentOnOpen(page: Page, text: string, mention?: Pers
     await page.keyboard.type(" ");
   }
   await page.keyboard.type(text);
-  await button(page, commentsMessages.addComment).click();
+  await button(page, commentsMessages.addComment).and(page.locator(":enabled")).click();
 }
 
 /** The open string's thread that starts with, or has a reply with, this text. */

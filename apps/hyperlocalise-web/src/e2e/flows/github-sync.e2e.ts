@@ -364,7 +364,8 @@ describe("GitHub sync", () => {
           status: "passed",
           skipReason: null,
           changedPaths: [TRANSLATION_PATH],
-          report: expect.objectContaining({ findings: [] }),
+          // The sandbox's `hl` 1.21.0 writes null for an empty list of findings (HL-2418).
+          report: expect.objectContaining({ summary: expect.objectContaining({ total: 0 }) }),
         },
       ]);
     },

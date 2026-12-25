@@ -1,5 +1,5 @@
 {
-  "id": "713cd9b6-2e0a-4b90-9294-4b3908c4b39c",
+  "id": "609a4606-6822-4c0e-8fa8-eaf9449c9b3e",
   "prevId": "4a978b34-3cbb-47fd-a0f8-73d1b80d0ce7",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -33621,6 +33614,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "slacked_at": {
+          "name": "slacked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -35836,6 +35835,13 @@
           "notNull": true,
           "default": "'{}'"
         },
+        "slack_off": {
+          "name": "slack_off",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{\"claimable\",\"queries\",\"qa\",\"glossaries\",\"projects\"}'"
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -35958,6 +35964,101 @@
           "value": "\"user_project_notification_levels\".\"level\" in ('mentions', 'muted')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.user_slack_connections": {
+      "name": "user_slack_connections",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slack_team_id": {
+          "name": "slack_team_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slack_user_id": {
+          "name": "slack_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_user_slack_connections_organization": {
+          "name": "idx_user_slack_connections_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "user_slack_connections_user_id_users_id_fk": {
+          "name": "user_slack_connections_user_id_users_id_fk",
+          "tableFrom": "user_slack_connections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_slack_connections_organization_id_organizations_id_fk": {
+          "name": "user_slack_connections_organization_id_organizations_id_fk",
+          "tableFrom": "user_slack_connections",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_slack_connections_user_id_organization_id_pk": {
+          "name": "user_slack_connections_user_id_organization_id_pk",
+          "columns": [
+            "user_id",
+            "organization_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.repo_tms_mutation_logs": {

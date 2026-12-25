@@ -13,7 +13,6 @@
 import { redirect } from "next/navigation";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { getWorkspaceFeatureFlagEnabled, workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { decodeProjectId, resolveReleasesAccess } from "./releases-access";
@@ -32,7 +31,6 @@ export async function requireReleasesLibraryAccess(
   const access = resolveReleasesAccess({
     projectId,
     role: auth.membership.role,
-    hyperlabFeatureEnabled: await getWorkspaceFeatureFlagEnabled(workspaceHyperlabFlag, auth),
   });
   if (access.kind !== "ready" || access.hyperlab !== "enabled") {
     redirect(`${buildProjectPath(organizationSlug, projectId, "releases")}?tab=${resource}`);

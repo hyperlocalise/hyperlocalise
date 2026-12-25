@@ -14,7 +14,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { FlagIcon, FlaskIcon, UsersIcon, type Icon } from "@phosphor-icons/react";
+import { FlaskIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -103,37 +103,11 @@ function useWorkspaceResourceQuery<T>(
   });
 }
 
-export function HyperlabDisabled({
-  organizationSlug,
-  icon,
-}: {
-  organizationSlug: string;
-  icon: Icon;
-}) {
-  return (
-    <ReleasesEmpty
-      icon={icon}
-      title={<FormattedMessage {...messages.featureDisabledTitle} />}
-      description={<FormattedMessage {...messages.featureDisabledDescription} />}
-      action={
-        <Button
-          size="sm"
-          variant="outline"
-          render={<Link href={buildHyperlabPath(organizationSlug)} />}
-        >
-          <FormattedMessage {...messages.learnMore} />
-        </Button>
-      }
-    />
-  );
-}
-
 /** Search, paginate and render the loading, error, first-use and no-match states. */
 function WorkspaceResourceList<T extends { id: string }>({
   organizationSlug,
   resource,
   access,
-  icon,
   searchLabel,
   emptyTitle,
   emptyDescription,
@@ -147,7 +121,6 @@ function WorkspaceResourceList<T extends { id: string }>({
   organizationSlug: string;
   resource: WorkspaceResource;
   access: ReleasesHyperlabAccess;
-  icon: Icon;
   searchLabel: MessageDescriptor;
   emptyTitle: MessageDescriptor;
   emptyDescription: MessageDescriptor;
@@ -168,9 +141,6 @@ function WorkspaceResourceList<T extends { id: string }>({
 
   if (access === "access_denied") {
     return <ReleasesAccessDenied />;
-  }
-  if (access === "feature_disabled") {
-    return <HyperlabDisabled organizationSlug={organizationSlug} icon={icon} />;
   }
   if (listQuery.isPending) {
     return <ReleasesLoadingRows />;
@@ -285,7 +255,6 @@ export function ReleasesExperimentsTab({
       organizationSlug={organizationSlug}
       resource="experiments"
       access={access}
-      icon={FlaskIcon}
       canCreate={canCreate}
       searchLabel={messages.searchExperiments}
       emptyTitle={messages.experimentsEmptyTitle}
@@ -391,21 +360,14 @@ export function ReleasesExperimentsTab({
 
 /** The shared library itself, once this member can open Hyperlab in this workspace. */
 function WorkspaceLibraryTab({
-  organizationSlug,
   access,
-  icon,
   children,
 }: {
-  organizationSlug: string;
   access: ReleasesHyperlabAccess;
-  icon: Icon;
   children: ReactNode;
 }) {
   if (access === "access_denied") {
     return <ReleasesAccessDenied />;
-  }
-  if (access === "feature_disabled") {
-    return <HyperlabDisabled organizationSlug={organizationSlug} icon={icon} />;
   }
   return children;
 }
@@ -417,7 +379,7 @@ export function ReleasesAudiencesTab({
   canCreate,
 }: WorkspaceTabProps & { projectId: string }) {
   return (
-    <WorkspaceLibraryTab organizationSlug={organizationSlug} access={access} icon={UsersIcon}>
+    <WorkspaceLibraryTab access={access}>
       <HyperlabAudienceLibrary
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -434,7 +396,7 @@ export function ReleasesFlagsTab({
   canCreate,
 }: WorkspaceTabProps & { projectId: string }) {
   return (
-    <WorkspaceLibraryTab organizationSlug={organizationSlug} access={access} icon={FlagIcon}>
+    <WorkspaceLibraryTab access={access}>
       <HyperlabFlagLibrary
         organizationSlug={organizationSlug}
         projectId={projectId}

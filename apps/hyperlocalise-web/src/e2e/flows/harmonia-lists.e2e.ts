@@ -305,7 +305,7 @@ describe("lists of projects and files, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey job.find
+  // @journey home.jobs
   it(
     "shows a returning person their tasks at once, and follows tasks that change elsewhere",
     async () => {

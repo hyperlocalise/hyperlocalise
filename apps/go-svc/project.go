@@ -436,7 +436,8 @@ func (api *projectAPI) contentEditorBehaviorHandler(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, err
 	}
-	behavior, err := loadContentEditorBehavior(r.Context(), api.pool, projectID, actor)
+	// The editor needs it for everyone who can open the project.
+	behavior, err := loadContentEditorBehaviorWith(r.Context(), api.pool, projectID, actor, formatProjectReadAccessSQL(3, 4, 2))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectNotFound()
 	}
@@ -469,14 +470,21 @@ type contentEditorBehavior struct {
 	grantOnly bool
 }
 
-func loadContentEditorBehavior(ctx context.Context, db interface {
+type contentEditorBehaviorDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, projectID string, actor projectActor,
-) (contentEditorBehavior, error) {
+}
+
+// loadContentEditorBehavior is for changing a project: a share counts only when it lets the actor
+// manage the project.
+func loadContentEditorBehavior(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor) (contentEditorBehavior, error) {
 	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
 	if actor.canMutateProjects() {
 		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
 	}
+	return loadContentEditorBehaviorWith(ctx, db, projectID, actor, accessSQL)
+}
+
+func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor, accessSQL string) (contentEditorBehavior, error) {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,

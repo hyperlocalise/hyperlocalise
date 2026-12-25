@@ -203,6 +203,7 @@ export const SignInExpired: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Sign-in expired")).toBeInTheDocument();
     await expect(await canvas.findByText("Key refused")).toBeInTheDocument();
+    await expect(await canvas.findByText("2 syncs stopped")).toBeInTheDocument();
     await expect(await canvas.findAllByRole("button", { name: "Reconnect" })).toHaveLength(2);
   },
 };

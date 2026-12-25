@@ -48,6 +48,26 @@ function setup(markdown: string) {
 }
 
 describe("planDocumentTranslation", () => {
+  it("finds untranslated lists, quotes and tables, which have several paragraphs", () => {
+    const blocks = [
+      "1. Invite a person\n2. Pick a language",
+      "- Open settings\n- Save",
+      "> First line\n>\n> Second line",
+      "| Plan | Price |\n| --- | --- |\n| Free | None |",
+    ];
+    for (const markdown of blocks) {
+      setup(markdown);
+      expect(
+        planDocumentTranslation(
+          parseDocumentMarkdown(markdown, "markdown"),
+          editor.state.doc,
+          "untranslated",
+        ),
+      ).toEqual([{ sourceIndex: 0, targetIndex: 0 }]);
+      editor.destroy();
+    }
+  });
+
   it("skips code and already translated blocks in the untranslated scope", () => {
     const target = SOURCE.replace("Install the CLI first.", "Installez d'abord la CLI.");
     setup(target);

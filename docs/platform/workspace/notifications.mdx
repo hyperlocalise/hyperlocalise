@@ -4,7 +4,7 @@ sidebarTitle: "Inbox and notifications"
 description: "Use the Hyperlocalise Inbox for agent conversations and alerts, choose email digests, and set your language, timezone, and theme."
 ---
 
-The **Inbox** collects what needs your attention: conversations with the Hyperlocalise agent and notifications about issues, tasks, and QA scans. Your settings decide which notifications also reach your email, and how Hyperlocalise looks for you.
+The **Inbox** collects what needs your attention: conversations with the Hyperlocalise agent and notifications about issues, tasks, and QA scans. Your settings decide which notifications also reach your email and Slack, and how Hyperlocalise looks for you.
 
 ## Inbox
 
@@ -52,11 +52,12 @@ Select a notification to open the issue, string, task, project, setting, or QA r
 
 Open **Settings** → **Account** and find **Notifications**.
 
-- **Email** sends email for unread Inbox notifications. New accounts start with it on. If your account is older, it stays off until you turn it on. Choose **Grouped** for one email about several updates, at most every 15 minutes, or **Right away** for one email each. A grouped email skips anything you already read in the Inbox.
-- **What you hear about** lists the groups of updates: tasks and approvals, tasks you can claim, mentions and comments, queries, QA, glossaries and guidelines, projects, and the workspace. Choose for each group whether it shows in your Inbox and whether it comes by email. Everything is on until you turn it off.
+- **Email** sends email for unread Inbox notifications. New accounts start with it on. If your account is older, it stays off until you turn it on. Choose **Grouped** for one email about several updates, at most every 15 minutes, **Right away** for one email each, or **Once a day** for one email at 9:00 in the morning in the timezone of your preferences. Tasks that are due soon or overdue, and approvals about to expire, never wait for the daily email. An email skips anything you already read in the Inbox.
+- **Slack** sends you notifications as direct messages from the Hyperlocalise app. Select **Connect Slack**: Hyperlocalise finds you in your workspace's Slack by your email address and says hello. An admin connects the workspace to Slack first, under [Integrations](/platform/integrations). Until you choose more, only tasks and approvals, mentions and comments, and workspace alerts come to Slack.
+- **What you hear about** lists the groups of updates: tasks and approvals, tasks you can claim, mentions and comments, queries, QA, glossaries and guidelines, projects, and the workspace. Choose for each group whether it shows in your Inbox and whether it comes by email or in Slack. In the Inbox and by email, everything is on until you turn it off.
 - **Projects** sets how much you hear of one project. **All** follows your choices above. **Mentions only** brings mentions and the work given to you. **Muted** brings nothing from the project, not even tasks given to you.
 
-What you turn off is hidden, not deleted. If you turn it on again, the notifications from that time are back in your Inbox, but they are not emailed.
+What you turn off is hidden, not deleted. If you turn it on again, the notifications from that time are back in your Inbox, but they are not sent by email or in Slack.
 
 Emails use the language, timezone, and clock from your preferences. An email about one notification names the task, string, or project in its subject. An email about several says how many there are.
 

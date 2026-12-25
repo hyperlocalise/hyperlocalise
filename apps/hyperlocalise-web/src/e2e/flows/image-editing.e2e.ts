@@ -452,6 +452,7 @@ describe("translated images", () => {
 
       // The editor lists no earlier versions: a person puts one back by uploading it.
       await openContentEditor(page, project, image.sourcePath);
+      await applyLayoutPreset(page, "visual");
       await uploadImage(page, firstContent);
       const third = await waitForNewImage(image, FRENCH, second.fileId);
       expect(third.status).toBe("needs_review");
@@ -584,6 +585,7 @@ describe("translated images", () => {
 
       // Approving confirms the image as it is; another image replaces what was outdated.
       await openContentEditor(page, project, sourcePath);
+      await applyLayoutPreset(page, "visual");
       await approveImage(page, image, FRENCH);
       await openGallery(page, image);
       await sourceChanged(GERMAN).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

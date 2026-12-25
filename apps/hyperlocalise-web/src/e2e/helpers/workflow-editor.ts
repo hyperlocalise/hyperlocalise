@@ -138,3 +138,12 @@ export async function saveWorkflow(page: Page) {
 export function publishIssues(page: Page) {
   return page.getByTestId("visual-workflow-validation-issues");
 }
+
+/** A step's rows in the open run, one for each attempt. Other rows can name the step in their output. */
+export function runStepRows(page: Page, step: string, status: string) {
+  return page
+    .getByRole("table")
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: step, exact: true }) })
+    .filter({ hasText: status });
+}

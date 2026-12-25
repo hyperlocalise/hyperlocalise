@@ -146,7 +146,17 @@ async function expectLeftOut(page: Page, files: { sourcePath: string; locale: st
       hasText: uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
     });
   await warning.waitFor({ state: "visible" });
-  expect(await warning.getByRole("listitem").allTextContents()).toEqual(
+  const lines = await warning.getByRole("listitem").evaluateAll((items) =>
+    items.map((item) => {
+      // The language shows as its flag and code. Its name is for screen readers.
+      const line = item.cloneNode(true) as Element;
+      for (const language of line.querySelectorAll('[data-slot="language"]')) {
+        language.replaceWith(language.querySelector(".font-mono")?.textContent ?? "");
+      }
+      return line.textContent;
+    }),
+  );
+  expect(lines).toEqual(
     files.map((file) => uiText(downloadTranslationsDialogMessages.buildLeftOutFile, file)),
   );
 }

@@ -37,6 +37,7 @@ import { E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { readTranslations } from "../helpers/content-editor-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   addSourceFile,
   downloadJobOutput,
@@ -58,7 +59,6 @@ import {
   displayNameOf,
   expectActivity,
   expectLanguageCounts,
-  expectToast,
   openJobPage,
   openJobPageWithAuthorization,
   readActionEvents,
@@ -221,7 +221,7 @@ async function readRetryButtons(panel: Locator, image: SourceImage) {
 async function retryFromPanel(page: Page, panel: Locator, name: string, jobId: string) {
   await panel.getByRole("button", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
   // The job is queued by the time the page says so.
-  await expectToast(page, uiText(panelsMessages.retryQueued));
+  await waitForDone(page, panelsMessages.retryQueued);
   await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   return waitForFileJob(jobId);
 }

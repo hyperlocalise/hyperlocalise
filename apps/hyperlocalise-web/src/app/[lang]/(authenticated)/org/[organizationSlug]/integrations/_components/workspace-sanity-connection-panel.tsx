@@ -31,6 +31,7 @@ import { SanityConnectionPanel } from "@/packages/integrations/connecting-conten
 import { sanityConnectionPanelMessages as messages } from "@/packages/integrations/connecting-content-systems/sanity-connection-panel.messages";
 
 import { usePipesProviderAvailability, usePipesStatus } from "./pipes-connection-panel";
+import { useAccountSyncs } from "./use-account-syncs";
 import { useConnectedService } from "./use-connected-service";
 
 export function WorkspaceSanityConnectionPanel({
@@ -41,6 +42,7 @@ export function WorkspaceSanityConnectionPanel({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const syncs = useAccountSyncs(organizationSlug, SANITY_PIPES_SLUG);
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -71,6 +73,7 @@ export function WorkspaceSanityConnectionPanel({
   return (
     <SanityConnectionPanel
       service={service}
+      syncs={syncs}
       connection={{
         isLoading:
           availabilityQuery.isLoading || (availabilityQuery.isSuccess && statusQuery.isLoading),

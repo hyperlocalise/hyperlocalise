@@ -338,7 +338,9 @@ const singleFieldCases: SingleFieldCase[] = [
   { name: "updated from", filter: { updatedFrom: "2026-11-10" } },
   { name: "updated to", filter: { updatedTo: "2026-11-10" } },
   { name: "updated from and to", filter: { updatedFrom: "2026-11-02", updatedTo: "2026-11-19" } },
-  ...(["include_all", "include_any"] as const).flatMap((mode) => [
+  // "Any" comes first: a new label filter is "any" until it is changed, and the editor doesn't read
+  // the same list again.
+  ...(["include_any", "include_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout"] },
@@ -348,7 +350,7 @@ const singleFieldCases: SingleFieldCase[] = [
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout", "cart"] },
     },
   ]),
-  ...(["exclude_all", "exclude_any"] as const).flatMap((mode) => [
+  ...(["exclude_any", "exclude_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { excludeLabelMode: mode, excludeLabelIds: ["cart"] },
@@ -887,11 +889,13 @@ describe("advanced filter in the editor", () => {
           includeLabelMode: "include_any",
           includeLabelIds: chosen,
         };
-        const full = waitForQueue(page, { advanced: filter });
+        let full: ReturnType<typeof waitForQueue> | undefined;
         await queueFilterField(page, fieldMessages.labels, async () => {
           const label = (index: number) =>
             page.getByRole("menuitemcheckbox", { name: tag(index), exact: true });
           for (let index = 0; index < limit; index += 1) {
+            // Ticking them all takes longer than the wait for one answer.
+            if (index === limit - 1) full = waitForQueue(page, { advanced: filter });
             if ((await label(index).getAttribute("aria-checked")) !== "true") {
               await label(index).click();
             }
@@ -905,7 +909,7 @@ describe("advanced filter in the editor", () => {
           await label(limit).click();
           expect(await label(limit).getAttribute("aria-checked")).toBe("false");
         });
-        await expectShown(page, await full, expectedKeys(seed, filter));
+        await expectShown(page, await full!, expectedKeys(seed, filter));
         const sizes = asked
           .map((url) => url.searchParams.get("queueAdvanced"))
           .filter((raw): raw is string => Boolean(raw))

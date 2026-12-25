@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { getWorkspaceFeatureFlagEnabled, workspaceHyperlabFlag } from "@/lib/flags/workspace-flags";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
@@ -37,7 +36,6 @@ async function ProjectReleasesLoader({
   const { organizationSlug, projectId: rawProjectId } = await params;
   const projectId = decodeProjectId(rawProjectId);
   const auth = await requireAppAuthContext({ organizationSlug });
-  const hyperlabFeatureEnabled = await getWorkspaceFeatureFlagEnabled(workspaceHyperlabFlag, auth);
 
   return (
     <ReleasesOverviewPageContent
@@ -46,7 +44,6 @@ async function ProjectReleasesLoader({
       access={resolveReleasesAccess({
         projectId,
         role: auth.membership.role,
-        hyperlabFeatureEnabled,
       })}
     />
   );

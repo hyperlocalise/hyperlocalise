@@ -536,11 +536,10 @@ describe("glossary creation, rename and deletion", () => {
         ]);
         expect(refused.status()).toBe(500);
         await waitForText(page, failure);
-        // The field goes back to the stored name.
-        await vi.waitFor(async () => expect(await field.inputValue()).toBe(name), DB_WAIT);
+        // The field keeps the new name, so that nobody has to type it again.
+        expect(await field.inputValue()).toBe(newName);
         expect((await readGlossaryRow(glossary.id))?.name).toBe(name);
 
-        await field.fill(newName);
         const [saved] = await Promise.all([
           page.waitForResponse((response) => isGoSvcCall(response.request(), "PATCH", apiPath), {
             timeout: UI_TIMEOUT_MS,

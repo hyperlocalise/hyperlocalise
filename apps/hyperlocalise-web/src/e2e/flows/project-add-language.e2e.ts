@@ -65,6 +65,7 @@ import {
   scanForMisspellings,
   seedDictionary,
 } from "../helpers/dictionary-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import { bulkApprove, tickAllLoaded } from "../helpers/editor-actions";
 import {
   openEditorTool,
@@ -86,7 +87,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, uploadSources } from "../helpers/job-page-fixture";
+import { uploadSources } from "../helpers/job-page-fixture";
 import {
   createTeam,
   readMemoryEntries,
@@ -340,7 +341,7 @@ describe("adding a language to a translated project", () => {
         })
         .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(panelsMessages.translationStarted, { count: 2 }));
+      await waitForDone(page, panelsMessages.translationStarted, { count: 2 });
       const japaneseJob = { status: "succeeded", targetLocales: [JAPANESE] };
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([japaneseJob, japaneseJob]);
