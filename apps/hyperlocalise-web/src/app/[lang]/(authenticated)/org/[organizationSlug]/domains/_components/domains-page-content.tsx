@@ -60,7 +60,11 @@ export function DomainsPageContent({
     queryFn: async () => {
       try {
         const body = await goSvcClient.project.list(organizationSlug);
-        return body.projects.map((project) => ({ id: project.id, name: project.name }));
+        return body.projects.map((project) => ({
+          id: project.id,
+          name: project.name,
+          icon: project.icon,
+        }));
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
@@ -108,6 +112,7 @@ export function DomainsPageContent({
           existingDomains={domains}
           projects={projectsQuery.data ?? []}
           projectsLoading={projectsQuery.isPending}
+          projectsFailed={projectsQuery.isError}
           onComplete={() => {
             reloadDomains();
             if (!editing) {

@@ -35,9 +35,4 @@ export const issueSheetSharedMessages = defineMessages({
     id: "UAMQfqPAzo",
     description: "Issue Sheet column type option for a user ID",
   },
-  emptyValue: {
-    defaultMessage: "—",
-    id: "wy44X4k96P",
-    description: "Placeholder shown when an Issue Sheet cell has no value",
-  },
 });

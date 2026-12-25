@@ -21,8 +21,7 @@ describe("AddDomainStore", () => {
   it("starts over with only what it is given", () => {
     const store = new AddDomainStore();
     store.setDomain("stale.com");
-    store.setProjectMode("existing");
-    store.setProjectId("project_stale");
+    store.setProject("existing", "project_stale");
     store.fail({ code: "startError" });
 
     store.start({ step: "markets", linkedDomain, selectedMarketIds: ["france-fr"] });
@@ -39,7 +38,7 @@ describe("AddDomainStore", () => {
   it("clears the error when an answer changes, and keeps it when a step does", () => {
     const store = new AddDomainStore();
     store.fail({ code: "invalidDomain" });
-    store.goTo("project");
+    store.goTo("markets");
     expect(store.error).toEqual({ code: "invalidDomain" });
 
     store.setDomain("acme.com");

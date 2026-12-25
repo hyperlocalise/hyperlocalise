@@ -8,6 +8,7 @@ several at once, and how a query's status, priority and type look. The code call
 - `issue-list-empty.tsx`: `IssueListEmpty`, for a list without queries, or none that match
 - `issue-bulk-action-bar.tsx`: `IssueBulkActionBar`, for the selected queries: assign, status, priority or type
 - `issue-assignee-picker.tsx`, `issue-type-picker.tsx`, `issue-locale-picker.tsx`: choose a person, a type or a language
+- `issue-assignee-menu.tsx`: `IssueAssigneeMenu`, a person, the agent or a team, as a field of a side panel
 - `issue-status-icon.tsx`, `issue-priority-icon.tsx`: the circle of a status and of a priority
 - `issue-labels.ts`: the statuses, priorities, types and kinds of link, and the word for each
 

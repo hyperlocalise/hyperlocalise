@@ -36,7 +36,7 @@ import { toast } from "sonner";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
+import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import {
@@ -99,8 +99,8 @@ import {
 import { issueLocalePickerMessages } from "@/packages/queries/tracking-queries/issue-locale-picker.messages";
 import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
-import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
-import { isIssueSheetColumnVisible } from "../../../../_components/issue-detail/issue-sheet-column-utils";
+import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
+import { isIssueSheetColumnVisible } from "@/packages/queries/answering-queries/issue-sheet-column-utils";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
 import { useIssueSheetColumnsQuery } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
 import { useIssueSheetTemplateConfigQuery } from "../../../../_components/issue-detail/use-issue-sheet-template-config-query";

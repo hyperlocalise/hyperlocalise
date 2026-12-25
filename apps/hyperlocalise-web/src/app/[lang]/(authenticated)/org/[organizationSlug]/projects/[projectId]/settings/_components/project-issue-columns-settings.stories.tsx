@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
+import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { ProjectIssueColumnsSettings } from "./project-issue-columns-settings";
 
 const PATH = "*/v1/orgs/acme/projects/project_1/issue-sheet/columns";

@@ -91,35 +91,74 @@ export const ResearchMarketsStep: Story = {
   },
 };
 
-export const ProjectStep: Story = {
+/** The domain goes to a new project, to one that is there, or to none. */
+export const ChooseProject: Story = {
+  args: { ...ResearchMarketsStep.args },
+  play: async () => {
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Project: New project acme.com" }),
+    );
+    await userEvent.click(await screen.findByRole("option", { name: /Acme Website/ }));
+    await expect(
+      await screen.findByRole("button", { name: "Project: Acme Website" }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Changes only the markets of a domain that is there already. No numbers are loaded for it. */
+export const EditLocales: Story = {
   args: {
-    initialStep: "project",
-    initialLinkedDomain: { ...domain, status: "verified" },
-    initialRecommendations: [
-      {
-        marketId: "france-fr",
-        organicCount: 1200,
-        organicEtv: 860,
-        top10Count: 14,
-        hasOrganicVisibility: true,
-      },
-    ],
-    initialSelectedMarketIds: ["france-fr"],
+    mode: "edit",
+    initialStep: "markets",
+    initialLinkedDomain: { ...domain, status: "verified", marketIds: ["france-fr", "japan-ja"] },
+  },
+};
+
+export const FindMarket: Story = {
+  args: { ...ResearchMarketsStep.args },
+  play: async () => {
+    const search = await screen.findByRole("searchbox", { name: "Search markets…" });
+    await userEvent.type(search, "germ");
+    await expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    await userEvent.clear(search);
+    await userEvent.type(search, "atlantis");
+    await expect(screen.getByText("No market matches “atlantis”.")).toBeInTheDocument();
+  },
+};
+
+/** The last step checks who owns the domain. What was published is one step back. */
+export const NotVerified: Story = {
+  args: {
+    ...ResearchMarketsStep.args,
+    api: storyAddDomainApi({
+      verifyLinkedDomain: () => Promise.reject(new Error("DNS TXT record was not found.")),
+    }),
+  },
+  play: async ({ args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Verify and add" }));
+    const alert = await screen.findByRole("alert");
+    await expect(alert).toHaveTextContent("Couldn't add acme.com");
+    await expect(alert).toHaveTextContent("DNS TXT record was not found.");
+    await expect(args.onComplete).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await expect(screen.getByRole("heading", { name: "Verify acme.com" })).toBeInTheDocument();
   },
 };
 
 export const NoMarketsSelected: Story = {
   args: {
-    initialStep: "markets",
-    initialLinkedDomain: { ...domain, status: "verified" },
-    initialRecommendations: [],
+    ...ResearchMarketsStep.args,
     initialSelectedMarketIds: [],
   },
-  play: async () => {
+  play: async ({ args }) => {
+    await expect(await screen.findByText("Choose at least one market")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Verify and add" }));
     await expect(await screen.findByRole("alert")).toHaveTextContent(
       "Select at least one market to continue.",
     );
-    await expect(screen.getByRole("button", { name: "Continue to project" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: /French/ }));
+    await expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(args.onComplete).not.toHaveBeenCalled();
   },
 };
 
@@ -131,12 +170,8 @@ export const FullJourney: Story = {
       expect(await screen.findByRole("heading", { name: "Verify acme.com" })).toBeVisible(),
     );
     await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
-    await expect(
-      await screen.findByRole("heading", { name: "Choose research markets" }),
-    ).toBeInTheDocument();
     await expect(await screen.findByText("French (France)")).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: "Continue to project" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add selected markets" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Verify and add" }));
     await waitFor(() =>
       expect(args.onComplete).toHaveBeenCalledWith(expect.objectContaining({ status: "verified" })),
     );
@@ -157,9 +192,11 @@ export const MarketResearchLoading: Story = {
       expect(await screen.findByRole("heading", { name: "Verify acme.com" })).toBeVisible(),
     );
     await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
-    await expect(
-      await screen.findByRole("button", { name: "Finding recommended markets…" }),
-    ).toHaveAttribute("aria-busy", "true");
+    await expect(await screen.findByText("Finding recommended markets…")).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   },
 };
 

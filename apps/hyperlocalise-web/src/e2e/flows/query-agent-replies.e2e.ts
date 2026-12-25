@@ -21,8 +21,8 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueAgentReplyMessages as replyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-agent-reply-status.messages";
-import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
+import { issueAgentReplyMessages as replyMessages } from "@/packages/queries/answering-queries/commenting/issue-agent-reply-status.messages";
+import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
