@@ -182,6 +182,7 @@ export function useAutomationUndoNotice() {
 
   return {
     notifyUndo: (step: AutomationUndoStep, redo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
       toast.message(formatAutomationUndoText(intl, step.description, "undone"), {
         id: AUTOMATION_UNDO_TOAST_ID,
         description: intl.formatMessage(automationUndoMessages.redoHint, { shortcut: redoText }),
@@ -189,6 +190,7 @@ export function useAutomationUndoNotice() {
       });
     },
     notifyRedo: (step: AutomationUndoStep, undo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
       toast.message(formatAutomationUndoText(intl, step.description, "redone"), {
         id: AUTOMATION_UNDO_TOAST_ID,
         description: intl.formatMessage(automationUndoMessages.undoHint, { shortcut: undoText }),

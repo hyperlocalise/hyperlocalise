@@ -108,6 +108,7 @@ export const GuidelineUploadContent = observer(function GuidelineUploadContent({
         }),
       );
     } else if (result.skipped.length > 0) {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- People go on to another page.
       toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
     }
     rememberAddedGuidelines(queryClient, organizationSlug, documentIds);
