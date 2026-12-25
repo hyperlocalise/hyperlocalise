@@ -15,9 +15,10 @@ import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
+import { liveDistribution } from "@/packages/releases/browsing-distributions/distribution.fixture";
+import { deliveryFixture } from "@/packages/releases/delivering-languages/distribution-delivery.fixture";
 
 import { hyperlabPopulatedMswHandlers } from "../../../../hyperlab/_components/hyperlab-msw-handlers";
-import { deliveryDistribution, deliveryFixture } from "./distribution-delivery.fixture";
 import { ReleasesOverviewPageContent } from "./releases-overview-page-content";
 
 const API = "*/api/orgs/acme/projects/project_1/ota-distributions";
@@ -26,10 +27,10 @@ function handlers(delivery = deliveryFixture) {
   return [
     http.get(API, () =>
       HttpResponse.json({
-        distributions: [deliveryDistribution],
+        distributions: [liveDistribution],
         files: [{ id: "file_1", sourcePath: "checkout.json", branchName: "main" }],
         branches: [{ name: "main", title: null }],
-        locales: deliveryDistribution.locales,
+        locales: liveDistribution.locales,
         destinations: [],
         hostedPublicBaseUrl: "https://ota.example",
       }),
@@ -217,11 +218,11 @@ export const MappingAdded: Story = {
 };
 
 function integrationHandlers(status: OtaAccessCheck["results"][number]["status"]) {
-  const base = `https://cdn.example.com/strings/${deliveryDistribution.publicHash}`;
+  const base = `https://cdn.example.com/strings/${liveDistribution.publicHash}`;
   const integration: OtaIntegration = {
     baseUrl: "https://cdn.example.com/strings",
     hosted: false,
-    publicHash: deliveryDistribution.publicHash,
+    publicHash: liveDistribution.publicHash,
     manifestUrl: `${base}/manifest.json`,
     sequence: 24,
     releasedAt: "2026-11-24T09:30:00.000Z",

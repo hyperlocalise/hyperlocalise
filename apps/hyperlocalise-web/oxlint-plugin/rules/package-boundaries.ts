@@ -82,6 +82,10 @@ const FOUNDATION = [
   /^src\/lib\/translation\/lottie\/lottie-document$/,
   // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
+  // Which locale an app gets from a release, by the same rules as our SDKs, and where our CDN is.
+  /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
+  // What changed between two versions of a text.
+  /^src\/components\/content-editor\/activity-log\/content-editor-revision-diff-text$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 
