@@ -15,17 +15,10 @@
 import { NoValue } from "@/components/ui/no-value";
 import { Grid } from "@/components/ui/layout/grid";
 import { useIntl } from "react-intl";
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
-import { List } from "@/components/ui/list";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
+import { BarChart } from "@/components/ui/bar-chart";
+import type { ChartColor } from "@/components/ui/chart-color";
+import { RankedBars } from "@/components/ui/ranked-bars";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { writerMessage } from "@/components/ui/written-by";
@@ -49,7 +42,11 @@ import {
   stepLabel,
   taskStepLabel,
 } from "@/packages/reports/showing-figures/report-format";
-import { chartDayLabel, spansYears } from "@/packages/reports/showing-figures/report-chart";
+import {
+  chartDayLabel,
+  reportBar,
+  spansYears,
+} from "@/packages/reports/showing-figures/report-chart";
 import {
   ReportSection,
   ReportSectionState,
@@ -60,7 +57,8 @@ import { Sparkline } from "@/components/ui/sparkline";
 import { Language } from "@/components/ui/language";
 import { reportSectionMessages } from "@/packages/reports/showing-figures/report-section.messages";
 import type { ReportFile, ReportRead } from "@/packages/reports/showing-figures/report-read";
-import type { ActivityReport, StepTimesReport } from "./activity-report";
+import type { ActivityReport, ReportSourceCounts, StepTimesReport } from "./activity-report";
+import { EmptyDatesChart } from "./empty-dates-chart";
 import type { ReportView } from "@/packages/reports/filtering-reports/report-dates";
 import {
   defaultReportStep,
@@ -96,10 +94,10 @@ export function ActivityTab({
         </ReportSectionState>
       )}
       <Grid columns={{ base: 1, large: ["2fr", "1fr"] }} spacing="4u">
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
-          {(data) => <FinishedWordsChart data={data} onChange={onChange} />}
+        <ReportSectionState query={activity} showFailure={false} chart>
+          {(data) => <FinishedWordsChart data={data} view={stepTimes.view} onChange={onChange} />}
         </ReportSectionState>
-        <ReportSectionState query={activity} showFailure={false} skeletonHeight={70}>
+        <ReportSectionState query={activity} showFailure={false} skeletonHeight={56}>
           {(data) => <FinishedByLanguage data={data} />}
         </ReportSectionState>
       </Grid>
@@ -185,117 +183,87 @@ function ActivityCards({ data }: { data: ActivityReport }) {
   );
 }
 
+/** Where finished text came from, from the bottom of a bar up, in the colors of `WrittenBy`. */
+const SOURCE_COLORS = {
+  memory: "teal",
+  ai: "purple",
+  import: "pink",
+  person: "blue",
+  unknown: "grey",
+} as const satisfies Record<keyof ReportSourceCounts, ChartColor>;
+const SOURCES = Object.keys(SOURCE_COLORS) as (keyof ReportSourceCounts)[];
+
 function FinishedWordsChart({
   data,
+  view,
   onChange,
 }: {
   data: ActivityReport;
+  view: ReportView;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
-  const weekly = data.period.interval === "week";
-  const withYear = spansYears(data.period);
-  // The colors are those of `WrittenBy`.
-  // Where the finished text came from, bottom to top of each bar; "unknown" only shows when it occurs.
-  const config = {
-    memory: { label: intl.formatMessage(writerMessage("memory")), color: "var(--chart-3)" },
-    ai: { label: intl.formatMessage(writerMessage("ai")), color: "var(--chart-4)" },
-    import: { label: intl.formatMessage(writerMessage("import")), color: "var(--chart-5)" },
-    person: { label: intl.formatMessage(writerMessage("person")), color: "var(--chart-1)" },
-    unknown: { label: intl.formatMessage(messages.fromUnknown), color: "var(--chart-band-new)" },
-  } satisfies ChartConfig;
-  const rows = data.series.map((point) => ({
-    ...point,
-    label: chartDayLabel(intl, point.start, { weekly, withYear }),
-  }));
-  const totals = SUMMARY_SOURCES.map(
-    (key) => [key, data.series.reduce((sum, point) => sum + point[key], 0)] as const,
-  );
-  const shown = (["memory", "ai", "import", "person", "unknown"] as const).filter(
-    (key) => key !== "unknown" || totals.some(([name, units]) => name === "unknown" && units > 0),
-  );
-  const finished = totals.reduce((sum, [, units]) => sum + units, 0);
-  const title = intl.formatMessage(weekly ? messages.finishedPerWeek : messages.finishedPerDay);
+  const { period, series } = data;
+  const withYear = spansYears(period);
+  const totalOf = (source: keyof ReportSourceCounts) =>
+    series.reduce((sum, point) => sum + point[source], 0);
+  // "Not recorded" only shows when it occurs.
+  const shown = SOURCES.filter((source) => source !== "unknown" || totalOf(source) > 0);
+  const finished = SOURCES.reduce((sum, source) => sum + totalOf(source), 0);
   const unchangedShare = shareOf(data.current.finishedUnchanged, data.current.finishedByPerson);
   return (
     <ReportSection
-      title={title}
+      title={intl.formatMessage(
+        period.interval === "week" ? messages.finishedPerWeek : messages.finishedPerDay,
+      )}
       description={intl.formatMessage(messages.finishedChartDetail, {
         step: stepLabel(intl, data.step),
       })}
+      // The step the chart and the list by language show; the cards are about translation.
       actions={
-        <>
-          <Row
-            spacing="1.5u"
-            wrap="wrap"
-            constrainChildren={false}
-            textSize="xsmall"
-            textTone="subtle"
-            width="auto"
-          >
-            {shown.map((key) => (
-              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="1u">
-                <span
-                  aria-hidden
-                  className="size-2.5 rounded-xs"
-                  style={{ background: config[key].color }}
-                />
-                {config[key].label}
-              </Box>
-            ))}
-          </Row>
-          {/* The step the chart and the list by language show; the cards are about translation. */}
-          <SegmentedSwitch
-            label={intl.formatMessage(messages.chartStep)}
-            value={data.step}
-            options={REPORT_STEPS.map((step) => ({ value: step, label: stepLabel(intl, step) }))}
-            onChange={(step) =>
-              onChange({ step: step === defaultReportStep("activity") ? null : step })
-            }
-          />
-        </>
+        <SegmentedSwitch
+          label={intl.formatMessage(messages.chartStep)}
+          value={data.step}
+          options={REPORT_STEPS.map((step) => ({ value: step, label: stepLabel(intl, step) }))}
+          onChange={(step) =>
+            onChange({ step: step === defaultReportStep("activity") ? null : step })
+          }
+        />
       }
     >
-      <ChartContainer
-        config={config}
-        role="img"
-        aria-label={intl.formatMessage(messages.chartSummary, {
-          finished: Math.round(finished),
-          people: formatCount(intl, totals.find(([name]) => name === "person")?.[1] ?? 0),
-          from: chartDayLabel(intl, data.period.from, { withYear }),
-          to: chartDayLabel(intl, data.period.to, { withYear }),
-        })}
-      >
-        <BarChart data={rows} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-            minTickGap={24}
-          />
-          <YAxis hide allowDecimals={false} />
-          <ChartTooltip
-            cursor={false}
-            content={
-              <ChartTooltipContent
-                indicator="dot"
-                formatValue={(value) => formatCount(intl, value)}
-              />
-            }
-          />
-          {shown.map((key, index) => (
-            <Bar
-              key={key}
-              dataKey={key}
-              stackId="finished"
-              fill={`var(--color-${key})`}
-              radius={index === shown.length - 1 ? [4, 4, 0, 0] : undefined}
-              isAnimationActive={false}
-            />
-          ))}
-        </BarChart>
-      </ChartContainer>
+      {finished === 0 ? (
+        <EmptyDatesChart
+          title={intl.formatMessage(messages.nothingFinished)}
+          range={view.state.range}
+          onChange={onChange}
+        />
+      ) : (
+        <BarChart
+          label={intl.formatMessage(messages.chartSummary, {
+            finished: Math.round(finished),
+            people: formatCount(intl, totalOf("person")),
+            from: chartDayLabel(intl, period.from, { withYear }),
+            to: chartDayLabel(intl, period.to, { withYear }),
+          })}
+          series={shown.map((source) => ({
+            key: source,
+            label: intl.formatMessage(
+              source === "unknown" ? messages.fromUnknown : writerMessage(source),
+            ),
+            color: SOURCE_COLORS[source],
+          }))}
+          rows={series.map((point) => ({
+            ...reportBar(intl, point.start, {
+              per: period.interval,
+              period,
+              today: view.today,
+              withYear,
+            }),
+            values: shown.map((source) => point[source]),
+          }))}
+          formatValue={(value) => formatCount(intl, value)}
+        />
+      )}
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
       {data.current.finishedByPerson > 0 && unchangedShare !== null ? (
         <Text size="small" tone="subtle">
@@ -312,10 +280,11 @@ function FinishedWordsChart({
 
 function FinishedByLanguage({ data }: { data: ActivityReport }) {
   const intl = useIntl();
-  const largest = data.byLanguage[0]?.units ?? 0;
+  const title = intl.formatMessage(messages.finishedByLanguage);
+  const total = data.byLanguage.reduce((sum, row) => sum + row.units, 0);
   return (
     <ReportSection
-      title={intl.formatMessage(messages.finishedByLanguage)}
+      title={title}
       description={intl.formatMessage(messages.finishedByLanguageDetail, {
         step: stepLabel(intl, data.step),
       })}
@@ -325,31 +294,16 @@ function FinishedByLanguage({ data }: { data: ActivityReport }) {
           {intl.formatMessage(reportSectionMessages.noData)}
         </Text>
       ) : (
-        <List spacing="1u">
-          {data.byLanguage.map((row) => (
-            <Grid
-              tagName="li"
-              key={row.targetLocale}
-              columns={["6.5rem", "fill", "auto"]}
-              spacing="1.5u"
-              alignY="center"
-              textSize="small"
-            >
-              <Text tagName="span" size="inherit">
-                <Language locale={row.targetLocale} show="code" />
-              </Text>
-              <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
-                <span
-                  className="block h-full rounded-full bg-[var(--chart-1)]"
-                  style={{ width: `${largest ? Math.max(2, (row.units / largest) * 100) : 0}%` }}
-                />
-              </span>
-              <Text tagName="span" numeric="tabular" size="inherit">
-                {formatCount(intl, row.units)}
-              </Text>
-            </Grid>
-          ))}
-        </List>
+        <RankedBars
+          label={title}
+          rows={data.byLanguage.map((row) => ({
+            key: row.targetLocale,
+            label: <Language locale={row.targetLocale} show="code" />,
+            value: row.units,
+            valueLabel: formatCount(intl, row.units),
+            detail: total > 0 ? formatShare(intl, row.units / total) : undefined,
+          }))}
+        />
       )}
     </ReportSection>
   );

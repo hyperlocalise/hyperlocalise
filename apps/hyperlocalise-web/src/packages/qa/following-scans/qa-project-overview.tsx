@@ -104,6 +104,7 @@ export function QaProjectOverview({
         size="large"
         tone={tone}
         values={values}
+        ends={[dates[0]!, dates.at(-1)!]}
         label={label}
         pointLabels={values.map((value, index) => `${dates[index]}: ${intl.formatNumber(value)}`)}
       />

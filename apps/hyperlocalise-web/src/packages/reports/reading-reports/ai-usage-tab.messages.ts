@@ -87,6 +87,26 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "AI usage per week",
     description: "Title of the AI usage chart, week by week",
   },
+  empty_tokens: {
+    defaultMessage: "No tokens used in these dates",
+    id: "1LyIKXxGC1",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_characters: {
+    defaultMessage: "No characters translated in these dates",
+    id: "C13aXfncWK",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_calls: {
+    defaultMessage: "No AI calls in these dates",
+    id: "kGJiVUqGSA",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_charge: {
+    defaultMessage: "No AI credit used in these dates",
+    id: "pUaTr+oTsr",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
   chartDetail: {
     id: "S/om+96e8o",
     defaultMessage: "Grouped by {dimension}, largest first, past the fifth as Other. Days are UTC.",

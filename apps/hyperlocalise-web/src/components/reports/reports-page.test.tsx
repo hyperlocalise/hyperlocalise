@@ -15,7 +15,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -95,32 +94,6 @@ function currentHref() {
   const search = address.get();
   return search ? `${PATHNAME}?${search}` : PATHNAME;
 }
-
-vi.mock("@/components/ui/chart", () => ({
-  // The chart's summary sentence is kept, as assistive technology reads it.
-  ChartContainer: ({
-    children,
-    role,
-    "aria-label": label,
-  }: {
-    children: ReactNode;
-    role?: string;
-    "aria-label"?: string;
-  }) => (
-    <div role={role} aria-label={label}>
-      {children}
-    </div>
-  ),
-  ChartTooltip: () => null,
-  ChartTooltipContent: () => null,
-}));
-
-vi.mock("recharts", () => ({
-  Bar: () => null,
-  BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  XAxis: () => null,
-  YAxis: () => null,
-}));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", async () => ({
   useGoSvcClient: (await import("./reports.fixture")).reportsGoSvcClient(mocks),
@@ -512,7 +485,6 @@ describe("Reports page", () => {
   it("charts volume over time for every grouping, split and per bar as chosen", async () => {
     mocks.search = "tab=words&per=week";
     renderPage();
-    // The chart itself is mocked away; its section, legend and subtitle are the page's.
     const section = await screen.findByRole("region", { name: "Volume over time" });
     expect(
       (await within(section).findAllByText(/^(Help centre|Web app|Other)$/)).map(
@@ -524,7 +496,7 @@ describe("Reports page", () => {
     expect(section).toHaveTextContent(
       "Words that arrived. Weeks start on Monday, UTC. A bar at either end counts only the days within these dates.",
     );
-    expect(within(section).getByRole("img")).toHaveAccessibleName(
+    expect(within(section).getByRole("slider")).toHaveAccessibleName(
       "Words from Sep 24 to Oct 21, 58,290 in all: Help centre: 39,870 and Web app: 18,420",
     );
     const checked = (name: string) =>
@@ -673,10 +645,11 @@ describe("Reports page", () => {
     mocks.search = "tab=words";
     renderPage();
     const bands = await screen.findByRole("region", { name: "Match bands" });
-    // Read out as one sentence each; the visible name, bar and figures are hidden from it.
-    for (const text of ["Repetition: 2,000, 3%", "100%: 4,000, 7%", "New: 52,290, 90%"])
-      expect(within(bands).getByText(text)).toHaveClass("sr-only");
-    expect(within(bands).getAllByRole("listitem")).toHaveLength(3);
+    expect(
+      within(bands)
+        .getAllByRole("listitem")
+        .map((band) => band.textContent),
+    ).toEqual(["Repetition2,0003%", "100%4,0007%", "New52,29090%"]);
   });
 
   it("groups word counts by language and by task step", async () => {

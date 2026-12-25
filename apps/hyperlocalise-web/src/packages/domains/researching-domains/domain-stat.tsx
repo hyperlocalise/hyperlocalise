@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Sparkline } from "@/components/ui/sparkline";
-import { Stat, statChangeTone } from "@/components/ui/stat";
+import { Stat } from "@/components/ui/stat";
 
 import { domainMetricMessages as messages } from "./domain-metric.messages";
 import { summarizeMetricHistory, type DomainMetricPoint } from "./metric-history";
@@ -65,8 +65,8 @@ export function DomainStat({
   }
 
   const trend = TREND[summary.direction];
-  const tone = statChangeTone(trend, goodWhen);
   const day = { month: "short", day: "numeric", timeZone: "UTC" } as const;
+  const dates = history.map((point) => intl.formatDate(utcDay(point.date), day));
   const period = intl.formatDateTimeRange(
     utcDay(history[0]!.date),
     utcDay(history[history.length - 1]!.date),
@@ -98,12 +98,12 @@ export function DomainStat({
         <Sparkline
           size="large"
           baseline="fit"
-          tone={tone}
           values={history.map((point) => point.value)}
+          ends={[dates[0]!, dates.at(-1)!]}
           label={intl.formatMessage(messages.chartLabel, { metric: label, period })}
-          pointLabels={history.map((point) =>
+          pointLabels={history.map((point, index) =>
             intl.formatMessage(messages.chartPoint, {
-              date: intl.formatDate(utcDay(point.date), day),
+              date: dates[index],
               value: intl.formatNumber(point.value, formatOptions),
             }),
           )}
