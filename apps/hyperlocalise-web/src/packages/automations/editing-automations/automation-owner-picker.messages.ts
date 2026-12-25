@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const automationOwnerFieldMessages = defineMessages({
+export const automationOwnerPickerMessages = defineMessages({
   ownerLabel: {
     defaultMessage: "Owner",
     id: "otJoaVZ3hZ",
