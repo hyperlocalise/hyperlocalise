@@ -106,12 +106,12 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
-  applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -226,8 +226,11 @@ import {
 } from "./spellcheck-dictionary-context";
 import { useCatScanFindings } from "./use-cat-scan-findings";
 import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
-import { qaMqmAnnotationBody, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
-import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import {
+  qaMqmAnnotationBody,
+  type QaMqmFormValues,
+} from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,

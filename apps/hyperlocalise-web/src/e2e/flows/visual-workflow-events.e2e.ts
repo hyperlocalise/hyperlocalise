@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";

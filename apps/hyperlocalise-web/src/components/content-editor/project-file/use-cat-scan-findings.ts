@@ -24,7 +24,7 @@ import {
   type TranslationQaFindingLike,
 } from "@/lib/qa/map-finding-to-format-check";
 import { withoutAcceptedSpelling } from "@/lib/qa/merge-format-checks";
-import type { TranslationQaSeverity } from "@/lib/qa/types";
+import type { TranslationQaSeverity } from "@/packages/qa/setting-checks/qa-check";
 
 type CatScanFinding = TranslationQaFindingLike;
 

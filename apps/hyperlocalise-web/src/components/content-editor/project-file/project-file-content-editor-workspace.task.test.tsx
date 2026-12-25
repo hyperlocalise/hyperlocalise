@@ -21,7 +21,7 @@ import {
 } from "@/components/content-editor/intelligence/content-editor-string-questions-context";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";

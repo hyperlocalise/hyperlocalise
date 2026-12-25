@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
-import { GuidelinePassage } from "@/components/qa/guideline-passage";
+import { GuidelinePassage } from "@/packages/qa/reviewing-findings/guideline-passage";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
 
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";

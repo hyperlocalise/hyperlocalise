@@ -15,8 +15,11 @@ import type {
   ContentEditorFormatCheckCategory,
 } from "@/components/content-editor/shared/types";
 
-import { QA_CUSTOM_CHECK_ID_PREFIX } from "./qa-policy";
-import type { TranslationQaCheckType, TranslationQaSeverity } from "./types";
+import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   format: "Format & ICU",

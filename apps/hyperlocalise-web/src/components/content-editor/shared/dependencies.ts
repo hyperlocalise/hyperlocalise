@@ -37,7 +37,7 @@ import type {
 } from "@/components/content-editor/shared/content-editor-file-save";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
   aiSuggestion: string;

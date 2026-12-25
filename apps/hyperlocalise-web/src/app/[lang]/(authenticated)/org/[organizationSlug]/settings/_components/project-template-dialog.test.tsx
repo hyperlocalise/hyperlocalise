@@ -15,7 +15,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ProjectTemplateDialog } from "./project-template-dialog";

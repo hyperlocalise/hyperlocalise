@@ -25,7 +25,10 @@ import {
   savedViewSearchParams,
   type SavedViewFormat,
 } from "@/packages/workspace/saving-views/saved-view";
-import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import {
+  translationQaScanCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 export const ISSUE_STATUS_FILTERS = ["open", "in_progress", "resolved", "wont_fix"] as const;
 

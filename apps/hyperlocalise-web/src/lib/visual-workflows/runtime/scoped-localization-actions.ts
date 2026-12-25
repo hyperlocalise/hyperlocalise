@@ -21,7 +21,8 @@ import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
-import type { TranslationQaCheckType, TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 
 import type {

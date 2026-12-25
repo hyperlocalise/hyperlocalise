@@ -16,7 +16,7 @@ import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
 } from "@/components/content-editor/shared/types";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export type ContentEditorEditorPanelProps = {
   segment: ContentEditorSegment;

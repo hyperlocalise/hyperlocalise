@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
@@ -33,9 +33,9 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -364,7 +364,7 @@ async function setQaCheckLevelInSettings(
   const dialog = page.getByRole("dialog", { name: uiText(qaSettingsDialogMessages.title) });
   await dialog.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
   await chooseQaLevel(qaLevelField(dialog, uiText(check)), level);
-  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.getByRole("button", { name: uiText(qaSettingsDialogMessages.saveSettings) }).click();
   await dialog.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
 }
 
@@ -674,7 +674,7 @@ describe("whitespace and ending punctuation", () => {
       expect(finding).toEqual({ severity: "warning", status: "open" });
 
       await openContentEditor(page, project, sourcePath);
-      await filterQaIssues(page, qaMessages.whitespace_mismatch);
+      await filterQaIssues(page, qaCheckMessages.whitespace_mismatch);
       // The row is there before the filter too, so wait for the other one to go.
       await vi.waitFor(async () => {
         expect(await page.locator("[data-segment-row]").count()).toBe(1);
@@ -692,7 +692,7 @@ describe("whitespace and ending punctuation", () => {
       await setQaCheckLevelInSettings(
         page,
         project,
-        qaMessages.whitespace_mismatch,
+        qaCheckMessages.whitespace_mismatch,
         qaSettingsDialogMessages.levelBlocking,
       );
       await vi.waitFor(async () => {
