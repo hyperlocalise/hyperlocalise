@@ -25,16 +25,8 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FileRow } from "@/components/ui/file-drop-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
@@ -277,56 +269,22 @@ export function ScreenshotEditor({
         }
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={open && canManage && replacement !== null}
         onOpenChange={(next) => {
           if (!next) setReplacement(null);
         }}
+        title={<FormattedMessage {...messages.replacementTitle} />}
+        description={<FormattedMessage {...messages.replacementDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancelDraft} />}
+        confirmLabel={<FormattedMessage {...messages.replaceImage} />}
+        onConfirm={() => {
+          if (replacement) onReplaceImage(replacement);
+          setReplacement(null);
+        }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.replacementTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.replacementDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Box
-            display="flex"
-            minWidth="0"
-            alignY="center"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="muted"
-            padding="1.5u"
-          >
-            <ImageIcon className="size-5 shrink-0 text-primary" />
-            <Tooltip whenTruncated>
-              <TooltipTrigger
-                render={<Text tagName="span" lineClamp={1} weight="medium" size="inherit" />}
-              >
-                {replacement?.name}
-              </TooltipTrigger>
-              <TooltipContent>{replacement?.name}</TooltipContent>
-            </Tooltip>
-          </Box>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancelDraft} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (replacement) onReplaceImage(replacement);
-                setReplacement(null);
-              }}
-            >
-              <FormattedMessage {...messages.replaceImage} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {replacement ? <FileRow file={replacement} /> : null}
+      </ConfirmDialog>
     </>
   );
 }

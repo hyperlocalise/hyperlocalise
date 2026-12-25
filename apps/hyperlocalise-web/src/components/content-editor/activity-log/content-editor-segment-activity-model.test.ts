@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ActivityLogItem } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 
 import {
   classifySegmentActivity,

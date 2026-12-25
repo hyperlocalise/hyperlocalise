@@ -140,6 +140,11 @@ export const captureVideoDialogMessages = defineMessages({
     id: "WVoMin71HH",
     description: "Help under the subtitle file picker in the video capture dialog",
   },
+  captionsSearch: {
+    defaultMessage: "Search subtitle files…",
+    id: "2JlvWalVAa",
+    description: "Placeholder of the search in the list of subtitle files for a recording",
+  },
   captionsNone: {
     defaultMessage: "No captions",
     id: "/N/2dyLNOP",

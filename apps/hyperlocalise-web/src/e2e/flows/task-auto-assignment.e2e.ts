@@ -28,7 +28,7 @@ import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-st
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
 import { taskAudienceDialogMessages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
-import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { jobTemplateAssignmentFieldsMessages } from "@/packages/jobs/setting-up-job-templates/step-assignment-fields.messages";
 import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

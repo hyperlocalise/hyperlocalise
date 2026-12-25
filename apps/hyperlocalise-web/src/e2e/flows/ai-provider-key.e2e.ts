@@ -21,7 +21,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { defaultModelsMessages } from "@/packages/ai/setting-default-models/default-models.messages";
 import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";

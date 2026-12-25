@@ -16,9 +16,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import {
-  JobTemplateAssignmentFields,
-  type JobTemplateAssigneeOptions,
-} from "@/components/job-templates/job-template-assignment-fields";
+  StepAssignmentFields,
+  type StepAssigneeOptions,
+} from "@/packages/jobs/setting-up-job-templates/step-assignment-fields";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -73,7 +73,7 @@ export function WorkspaceJobTemplateSteps({
   drafts: Record<string, JobTemplateAssignmentDraft>;
   onDraftsChange: (drafts: Record<string, JobTemplateAssignmentDraft>) => void;
   draftErrors: Record<string, JobTemplateAssignmentDraftError>;
-  assigneeOptions: JobTemplateAssigneeOptions;
+  assigneeOptions: StepAssigneeOptions;
   sourceFileIds: string[];
   sourceLocale: string;
   targetLocales: string[];
@@ -151,7 +151,7 @@ export function WorkspaceJobTemplateSteps({
       preview={preview()}
     >
       {atApplySteps(selectedTemplate).map((step) => (
-        <JobTemplateAssignmentFields
+        <StepAssignmentFields
           key={step.id}
           label={intl.formatMessage(messages.stepAssignmentLabel, {
             step: jobTemplateStepName(intl, step),

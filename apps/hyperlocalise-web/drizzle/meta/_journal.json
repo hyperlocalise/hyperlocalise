@@ -2409,6 +2409,13 @@
       "when": 1798164575778,
       "tag": "0344_user_availability_periods",
       "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1798170041998,
+      "tag": "0345_work_ledger_partitions_app_grant",
+      "breakpoints": true
     }
   ]
 }

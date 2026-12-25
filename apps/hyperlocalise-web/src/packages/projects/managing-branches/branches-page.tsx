@@ -18,18 +18,13 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { useId, type ReactNode } from "react";
-import { GitMergeIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BranchesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -40,6 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -56,6 +53,13 @@ export type BranchMergeCounts = {
   conflicted: number;
   removed: number;
 };
+
+const MERGE_COUNTS = [
+  { count: "added", intent: "success", message: messages.mergeAdded },
+  { count: "changed", intent: "info", message: messages.mergeChanged },
+  { count: "conflicted", intent: "warning", message: messages.mergeConflicted },
+  { count: "removed", intent: "destructive", message: messages.mergeRemoved },
+] as const;
 
 export function BranchesPage({
   canManage,
@@ -370,78 +374,90 @@ export function BranchesPage({
         </Box>
       )}
 
-      <Dialog open={Boolean(mergeBranch)} onOpenChange={(open) => !open && onCloseMerge()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage
-                {...messages.mergeTitle}
-                values={{ name: mergeBranch?.name ?? "" }}
-              />
-            </DialogTitle>
-          </DialogHeader>
-          {isMergePreviewLoading ? (
-            <Spinner />
-          ) : (
-            <TypographyP size="small">
-              <FormattedMessage {...messages.mergeAdded} values={previewCounts} />
-              {" · "}
-              <FormattedMessage {...messages.mergeChanged} values={previewCounts} />
-              {" · "}
-              <FormattedMessage {...messages.mergeConflicted} values={previewCounts} />
-              {previewCounts.removed > 0 ? (
-                <>
-                  {" · "}
-                  <FormattedMessage {...messages.mergeRemoved} values={previewCounts} />
-                </>
-              ) : null}
-            </TypographyP>
-          )}
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.mergeKeepsNewerWork} />
-          </TypographyP>
+      <FormDialog
+        open={Boolean(mergeBranch)}
+        onOpenChange={(open) => !open && onCloseMerge()}
+        size="lg"
+        title={
+          <FormattedMessage {...messages.mergeTitle} values={{ name: mergeBranch?.name ?? "" }} />
+        }
+        description={<FormattedMessage {...messages.mergeKeepsNewerWork} />}
+        showDescription
+        failure={mergeFailure}
+        warning={
+          !isMergePreviewLoading && previewCounts.conflicted > 0 ? (
+            <FormattedMessage
+              {...(mergeStrategy === "use_branch"
+                ? messages.mergeConflictsUseBranch
+                : messages.mergeConflictsUseBase)}
+              values={{ count: previewCounts.conflicted }}
+            />
+          ) : null
+        }
+        submitIcon={<GitMergeIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...messages.confirmMerge} />}
+        submitDisabled={isMergePreviewLoading}
+        pending={isMerging}
+        onSubmit={onConfirmMerge}
+      >
+        <Box>
+          <OptionRow label={<FormattedMessage {...messages.mergeChanges} />}>
+            <Box paddingStart="1u">
+              {isMergePreviewLoading ? (
+                <Skeleton shape="control" height={5} width={48} />
+              ) : (
+                <Row spacing="0.5u" alignY="center" wrap="wrap" width="auto">
+                  {MERGE_COUNTS.filter(
+                    ({ count }) => count !== "removed" || previewCounts.removed > 0,
+                  ).map(({ count, intent, message }) => {
+                    const text = <FormattedMessage {...message} values={previewCounts} />;
+                    return previewCounts[count] > 0 ? (
+                      <Badge key={count} intent={intent} appearance="muted">
+                        {text}
+                      </Badge>
+                    ) : (
+                      <Badge key={count} variant="outline">
+                        {text}
+                      </Badge>
+                    );
+                  })}
+                </Row>
+              )}
+            </Box>
+          </OptionRow>
+          <OptionRow label={<FormattedMessage {...messages.mergeStrategyRow} />}>
+            <OptionSelect
+              label={intl.formatMessage(messages.mergeStrategyLabel)}
+              value={mergeStrategy}
+              disabled={isMerging}
+              onValueChange={onMergeStrategyChange}
+              options={[
+                {
+                  value: "use_base",
+                  label: intl.formatMessage(messages.mergeUseBase),
+                  icon: <ArrowUpIcon aria-hidden className="size-4" />,
+                },
+                {
+                  value: "use_branch",
+                  label: intl.formatMessage(messages.mergeUseBranch),
+                  icon: <BranchesIcon aria-hidden className="size-4" />,
+                },
+              ]}
+            />
+          </OptionRow>
           {previewCounts.removed > 0 ? (
-            <label className="flex items-center gap-2 text-sm">
-              <Switch checked={propagateRemovals} onCheckedChange={onPropagateRemovalsChange} />
-              <FormattedMessage {...messages.mergePropagateRemovals} />
-            </label>
+            <OptionRow label={<FormattedMessage {...messages.mergeRemovedRow} />}>
+              <OptionCheckbox
+                checked={propagateRemovals}
+                disabled={isMerging}
+                onCheckedChange={onPropagateRemovalsChange}
+              >
+                <FormattedMessage {...messages.mergePropagateRemovals} />
+              </OptionCheckbox>
+            </OptionRow>
           ) : null}
-          <Select
-            value={mergeStrategy}
-            onValueChange={(value) => {
-              if (value === "use_branch" || value === "use_base") {
-                onMergeStrategyChange(value);
-              }
-            }}
-          >
-            <SelectTrigger aria-label={intl.formatMessage(messages.mergeStrategyLabel)}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="use_base">
-                <FormattedMessage {...messages.mergeUseBase} />
-              </SelectItem>
-              <SelectItem value="use_branch">
-                <FormattedMessage {...messages.mergeUseBranch} />
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {mergeFailure}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCloseMerge}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              onClick={onConfirmMerge}
-              disabled={isMerging || isMergePreviewLoading}
-            >
-              <GitMergeIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.confirmMerge} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </Box>
+      </FormDialog>
 
       <ConfirmDialog
         open={Boolean(syncBranch)}
@@ -451,7 +467,11 @@ export function BranchesPage({
         cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.confirmSync} />}
         pending={isSyncing}
-        error={syncError}
+        failure={
+          syncError ? (
+            <FailureNotice title={intl.formatMessage(messages.syncFailed)} reason={syncError} />
+          ) : null
+        }
         onConfirm={onConfirmSync}
       />
 

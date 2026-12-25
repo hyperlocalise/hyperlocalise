@@ -17,7 +17,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { WorkspaceActivityLogList } from "@/components/activity-log/workspace-activity-log-list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
@@ -182,7 +182,7 @@ export function ContentEditorActivityLogDialog({
               </TypographyP>
             </Box>
           ) : (
-            <ActivityLogList
+            <WorkspaceActivityLogList
               activityLogs={activityLogs}
               now={now}
               organizationSlug={organizationSlug}

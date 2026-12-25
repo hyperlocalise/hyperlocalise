@@ -382,7 +382,7 @@ export async function openMergeDialog(
     mergeButton(branchesPage, branchName),
     uiText(branchesPageMessages.mergeTitle, { name: branchName }),
   );
-  // The whole line, so a "removed" the test did not name does not match.
+  // All of them, so a "removed" the test did not name does not match.
   const preview = [
     uiText(branchesPageMessages.mergeAdded, { added: counts.added }),
     uiText(branchesPageMessages.mergeChanged, { changed: counts.changed }),
@@ -390,23 +390,28 @@ export async function openMergeDialog(
     ...(counts.removed
       ? [uiText(branchesPageMessages.mergeRemoved, { removed: counts.removed })]
       : []),
-  ].join(" · ");
-  await dialog
-    .getByText(preview, { exact: true })
-    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  ];
+  const changes = dialog.getByRole("group", {
+    name: uiText(branchesPageMessages.mergeChanges),
+    exact: true,
+  });
+  await expect
+    .poll(() => changes.locator('[data-slot="badge"]').allInnerTexts(), {
+      timeout: PAGE_TIMEOUT_MS,
+    })
+    .toEqual(preview);
   return dialog;
 }
 
-/** The switch that hides on the parent what the branch removed. Only there when it removed some. */
-export function hideRemovedSwitch(dialog: Locator) {
-  return dialog.getByRole("switch", {
+/** The checkbox that hides on the parent what the branch removed. Only there when it removed some. */
+export function hideRemovedCheckbox(dialog: Locator) {
+  return dialog.getByRole("checkbox", {
     name: uiText(branchesPageMessages.mergePropagateRemovals),
   });
 }
 
 /** Chooses who wins conflicts and presses Merge in the open dialog, without waiting for it. */
 export async function submitMerge(page: Page, dialog: Locator, choice: MessageDescriptor) {
-  // The only select in the dialog, and it has no label to find it by.
   await dialog.getByRole("combobox").click();
   await page.getByRole("option", { name: uiText(choice), exact: true }).click();
   await dialog
