@@ -221,21 +221,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "ZEqWiLBuqT",
     description: "Introduction on the page for creating an audience",
   },
-  ruleNameProblem: {
-    defaultMessage: "Enter the name of a visitor detail.",
-    id: "4jAtfW8Yk0",
-    description: "Error for an audience rule without an attribute name",
-  },
-  ruleValueProblem: {
-    defaultMessage: "Enter a value.",
-    id: "imdqdhiXeB",
-    description: "Error for an audience rule without a value",
-  },
-  ruleNumberProblem: {
-    defaultMessage: "Enter a number. This condition compares numbers only.",
-    id: "RxiQoD37h0",
-    description: "Error for an audience rule that needs a number",
-  },
   nameProblem: {
     defaultMessage: "Enter a name.",
     id: "+DLw9mNY68",
@@ -425,57 +410,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "/2QZ+v3EdD",
     description: "Shown when an experiment started or stopped using an audience during a review",
   },
-  testTitle: {
-    defaultMessage: "Test a visitor",
-    id: "5Wnn0hCwjl",
-    description: "Heading of the audience preview",
-  },
-  testDescription: {
-    defaultMessage:
-      "Enter sample values to see whether a visitor matches. Leave a field empty when your app does not send it.",
-    id: "7EDnM4RHIQ",
-    description: "Description of the audience preview",
-  },
-  testRun: {
-    defaultMessage: "Run test",
-    id: "9Fc7lvcSdd",
-    description: "Runs the audience preview",
-  },
-  testMatch: {
-    defaultMessage: "Matches this audience",
-    id: "t/5p4Bm7Mg",
-    description: "Audience preview result",
-  },
-  testNoMatch: {
-    defaultMessage: "Does not match this audience",
-    id: "CIdSvtZY3G",
-    description: "Audience preview result",
-  },
-  testPassed: {
-    defaultMessage: "Passed: {rules}",
-    id: "jEHUKEzI94",
-    description: "Audience rules a sample visitor passed",
-  },
-  testFailed: {
-    defaultMessage: "Not passed: {rules}",
-    id: "r1EFFVz9BO",
-    description: "Audience rules a sample visitor did not pass",
-  },
-  testInvalid: {
-    defaultMessage: "Complete the rules first.",
-    id: "yrypEH/dQD",
-    description: "Shown when the audience preview cannot run because a rule is incomplete",
-  },
-  testNoRules: {
-    defaultMessage: "There are no rules, so every visitor matches.",
-    id: "+ByR8VXLCW",
-    description: "Audience preview result without rules",
-  },
-  testNote: {
-    defaultMessage: "This preview uses sample values. It does not start or change an experiment.",
-    id: "+H7Vt8UG2w",
-    description: "Note below the audience preview",
-  },
   deleteAudience: {
     defaultMessage: "Delete audience",
     id: "FPeoaonnja",
@@ -579,11 +513,6 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "Copy flag key",
     id: "OzmENhIddU",
     description: "Copies the key of a flag",
-  },
-  copyJson: {
-    defaultMessage: "Copy JSON",
-    id: "AkJ9rmbD0Q",
-    description: "Copies a JSON value",
   },
   description: {
     defaultMessage: "Description",
@@ -791,26 +720,6 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "Unsaved changes",
     id: "kxvpcdem7k",
     description: "Badge of an editor with changes",
-  },
-  formatJson: {
-    defaultMessage: "Format JSON",
-    id: "j9wTqt0glV",
-    description: "Lays out the JSON value again",
-  },
-  validJson: {
-    defaultMessage: "Valid JSON",
-    id: "0jKxnKHdk7",
-    description: "Shown when the text in the JSON editor is valid",
-  },
-  invalidJson: {
-    defaultMessage: "This is not valid JSON. Check quotes, commas and brackets.",
-    id: "r+z2S00Khq",
-    description: "Error for text that is not valid JSON",
-  },
-  duplicateKey: {
-    defaultMessage: "The key {key} appears twice in the same object. Keep one of them.",
-    id: "z0CsxHaTT3",
-    description: "Error for a JSON object with a repeated key",
   },
   currentValue: {
     defaultMessage: "Current value: {value}",

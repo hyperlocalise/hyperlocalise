@@ -61,7 +61,7 @@ import {
   type DistributionsScope,
   type OtaDistributionsData,
 } from "./distributions-api";
-import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { DistributionStatusBadge } from "./distribution-status-badge";
 import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
 import { LanguageMapping } from "./language-mapping";

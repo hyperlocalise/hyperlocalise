@@ -61,14 +61,17 @@ import {
   type HyperlabUsageVariant,
   type HyperlabVariant,
 } from "./hyperlab-api";
-import { experimentState } from "./hyperlab-experiment-state";
+import { experimentState } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { HyperlabIssues, issuesFromError } from "./hyperlab-issues";
-import { formatJsonValue, parseOptionalJsonText } from "./hyperlab-json";
-import { JsonProblemText } from "./hyperlab-json-editor";
+import {
+  formatJsonValue,
+  parseOptionalJsonText,
+} from "@/packages/hyperlab/editing-flags/flag-json";
+import { JsonProblemText } from "@/packages/hyperlab/editing-flags/json-editor";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { useHyperlabExperimentsQuery } from "./hyperlab-queries";
-import { rolloutToPercent } from "./hyperlab-schedule";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { HyperlabTable, HyperlabTableCell, HyperlabTableRow } from "./hyperlab-ui";
 import { ExperimentLink, ExperimentProjects, SaveErrorAlert } from "./hyperlab-usage-ui";
 

@@ -74,8 +74,8 @@ import {
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
 import { useHyperlabFailure } from "./hyperlab-issues";
-import { HyperlabPackSelect } from "./hyperlab-pack-select";
-import { rolloutToPercent } from "./hyperlab-schedule";
+import { HyperlabPackSelect } from "@/packages/hyperlab/running-experiments/pack-select";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
 
 /** What a card marks as done. A flag that was just added is marked by its own id. */
 const NAME_PLACE = "name";
