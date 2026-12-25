@@ -60,28 +60,81 @@ func experimentDelivery(item hyperlabExperiment, now time.Time) string {
 	}
 }
 
-// closestLocale picks a pack's locale the way the JavaScript OTA SDK does: the same tag whatever
-// its case or separator, then the same language.
-func closestLocale(locales []string, wanted string) *string {
-	normalize := func(locale string) string {
-		return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
+type localeParts struct {
+	tag, language, script, region string
+}
+
+func isLetters(value string) bool {
+	return !strings.ContainsFunc(value, func(r rune) bool { return r < 'a' || r > 'z' })
+}
+
+func isDigits(value string) bool {
+	return !strings.ContainsFunc(value, func(r rune) bool { return r < '0' || r > '9' })
+}
+
+// splitLocale reads a locale as the OTA SDKs do. Chinese always has a script, and Norwegian
+// Bokmål is one language whether it is written nb or no.
+func splitLocale(locale string) localeParts {
+	parts := localeParts{tag: strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))}
+	subtags := strings.Split(parts.tag, "-")
+	parts.language = subtags[0]
+	if parts.language == "nb" {
+		parts.language = "no"
 	}
-	target := normalize(wanted)
-	if target == "" {
+	for _, subtag := range subtags[1:] {
+		switch {
+		case parts.script == "" && len(subtag) == 4 && isLetters(subtag):
+			parts.script = subtag
+		case parts.region == "" && (len(subtag) == 2 && isLetters(subtag) || len(subtag) == 3 && isDigits(subtag)):
+			parts.region = subtag
+		}
+	}
+	if parts.script == "" && parts.language == "zh" {
+		parts.script = "hans"
+		if parts.region == "tw" || parts.region == "hk" || parts.region == "mo" {
+			parts.script = "hant"
+		}
+	}
+	return parts
+}
+
+// closestLocale picks a pack's locale the way the OTA SDKs do (apps/ota-js/src/locale.ts): the
+// same tag whatever its case or separator, then the same language, in the same script if there is
+// one. A pack's mapping rules are not known here.
+func closestLocale(locales []string, wanted string) *string {
+	target := splitLocale(wanted)
+	if target.tag == "" {
 		return nil
 	}
-	language, _, _ := strings.Cut(target, "-")
-	var sameLanguage *string
-	for i := range locales {
-		candidate := normalize(locales[i])
-		if candidate == target {
+	best, bestRank := -1, 0
+	for i, locale := range locales {
+		candidate := splitLocale(locale)
+		if candidate.tag == target.tag {
 			return &locales[i]
 		}
-		if base, _, _ := strings.Cut(candidate, "-"); sameLanguage == nil && base == language {
-			sameLanguage = &locales[i]
+		if candidate.language != target.language {
+			continue
+		}
+		rank := 1
+		switch {
+		case target.region != "" && candidate.region == target.region:
+			rank = 4
+		case !strings.Contains(candidate.tag, "-"):
+			rank = 3
+		case candidate.region == candidate.language:
+			rank = 2
+		}
+		if candidate.script == target.script {
+			rank += 4
+		}
+		if rank > bestRank {
+			best, bestRank = i, rank
 		}
 	}
-	return sameLanguage
+	if best < 0 {
+		return nil
+	}
+	return &locales[best]
 }
 
 func (h *handler) testHyperlabVisitor(r *http.Request, actor workspaceActor) (any, int, error) {

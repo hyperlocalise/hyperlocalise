@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveLocale } from "../../../../ota-js/src/locale";
+import vectors from "../../../../ota-js/test-vectors/locale.json";
 
 import {
   buildOtaLanguageMapping,
@@ -21,6 +21,14 @@ import {
   resolveOtaLocale,
   setManifestLocaleEnabled,
 } from "./locale-delivery";
+
+type LocaleCase = {
+  name: string;
+  languages: string[];
+  language_mapping?: Record<string, string>;
+  requested: string;
+  expected: string | null;
+};
 
 const LOCALES = ["fr-FR", "es-ES", "pt-BR", "ja-JP"];
 
@@ -98,21 +106,8 @@ describe("resolveOtaLocale", () => {
     });
   });
 
-  it("agrees with the JavaScript SDK", () => {
-    const manifests = [
-      manifest(LOCALES),
-      manifest(["fr-CA", "fr-FR", "fr"]),
-      manifest(["fr-CA", "fr-FR"], { "fr-BE": "fr-CA", wo: "de-DE" }),
-      manifest(["es-MX", "es-AR"], { "es-419": "es-AR", es_419: "es-AR" }),
-      manifest(["ja-JP"], { ain: "ja-JP" }),
-    ];
-    const requests = ["fr", "fr_ca", "fr-BE", "FR-be", "es", "es_419", "wo", "ain", "ja", "de-DE"];
-    for (const candidate of manifests) {
-      for (const request of requests) {
-        expect(resolveOtaLocale(candidate, request).locale ?? undefined).toBe(
-          resolveLocale(candidate, request),
-        );
-      }
-    }
+  it.each(vectors.cases as LocaleCase[])("agrees with the SDKs: $name", (testCase) => {
+    const { languages, language_mapping = {}, requested, expected } = testCase;
+    expect(resolveOtaLocale({ languages, language_mapping }, requested).locale).toBe(expected);
   });
 });

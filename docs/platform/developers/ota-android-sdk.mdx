@@ -1,0 +1,165 @@
+---
+title: "Android OTA SDK"
+sidebarTitle: "Android OTA SDK"
+description: "Load approved translations over the air into an Android app, with plurals, offline starts, and Hyperlab experiments."
+---
+
+`com.hyperlocalise:ota-android` loads a [CDN distribution](/platform/developers/cdn-distributions) into an Android app, so copy changes reach people without a Play Store update. It puts the released strings over the strings in your app. `getString`, layouts, and Compose's `stringResource` keep working. It has no dependencies besides Kotlin and supports Android 7.0 (API 24) or later.
+
+## Install
+
+<Note>
+The library is not on Maven Central yet. Until it is, use the code under **Integration** → **HTTP** on your distribution. See [Connect an app](/platform/developers/cdn-distributions#connect-an-app).
+</Note>
+
+```kotlin
+dependencies {
+    implementation("com.hyperlocalise:ota-android:0.1.0")
+}
+```
+
+Create a distribution in the **Android XML** format and copy its hash from the distribution's **Integration** tab. Publish a new release first if the distribution's last one is older than this SDK: earlier releases do not have plurals and escapes the way Android writes them.
+
+## Start the SDK
+
+Wrap the context of your application and of every activity, and call `init` in `Application.onCreate`:
+
+```kotlin
+class App : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(Hyperlocalise.wrap(base))
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        Hyperlocalise.init(this, OtaConfig(hash = "50fb350641274ba88296f97dc7e3e0c3"))
+    }
+}
+
+abstract class BaseActivity : AppCompatActivity() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(Hyperlocalise.wrap(base))
+    }
+}
+```
+
+A service that shows text, such as a notification, needs the same `attachBaseContext`.
+
+The last release the device saw is in use from the first screen. A newer one downloads in the background and shows on screens that open after that.
+
+## Show strings
+
+| In your app | What to do |
+| --- | --- |
+| `getString`, `getText`, `getQuantityString`, `getStringArray` | Nothing |
+| `stringResource` and `pluralStringResource` in Compose | Nothing |
+| Text, hints, titles, and content descriptions in layouts | Nothing |
+| Menus | Call `Hyperlocalise.translateMenu(this, R.menu.main, menu)` after you inflate one |
+
+A string in the release has the same name as in your app. A dot or a slash in a key is an underscore, as in Android: `checkout.title` is `R.string.checkout_title`.
+
+These texts stay as they are in your app:
+
+- Text that comes from a style or a theme, or from `android:entries`.
+- Tab labels, bottom navigation, and preference screens made only in XML.
+- The app's name on the home screen and in notification settings. Android reads it without the app.
+- Strings your code reads through `Resources.getSystem()` or another library's own context.
+
+If a build tool shortens resource names, exclude strings from it. The SDK finds them by name.
+
+## Update the screen
+
+Text on screen does not change by itself. To show a new release right away, recreate the activity:
+
+```kotlin
+Hyperlocalise.addChangeListener { activity?.recreate() }
+```
+
+Listeners run on the main thread. The SDK looks for a release at launch and every 15 minutes while the app runs. You can set a longer `pollIntervalMs`, but not a shorter one. `Hyperlocalise.refresh { changed -> }` checks right away.
+
+To save mobile data, download only on Wi-Fi:
+
+```kotlin
+OtaConfig(hash = hash, networkType = OtaNetworkType.WIFI)
+```
+
+## Plurals and arrays
+
+`<plurals>` work over the air, with the plural rules of the release's language. A form the release does not have uses its `other` form. An item of a string array changes when the release has it. The number of items stays as it is in your app.
+
+## Languages
+
+The SDK uses the language Android chose for your app, including a language people set for this app only. Languages match loosely: `fr-CA` finds `fr-FR`, and `zh-HK` finds `zh-TW`, not `zh-CN`. [Language mapping](/platform/developers/cdn-distributions#language-mapping) comes first.
+
+`Hyperlocalise.getLocales { languages -> }` lists the languages of the distribution, for a language picker.
+
+## Experiments
+
+In a [Hyperlab](/platform/hyperlab) experiment, each version can have its own distribution. Name the flag and the visitor, and the SDK loads the strings of the visitor's version:
+
+```kotlin
+Hyperlocalise.init(
+    this,
+    OtaConfig(
+        hash = "50fb350641274ba88296f97dc7e3e0c3",
+        experiment = OtaExperimentConfig(
+            apiKey = "hlk_...",
+            flagKey = "checkout-headline",
+            targetingKey = user.id,
+            attributes = mapOf("country" to "JP", "plan" to "paid"),
+        ),
+    ),
+)
+```
+
+- `targetingKey` must be stable. The same ID gets the same version on every start, and also on your website when it uses the same flag and ID.
+- `hash` is the default distribution. People outside the experiment get it, and so does everyone after the experiment ends.
+- `Hyperlocalise.experiment` has the visitor's `variant` and `value`, for your analytics. It is null until Hyperlab has answered once.
+- After sign-in, call `Hyperlocalise.setVisitor(user.id, mapOf("plan" to "paid"))`.
+
+| Situation | What the visitor gets |
+| --- | --- |
+| Hyperlab can't be reached | The version they had. On a first start, `hash`. |
+| The flag was deleted or the key turned off | `hash` |
+| The version's distribution can't be read, or lacks the language | `hash`, then the app's own strings |
+
+A Hyperlab key can only read flags, so it can ship in an app.
+
+## Offline and revoked hashes
+
+| Situation | What the app shows |
+| --- | --- |
+| Later start, offline | The last release |
+| First start, offline | The app's own strings |
+| A key the release does not have | The app's own string |
+| A release that needs more values than the app gives, such as a second `%s` | The app's own string |
+| Hash [rotated or revoked](/platform/developers/cdn-distributions#rotate-and-revoke) | The app's own strings |
+
+The release is saved in the app's private storage and is not part of its backups.
+
+## Your own storage
+
+Pass the destination's public base URL. The SDK requests `{baseUrl}/{hash}/manifest.json`:
+
+```kotlin
+OtaConfig(hash = hash, baseUrl = "https://cdn.example.com")
+```
+
+## Errors
+
+Use `onError` to log errors the SDK recovers from:
+
+```kotlin
+OtaConfig(hash = hash, onError = { error -> Log.w("ota", "${error.code.value}: ${error.message}") })
+```
+
+`code` is one of `NOT_FOUND`, `HTTP_ERROR`, `NETWORK_ERROR`, `TIMEOUT`, `INVALID_MANIFEST`, `INVALID_CONTENT`, or `UNSUPPORTED_FORMAT`.
+
+## Play data safety
+
+Without an experiment, the SDK only downloads files. With one, it sends the `targetingKey` and `attributes` you pass to Hyperlab. If they identify a person, declare it in your app's data safety form.
+
+## Next
+
+- [CDN distributions](/platform/developers/cdn-distributions)
+- [Hyperlab](/platform/hyperlab)

@@ -1,0 +1,41 @@
+name: Android OTA SDK CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/ota-android/**
+      - apps/ota-js/test-vectors/**
+      - .github/workflows/ota-android.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ota-android-check:
+    name: Android OTA SDK Check
+    # Has the Android SDK installed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/ota-android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Use JDK 21
+        # The runner's default is 17, and Robolectric needs 21 to test Android 16.
+        run: echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "${GITHUB_ENV}"
+
+      - name: Test
+        run: ./gradlew testDebugUnitTest
+
+      - name: Build the library, and the sample with R8
+        run: ./gradlew :ota:assembleRelease :sample:assembleRelease

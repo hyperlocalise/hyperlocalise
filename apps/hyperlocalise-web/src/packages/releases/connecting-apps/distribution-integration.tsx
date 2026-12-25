@@ -54,6 +54,7 @@ import type {
 } from "./app-integration";
 import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
 import {
+  androidSdkSnippet,
   curlSnippet,
   experimentSnippet,
   fetchSnippet,
@@ -61,6 +62,8 @@ import {
   hyperlabRequestSnippet,
   hyperlabResponseSnippet,
   iosSdkSnippet,
+  OTA_ANDROID_SDK_DEPENDENCY,
+  OTA_ANDROID_SDK_PUBLISHED,
   OTA_IOS_SDK_PACKAGE,
   OTA_IOS_SDK_PUBLISHED,
   OTA_SDK_INSTALL,
@@ -70,7 +73,10 @@ import {
 } from "./integration-snippets";
 
 const SDK_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-javascript-sdk`;
-const IOS_SDK_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-ios-sdk`;
+const NATIVE_SDK_DOCS_URLS = {
+  ios: `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-ios-sdk`,
+  android: `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-android-sdk`,
+} as const;
 const CDN_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/cdn-distributions`;
 
 const STATUS_MESSAGES = {
@@ -86,6 +92,14 @@ const FORMAT_HEADINGS = {
   "android-xml": messages.httpAndroid,
   "ios-strings": messages.httpIos,
 } as const satisfies Record<AppIntegration["format"], MessageDescriptor>;
+
+/** The SDK for phones that reads this format, once people can install it. */
+function nativeSdkFor(format: AppIntegration["format"]): "ios" | "android" | null {
+  if (OTA_IOS_SDK_PUBLISHED && format === "ios-strings") {
+    return "ios";
+  }
+  return OTA_ANDROID_SDK_PUBLISHED && format === "android-xml" ? "android" : null;
+}
 
 /** How an app reads a distribution, with the addresses and files of its live release. */
 export function DistributionIntegration({
@@ -171,7 +185,7 @@ function IntegrationSetup({
   const locale =
     chosenLocale !== null && locales.includes(chosenLocale) ? chosenLocale : (locales[0] ?? "");
 
-  const isIos = OTA_IOS_SDK_PUBLISHED && integration.format === "ios-strings";
+  const nativeSdk = nativeSdkFor(integration.format);
 
   return (
     <Rows spacing="3u">
@@ -196,8 +210,8 @@ function IntegrationSetup({
               <FormattedMessage {...messages.openManifest} />
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>
-            {isIos ? (
-              <DocsLink href={IOS_SDK_DOCS_URL} label={messages.documentation} />
+            {nativeSdk ? (
+              <DocsLink href={NATIVE_SDK_DOCS_URLS[nativeSdk]} label={messages.documentation} />
             ) : OTA_SDK_PUBLISHED ? (
               <DocsLink href={SDK_DOCS_URL} label={messages.documentation} />
             ) : (
@@ -261,13 +275,15 @@ function SetupPanels({
 }) {
   const intl = useIntl();
   const isJson = integration.format === "json";
-  const isIos = OTA_IOS_SDK_PUBLISHED && integration.format === "ios-strings";
+  const nativeSdk = nativeSdkFor(integration.format);
   return (
-    <Tabs defaultValue={isIos ? "ios" : "javascript"} spacing="3u">
+    <Tabs defaultValue={nativeSdk ?? "javascript"} spacing="3u">
       <TabsList variant="line" aria-label={intl.formatMessage(messages.panelsLabel)}>
-        {isIos ? (
-          <TabsTrigger value="ios">
-            <FormattedMessage {...messages.panelIos} />
+        {nativeSdk ? (
+          <TabsTrigger value={nativeSdk}>
+            <FormattedMessage
+              {...(nativeSdk === "ios" ? messages.panelIos : messages.panelAndroid)}
+            />
           </TabsTrigger>
         ) : null}
         <TabsTrigger value="javascript">
@@ -281,7 +297,7 @@ function SetupPanels({
         </TabsTrigger>
       </TabsList>
 
-      {isIos ? (
+      {nativeSdk === "ios" ? (
         <TabsContent value="ios" spacing="2u">
           <Step title={messages.iosInstall}>
             <CodeBlock snippet={{ fileName: "Swift Package Manager", code: OTA_IOS_SDK_PACKAGE }} />
@@ -289,6 +305,20 @@ function SetupPanels({
           <CodeBlock snippet={iosSdkSnippet(integration)} />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.iosNote} />
+          </TypographyP>
+        </TabsContent>
+      ) : null}
+
+      {nativeSdk === "android" ? (
+        <TabsContent value="android" spacing="2u">
+          <Step title={messages.androidInstall}>
+            <CodeBlock
+              snippet={{ fileName: "build.gradle.kts", code: OTA_ANDROID_SDK_DEPENDENCY }}
+            />
+          </Step>
+          <CodeBlock snippet={androidSdkSnippet(integration)} />
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.androidNote} />
           </TypographyP>
         </TabsContent>
       ) : null}
@@ -328,7 +358,7 @@ function SetupPanels({
         <Step title={FORMAT_HEADINGS[integration.format]}>
           <CodeBlock snippet={formatSnippet(integration, locale)} />
         </Step>
-        {isJson || isIos ? null : (
+        {isJson || nativeSdk ? null : (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.httpNative} />
           </TypographyP>
@@ -336,10 +366,10 @@ function SetupPanels({
       </TabsContent>
 
       <TabsContent value="hyperlab" spacing="2u">
-        {isIos || OTA_SDK_PUBLISHED ? (
+        {nativeSdk || OTA_SDK_PUBLISHED ? (
           <Step title={messages.hyperlabSdk} hint={messages.hyperlabSdkHint}>
             <CodeBlock
-              snippet={experimentSnippet(integration, locale, isIos ? "ios" : "javascript")}
+              snippet={experimentSnippet(integration, locale, nativeSdk ?? "javascript")}
             />
           </Step>
         ) : null}

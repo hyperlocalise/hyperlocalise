@@ -6,7 +6,7 @@ description: "Publish approved native-project translations to a public CDN hash,
 
 CDN distributions ship an **approved snapshot** of a native project's translations to mobile and web apps. The public address is an unguessable hash, not an API key. Nothing is live until you review and publish a release.
 
-A distribution selects files, locales, and one format. A release writes `manifest.json` plus locale files. Clients poll the manifest and fetch content when `timestamp` changes. JavaScript apps can use the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk) for this, and Swift apps the [iOS OTA SDK](/platform/developers/ota-ios-sdk).
+A distribution selects files, locales, and one format. A release writes `manifest.json` plus locale files. Clients poll the manifest and fetch content when `timestamp` changes. JavaScript apps can use the [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk) for this, Swift apps the [iOS OTA SDK](/platform/developers/ota-ios-sdk), and Android apps the [Android OTA SDK](/platform/developers/ota-android-sdk).
 
 ## Create a distribution
 
@@ -68,7 +68,8 @@ When the distribution is on your own S3 destination, `metadata.ota` also has `ba
 Open a published distribution and select **Integration**. It shows the manifest URL, the hash, and the base URL when the files are on your own storage, with code for that distribution's format:
 
 - **JavaScript SDK**: for web and Node apps.
-- **HTTP**: `curl` commands, then code that reads JSON, Android XML, or iOS strings. There is no native Android or iOS SDK.
+- **iOS SDK** or **Android SDK**: for a distribution in that format, once the SDK is published.
+- **HTTP**: `curl` commands, then code that reads JSON, Android XML, or iOS strings, for apps without an SDK.
 - **Hyperlab**: how an app in an experiment finds the distribution to load.
 
 Choose a **Preview locale** to open its live files. **Test access** reads the manifest and up to 20 files of that locale from their public URLs. It says which file apps can't read and why, and whether web apps on other domains can read them. On your own storage, allow public reads and cross-origin requests.
@@ -93,6 +94,10 @@ Choose a **Preview locale** to open its live files. **Test access** reads the ma
 Clients concatenate the origin, the hash, and a path from `content[locale]`, then append `?t={timestamp}`. Fetch content only after `timestamp` changes. Every release has a later `timestamp` than the one before it.
 
 A release includes a key only when it is **approved**, non-empty, not hidden, and in a selected file and locale. Source-locale exports use `source_text`. Draft and needs-review copy stay off the CDN. In a project that [delivers after reviews](/platform/projects/settings#choose-when-translations-are-delivered), an approved key also waits until its reviews are finished; the release review counts those keys. Empty locale files are still written so paths stay stable.
+
+### Android XML
+
+Plural keys such as `cart_items.one` and `cart_items.other` become one `<plurals>` entry. Text is written as Android expects it in `strings.xml`: `\'` for an apostrophe, `\n` for a line break. An item of a string array is a string named `planets[0]`. The [Android OTA SDK](/platform/developers/ota-android-sdk) reads all of this. An app that reads the files itself must turn the escapes back into text.
 
 ## Edit a distribution
 
@@ -126,7 +131,7 @@ The manifest's `language_mapping` holds the rules. Apps look for a language in t
 1. A mapping rule of the distribution
 2. A project export code, when no rule of the distribution has the same code
 3. The same locale, ignoring capitals, `-` and `_`
-4. A locale with the same base language
+4. A locale with the same language, first in the same script and region. `zh-HK` finds `zh-TW`, not `zh-CN`, and `nb` finds `no`
 5. The strings bundled in the app
 
 A rule that points to a language that is off is skipped. Two rules can't differ only by capitals, `-` or `_`. A rule that points to a language you removed from the distribution blocks the next release until you change or remove it.
@@ -221,6 +226,7 @@ External TMS projects cannot create distributions.
 
 - [JavaScript OTA SDK](/platform/developers/ota-javascript-sdk)
 - [iOS OTA SDK](/platform/developers/ota-ios-sdk)
+- [Android OTA SDK](/platform/developers/ota-android-sdk)
 - [Connect the CLI](/platform/cli)
 - [Public API](/platform/api)
 - [Project settings](/platform/projects/settings)

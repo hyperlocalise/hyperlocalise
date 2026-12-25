@@ -297,6 +297,7 @@
                       "platform/developers/cdn-distributions",
                       "platform/developers/ota-javascript-sdk",
                       "platform/developers/ota-ios-sdk",
+                      "platform/developers/ota-android-sdk",
                       {
                         "group": "Framework and repository guides",
                         "pages": [
@@ -454,7 +455,8 @@
                   "platform/developers/custom-fields",
                   "platform/developers/cdn-distributions",
                   "platform/developers/ota-javascript-sdk",
-                  "platform/developers/ota-ios-sdk"
+                  "platform/developers/ota-ios-sdk",
+                  "platform/developers/ota-android-sdk"
                 ],
                 "expanded": false
               },

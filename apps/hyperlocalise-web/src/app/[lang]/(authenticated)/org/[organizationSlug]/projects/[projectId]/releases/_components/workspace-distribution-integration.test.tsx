@@ -22,12 +22,14 @@ import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { WorkspaceDistributionIntegration } from "./workspace-distribution-integration";
 import {
+  androidSdkSnippet,
   curlSnippet,
   experimentSnippet,
   fetchSnippet,
   formatSnippet,
   hyperlabResponseSnippet,
   iosSdkSnippet,
+  OTA_ANDROID_SDK_PUBLISHED,
   OTA_IOS_SDK_PUBLISHED,
   OTA_SDK_PUBLISHED,
   sdkSnippet,
@@ -124,9 +126,22 @@ describe("snippets", () => {
     );
   });
 
+  it("starts the Android SDK with a base URL only for the workspace's own storage", () => {
+    expect(androidSdkSnippet(integrationOf()).code).toContain(
+      `Hyperlocalise.init(this, OtaConfig(hash = "${HASH}"))`,
+    );
+    expect(androidSdkSnippet(custom).code).toContain('baseUrl = "https://cdn.example.com/strings"');
+  });
+
+  it("reads the escapes of Android files", () => {
+    const { code } = formatSnippet(integrationOf({ format: "android-xml" }), "fr-FR");
+    expect(code).toContain(String.raw`Regex("""\\(?:u([0-9a-fA-F]{4})|(.))""")`);
+  });
+
   it("names the default distribution and the visitor for an app in an experiment", () => {
-    for (const sdk of ["javascript", "ios"] as const) {
-      const { code } = experimentSnippet(custom, "ja-JP", sdk);
+    for (const sdk of ["javascript", "ios", "android"] as const) {
+      // Kotlin names an argument with "=", the others with ":".
+      const code = experimentSnippet(custom, "ja-JP", sdk).code.replaceAll(" = ", ": ");
       expect(code).toContain(`hash: "${HASH}"`);
       expect(code).toContain("https://cdn.example.com/strings");
       expect(code).toContain('targetingKey: "visitor-123"');
@@ -214,6 +229,14 @@ describe("DistributionIntegration", () => {
     await screen.findByText("Release 24");
     expect(screen.queryAllByRole("tab", { name: "iOS SDK" })).toHaveLength(
       OTA_IOS_SDK_PUBLISHED ? 1 : 0,
+    );
+  });
+
+  it("offers the Android SDK only for Android files, and only once it is out", async () => {
+    show({}, integrationOf({ format: "android-xml" }));
+    await screen.findByText("Release 24");
+    expect(screen.queryAllByRole("tab", { name: "Android SDK" })).toHaveLength(
+      OTA_ANDROID_SDK_PUBLISHED ? 1 : 0,
     );
   });
 

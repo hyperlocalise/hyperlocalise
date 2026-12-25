@@ -32,6 +32,20 @@ func TestClosestLocale(t *testing.T) {
 		require.NotNil(t, got, wanted)
 		require.Equal(t, expected, *got, wanted)
 	}
+	for _, test := range []struct {
+		locales          []string
+		wanted, expected string
+	}{
+		{[]string{"zh-CN", "zh-TW"}, "zh-Hant-HK", "zh-TW"},
+		{[]string{"zh-TW", "zh-CN"}, "zh-Hans-CN", "zh-CN"},
+		{[]string{"zh-CN"}, "zh-TW", "zh-CN"},
+		{[]string{"fr-CA", "fr-FR", "fr"}, "fr-BE", "fr"},
+		{[]string{"sv-SE", "nb-NO"}, "no", "nb-NO"},
+	} {
+		got := closestLocale(test.locales, test.wanted)
+		require.NotNil(t, got, test.wanted)
+		require.Equal(t, test.expected, *got, test.wanted)
+	}
 	require.Nil(t, closestLocale(locales, "ja-JP"))
 	require.Nil(t, closestLocale(locales, ""))
 }

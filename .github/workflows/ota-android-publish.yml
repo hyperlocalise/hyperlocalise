@@ -1,0 +1,58 @@
+name: Android OTA SDK Publish
+
+on:
+  push:
+    tags:
+      - "ota-android-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-android-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish com.hyperlocalise:ota-android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ota-android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Verify tag matches VERSION_NAME
+        if: startsWith(github.ref, 'refs/tags/ota-android-v')
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^VERSION_NAME=//p' gradle.properties)"
+          if [ "${GITHUB_REF_NAME#ota-android-v}" != "${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match VERSION_NAME ${VERSION}"
+            exit 1
+          fi
+
+      - name: Use JDK 21
+        # The runner's default is 17, and Robolectric needs 21 to test Android 16.
+        run: echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "${GITHUB_ENV}"
+
+      - name: Test
+        run: ./gradlew testDebugUnitTest
+
+      - name: Try the publication
+        if: github.event_name == 'workflow_dispatch'
+        run: ./gradlew :ota:publishToMavenLocal
+
+      - name: Upload to Maven Central
+        # Uploads a deployment. A maintainer releases it at central.sonatype.com → Deployments.
+        if: github.event_name == 'push'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_KEY_PASSWORD }}
+        run: ./gradlew :ota:publishToMavenCentral
