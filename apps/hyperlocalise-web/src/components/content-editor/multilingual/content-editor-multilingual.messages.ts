@@ -163,21 +163,6 @@ export const multilingualMessages = defineMessages({
     id: "4jKejftvw6",
     description: "Heading for the status colour legend in the multilingual table help popover",
   },
-  statusNeedsReview: {
-    defaultMessage: "Needs review",
-    id: "MD3nwHbObk",
-    description: "Multilingual table status for a translation waiting for review",
-  },
-  statusDraft: {
-    defaultMessage: "Draft",
-    id: "XREzwTw5rY",
-    description: "Multilingual table status for a draft translation",
-  },
-  statusRejected: {
-    defaultMessage: "Rejected",
-    id: "ghYkxOtbrK",
-    description: "Multilingual table status for a rejected translation",
-  },
   statusUnsaved: {
     defaultMessage: "Unsaved",
     id: "QAs8k3PHCq",
@@ -192,10 +177,5 @@ export const multilingualMessages = defineMessages({
     defaultMessage: "Saving…",
     id: "oNLP4frHL4",
     description: "Inline translation save status",
-  },
-  approved: {
-    defaultMessage: "Approved",
-    id: "FxqkXT7ENB",
-    description: "Multilingual table approved label",
   },
 });

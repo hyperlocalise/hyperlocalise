@@ -26,20 +26,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WriterIcon } from "@/components/ui/written-by";
-import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type { ActivityActorKind } from "./saved-version";
 
-import { contentEditorActivityFiltersMessages as messages } from "./content-editor-activity-filters.messages";
+import { contentEditorActivityFiltersMessages as messages } from "./activity-filters.messages";
 
 const ANY = "any";
 const HOUR_MS = 60 * 60 * 1000;
 
-const ACTOR_OPTIONS: { value: CatRevisionActorKind; label: MessageDescriptor; icon: ReactNode }[] =
-  [
-    { value: "user", label: messages.actorUser, icon: <WriterIcon writer="person" /> },
-    { value: "agent", label: messages.actorAgent, icon: <WriterIcon writer="ai" /> },
-    { value: "api_key", label: messages.actorApiKey, icon: <KeyIcon aria-hidden /> },
-    { value: "system", label: messages.actorSystem, icon: <JobsIcon aria-hidden /> },
-  ];
+const ACTOR_OPTIONS: { value: ActivityActorKind; label: MessageDescriptor; icon: ReactNode }[] = [
+  { value: "user", label: messages.actorUser, icon: <WriterIcon writer="person" /> },
+  { value: "agent", label: messages.actorAgent, icon: <WriterIcon writer="ai" /> },
+  { value: "api_key", label: messages.actorApiKey, icon: <KeyIcon aria-hidden /> },
+  { value: "system", label: messages.actorSystem, icon: <JobsIcon aria-hidden /> },
+];
 
 const EVENT_GROUPS = {
   translation: { label: messages.eventTranslation, types: ["string_segment_translation_updated"] },
@@ -84,7 +83,7 @@ const DATE_OPTIONS = {
 type DateRange = keyof typeof DATE_OPTIONS;
 
 export type ActivityFilters = {
-  actorKind?: CatRevisionActorKind;
+  actorKind?: ActivityActorKind;
   eventGroup?: EventGroup;
   dateRange?: DateRange;
   /** Start of `dateRange`, fixed when it was chosen so the query stays stable. */
@@ -127,7 +126,7 @@ export function ActivityFilterBar({
           icon: option.icon,
         }))}
         onValueChange={(value) =>
-          onChange({ ...filters, actorKind: value as CatRevisionActorKind | undefined })
+          onChange({ ...filters, actorKind: value as ActivityActorKind | undefined })
         }
       />
       <FilterSelect

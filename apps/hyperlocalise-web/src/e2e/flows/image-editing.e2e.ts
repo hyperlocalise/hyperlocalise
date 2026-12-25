@@ -28,7 +28,7 @@ import { imageViewerMessages } from "@/packages/content-editor/editing-images/im
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
 import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
 import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
+import { savedStatusMessages } from "../../packages/strings/describing-strings/saved-status.messages";
 import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";
 import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
 import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
@@ -430,7 +430,7 @@ describe("translated images", () => {
 
       await openGallery(page, image);
       await galleryCard(page, FRENCH)
-        .getByText(uiText(multilingualMessages.approved), { exact: true })
+        .getByText(uiText(savedStatusMessages.approved), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dialog = page
         .getByRole("alertdialog")

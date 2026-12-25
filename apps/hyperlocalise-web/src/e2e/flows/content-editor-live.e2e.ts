@@ -26,7 +26,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorNewStringsMessages as newStringsMessages } from "@/packages/content-editor/browsing-strings/new-strings-notice.messages";

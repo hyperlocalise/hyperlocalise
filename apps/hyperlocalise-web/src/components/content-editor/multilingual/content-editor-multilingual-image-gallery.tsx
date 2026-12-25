@@ -60,6 +60,7 @@ import type { ImageEditDrawing } from "@/packages/content-editor/editing-images/
 import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
 import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";
+import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 
 const DEFAULT_ASPECT_RATIO = 4 / 3;
 const HTTP_URL_PATTERN = /^https?:\/\//i;
@@ -316,7 +317,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
                 {isApproved ? (
                   <Badge variant="outline" weight="regular">
                     <CheckIcon className="size-3 text-primary" aria-hidden />
-                    {intl.formatMessage(multilingualMessages.approved)}
+                    {intl.formatMessage(savedStatusMessages.approved)}
                   </Badge>
                 ) : null}
               </Row>

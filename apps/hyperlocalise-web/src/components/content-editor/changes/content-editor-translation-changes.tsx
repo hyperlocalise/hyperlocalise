@@ -10,53 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { XIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { segmentRevisionsQueryKey } from "@/components/content-editor/activity-log/content-editor-segment-revisions-query-key";
-import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import {
-  CONTENT_EDITOR_CHANGES_BASELINES,
-  isContentEditorChangesBaseline,
-  type ContentEditorChangesBaseline,
-} from "@/components/content-editor/workspace/content-editor-density";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { RelativeTime } from "@/components/ui/relative-time";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text } from "@/components/ui/typography";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
+import type { ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
+import { TranslationChanges } from "@/packages/content-editor/comparing-versions/translation-changes";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorSavedVersions } from "./content-editor-saved-versions-context";
-import { contentEditorTranslationChangesMessages as messages } from "./content-editor-translation-changes.messages";
-import { findChangesBaseline } from "./translation-changes";
 
 /** The newest versions, in one request: older ones are in the string's history. */
 const COMPARED_VERSIONS = 100;
 
-const BASELINE_MESSAGES: Record<
-  ContentEditorChangesBaseline,
-  { option: MessageDescriptor; missing: MessageDescriptor }
-> = {
-  before_edits: { option: messages.baselineBeforeEdits, missing: messages.noEarlierText },
-  approved: { option: messages.baselineApproved, missing: messages.noApprovedText },
-  machine: { option: messages.baselineMachine, missing: messages.noMachineText },
-};
-
-/** Marks what differs between the text in the editor, saved or not, and an earlier version. */
+/** Loads the versions of a string and marks what changed since one of them. */
 export const ContentEditorTranslationChanges = observer(function ContentEditorTranslationChanges({
   segment,
   versions,
@@ -70,7 +39,6 @@ export const ContentEditorTranslationChanges = observer(function ContentEditorTr
   onBaselineChange: (baseline: ContentEditorChangesBaseline) => void;
   onHide: () => void;
 }) {
-  const intl = useIntl();
   // Read here, not in a callback: the text of a segment changes in place.
   const { targetText, targetLocale, status } = segment;
   const savedText = useOptionalCatWorkspace()?.segments.drafts.get(segment.id)?.savedTargetText;
@@ -102,101 +70,17 @@ export const ContentEditorTranslationChanges = observer(function ContentEditorTr
     placeholderData: keepPreviousData,
     select: (page) => page.revisions,
   });
-  const compared = revisions.data
-    ? findChangesBaseline(revisions.data, baseline, targetText)
-    : undefined;
-  const closeLabel = intl.formatMessage(messages.hideChanges);
 
   return (
-    <Box
-      borderRadius="medium"
-      background="faint"
-      paddingX="1.5u"
-      paddingY="1u"
-      role="group"
-      aria-label={intl.formatMessage(messages.changesLabel)}
-      data-translation-changes=""
-    >
-      <Rows spacing="0.5u">
-        <Row spacing="1u" alignX="spaceBetween" alignY="center">
-          <Select
-            value={baseline}
-            items={CONTENT_EDITOR_CHANGES_BASELINES.map((value) => ({
-              value,
-              label: intl.formatMessage(BASELINE_MESSAGES[value].option),
-            }))}
-            onValueChange={(value) => {
-              if (isContentEditorChangesBaseline(value)) onBaselineChange(value);
-            }}
-          >
-            <SelectTrigger
-              size="compact"
-              variant="ghost"
-              aria-label={intl.formatMessage(messages.baselineLabel)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false} width="content">
-              {CONTENT_EDITOR_CHANGES_BASELINES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  <FormattedMessage {...BASELINE_MESSAGES[value].option} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={closeLabel}
-                  onClick={onHide}
-                />
-              }
-            >
-              <XIcon className="size-3" aria-hidden />
-            </TooltipTrigger>
-            <TooltipContent>{closeLabel}</TooltipContent>
-          </Tooltip>
-        </Row>
-        {compared ? (
-          <Text size="xsmall" tone="subtle">
-            <FormattedMessage
-              {...messages.comparedWith}
-              values={{
-                name: compared.actor.displayName,
-                time: <RelativeTime value={compared.createdAt} />,
-              }}
-            />
-          </Text>
-        ) : null}
-        {compared === undefined ? (
-          revisions.isError ? (
-            <Row role="alert" spacing="1u" alignY="center" textSize="xsmall">
-              <FormattedMessage {...messages.changesLoadError} />
-              <Button size="xs" variant="outline" onClick={() => void revisions.refetch()}>
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </Row>
-          ) : (
-            <Text size="xsmall" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingChanges} />
-            </Text>
-          )
-        ) : compared === null || compared.text === targetText ? (
-          <Text size="xsmall" tone="subtle">
-            <FormattedMessage
-              {...(compared === null ? BASELINE_MESSAGES[baseline].missing : messages.noChanges)}
-            />
-          </Text>
-        ) : (
-          <Text size="editor" dir="auto" lang={targetLocale} wrapStyle="pretty">
-            <RevisionDiffText before={compared.text} after={targetText} locale={targetLocale} />
-          </Text>
-        )}
-      </Rows>
-    </Box>
+    <TranslationChanges
+      targetText={targetText}
+      targetLocale={targetLocale}
+      versions={revisions.data}
+      failed={revisions.isError}
+      onRetry={() => void revisions.refetch()}
+      baseline={baseline}
+      onBaselineChange={onBaselineChange}
+      onHide={onHide}
+    />
   );
 });

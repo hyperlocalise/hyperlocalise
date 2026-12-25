@@ -43,7 +43,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type { SavedVersion } from "./saved-version";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
@@ -60,8 +60,8 @@ import {
   summarizeSegmentActivity,
   type SegmentActivityFilter,
   type SegmentActivityKind,
-} from "./content-editor-segment-activity-model";
-import { contentEditorSegmentActivityListMessages as messages } from "./content-editor-segment-activity-list.messages";
+} from "./activity-kinds";
+import { contentEditorSegmentActivityListMessages as messages } from "./activity-list.messages";
 
 type KindVisual = {
   icon: Icon;
@@ -188,7 +188,7 @@ function ActivityEntry({
   item: ActivityLogItem;
   now: number;
   editedAfterApproval: boolean;
-  revisions: readonly CatSegmentRevision[];
+  revisions: readonly SavedVersion[];
   revisionsComplete: boolean;
   locale?: string;
 }) {
@@ -286,7 +286,7 @@ export function ContentEditorSegmentActivityList({
   activityLogs: readonly ActivityLogItem[];
   now: number;
   /** The string's saved versions, newest first, for the before and after text of edits. */
-  revisions?: readonly CatSegmentRevision[];
+  revisions?: readonly SavedVersion[];
   revisionsComplete?: boolean;
   /** The language of the translation, to tell its words apart. */
   locale?: string;

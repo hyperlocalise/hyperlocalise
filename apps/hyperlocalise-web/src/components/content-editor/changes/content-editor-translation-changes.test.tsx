@@ -20,10 +20,8 @@ import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/seg
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
-import {
-  readContentEditorTrackChanges,
-  type ContentEditorChangesBaseline,
-} from "@/components/content-editor/workspace/content-editor-density";
+import { readContentEditorTrackChanges } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";

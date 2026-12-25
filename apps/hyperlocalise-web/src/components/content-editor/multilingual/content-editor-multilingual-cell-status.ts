@@ -17,6 +17,7 @@ import type { IntlShape } from "react-intl";
 
 import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 
 export type CellHighlight = "all" | "missing" | "needs_review" | "variants";
 export type CellStatus =
@@ -58,13 +59,13 @@ export function cellStatus(input: {
 export function cellStatusLabel(intl: IntlShape, status: CellStatus) {
   switch (status) {
     case "approved":
-      return intl.formatMessage(messages.approved);
+      return intl.formatMessage(savedStatusMessages.approved);
     case "needs_review":
-      return intl.formatMessage(messages.statusNeedsReview);
+      return intl.formatMessage(savedStatusMessages.statusNeedsReview);
     case "draft":
-      return intl.formatMessage(messages.statusDraft);
+      return intl.formatMessage(savedStatusMessages.statusDraft);
     case "rejected":
-      return intl.formatMessage(messages.statusRejected);
+      return intl.formatMessage(savedStatusMessages.statusRejected);
     case "unsaved":
       return intl.formatMessage(messages.statusUnsaved);
     case "error":

@@ -19,11 +19,11 @@ import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import type { SavedVersion } from "./saved-version";
 
-import type { SegmentActivityFilter } from "./content-editor-segment-activity-model";
-import { ContentEditorSegmentActivityList } from "./content-editor-segment-activity-list";
+import type { SegmentActivityFilter } from "./activity-kinds";
+import { ContentEditorSegmentActivityList } from "./activity-list";
 
 function filterProps() {
   return { filter: "all" as const, onFilterChange: () => {} };
@@ -47,14 +47,13 @@ function entry(
   };
 }
 
-function revision(id: string, text: string): CatSegmentRevision {
+function revision(id: string, text: string): SavedVersion {
   return {
     id,
     text,
     status: "needs_review",
     provenance: "manual",
     origin: "human",
-    sourceJobId: null,
     operationId: null,
     restoredFromRevisionId: null,
     isCurrent: false,
@@ -73,7 +72,7 @@ const activity = [
 
 describe("ContentEditorSegmentActivityList", () => {
   it("shows the approval status and flags the edit made after it", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorSegmentActivityList activityLogs={activity} now={NOW} {...filterProps()} />,
     );
 
@@ -83,7 +82,7 @@ describe("ContentEditorSegmentActivityList", () => {
   });
 
   it("shows what an edit changed without a click", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorSegmentActivityList
         {...filterProps()}
         activityLogs={activity}
@@ -111,7 +110,7 @@ describe("ContentEditorSegmentActivityList", () => {
         />
       );
     }
-    renderWithContentEditorProviders(<Controlled />);
+    renderWithIntl(<Controlled />);
 
     expect(document.querySelectorAll("[data-activity-kind]")).toHaveLength(3);
     expect(document.querySelector('[data-activity-kind="approval"]')).toHaveTextContent("Approved");

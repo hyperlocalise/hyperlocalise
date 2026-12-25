@@ -38,6 +38,7 @@
   "src/packages/content-editor/translating-plurals/plural-forms-gate.tsx": 1,
   "src/packages/content-editor/translating-plurals/showing-forms/plural-forms-condensed.tsx": 7,
   "src/packages/content-editor/translating-plurals/showing-forms/plural-forms-stacked.tsx": 1,
+  "src/packages/content-editor/viewing-activity/activity-list.tsx": 1,
   "src/packages/content-editor/working-together/presence-field.tsx": 2,
   "src/packages/content-editor/writing-translations/icu-structure.tsx": 2,
   "src/packages/content-editor/writing-translations/translation-field.tsx": 7

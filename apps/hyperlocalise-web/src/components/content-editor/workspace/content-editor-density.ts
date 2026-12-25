@@ -15,6 +15,10 @@ import {
   type ContentEditorDensity,
 } from "@/packages/content-editor/browsing-strings/row-density";
 import {
+  isContentEditorChangesBaseline,
+  type ContentEditorChangesBaseline,
+} from "@/packages/content-editor/comparing-versions/changes-baseline";
+import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
@@ -96,19 +100,6 @@ export const CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY = "content-editor-track-ch
 
 /** This browser's choice of which earlier text the open string is compared with. */
 export const CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY = "content-editor-changes-baseline:v1";
-
-/**
- * The earlier text a translation is compared with: what it was before the last person's edits, the
- * last approved text, or what the machine wrote.
- */
-export const CONTENT_EDITOR_CHANGES_BASELINES = ["before_edits", "approved", "machine"] as const;
-export type ContentEditorChangesBaseline = (typeof CONTENT_EDITOR_CHANGES_BASELINES)[number];
-
-export function isContentEditorChangesBaseline(
-  value: string | null | undefined,
-): value is ContentEditorChangesBaseline {
-  return CONTENT_EDITOR_CHANGES_BASELINES.some((baseline) => baseline === value);
-}
 
 export function readContentEditorTrackChanges(): boolean {
   return readBrowserLocalStorageItem(CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY) === "true";

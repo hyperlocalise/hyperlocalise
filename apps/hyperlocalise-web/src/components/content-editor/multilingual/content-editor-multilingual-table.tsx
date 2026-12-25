@@ -59,6 +59,7 @@ import {
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 import {
   cellStatus,
   cellStatusLabel,
@@ -122,10 +123,10 @@ const CELL_HIGHLIGHTS = [
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
 
 const LEGEND_STATUSES = [
-  { status: "approved", message: messages.approved },
-  { status: "needs_review", message: messages.statusNeedsReview },
-  { status: "draft", message: messages.statusDraft },
-  { status: "rejected", message: messages.statusRejected },
+  { status: "approved", message: savedStatusMessages.approved },
+  { status: "needs_review", message: savedStatusMessages.statusNeedsReview },
+  { status: "draft", message: savedStatusMessages.statusDraft },
+  { status: "rejected", message: savedStatusMessages.statusRejected },
   { status: "unsaved", message: messages.statusUnsaved },
 ] as const satisfies readonly { status: CellStatus; message: unknown }[];
 

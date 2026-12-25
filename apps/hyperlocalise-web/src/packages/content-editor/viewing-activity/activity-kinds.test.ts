@@ -19,7 +19,7 @@ import {
   matchesSegmentActivityFilter,
   segmentActivityRevisionChange,
   summarizeSegmentActivity,
-} from "./content-editor-segment-activity-model";
+} from "./activity-kinds";
 
 function entry(
   id: string,
