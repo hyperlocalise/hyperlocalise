@@ -76,4 +76,10 @@ export const guidelineDocumentAssignmentsMessages = defineMessages({
     id: "1nDFWOQj8/",
     description: "Error when detaching a project fails",
   },
+  undoRemove: {
+    defaultMessage: "Undo unassigning {name}",
+    id: "otcEaFDo0z",
+    description:
+      "Accessible name of the button that assigns the guideline again to the project it was just unassigned from",
+  },
 });

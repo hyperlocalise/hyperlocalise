@@ -99,6 +99,7 @@ export function GuidelineTextDocumentDialog({
   initialLocales?: string[];
   /** Create flow: from the upload page project scope (all projects). */
   initialIsGlobal?: boolean;
+  /** Once the page has what was saved. */
   onSaved?: (documentId?: string) => void;
 }) {
   const intl = useIntl();
@@ -216,19 +217,21 @@ export function GuidelineTextDocumentDialog({
         );
       }
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
+    onSuccess: async () => {
+      onOpenChange(false);
       if (document?.id) {
-        void queryClient.invalidateQueries({
-          queryKey: ["guideline-document", organizationSlug, projectId, document.id],
-        });
         queryClient.removeQueries({
           queryKey: ["guideline-document-content", organizationSlug, projectId, document.id],
         });
       }
-      onOpenChange(false);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["guideline-document", organizationSlug, projectId, document?.id],
+        }),
+      ]);
       onSaved?.(document?.id);
     },
     onError: showSaveFailure,
