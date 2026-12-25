@@ -19,13 +19,13 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { projectDueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-due-date.messages";
-import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
+import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
@@ -89,7 +89,7 @@ async function openProjects(page: Page, slug: string) {
 
 /** The table of projects, without the recently opened ones above it. */
 function projectsTable(page: Page) {
-  return page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+  return page.getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) });
 }
 
 /** The link to a project in the table. */
@@ -99,7 +99,7 @@ function projectLink(page: Page, name: string) {
 
 function createProjectButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(projectsPageContentMessages.createProject),
+    name: uiText(projectsPageViewMessages.createProject),
     exact: true,
   });
 }
@@ -108,7 +108,7 @@ async function openCreateDialog(page: Page) {
   return openDialog(
     page,
     createProjectButton(page),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
 }
 
@@ -128,7 +128,7 @@ async function openEditDialog(page: Page, projectName: string) {
     uiText(projectsTableMessages.editProject),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(projectsPageContentMessages.editProjectTitle),
+    name: uiText(projectsPageViewMessages.editProjectTitle),
   });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;
@@ -402,7 +402,7 @@ describe("creating, editing and finding projects", () => {
       await identifierField(page).fill("LOST");
       await expectAsksBeforeLeaving(
         page,
-        page.getByRole("link", { name: uiText(projectsPageContentMessages.pageTitle) }).first(),
+        page.getByRole("link", { name: uiText(projectsPageViewMessages.pageTitle) }).first(),
         async () => expect(await identifierField(page).inputValue()).toBe("LOST"),
       );
       await projectLink(page, project.projectName).waitFor({
@@ -464,7 +464,7 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       await bothShown();
       const search = page.getByTestId("page-projects").getByRole("searchbox", {
-        name: uiText(projectsPageContentMessages.searchLabel),
+        name: uiText(projectsPageViewMessages.searchLabel),
         exact: true,
       });
       await search.fill("CHECKOUT");
@@ -475,7 +475,7 @@ describe("creating, editing and finding projects", () => {
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
       // The button is the part of the message inside <clear>.
       const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageContentMessages.noSearchResults.defaultMessage),
+        String(projectsPageViewMessages.noSearchResults.defaultMessage),
       )![1]!;
       // The search field has a clear button with the same name, which shows only an icon.
       await page
@@ -489,7 +489,7 @@ describe("creating, editing and finding projects", () => {
       const recentIds = () =>
         page
           .locator("section")
-          .filter({ hasText: uiText(projectsPageContentMessages.recentlyOpened) })
+          .filter({ hasText: uiText(projectsPageViewMessages.recentlyOpened) })
           .locator("a")
           .evaluateAll((links) =>
             links.map((link) => link.getAttribute("href")?.split("/projects/")[1]),

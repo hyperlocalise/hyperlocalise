@@ -84,8 +84,8 @@ vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
 }));
 
 const { GuidelineDocumentDetailContent } = await import("./guideline-document-detail-content");
-const { guidelineAssignmentProjectsQueryKey, guidelineDocumentAssignmentsQueryKey } =
-  await import("./guideline-document-assignments");
+const { guidelineAssignmentProjectsQueryKey, guidelineAssignmentsQueryKey } =
+  await import("./guideline-documents");
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
   const base = {
@@ -151,7 +151,7 @@ describe("GuidelineDocumentDetailContent", () => {
       ["guideline-document", "acme", undefined, "doc-brand"],
       guidelineDocument(),
     );
-    queryClient.setQueryData(guidelineDocumentAssignmentsQueryKey("acme"), {
+    queryClient.setQueryData(guidelineAssignmentsQueryKey("acme"), {
       assignments: [{ documentId: "doc-brand", projectIds: ["project_1"] }],
     });
     queryClient.setQueryData(guidelineAssignmentProjectsQueryKey("acme"), {

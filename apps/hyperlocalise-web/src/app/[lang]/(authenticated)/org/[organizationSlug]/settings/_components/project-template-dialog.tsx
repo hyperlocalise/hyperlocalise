@@ -55,7 +55,7 @@ import { Text } from "@/components/ui/typography";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import type { JobTemplateOption } from "@/lib/projects/job-templates/use-job-template-options";
 
-import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { projectTemplateDialogMessages as messages } from "./project-template-dialog.messages";
 import {
   keepGlossariesForSourceLocale,

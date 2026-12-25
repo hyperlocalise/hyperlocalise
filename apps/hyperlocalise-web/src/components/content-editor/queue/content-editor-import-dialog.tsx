@@ -37,7 +37,7 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportOptions,
-} from "@/packages/projects/importing-translations/translation-import-options";
+} from "@/packages/files/importing-translations/translation-import-options";
 
 /** What the import did, one line for each thing, with the rows it did not save last. */
 function importResultLines(

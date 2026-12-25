@@ -24,7 +24,7 @@ import {
   type ProjectIcon,
 } from "@/packages/projects/choosing-project-icons/project-icon";
 
-import type { ProjectListRow } from "../../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { translationProjectQueryKey } from "../../_components/project-page-shell";
 import { projectIconSettingMessages } from "./project-icon-setting.messages";
 

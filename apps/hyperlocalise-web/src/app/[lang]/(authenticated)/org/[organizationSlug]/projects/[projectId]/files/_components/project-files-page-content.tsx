@@ -76,7 +76,7 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportOptions,
-} from "@/packages/projects/importing-translations/translation-import-options";
+} from "@/packages/files/importing-translations/translation-import-options";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,
@@ -99,8 +99,8 @@ import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
 import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
 import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
-import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
-import type { StartedTranslationImport } from "./translation-import-results";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
 import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
 import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";

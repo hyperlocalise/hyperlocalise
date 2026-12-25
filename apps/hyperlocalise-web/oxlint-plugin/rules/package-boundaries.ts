@@ -36,9 +36,13 @@ const FOUNDATION = [
   /^src\/lib\/markdown\/strip-markdown$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What the short code of a project, such as WEB in WEB-12, can be.
+  /^src\/lib\/projects\/issue-identifier\/project-issue-identifier$/,
   // What the settings of a file can be: import filters and the rules that split strings.
   /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
   /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,
+  // What a translation import may replace, and how it went.
+  /^src\/lib\/projects\/files\/translation-file-import-state-schema$/,
   // The locales of a pseudo-translation, which import no app code.
   /^src\/lib\/projects\/files\/pseudo-translation$/,
   // Which locales there are, and their names.
