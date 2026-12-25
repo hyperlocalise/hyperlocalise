@@ -66,7 +66,7 @@ const pricingFile = createProjectFileRecord({
 
 async function openSourceFileDialog() {
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Source file" }));
+  await user.click(screen.getByRole("button", { name: /^Source file/ }));
   await screen.findByRole("dialog", { name: "Choose source file" });
   return user;
 }
@@ -139,7 +139,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("Code repositories for string context"));
+    await user.click(screen.getByRole("button", { name: /^Code repository/ }));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "pricing.json" }));
     await user.click(screen.getByRole("button", { name: "Open file" }));
@@ -169,7 +169,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("Code repositories for string context"));
+    await user.click(screen.getByRole("button", { name: /^Code repository/ }));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "All Files" }));
     await user.click(screen.getByRole("button", { name: "Open file" }));
@@ -198,7 +198,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     );
 
     const user = await openSourceFileDialog();
-    await user.click(screen.getByLabelText("Code repositories for string context"));
+    await user.click(screen.getByRole("button", { name: /^Code repository/ }));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     await user.click(screen.getByRole("button", { name: "Activate pricing.json" }));
 

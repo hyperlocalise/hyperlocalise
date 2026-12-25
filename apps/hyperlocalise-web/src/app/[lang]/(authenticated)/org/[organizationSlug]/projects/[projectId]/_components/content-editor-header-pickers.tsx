@@ -22,15 +22,9 @@ import type {
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { SearchField } from "@/components/ui/search-field";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -41,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LanguageFlag } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
@@ -49,6 +44,7 @@ import {
 
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
 import { RepositoryProviderIcon } from "@/packages/inbox/following-conversations/repository-provider-icon";
 import { ALL_CONTENT_EDITOR_REPOSITORIES } from "../jobs/[jobId]/strings/_components/select-job-content-editor-repository";
@@ -102,6 +98,7 @@ export function ContentEditorFileTreePicker({
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [dialogSourcePath, setDialogSourcePath] = useState(selectedSourcePath);
   const [dialogAllFiles, setDialogAllFiles] = useState(allFilesSelected);
   const [dialogRepositoryFullName, setDialogRepositoryFullName] = useState(
@@ -112,10 +109,10 @@ export function ContentEditorFileTreePicker({
       dialogAllFiles ? null : (files.find((file) => file.sourcePath === dialogSourcePath) ?? null),
     [dialogAllFiles, dialogSourcePath, files],
   );
-  const showRepositorySelect = Boolean(repositoryFullNames && repositoryFullNames.length > 0);
 
   useEffect(() => {
     if (open) {
+      setSearchQuery("");
       setDialogSourcePath(selectedSourcePath);
       setDialogAllFiles(allFilesSelected);
       setDialogRepositoryFullName(selectedRepositoryFullName ?? "");
@@ -160,26 +157,25 @@ export function ContentEditorFileTreePicker({
   const triggerTitle = allFilesSelected ? triggerLabel : selectedSourcePath;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <>
       <Tooltip>
         <TooltipTrigger
           render={
-            <DialogTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="compact"
-                  width="shrink"
-                  align="start"
-                  font="mono"
-                  aria-label={intl.formatMessage(
-                    contentEditorHeaderPickersMessages.sourceFileAriaLabel,
-                  )}
-                />
-              }
+            <Button
+              variant="outline"
+              size="compact"
+              width="shrink"
+              align="start"
+              font="mono"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={() => setOpen(true)}
             />
           }
         >
+          <VisuallyHidden>
+            <FormattedMessage {...contentEditorHeaderPickersMessages.sourceFileAriaLabel} />
+          </VisuallyHidden>
           {allFilesSelected || !selectedSourcePath ? (
             <FilesIcon className="size-4 text-muted-foreground" />
           ) : (
@@ -191,89 +187,132 @@ export function ContentEditorFileTreePicker({
         </TooltipTrigger>
         <TooltipContent>{triggerTitle}</TooltipContent>
       </Tooltip>
-      <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
-        <DialogHeader inset="standard">
-          <DialogTitle>
-            <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileDescription} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Box
-          display="flex"
-          minHeight="0"
-          flexSize="grow"
-          flexDirection="column"
-          spacing="2u"
-          overflow="hidden"
-          paddingX="3u"
-          paddingY="1u"
-        >
-          {onSelectAllFiles ? (
-            <Button
-              type="button"
-              variant={dialogAllFiles ? "default" : "outline"}
-              align="start"
-              onClick={() => {
-                setDialogAllFiles(true);
-                setDialogSourcePath("");
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        size="2xl"
+        title={<FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileTitle} />}
+        description={
+          <FormattedMessage {...contentEditorHeaderPickersMessages.chooseSourceFileDescription} />
+        }
+        top={
+          <>
+            <SearchField
+              size="sm"
+              label={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+              placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
               }}
-            >
-              <FormattedMessage {...contentEditorHeaderPickersMessages.allFiles} />
-            </Button>
-          ) : null}
-
-          {showRepositorySelect && repositoryFullNames ? (
-            <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
-              <Text size="xxsmall" weight="medium" tone="subtle" capitalization="label">
-                <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
-              </Text>
-              <ContentEditorRepositorySelect
-                repositoryFullNames={repositoryFullNames}
-                selectedRepositoryFullName={dialogRepositoryFullName || null}
-                onRepositoryChange={setDialogRepositoryFullName}
-              />
-            </Box>
-          ) : null}
-
-          <Box
-            minHeight="0"
-            flexSize="grow"
-            overflow="hidden"
-            borderRadius="medium"
-            border="standard"
-            background="canvas"
-          >
-            <ProjectFilesTree
-              files={files}
-              selectedSourcePath={dialogAllFiles ? "" : dialogSourcePath}
-              onSelectFile={(sourcePath) => {
-                setDialogAllFiles(false);
-                setDialogSourcePath(sourcePath);
-              }}
-              onActivateFile={handleActivateFile}
-              fileProgress={fileProgress}
-              ariaLabel={intl.formatMessage(
-                contentEditorHeaderPickersMessages.sourceFilesAriaLabel,
-              )}
-              fillHeight
             />
-          </Box>
+            {onSelectAllFiles ? (
+              <Button
+                type="button"
+                variant={dialogAllFiles ? "secondary" : "ghost"}
+                size="sm"
+                align="start"
+                aria-pressed={dialogAllFiles}
+                onClick={() => {
+                  setDialogAllFiles(true);
+                  setDialogSourcePath("");
+                }}
+              >
+                <FilesIcon data-icon="inline-start" />
+                <FormattedMessage {...contentEditorHeaderPickersMessages.allFiles} />
+              </Button>
+            ) : null}
+          </>
+        }
+        properties={
+          repositoryFullNames && repositoryFullNames.length > 0 ? (
+            <RepositoryMenu
+              repositoryFullNames={repositoryFullNames}
+              value={dialogRepositoryFullName || null}
+              onValueChange={setDialogRepositoryFullName}
+            />
+          ) : null
+        }
+        submitIcon={<FolderOpenIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...contentEditorHeaderPickersMessages.openFile} />}
+        submitDisabled={!dialogAllFiles && !selectedFile}
+        onSubmit={handleOpenSelectedFile}
+      >
+        <Box height="list">
+          <ProjectFilesTree
+            files={files}
+            selectedSourcePath={dialogAllFiles ? "" : dialogSourcePath}
+            onSelectFile={(sourcePath) => {
+              setDialogAllFiles(false);
+              setDialogSourcePath(sourcePath);
+            }}
+            onActivateFile={handleActivateFile}
+            fileProgress={fileProgress}
+            searchQuery={searchQuery}
+            ariaLabel={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFilesAriaLabel)}
+            fillHeight
+          />
         </Box>
+      </FormDialog>
+    </>
+  );
+}
 
-        <DialogFooter inset="standard" divider>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            <FormattedMessage {...contentEditorHeaderPickersMessages.cancel} />
-          </Button>
-          <Button onClick={handleOpenSelectedFile} disabled={!dialogAllFiles && !selectedFile}>
-            <FolderOpenIcon data-icon="inline-start" />
-            <FormattedMessage {...contentEditorHeaderPickersMessages.openFile} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+/** The repositories that Find context searches, as a value above the buttons of the dialog. */
+function RepositoryMenu({
+  repositoryFullNames,
+  value,
+  onValueChange,
+}: {
+  repositoryFullNames: readonly string[];
+  value: string | null;
+  onValueChange: (value: string) => void;
+}) {
+  const intl = useIntl();
+  const count = repositoryFullNames.filter(
+    (name) => name !== ALL_CONTENT_EDITOR_REPOSITORIES,
+  ).length;
+  const label = (name: string) =>
+    name === ALL_CONTENT_EDITOR_REPOSITORIES
+      ? intl.formatMessage(contentEditorHeaderPickersMessages.allRepositories, { count })
+      : parseRepositorySelectValue(name).fullName;
+  const icon = (name: string) =>
+    name === ALL_CONTENT_EDITOR_REPOSITORIES ? (
+      <StackIcon />
+    ) : (
+      <RepositoryProviderIcon
+        provider={parseRepositorySelectValue(name).provider}
+        className="size-3.5"
+      />
+    );
+
+  return (
+    <PropertyMenu
+      name={intl.formatMessage(contentEditorHeaderPickersMessages.repositoryDialogLabel)}
+      value={
+        value
+          ? label(value)
+          : intl.formatMessage(contentEditorHeaderPickersMessages.githubRepoPlaceholder)
+      }
+      empty={!value}
+      icon={value ? icon(value) : <StackIcon />}
+      showCaret
+      disabled={repositoryFullNames.length <= 1}
+      searchPlaceholder={intl.formatMessage(contentEditorHeaderPickersMessages.searchRepositories)}
+      groups={[
+        {
+          id: "repositories",
+          options: repositoryFullNames.map((name) => ({
+            value: name,
+            label: label(name),
+            icon: icon(name),
+            checked: name === value,
+            onSelect: () => onValueChange(name),
+          })),
+        },
+      ]}
+    />
   );
 }
 

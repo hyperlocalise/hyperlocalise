@@ -691,7 +691,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             assistant={documentAssistant}
             onBlockClick={onDocumentBlockClick}
             presence={documentPresence}
-            renderAddToGlossary={({ glossary, sourceTerm, targetTerm, onAdded }) => (
+            renderAddToGlossary={({ glossary, sourceTerm, targetTerm, onAdded, onClose }) => (
               <ContentEditorWorkspaceAddToGlossary
                 key={`${sourceTerm}\n${targetTerm}`}
                 {...glossary}
@@ -699,7 +699,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 targetLocale={segment.targetLocale}
                 sourceTerm={sourceTerm}
                 targetTerm={targetTerm}
-                showTitle={false}
+                onClose={onClose}
                 onAdded={onAdded}
               />
             )}

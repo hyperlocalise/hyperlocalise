@@ -40,11 +40,6 @@ export const contentEditorHeaderPickersMessages = defineMessages({
     id: "tmfZmWyVtO",
     description: "Accessible label for the source files tree in the CAT file picker dialog",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "x3OopfTeHB",
-    description: "Cancel button that closes the CAT source file picker dialog",
-  },
   openFile: {
     defaultMessage: "Open file",
     id: "1fbz+5ygrq",
@@ -90,6 +85,11 @@ export const contentEditorHeaderPickersMessages = defineMessages({
     defaultMessage: "All repositories ({count})",
     id: "+ee5qiIGot",
     description: "CAT repository select option that searches every repository of the project",
+  },
+  searchRepositories: {
+    defaultMessage: "Search repositories...",
+    id: "dCGxKBPb58",
+    description: "Search field of the list of code repositories in the CAT source file dialog",
   },
   repositoryDialogLabel: {
     defaultMessage: "Code repository",
