@@ -28,6 +28,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
 import { guidelineProjectDocumentPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-project-document-picker.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
 
 import { organizationPath } from "../constants";
@@ -302,7 +304,8 @@ describe("Guideline scope", () => {
       expect(await translationUses(world, world.projectA, documentId)).toBe(true);
 
       await unassign.click();
-      await guidelineRow(page, world.title).waitFor({ state: "detached", timeout: 30_000 });
+      // The row stays, with Undo.
+      await waitForDone(page, doneMarkMessages.removed);
       expect(await assignedProjectIds(documentId)).toEqual([]);
       // Unassigning keeps the guideline itself.
       expect(await findGuideline(world)).toMatchObject({ id: documentId, isGlobal: false });

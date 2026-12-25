@@ -80,7 +80,7 @@ vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
 }));
 
 const { GuidelineDocumentsSection } = await import("./guideline-documents-section");
-const { guidelineDocumentsRefetchInterval, useGuidelineDocumentUpload } =
+const { guidelineDocumentsRefetchInterval, rememberAddedGuidelines, useGuidelineDocumentUpload } =
   await import("./guideline-documents");
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
@@ -276,6 +276,65 @@ describe("GuidelineDocumentsSection", () => {
     await waitFor(() =>
       expect(mocks.detachDocumentProject).toHaveBeenCalledWith("acme", "doc-brand", "project_1"),
     );
+
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    mocks.attachDocumentProject.mockResolvedValue(undefined);
+    await user.click(screen.getByRole("button", { name: "Undo unassigning Brand voice" }));
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(mocks.attachDocumentProject).toHaveBeenCalledWith("acme", "doc-brand", "project_1");
+    expect(screen.getByRole("button", { name: "Unassign" })).toBeInTheDocument();
+  });
+
+  it("marks the guidelines that were just added, once", async () => {
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ id: "doc-new", title: "New voice", status: "processing" }),
+      guidelineDocument(),
+    ]);
+    const queryClient = new QueryClient();
+    rememberAddedGuidelines(queryClient, "acme", ["doc-new"]);
+    const list = (
+      <IntlProvider locale="en">
+        <QueryClientProvider client={queryClient}>
+          <GuidelineDocumentsSection organizationSlug="acme" canUpdate />
+        </QueryClientProvider>
+      </IntlProvider>
+    );
+    const { unmount } = render(list);
+
+    expect((await screen.findByText("Added")).closest("tr")).toHaveTextContent("New voice");
+    unmount();
+    render(list);
+    await screen.findByText("New voice");
+    expect(screen.queryByText("Added")).toBeNull();
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("says so when a project's list doesn't have the guideline that was just added", async () => {
+    mocks.listDocuments.mockResolvedValue([guidelineDocument()]);
+    const queryClient = new QueryClient();
+    rememberAddedGuidelines(queryClient, "acme", ["doc-elsewhere"]);
+    render(
+      <IntlProvider locale="en">
+        <QueryClientProvider client={queryClient}>
+          <GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />
+        </QueryClientProvider>
+      </IntlProvider>,
+    );
+
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledWith("Added to the workspace's guidelines"),
+    );
+  });
+
+  it("says Saved in place of the label of the switch, which keeps its name", async () => {
+    const user = userEvent.setup();
+    mocks.listDocuments.mockResolvedValue([guidelineDocument()]);
+    mocks.updateDocument.mockResolvedValue(guidelineDocument({ mandatory: true }));
+    render(<GuidelineDocumentsSection organizationSlug="acme" canUpdate />, { wrapper });
+
+    await user.click(await screen.findByRole("switch", { name: "Always apply" }));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Always apply" })).toBeInTheDocument();
   });
 
   it("says under the row that a guideline could not be unassigned", async () => {
@@ -529,7 +588,7 @@ describe("useGuidelineDocumentUpload", () => {
 
     render(<UploadButton file={file} />, { wrapper });
     await user.click(screen.getByRole("button", { name: "upload" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.uploadDocument).toHaveBeenCalled());
     // projectId is deprecated; uploads always target the org route and use
     // assignments for project scoping.
     expect(mocks.uploadDocument).toHaveBeenCalledWith(

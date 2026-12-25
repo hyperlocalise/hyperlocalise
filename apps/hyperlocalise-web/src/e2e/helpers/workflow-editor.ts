@@ -17,8 +17,8 @@
 import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 
-import { automationsCreatePageViewMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { automationBuildCardsMessages } from "@/packages/automations/starting-automations/automation-build-cards.messages";
 
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import { organizationPath } from "../constants";
@@ -51,7 +51,7 @@ export async function createWorkflowFrom(page: Page, card: MessageDescriptor) {
   return new URL(page.url()).pathname.split("/").at(-1)!;
 }
 
-export const EMPTY_WORKFLOW = createMessages.workflowDescription;
+export const EMPTY_WORKFLOW = automationBuildCardsMessages.workflowDescription;
 
 /** The panel beside the canvas: the list of steps to add, or the settings of the selected step. */
 export function stepPanel(page: Page) {

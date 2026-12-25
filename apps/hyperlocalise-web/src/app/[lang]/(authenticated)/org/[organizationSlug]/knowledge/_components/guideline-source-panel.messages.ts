@@ -37,15 +37,11 @@ export const guidelineSourcePanelMessages = defineMessages({
     id: "j5H9Y5jJk+",
     description: "Button that reads a guideline's Notion page at once",
   },
-  updated: {
-    defaultMessage: "Updated from Notion",
-    id: "zYpg6Gc+kv",
-    description: "Toast after a check found new text on a guideline's Notion page",
-  },
   unchanged: {
-    defaultMessage: "The text in Notion hasn't changed",
-    id: "WZ9m5Sr4u+",
-    description: "Toast after a check found the same text on a guideline's Notion page",
+    defaultMessage: "No changes",
+    id: "GrVKYNHu48",
+    description:
+      "Shown for two seconds beside Check now when the text of the linked page is the same as before",
   },
   checkFailed: {
     defaultMessage: "Couldn't check the page",
@@ -67,11 +63,6 @@ export const guidelineSourcePanelMessages = defineMessages({
       "The guideline keeps its text, and you can edit it here. It won't follow changes in Notion any more.",
     id: "9sTkKWy4Jr",
     description: "What happens when a guideline stops following its Notion page",
-  },
-  unlinked: {
-    defaultMessage: "Page unlinked",
-    id: "tP/cqARslQ",
-    description: "Toast after a guideline stopped following its Notion page",
   },
   unlinkFailed: {
     defaultMessage: "Couldn't unlink the page",
