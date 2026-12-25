@@ -119,6 +119,32 @@ export const LinkFails: Story = {
   },
 };
 
+/** The row stays where it was, so people can take it back. */
+export const Unlinked: Story = {
+  ...WithLinkedIssues,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const [unlink] = await body.findAllByRole("button", { name: "Unlink" });
+    await userEvent.click(unlink!);
+    const undo = await body.findByRole("button", { name: "Undo" });
+    const row = within(undo.closest("li")!);
+    await waitFor(() => expect(row.getByText("Query unlinked")).toBeVisible());
+  },
+};
+
+/** After Undo it says that it is back. */
+export const LinkedAgain: Story = {
+  ...WithLinkedIssues,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const [unlink] = await body.findAllByRole("button", { name: "Unlink" });
+    await userEvent.click(unlink!);
+    await userEvent.click(await body.findByRole("button", { name: "Undo" }));
+    await expect(await body.findByText("Query linked")).toBeInTheDocument();
+    await expect(await body.findAllByRole("button", { name: "Unlink" })).toHaveLength(2);
+  },
+};
+
 export const Empty: Story = {
   parameters: {
     msw: {

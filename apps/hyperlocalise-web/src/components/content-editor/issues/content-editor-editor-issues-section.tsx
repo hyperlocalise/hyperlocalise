@@ -23,6 +23,8 @@ import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/i
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
 import { Box } from "@/components/ui/layout/box";
@@ -103,6 +105,7 @@ export function ContentEditorEditorIssuesSection({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const results = useContentEditorResults();
   const requestFailed = intl.formatMessage(messages.requestFailed);
   const openIssueGuidance = useEffectEvent(() => {
     onOpenChange?.(true);
@@ -242,7 +245,12 @@ export function ContentEditorEditorIssuesSection({
         // CAT's fixed default, independent of the project's configured default template. Still
         // swappable or removable in the dialog before creating.
         initialTemplateKey="tpl_context_request"
-        onCreated={refresh}
+        onCreated={async () => {
+          results.showOnString(stringLink.segmentId, {
+            title: intl.formatMessage(issueSheetCreateIssueDialogMessages.issueAdded),
+          });
+          await refresh();
+        }}
       />
     ) : null;
 

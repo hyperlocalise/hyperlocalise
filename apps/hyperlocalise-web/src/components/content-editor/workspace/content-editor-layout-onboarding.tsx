@@ -208,6 +208,7 @@ export function ContentEditorLayoutOnboarding() {
           return;
         }
         const { from, to, tipId } = nudge;
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- A tip about two panels, not the result of an action.
         toast(
           intl.formatMessage(messages.nudge, {
             first: panelName(intl, from),
