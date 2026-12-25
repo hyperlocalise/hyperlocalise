@@ -1,6 +1,4 @@
 {
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant-panel.tsx": 6,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant-tool-call.tsx": 4,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor-page-content.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/nodes/visual-workflow-compact-node.tsx": 12,

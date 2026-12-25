@@ -18,6 +18,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
@@ -108,7 +109,9 @@ async function runDailyTemplate(name: string, skill: string) {
     page.getByRole("combobox", { name: uiText(choosingTriggersMessages.repositoryLabel) }),
     repository.fullName,
   );
-  await page.getByLabel(uiText(formMessages.channelLabel), { exact: true }).fill(channel.id);
+  await page
+    .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+    .fill(channel.id);
   const id = await createAutomation(page);
   expect(await readAutomation(id)).toMatchObject({
     name,

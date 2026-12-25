@@ -66,9 +66,9 @@ import {
 } from "./content-editor-details-sections";
 import { ContentEditorAgentContext } from "./content-editor-agent-context";
 import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
-import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
-import { ContentEditorTmFragmentList } from "./content-editor-tm-fragment-list";
-import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
+import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
+import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
@@ -80,6 +80,7 @@ import { ContentEditorKeyContextEditor } from "./content-editor-key-context-edit
 import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import { splitAgentContext } from "./split-agent-context";
+import { ContentEditorWorkspaceEditTmSegment } from "./content-editor-workspace-edit-tm-segment";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
@@ -273,9 +274,18 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                   ? { sourceText, locale: props.targetLocale }
                   : undefined
               }
-              organizationSlug={canUseMatches ? organizationSlug : undefined}
-              projectId={canUseMatches ? projectId : undefined}
-              sourceLocale={canUseMatches ? sourceLocale : undefined}
+              renderEditDialog={
+                canUseMatches && organizationSlug && projectId && sourceLocale
+                  ? (dialog) => (
+                      <ContentEditorWorkspaceEditTmSegment
+                        {...dialog}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        sourceLocale={sourceLocale}
+                      />
+                    )
+                  : undefined
+              }
               onTmSegmentMutated={onTmSegmentMutated}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />

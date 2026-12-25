@@ -21,7 +21,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
-import { getCatShortcutKeys } from "./content-editor-keyboard-shortcuts";
+import { getCatShortcutKeys } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 
 /**
  * A compact strip of keyboard shortcut hints shown under the editor panel

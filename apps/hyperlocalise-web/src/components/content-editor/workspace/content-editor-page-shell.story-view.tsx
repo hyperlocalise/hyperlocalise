@@ -33,7 +33,7 @@ import {
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
 import {
   contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,

@@ -475,14 +475,17 @@ export function ContentEditorDocumentEditorPane({
       const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, "all").filter(
         (task) => task.targetIndex === blockIndex,
       );
-      if (tasks.length === 0) {
-        toast.info(intl.formatMessage(paneMessages.translateNothing));
-        return;
-      }
       void translation.start(tasks);
     },
-    [editor, intl, sourceDoc, translation],
+    [editor, sourceDoc, translation],
   );
+
+  const canTranslateBlock = (blockIndex: number) =>
+    !!editor &&
+    !!sourceDoc &&
+    planDocumentTranslation(sourceDoc, editor.state.doc, "all").some(
+      (task) => task.targetIndex === blockIndex,
+    );
 
   const openTranslateDialog = () => {
     if (!editor || !sourceDoc) return;
@@ -888,6 +891,7 @@ export function ContentEditorDocumentEditorPane({
                 onEditorChange={setEditor}
                 onFocusedBlockChange={setFocusedBlock}
                 onTranslateBlock={canTranslate ? translateBlock : undefined}
+                canTranslateBlock={canTranslateBlock}
                 onAddToGlossary={
                   editable && assistant?.glossary && editor
                     ? (text) =>
@@ -963,12 +967,10 @@ export function ContentEditorDocumentEditorPane({
         counts={translateCounts}
         onStart={(scope, instructions) => {
           if (!editor || !sourceDoc) return;
-          const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, scope);
-          if (tasks.length === 0) {
-            toast.info(intl.formatMessage(paneMessages.translateNothing));
-            return;
-          }
-          void translation.start(tasks, instructions || undefined);
+          void translation.start(
+            planDocumentTranslation(sourceDoc, editor.state.doc, scope),
+            instructions || undefined,
+          );
         }}
       />
     </Box>

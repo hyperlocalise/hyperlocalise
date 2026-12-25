@@ -24,14 +24,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -441,6 +434,7 @@ export function MembersPageView({
   editingMember,
   isUpdatingRole,
   roleFailure,
+  removeFailure,
   onInviteOpenChange,
   onInvite,
   onInvited,
@@ -476,6 +470,8 @@ export function MembersPageView({
   isUpdatingRole: boolean;
   /** Why the role of `editingMember` couldn't change. */
   roleFailure?: ReactNode;
+  /** Why the person or invitation is still there. */
+  removeFailure?: ReactNode;
   onInviteOpenChange: (open: boolean) => void;
   onInvite: (input: InviteMemberInput) => Promise<unknown>;
   onInvited: (emails: string[]) => void;
@@ -771,55 +767,45 @@ export function MembersPageView({
         }}
       />
 
-      <Dialog
+      <DeleteDialog
         open={removingMember !== null}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {removingMember?.status === "invited" ? (
-                <FormattedMessage {...membersPageContentMessages.revokeInvitation} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.removeMember} />
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {removingMember
-                ? removingMember.status === "invited"
-                  ? intl.formatMessage(membersPageContentMessages.revokeDialogDescription, {
-                      email: removingMember.email,
-                    })
-                  : intl.formatMessage(membersPageContentMessages.removeDialogDescription, {
-                      name: removingMember.displayName,
-                    })
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onRemovingMemberChange(null)}>
-              <FormattedMessage {...membersPageContentMessages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!removingMember || isRemoving}
-              onClick={() => {
-                if (removingMember) {
-                  onRemoveMember(removingMember.workosUserId);
-                }
-              }}
-            >
-              <UserMinusIcon data-icon="inline-start" />
-              {removingMember?.status === "invited" ? (
-                <FormattedMessage {...membersPageContentMessages.revokeInvitation} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.removeMember} />
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={
+          <FormattedMessage
+            {...(removingMember?.status === "invited"
+              ? membersPageContentMessages.revokeTitle
+              : membersPageContentMessages.removeTitle)}
+            values={{ name: removingMember?.displayName ?? "", email: removingMember?.email ?? "" }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...(removingMember?.status === "invited"
+              ? membersPageContentMessages.revokeDialogDescription
+              : membersPageContentMessages.removeDialogDescription)}
+          />
+        }
+        warning={
+          <FormattedMessage
+            {...(removingMember?.status === "invited"
+              ? membersPageContentMessages.revokeWarning
+              : membersPageContentMessages.removeWarning)}
+          />
+        }
+        icon={UserMinusIcon}
+        confirmLabel={
+          <FormattedMessage
+            {...(removingMember?.status === "invited"
+              ? membersPageContentMessages.revokeInvitation
+              : membersPageContentMessages.removeMember)}
+          />
+        }
+        pending={isRemoving}
+        failure={removeFailure}
+        onConfirm={() => {
+          if (removingMember) onRemoveMember(removingMember.workosUserId);
+        }}
+      />
     </PageShell>
   );
 }

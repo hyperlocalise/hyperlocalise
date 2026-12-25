@@ -210,15 +210,24 @@ export function CredentialFields({
 }
 
 /** Why a check or a save failed. Nothing was saved, and what was typed stays. */
-export function DestinationFailure({ error }: { error: unknown }) {
+export function DestinationFailure({
+  error,
+  isTest = false,
+}: {
+  error: unknown;
+  /** A test saves nothing, and its dialog already says that it failed. */
+  isTest?: boolean;
+}) {
   const intl = useIntl();
   const isProbe = isProbeFailure(error);
   const distributions = blockedDistributions(error);
   return (
     <Alert announce="urgent" intent="destructive">
-      <AlertTitle>
-        <FormattedMessage {...(isProbe ? messages.notVerifiedTitle : messages.notSavedTitle)} />
-      </AlertTitle>
+      {isTest ? null : (
+        <AlertTitle>
+          <FormattedMessage {...(isProbe ? messages.notVerifiedTitle : messages.notSavedTitle)} />
+        </AlertTitle>
+      )}
       <AlertDescription>
         <Text size="inherit">
           {isProbe

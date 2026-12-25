@@ -166,8 +166,11 @@ export function projectFileProgressQueryKey(
   return ["project-file-progress", organizationSlug, projectId, locale, branch] as const;
 }
 
+/** Stands for all target languages added up, where a locale is expected. */
+export const ALL_LANGUAGES = "all";
+
 /**
- * Per-file progress for one locale. Native projects read go-svc for one branch (the default branch
+ * Per-file progress for one locale, or in a native project for `ALL_LANGUAGES`. Native projects read go-svc for one branch (the default branch
  * when `branch` is null); TMS projects read Hono.
  */
 export async function fetchProjectFileProgress(
@@ -191,9 +194,12 @@ export async function fetchProjectFileProgress(
     return "files" in body ? body.files : [];
   }
 
-  const body = await goSvcClient.project.fileProgress(organizationSlug, projectId, locale, {
-    branch,
-  });
+  const body = await goSvcClient.project.fileProgress(
+    organizationSlug,
+    projectId,
+    locale === ALL_LANGUAGES ? null : locale,
+    { branch },
+  );
   return body.files;
 }
 
@@ -398,7 +404,7 @@ export function ProjectFilesTreePanel({
   headerActions?: ReactNode;
   fileActions?: FileActions<ProjectFileRecord>;
   branch?: string | null;
-  /** The target language whose work the files show. */
+  /** The target language whose work the files show, or `ALL_LANGUAGES`. */
   locale?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;

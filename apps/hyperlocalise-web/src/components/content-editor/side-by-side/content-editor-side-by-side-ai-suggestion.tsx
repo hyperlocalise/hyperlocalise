@@ -15,7 +15,7 @@
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
-} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
+} from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage";
 import { useState, type ReactNode } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";

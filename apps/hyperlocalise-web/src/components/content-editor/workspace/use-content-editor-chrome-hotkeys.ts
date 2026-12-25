@@ -21,8 +21,8 @@ import {
   getCatShortcutDialogRows,
   getCatShortcutHotkey,
   type ContentEditorShortcutGroup,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { contentEditorShortcutsDialogMessages as messages } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 
