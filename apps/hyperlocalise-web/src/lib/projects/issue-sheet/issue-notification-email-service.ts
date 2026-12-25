@@ -11,17 +11,21 @@
  * Version 2.0 or later.
  */
 import type { IntlShape } from "@formatjs/intl";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, min, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { render } from "@react-email/render";
 
 import { VENDOR_TASK_UPDATES_HASH, vendorHomePath } from "@/api/auth/vendor-access";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
+import type {
+  IssueNotificationType,
+  UserNotificationEmailFormat,
+} from "@/lib/database/schema/issue-sheet";
 import type { UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
+import { lastDailyDigestAt, NOTIFICATIONS_SENT_AT_ONCE } from "@/lib/notifications/daily-digest";
 import { letsNotificationThrough } from "@/lib/notifications/notification-choices";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
@@ -64,6 +68,8 @@ const actorUsers = alias(schema.users, "issue_notification_actor_users");
 
 const DIGEST_MIN_AGE_MS = 5 * 60 * 1000;
 const DIGEST_BATCH_CAP = 50;
+/** More than this in one day goes out with the next run of the cron. */
+const DAILY_DIGEST_CAP = 200;
 const DIGEST_USER_CONCURRENCY = 5;
 
 type EmailEnqueueError = {
@@ -176,19 +182,20 @@ function formatActorName(
   return name || row.actorEmail || unknownActorName(intl);
 }
 
-function isTimeZone(value: string): boolean {
+/** The time zone of someone's Preferences, or UTC when there is none that this server knows. */
+function knownTimeZone(value: string | null): string {
+  if (!value) return DEFAULT_EMAIL_READER.timeZone;
   try {
-    return Boolean(new Intl.DateTimeFormat("en", { timeZone: value }));
+    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
   } catch {
-    return false;
+    return DEFAULT_EMAIL_READER.timeZone;
   }
 }
 
 function emailReader(row: NotificationEmailRow): EmailReader {
-  const timeZone = row.recipientTimeZone;
   return {
     locale: normalizeAppLocale(row.recipientLocale ?? "") ?? DEFAULT_EMAIL_READER.locale,
-    timeZone: timeZone && isTimeZone(timeZone) ? timeZone : DEFAULT_EMAIL_READER.timeZone,
+    timeZone: knownTimeZone(row.recipientTimeZone),
     hourCycle: row.recipientHourCycle ?? DEFAULT_EMAIL_READER.hourCycle,
   };
 }
@@ -342,6 +349,7 @@ export class IssueNotificationEmailService {
       openByRecipient.set(row.recipientUserId, list);
     }
     const wanted: NotificationEmailRow[] = [];
+    const formats = new Map<string, UserNotificationEmailFormat>();
     await mapWithConcurrency(
       [...openByRecipient.entries()],
       DIGEST_USER_CONCURRENCY,
@@ -350,9 +358,14 @@ export class IssueNotificationEmailService {
           recipientUserId,
           database,
         );
-        if (prefs.emailEnabled && prefs.emailFormat === "immediate") {
-          wanted.push(...recipientRows);
-        }
+        if (!prefs.emailEnabled) return;
+        const now = recipientRows.filter(
+          ({ type }) =>
+            prefs.emailFormat === "immediate" ||
+            (prefs.emailFormat === "daily" && NOTIFICATIONS_SENT_AT_ONCE.has(type)),
+        );
+        wanted.push(...now);
+        formats.set(recipientUserId, prefs.emailFormat);
       },
     );
     const chosen = await this.keepChosen(wanted, database);
@@ -382,7 +395,8 @@ export class IssueNotificationEmailService {
       DIGEST_USER_CONCURRENCY,
       async ([recipientUserId, recipientRows]) => {
         for (const row of recipientRows) {
-          const result = await this.enqueueEmailForRows([row], "immediate", database);
+          const format = formats.get(recipientUserId) ?? "immediate";
+          const result = await this.enqueueEmailForRows([row], format, database);
           if (!result.ok) {
             logger.warn(
               {
@@ -399,14 +413,72 @@ export class IssueNotificationEmailService {
     );
   }
 
-  async runDigestTick(database: DatabaseClient = this.database): Promise<{
+  /** What the daily emails that are due now hold, by reader. */
+  private async findDailyDigests(
+    now: Date,
+    database: DatabaseClient,
+  ): Promise<Map<string, string[]>> {
+    const notifications = schema.issueNotifications;
+    const open = and(isNull(notifications.readAt), isNull(notifications.emailedAt));
+    const readers = await database
+      .select({
+        userId: notifications.recipientUserId,
+        timeZone: schema.userPreferences.timezone,
+        oldest: min(notifications.createdAt),
+      })
+      .from(notifications)
+      .innerJoin(
+        schema.userNotificationPreferences,
+        eq(schema.userNotificationPreferences.userId, notifications.recipientUserId),
+      )
+      .leftJoin(
+        schema.userPreferences,
+        eq(schema.userPreferences.userId, notifications.recipientUserId),
+      )
+      .where(
+        and(
+          open,
+          eq(schema.userNotificationPreferences.emailEnabled, true),
+          eq(schema.userNotificationPreferences.emailFormat, "daily"),
+        ),
+      )
+      .groupBy(notifications.recipientUserId, schema.userPreferences.timezone);
+
+    const digests = new Map<string, string[]>();
+    await mapWithConcurrency(readers, DIGEST_USER_CONCURRENCY, async (reader) => {
+      const until = lastDailyDigestAt(now, knownTimeZone(reader.timeZone));
+      if (!reader.oldest || reader.oldest > until) return;
+      const rows = await database
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(
+          and(
+            open,
+            eq(notifications.recipientUserId, reader.userId),
+            lte(notifications.createdAt, until),
+          ),
+        )
+        .orderBy(asc(notifications.createdAt))
+        .limit(DAILY_DIGEST_CAP);
+      digests.set(
+        reader.userId,
+        rows.map(({ id }) => id),
+      );
+    });
+    return digests;
+  }
+
+  async runDigestTick(
+    database: DatabaseClient = this.database,
+    now = new Date(),
+  ): Promise<{
     recipientsProcessed: number;
     /** People whose digest hit an error. Their notifications wait for the next run. */
     recipientsFailed: number;
     emailsEnqueued: number;
     notificationsQueued: number;
   }> {
-    const cutoff = new Date(Date.now() - DIGEST_MIN_AGE_MS);
+    const cutoff = new Date(now.getTime() - DIGEST_MIN_AGE_MS);
     const candidateRows = await database
       .select({
         id: schema.issueNotifications.id,
@@ -429,15 +501,6 @@ export class IssueNotificationEmailService {
       .orderBy(asc(schema.issueNotifications.createdAt))
       .limit(500);
 
-    if (candidateRows.length === 0) {
-      return {
-        recipientsProcessed: 0,
-        recipientsFailed: 0,
-        emailsEnqueued: 0,
-        notificationsQueued: 0,
-      };
-    }
-
     const byRecipient = new Map<string, string[]>();
     for (const row of candidateRows) {
       const list = byRecipient.get(row.recipientUserId) ?? [];
@@ -447,17 +510,24 @@ export class IssueNotificationEmailService {
       byRecipient.set(row.recipientUserId, list);
     }
 
+    // Each person has one format, so nobody is in both lists.
+    const daily = await this.findDailyDigests(now, database);
+    const digests = [
+      ...[...byRecipient].map(([userId, ids]) => ({ userId, ids, format: "digest" as const })),
+      ...[...daily].map(([userId, ids]) => ({ userId, ids, format: "daily" as const })),
+    ];
+
     let recipientsFailed = 0;
     let emailsEnqueued = 0;
     let notificationsQueued = 0;
 
-    const sendDigest = async (recipientUserId: string, notificationIds: string[]) => {
-      const prefs = await userNotificationPreferencesService.getForUser(recipientUserId, database);
-      if (!prefs.emailEnabled || prefs.emailFormat !== "digest") {
+    const sendDigest = async ({ userId, ids, format }: (typeof digests)[number]) => {
+      const prefs = await userNotificationPreferencesService.getForUser(userId, database);
+      if (!prefs.emailEnabled || prefs.emailFormat !== format) {
         return;
       }
 
-      const rows = await this.loadNotificationRows(notificationIds, database);
+      const rows = await this.loadNotificationRows(ids, database);
       const open = await this.keepChosen(
         rows.filter((row) => row.readAt == null && row.emailedAt == null),
         database,
@@ -485,7 +555,7 @@ export class IssueNotificationEmailService {
       }
 
       for (const orgRows of byOrganization.values()) {
-        const result = await this.enqueueEmailForRows(orgRows, "digest", database);
+        const result = await this.enqueueEmailForRows(orgRows, format, database);
         if (result.ok) {
           emailsEnqueued += 1;
           notificationsQueued += orgRows.length;
@@ -503,24 +573,23 @@ export class IssueNotificationEmailService {
     };
 
     // An error for one person does not stop the digests of the others.
-    await mapWithConcurrency(
-      [...byRecipient.entries()],
-      DIGEST_USER_CONCURRENCY,
-      async ([recipientUserId, notificationIds]) => {
-        try {
-          await sendDigest(recipientUserId, notificationIds);
-        } catch (error) {
-          recipientsFailed += 1;
-          logger.error(
-            { recipientUserId, errorName: error instanceof Error ? error.name : "unknown" },
-            "digest for one recipient failed",
-          );
-        }
-      },
-    );
+    await mapWithConcurrency(digests, DIGEST_USER_CONCURRENCY, async (digest) => {
+      try {
+        await sendDigest(digest);
+      } catch (error) {
+        recipientsFailed += 1;
+        logger.error(
+          {
+            recipientUserId: digest.userId,
+            errorName: error instanceof Error ? error.name : "unknown",
+          },
+          "digest for one recipient failed",
+        );
+      }
+    });
 
     return {
-      recipientsProcessed: byRecipient.size,
+      recipientsProcessed: digests.length,
       recipientsFailed,
       emailsEnqueued,
       notificationsQueued,
@@ -700,7 +769,7 @@ export class IssueNotificationEmailService {
 
   private async enqueueEmailForRows(
     rows: NotificationEmailRow[],
-    emailFormat: "digest" | "immediate",
+    emailFormat: UserNotificationEmailFormat,
     database: DatabaseClient,
   ): Promise<Result<{ ids: string[] }, EmailEnqueueError>> {
     if (rows.length === 0) {

@@ -36,13 +36,19 @@ const projects: ProjectWithLevel[] = [
 }));
 
 /** Keeps what is chosen, as the app does. */
-function Settings({ values, projects: given = [], ...props }: NotificationPreferencesFormProps) {
+function Settings({
+  values,
+  projects: given = [],
+  dailyEmailHour,
+  ...props
+}: NotificationPreferencesFormProps) {
   const [saved, setSaved] = useState(values);
   const [levels, setLevels] = useState(given);
   return (
     <NotificationPreferencesForm
       values={saved}
       projects={levels}
+      dailyEmailHour={dailyEmailHour}
       onChange={(change) => {
         props.onChange(change);
         setSaved((current) => ({ ...current, ...change }));
@@ -71,6 +77,7 @@ const meta = {
   args: {
     values: { emailEnabled: true, emailFormat: "digest", inboxOff: [], emailOff: [] },
     projects,
+    dailyEmailHour: 9,
     onChange: fn(),
     onProjectLevelChange: fn(),
   },
@@ -115,6 +122,17 @@ export const EmailOff: Story = {
     await expect(canvas.getByRole("checkbox", { name: "Queries: Inbox" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("switch", { name: "Email" }));
     await expect(canvas.getByRole("checkbox", { name: "Queries: Email" })).toBeEnabled();
+  },
+};
+
+export const OnceADay: Story = {
+  args: { values: { emailEnabled: true, emailFormat: "daily", inboxOff: [], emailOff: [] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("combobox", { name: "When emails are sent" }),
+    ).toHaveTextContent(/Once a day, 9:00/);
+    await expect(canvas.getByText(/never waits for it/)).toBeInTheDocument();
   },
 };
 

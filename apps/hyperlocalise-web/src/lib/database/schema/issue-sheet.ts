@@ -712,7 +712,9 @@ export const issueNotifications = pgTable(
   ],
 );
 
-export type UserNotificationEmailFormat = "digest" | "immediate";
+/** `digest` groups the updates of each 15 minutes, `daily` those of a day into one morning email. */
+export const USER_NOTIFICATION_EMAIL_FORMATS = ["digest", "immediate", "daily"] as const;
+export type UserNotificationEmailFormat = (typeof USER_NOTIFICATION_EMAIL_FORMATS)[number];
 
 /** What a notification is about, as people choose it. The types in each: `notification-choices.ts`. */
 export const NOTIFICATION_GROUPS = [

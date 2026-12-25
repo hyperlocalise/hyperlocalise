@@ -365,6 +365,64 @@ describe("IssueNotificationEmailService", () => {
     }
   });
 
+  describe("once a day", () => {
+    async function createDailyReader(timezone: string) {
+      const created = await createAssignedNotification();
+      const userId = created.assigneeUserId;
+      await userNotificationPreferencesService.upsertForUser(userId, {
+        emailEnabled: true,
+        emailFormat: "daily",
+      });
+      await db
+        .insert(schema.userPreferences)
+        .values({ userId, theme: "light", locale: "en", timezone, hourCycle: "h12" });
+      enqueueMock.mockClear();
+      return { ...created, userId, id: created.notification!.id };
+    }
+    const emailsTo = (userId: string) =>
+      enqueueMock.mock.calls
+        .map(([email]) => email)
+        .filter((email) => email.recipientUserId === userId);
+
+    it("sends what came before nine o'clock of the reader, and leaves the rest for tomorrow", async () => {
+      const { id, userId } = await createDailyReader("Asia/Tokyo");
+      const cameAt = (createdAt: string) =>
+        db
+          .update(schema.issueNotifications)
+          .set({ createdAt: new Date(createdAt), emailedAt: null, readAt: null })
+          .where(eq(schema.issueNotifications.id, id));
+
+      // Nine in the morning in Tokyo is midnight in UTC.
+      await cameAt("2026-12-27T10:00:00Z");
+      await emailService.runDigestTick(db, new Date("2026-12-27T23:59:00Z"));
+      expect(emailsTo(userId)).toEqual([]);
+      await emailService.runDigestTick(db, new Date("2026-12-28T00:15:00Z"));
+      expect(emailsTo(userId)).toEqual([
+        expect.objectContaining({ emailFormat: "daily", notificationIds: [id] }),
+      ]);
+
+      enqueueMock.mockClear();
+      await cameAt("2026-12-28T00:05:00Z");
+      await emailService.runDigestTick(db, new Date("2026-12-28T20:00:00Z"));
+      expect(emailsTo(userId)).toEqual([]);
+      await emailService.runDigestTick(db, new Date("2026-12-29T00:00:00Z"));
+      expect(emailsTo(userId)).toHaveLength(1);
+    });
+
+    it("does not let late work wait for the morning", async () => {
+      const { id, userId } = await createDailyReader("UTC");
+      await emailService.deliverImmediate([id]);
+      expect(emailsTo(userId)).toEqual([]);
+
+      await db
+        .update(schema.issueNotifications)
+        .set({ type: "job_overdue" })
+        .where(eq(schema.issueNotifications.id, id));
+      await emailService.deliverImmediate([id]);
+      expect(emailsTo(userId)).toEqual([expect.objectContaining({ emailFormat: "daily" })]);
+    });
+  });
+
   it("sends the other digests when one person's fails", async () => {
     // More people than are handled at once, so some come after the one that fails.
     const recipients: string[] = [];

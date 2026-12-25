@@ -13,10 +13,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import type {
-  ProjectNotificationLevel,
-  UserNotificationEmailFormat,
-} from "@/lib/database/schema/issue-sheet";
+import type { ProjectNotificationLevel } from "@/lib/database/schema/issue-sheet";
 import { createLogger } from "@/lib/log";
 
 import {
@@ -92,8 +89,7 @@ export class UserNotificationPreferencesService {
     input: UserNotificationPreferences,
     database: DatabaseClient = this.database,
   ): Promise<UserNotificationPreferences> {
-    const emailFormat: UserNotificationEmailFormat =
-      input.emailFormat === "immediate" ? "immediate" : "digest";
+    const { emailFormat } = input;
 
     const channels = {
       ...(input.inboxOff ? { inboxOff: input.inboxOff } : {}),

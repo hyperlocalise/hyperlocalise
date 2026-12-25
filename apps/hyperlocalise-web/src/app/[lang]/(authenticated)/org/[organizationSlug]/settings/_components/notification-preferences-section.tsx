@@ -20,6 +20,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Text } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { DAILY_DIGEST_HOUR } from "@/lib/notifications/daily-digest";
 import {
   notificationsQueryKey,
   notificationsUnreadCountQueryKey,
@@ -130,6 +131,7 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
       {failure.notice}
       <NotificationPreferencesForm
         values={values}
+        dailyEmailHour={DAILY_DIGEST_HOUR}
         onChange={(change) => save.mutate({ ...values, ...change })}
         projects={projects.data?.map(({ id, name, icon }) => ({
           id,

@@ -106,7 +106,7 @@ func (api *notificationsAPI) putPreferencesHandler(r *http.Request, actor notifi
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}
 	switch *body.EmailFormat {
-	case "digest", "immediate":
+	case "digest", "immediate", "daily":
 	default:
 		return nil, 0, invalidNotificationPreferencesPayload()
 	}

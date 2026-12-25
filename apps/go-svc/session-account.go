@@ -71,7 +71,7 @@ func (api *sessionAccountAPI) patchPreferences(w http.ResponseWriter, r *http.Re
 		return
 	}
 	switch *body.EmailFormat {
-	case "digest", "immediate":
+	case "digest", "immediate", "daily":
 	default:
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error":   "invalid_notification_preferences_payload",
