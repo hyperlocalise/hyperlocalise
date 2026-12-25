@@ -108,7 +108,7 @@ export function formatOverviewLocaleRoute(
   sourceLocale: string | null | undefined,
   targetLocales: readonly string[] | null | undefined,
 ): string {
-  const source = sourceLocale?.trim() || "—";
+  const source = sourceLocale?.trim() ?? "";
   const targets = targetLocales?.filter((locale) => locale.trim().length > 0) ?? [];
   if (targets.length === 0) {
     return source;
@@ -116,7 +116,7 @@ export function formatOverviewLocaleRoute(
 
   const preview = targets.slice(0, 2).join(", ");
   const suffix = targets.length > 2 ? ` +${targets.length - 2}` : "";
-  return `${source} → ${preview}${suffix}`;
+  return `${source ? `${source} → ` : ""}${preview}${suffix}`;
 }
 
 export function rankOverviewActivity(

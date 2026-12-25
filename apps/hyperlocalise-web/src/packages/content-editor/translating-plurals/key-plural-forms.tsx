@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { NoValue } from "@/components/ui/no-value";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
@@ -223,7 +224,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                     {form.targetText.trim().length > 0 ? (
                       <MessageText text={form.targetText} source={form.sourceText} />
                     ) : (
-                      "—"
+                      <NoValue />
                     )}
                   </PluralFormText>
                 )}

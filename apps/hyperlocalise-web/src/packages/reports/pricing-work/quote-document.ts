@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NO_VALUE_SIGN } from "@/components/ui/no-value";
 import type { IntlShape } from "react-intl";
 
 import { addDays } from "@/packages/reports/measuring-work/report-period";
@@ -76,7 +77,12 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quo
         : row.rate && row.basis
           ? escapeHtml(ratePerBasis(intl, row.rate, row.basis))
           : "";
-    const amount = row.pricing === "none" ? "" : escapeHtml(formatUsd(intl, row.costUsd));
+    const amount =
+      row.pricing === "none"
+        ? ""
+        : row.costUsd === null
+          ? NO_VALUE_SIGN
+          : escapeHtml(formatUsd(intl, row.costUsd));
     return `<tr>
         <td>${escapeHtml(row.targetLocale)}</td>
         <td>${escapeHtml(stepLabel(intl, row.step))}</td>

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import {
   ArticleIcon,
   ArrowDownIcon,
@@ -268,6 +269,7 @@ function CueCell({ cue, detail }: { cue: Cue; detail?: ReactNode }) {
 }
 
 function FolderCell({ folder, fileCount }: { folder: string | null; fileCount: number | null }) {
+  const intl = useIntl();
   return (
     <CueLines
       icon={
@@ -284,10 +286,10 @@ function FolderCell({ folder, fileCount }: { folder: string | null; fileCount: n
       <Line size="small" tone={folder ? undefined : "subtle"}>
         {folder ? (
           `${folder}/`
+        ) : fileCount === null ? (
+          <NoValue label={intl.formatMessage(messages.noFolder)} />
         ) : (
-          <FormattedMessage
-            {...(fileCount === null ? messages.folderUnknown : messages.wholeProject)}
-          />
+          <FormattedMessage {...messages.wholeProject} />
         )}
       </Line>
     </CueLines>

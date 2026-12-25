@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
+import { NoValue } from "@/components/ui/no-value";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
@@ -292,12 +294,16 @@ function TaskCards({
       <Stat
         featured
         label={intl.formatMessage(messages.progress)}
-        value={formatShare(intl, totals.arrived > 0 ? totals.arrivedDone / totals.arrived : null)}
+        value={
+          totals.arrived > 0 ? formatShare(intl, totals.arrivedDone / totals.arrived) : <NoValue />
+        }
         hint={intl.formatMessage(messages.progressDetail)}
       />
       <Stat
         label={intl.formatMessage(messages.approved)}
-        value={formatShare(intl, review.arrived > 0 ? review.arrivedDone / review.arrived : null)}
+        value={
+          review.arrived > 0 ? formatShare(intl, review.arrivedDone / review.arrived) : <NoValue />
+        }
         hint={intl.formatMessage(messages.approvedDetail)}
       />
       {estimate ? (
@@ -468,16 +474,18 @@ function MatchAnalysis({
                   key: "weighted",
                   header: intl.formatMessage(messages.weightedColumn),
                   cell: (row: AnalysisRow) =>
-                    row.weighted === null ? "—" : formatCount(intl, row.weighted),
+                    row.weighted === null ? <NoValue /> : formatCount(intl, row.weighted),
                   numeric: true,
                 },
                 {
                   key: "cost",
                   header: intl.formatMessage(messages.costColumn),
                   cell: (row: AnalysisRow) =>
-                    row.fixed && row.costUsd === null
-                      ? intl.formatMessage(messages.fixedFeeCell)
-                      : formatUsd(intl, row.costUsd),
+                    row.fixed && row.costUsd === null ? (
+                      intl.formatMessage(messages.fixedFeeCell)
+                    ) : (
+                      <UsdAmount value={row.costUsd} />
+                    ),
                   numeric: true,
                 },
               ]
@@ -497,7 +505,7 @@ function MatchAnalysis({
             ...(money
               ? [
                   null,
-                  weightedTotal === null ? "—" : formatCount(intl, weightedTotal),
+                  weightedTotal === null ? <NoValue /> : formatCount(intl, weightedTotal),
                   costTotal === null
                     ? intl.formatMessage(messages.notPriced)
                     : formatUsd(intl, costTotal.toFixed(8)),
@@ -570,7 +578,7 @@ function TimeSection({
             {deletedRow.rows.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
-                <TableCell>{entry.person ?? "—"}</TableCell>
+                <TableCell>{entry.person ?? <NoValue />}</TableCell>
                 <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
                 <TableCell>
                   <Language locale={entry.targetLocale} />
@@ -643,7 +651,7 @@ function PricingSection({
   const intl = useIntl();
   const savedMark = useDoneMark();
   const [editing, setEditing] = useState<TaskStepPricing | null>(null);
-  const none = intl.formatMessage(messages.none);
+  const none = <NoValue />;
   return (
     <ReportSection
       title={intl.formatMessage(messages.pricing)}

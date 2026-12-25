@@ -60,6 +60,12 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "99aRkWlWO3",
     description: "Source language and number of target languages under the project name",
   },
+  noSourceLanguage: {
+    defaultMessage: "No source language",
+    id: "mLRK9k89YD",
+    description:
+      "Read by screen readers for the dash that stands where a project has no source language",
+  },
   sourceOnly: {
     defaultMessage: "Source · {source}",
     id: "jrUyxeIa8D",

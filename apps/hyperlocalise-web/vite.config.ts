@@ -218,6 +218,7 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/status-badge": "error",
     },
@@ -245,6 +246,23 @@ export default defineConfig({
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // The component itself, and the dash between two date fields.
+          "src/components/ui/no-value.tsx",
+          "src/components/ui/date-input.tsx",
+          // Dashes by their HTML name, and the rules about dashes.
+          "src/lib/projects/files/html-copy-source.ts",
+          "oxlint-plugin/**",
+          "src/e2e/**",
+          "**/evals/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/no-hand-typed-dash": "off" },
       },
       {
         // Nobody reads these in the app, and tests need text as people write it.

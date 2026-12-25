@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const projectSettingsPageContentMessages = defineMessages({
-  emptyValue: {
-    defaultMessage: "—",
-    id: "WUYpu2cx7T",
-    description: "Placeholder when a project settings detail value is missing",
-  },
   sourceConnectionTitle: {
     defaultMessage: "Source connection",
     id: "s0zzQZDyx9",

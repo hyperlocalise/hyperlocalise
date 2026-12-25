@@ -27,7 +27,6 @@ const meta = {
     column: issueColumnsFixture.tone,
     value: "formal",
     draft: "formal",
-    emptyValue: "Not set",
     variant: "sidebar",
     onDraftChange: fn(),
     onCommit: fn(),

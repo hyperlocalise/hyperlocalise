@@ -133,9 +133,8 @@ describe("GroupedTable", () => {
     const cells = within(screen.getByRole("row", { name: /Support/ })).getAllByRole("cell");
     expect(cells).toHaveLength(3);
     expect(cells[0]).toHaveTextContent("Support");
-    expect(cells[1]).toHaveTextContent("No value");
-    expect(cells[2]).toHaveTextContent("No value");
-    expect(within(cells[1]).getByText("—")).toHaveAttribute("aria-hidden", "true");
+    expect(within(cells[2]).getByRole("img", { name: "No value" })).toBeInTheDocument();
+    expect(within(cells[1]).getByRole("img", { name: "No value" })).toHaveTextContent("—");
   });
 
   it("applies typed alignment, width and overflow to headers and cells alike", () => {

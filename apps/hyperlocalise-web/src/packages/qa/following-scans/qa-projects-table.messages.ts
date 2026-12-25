@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const qaProjectsTableMessages = defineMessages({
+  noResult: {
+    defaultMessage: "No result",
+    id: "1cwdlSJ4Yw",
+    description:
+      "Read by screen readers for the dash in the errors and warnings columns of a project without a finished scan",
+  },
   daily: {
     defaultMessage: "Daily",
     id: "8AjMtlrawH",

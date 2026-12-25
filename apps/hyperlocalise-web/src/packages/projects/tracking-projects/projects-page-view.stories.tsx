@@ -83,6 +83,42 @@ export const FirstVisit: Story = {
   },
 };
 
+/** Our own projects are in, and the TMS did not answer: totals that need both say so. */
+export const TmsNotLoaded: Story = {
+  args: {
+    tms: {
+      isKnown: true,
+      isConnected: true,
+      name: "Crowdin",
+      projects: [],
+      query: {
+        isLoading: false,
+        isError: true,
+        isSuccess: false,
+        error: new Error("Crowdin did not answer."),
+        onRetry: fn(),
+      },
+      isFetching: false,
+    },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getAllByText("Couldn't load")).toHaveLength(3);
+    await userEvent.click(
+      canvas.getAllByRole("button", { name: "Try again", description: "Couldn't load" })[0]!,
+    );
+    await expect(args.tms.query.onRetry).toHaveBeenCalledOnce();
+  },
+};
+
+/** The totals keep their place while the lists load. */
+export const Loading: Story = {
+  args: {
+    nativeProjects: [],
+    nativeQuery: { isLoading: true, isError: false, isSuccess: false, error: null },
+    tms: { ...noTms, isKnown: false },
+  },
+};
+
 /** The dialog stays open and says why. */
 export const NotCreated: Story = {
   args: {

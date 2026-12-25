@@ -868,8 +868,10 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </EmptyTitle>
               <EmptyDescription>
                 <FormattedMessage
-                  {...messages.allCaughtUpDescription}
-                  values={{ count: props.languageCount, branch: props.branch ?? "—" }}
+                  {...(props.branch
+                    ? messages.allCaughtUpDescription
+                    : messages.allCaughtUpNoBranch)}
+                  values={{ count: props.languageCount, branch: props.branch }}
                 />
               </EmptyDescription>
               <EmptyDescription>

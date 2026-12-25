@@ -227,9 +227,4 @@ export const issueDetailPanelMessages = defineMessages({
     id: "NEzvK9axzr",
     description: "Toast after a query is deleted",
   },
-  emptyValue: {
-    defaultMessage: "—",
-    id: "wy44X4k96P",
-    description: "Placeholder shown when an Issue Sheet cell has no value",
-  },
 });

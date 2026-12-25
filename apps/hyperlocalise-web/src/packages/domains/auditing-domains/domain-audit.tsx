@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -76,7 +77,7 @@ function AuditStatusBadge({ status }: { status: DomainAuditStatus }) {
   );
 }
 
-function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
+function Metric({ label, value }: { label: MessageDescriptor; value: ReactNode }) {
   return (
     <Box display="grid" spacing="0.25u">
       <TypographyP size="small" tone="subtle">
@@ -112,7 +113,7 @@ const METRIC_COLUMNS: GridTemplate = ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr", 
 function RunSummary({ run }: { run: DomainAuditRun }) {
   const intl = useIntl();
   const format = (value: number | null | undefined) =>
-    value == null ? "–" : intl.formatNumber(value);
+    value == null ? <NoValue /> : intl.formatNumber(value);
   return (
     <Card size="sm">
       <CardContent spacing="2u">

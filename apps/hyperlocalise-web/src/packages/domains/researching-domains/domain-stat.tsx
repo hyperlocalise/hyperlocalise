@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Sparkline } from "@/components/ui/sparkline";
@@ -40,7 +41,7 @@ export function DomainStat({
   formatOptions,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   history?: readonly DomainMetricPoint[];
   /** `down` for a figure such as the average position, where 1 is the best. */
   goodWhen?: "up" | "down";
