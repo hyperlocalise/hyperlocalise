@@ -30,6 +30,9 @@ enum ScopeKind {
   // Whether the workspace's guidelines, or the projects they apply to, changed.
   // It leaves out project_id too.
   SCOPE_KIND_WORKSPACE_GUIDELINES = 8;
+  // Whether a project's strings or translations changed, and with them how much
+  // of its files is translated. Vendors are refused.
+  SCOPE_KIND_PROJECT_PROGRESS = 9;
 }
 
 // Scope is the set of rows a subscription covers. Without a kind it is one

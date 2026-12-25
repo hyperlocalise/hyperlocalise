@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // The watcher finds a list by its key, so no two of them may share one.
@@ -25,6 +26,19 @@ func TestListKey(t *testing.T) {
 		require.Contains(t, listMarksSQL, strings.Split(want, "/")[0], "a query of its own")
 	}
 	require.Equal(t, "p1", NewStatusWatcher(nil).key(&harmoniav1.Scope{ProjectId: "p1"}))
+}
+
+// Whatever changed in the strings, a page only learns that the progress is another one.
+func TestProgressStoreSaysOnlyThatItMoved(t *testing.T) {
+	changes, err := ProgressStore{}.Changes(t.Context(), nil, []harmoniafeed.Change{
+		{Seq: 7, Kind: harmoniafeed.KindTranslation, EntityID: "t1"}, {Seq: 9, Kind: harmoniafeed.KindTranslationKey, EntityID: "k1", Deleted: true},
+	})
+	require.NoError(t, err)
+	require.Len(t, changes, 1)
+	require.True(t, proto.Equal(&harmoniav1.ListStatus{Id: "progress", Mark: "9"}, changes[0].GetUpsert().GetListStatus()))
+	changes, err = ProgressStore{}.Changes(t.Context(), nil, nil)
+	require.NoError(t, err)
+	require.Empty(t, changes)
 }
 
 // Hundreds of pages can follow one list, so what they are told comes from the watcher's reading.

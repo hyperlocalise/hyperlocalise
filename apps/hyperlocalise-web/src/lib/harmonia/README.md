@@ -120,8 +120,8 @@ and sorts by `position`, then name, then id, with position zero last.
   then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
 - A filtered or grouped list keeps its rows in place. When it has gained strings, it says so and
   offers to reload.
-- File and language percentages are read again over REST after a change that counts in them, at most
-  every 10 seconds.
+- File and language percentages are read again over REST after any string or translation of the
+  project changed, at most every 10 seconds. `SyncedLists` does it for every page, the editor too.
 
 ## What stays in the browser
 

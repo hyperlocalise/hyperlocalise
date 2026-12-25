@@ -85,11 +85,6 @@ export const LIVE_LIST_REFRESH_INTERVAL_MS = 5_000;
 
 /** Scrolling settles this long before the files on screen are followed. */
 export const LIVE_FOLLOW_DELAY_MS = 200;
-/** File progress is read again this long after a change, when the change can be counted in it. */
-export const LIVE_PROGRESS_DELAY_MS = 1_500;
-/** And at most this often while changes keep coming. */
-export const LIVE_PROGRESS_INTERVAL_MS = 10_000;
-
 /** How long a string changed by someone else stays marked. */
 export const CHANGE_HIGHLIGHT_MS = 2_000;
 
@@ -219,7 +214,6 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   private listRefreshedAt = Number.NEGATIVE_INFINITY;
   private listMembersChanged = false;
   private followTimer: ReturnType<typeof setTimeout> | undefined;
-  private progressTimer: ReturnType<typeof setTimeout> | undefined;
   /** By {@link cellKey}. */
   private readonly highlightTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** What a target query held before the read it is making, which may land under unsaved text. */
@@ -227,7 +221,6 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   /** By {@link cellKey}: newer translations REST read under unsaved text, kept out of the cache. */
   private readonly unseen = new Map<string, UnseenTarget>();
   private checkSave: ContentEditorSaveCheck | null = null;
-  private progressReadAt = Number.NEGATIVE_INFINITY;
   /** Strings the open files gained that its list has not shown. */
   private readonly addedIds = new Set<string>();
   /** Whether the open list leaves out new strings, because showing them would move its rows. */
@@ -303,8 +296,6 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
     this.stopWaiting();
     this.fields.clear();
     this.clearFiles();
-    clearTimeout(this.progressTimer);
-    this.progressTimer = undefined;
   }
 
   /** Latest inputs from React. */
@@ -1139,7 +1130,6 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
       this.syncTargets(file, new Set(saves));
       this.syncPendingComments(file);
     }
-    if (view.status === "live" && previous && changesProgress(previous, view)) this.noteProgress();
     if (view.status === "live" && previous) this.noteDeletedStrings(file, previous, view);
     this.settleRefusals(file);
     this.settleOpen();
@@ -1471,24 +1461,6 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
     if (this.addedIds.size === 0) this.newStrings.setWaiting(false);
   }
 
-  /** Reads the progress of files and languages again, once for changes that come together. */
-  private noteProgress() {
-    const { input } = this;
-    if (!input || this.progressTimer) return;
-    const { organizationSlug, projectId } = input;
-    const wait = Math.max(
-      LIVE_PROGRESS_DELAY_MS,
-      this.progressReadAt + LIVE_PROGRESS_INTERVAL_MS - Date.now(),
-    );
-    this.progressTimer = setTimeout(() => {
-      this.progressTimer = undefined;
-      this.progressReadAt = Date.now();
-      for (const root of ["project-file-progress", "project-locale-progress"]) {
-        void this.queryClient.invalidateQueries({ queryKey: [root, organizationSlug, projectId] });
-      }
-    }, wait);
-  }
-
   /** The feed stopped for a file: read what it kept current once, as without Harmonia. */
   private readOverRest(file: LiveFile) {
     for (const root of [SEGMENT_TARGET_QUERY_KEY_PREFIX, SEGMENT_COMMENTS_QUERY_KEY_PREFIX]) {
@@ -1592,22 +1564,6 @@ function isCorrected(cached: Target, record: Translation) {
 }
 
 /** Whether a change can move the percentages, which weigh the source words by status. */
-function changesProgress(previous: ScopeView, next: ScopeView) {
-  // The person's own save shows before the server counts it.
-  if (next.pending.length < previous.pending.length) return true;
-  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some((id) => {
-    const [before, after] = [previous.keys.get(id), next.keys.get(id)];
-    return before?.hidden !== after?.hidden || before?.sourceText !== after?.sourceText;
-  });
-  return (
-    isKeyCounted ||
-    [...changedIds(previous.rows, next.rows)].some((id) => {
-      const [before, after] = [previous.rows.get(id), next.rows.get(id)];
-      return before?.status !== after?.status || Boolean(before?.text) !== Boolean(after?.text);
-    })
-  );
-}
-
 function changedCommentKeys(
   previous: ReadonlyMap<string, Comment> | undefined,
   next: ReadonlyMap<string, Comment>,

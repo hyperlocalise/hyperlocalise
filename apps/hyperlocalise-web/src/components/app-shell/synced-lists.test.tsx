@@ -74,9 +74,9 @@ function open(pathname: string, { isVendor = false, keys = KEYS as unknown[][] }
       </IntlProvider>
     </QueryClientProvider>,
   );
-  const [projects, files, tasks, guidelines] = page.follows;
+  const [projects, files, progress, tasks, guidelines] = page.follows;
   const readAgain = () => keys.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
-  return { projects, files, tasks, guidelines, readAgain, queryClient, unmount };
+  return { projects, files, progress, tasks, guidelines, readAgain, queryClient, unmount };
 }
 
 describe("SyncedLists", () => {
@@ -128,7 +128,14 @@ describe("SyncedLists", () => {
     const { files, readAgain } = open("/org/acme/projects/a/files");
     expect(files).toMatchObject({ list: "files", projectId: "a", enabled: true });
     await files.onChange();
-    expect(readAgain()).toEqual([KEYS[4], KEYS[6]]);
+    expect(readAgain()).toEqual([KEYS[4]]);
+  });
+
+  it("reads the open project's progress again, and not its files", async () => {
+    const { progress, readAgain } = open("/org/acme/projects/a/files");
+    expect(progress).toMatchObject({ list: "progress", projectId: "a", enabled: true });
+    await progress.onChange();
+    expect(readAgain()).toEqual([KEYS[6]]);
   });
 
   it("reads tasks again, without another system's", async () => {
@@ -152,6 +159,7 @@ describe("SyncedLists", () => {
   });
 
   it("does not follow a project of another system", () => {
-    expect(open("/org/acme/projects/ext%3Acrowdin%3A7/files").files.enabled).toBe(false);
+    const { files, progress } = open("/org/acme/projects/ext%3Acrowdin%3A7/files");
+    expect([files.enabled, progress.enabled]).toEqual([false, false]);
   });
 });

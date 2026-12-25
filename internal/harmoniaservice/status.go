@@ -51,6 +51,12 @@ func Scopes(files Authorizer, statuses *StatusWatcher, lists *ListWatcher, queri
 			Family:     harmoniafeed.FamilyLanguage,
 			Topics:     language.Topics,
 		},
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_PROGRESS: {
+			Authorizer: ListAuthorizer{Files: files},
+			Store:      ProgressStore{Pool: files.Pool},
+			Kinds:      []harmoniafeed.EntityKind{harmoniafeed.KindTranslation, harmoniafeed.KindTranslationKey},
+			Family:     harmoniafeed.FamilyEditor,
+		},
 		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   list,
 		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:        list,
 		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS:      list,

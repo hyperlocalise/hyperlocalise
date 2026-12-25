@@ -65,6 +65,7 @@ var scopeFields = map[harmoniav1.ScopeKind][]string{
 	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES:   {"project_id", "locale"},
 	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   {},
 	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:        {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_PROGRESS:     {"project_id"},
 	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS:      {},
 	harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS:         {"user_id"},
 	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES: {},

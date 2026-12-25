@@ -21,6 +21,12 @@ func (f taskFixture) filesScope() *pb.Scope {
 	}
 }
 
+func (f taskFixture) progressScope() *pb.Scope {
+	scope := f.filesScope()
+	scope.Kind = pb.ScopeKind_SCOPE_KIND_PROJECT_PROGRESS
+	return scope
+}
+
 func (f taskFixture) tasksScope() *pb.Scope {
 	return &pb.Scope{OrganizationId: f.scope.OrganizationID, Kind: pb.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS}
 }
@@ -48,13 +54,16 @@ func TestHarmoniaListsAreForThoseWhoReadThem(t *testing.T) {
 	f := newTaskFixture(t, "translator")
 	require.NoError(t, f.authorizeList(t, "translator", f.projectsScope()))
 	require.ErrorIs(t, f.authorizeList(t, "translator", f.filesScope()), harmoniagateway.ErrNotFound)
+	require.ErrorIs(t, f.authorizeList(t, "translator", f.progressScope()), harmoniagateway.ErrNotFound)
 	f.mustGrant(t, "translator", []string{"fr"})
 	require.NoError(t, f.authorizeList(t, "translator", f.filesScope()), "a grant for some languages opens the files")
+	require.NoError(t, f.authorizeList(t, "translator", f.progressScope()))
 
 	vendor := newTaskFixture(t, vendorRole)
 	vendor.mustTask(t, taskSeed{step: "edit"})
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.projectsScope()), harmoniagateway.ErrPermissionDenied)
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.filesScope()), harmoniagateway.ErrPermissionDenied)
+	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.progressScope()), harmoniagateway.ErrPermissionDenied)
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.tasksScope()), harmoniagateway.ErrPermissionDenied)
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.guidelinesScope()), harmoniagateway.ErrPermissionDenied)
 	require.NoError(t, vendor.authorizeList(t, vendorRole, vendor.personTasksScope(vendor.scope.UserID)))
@@ -215,6 +224,21 @@ func TestHarmoniaGuidelineMark(t *testing.T) {
 	check("no project", true, func() { exec(`delete from guideline_document_projects where document_id = $1`, voice) })
 	check("deleted", true, func() { exec(`delete from guideline_documents where id = $1`, voice) })
 	check("another workspace", false, func() { elsewhere.mustGuideline(t, "Voice", true) })
+}
+
+// The feed goes on from the snapshot that the store answers with.
+func TestHarmoniaProgressSnapshot(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	var status *pb.ListStatus
+	cursor, err := harmoniaservice.ProgressStore{Pool: f.scope.Pool}.Snapshot(t.Context(), f.progressScope(), 100, func(page []*pb.Record) error {
+		require.Len(t, page, 1)
+		status = page[0].GetListStatus()
+		return nil
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, cursor)
+	require.Equal(t, "progress", status.GetId())
+	require.Equal(t, cursor, status.GetMark())
 }
 
 func TestHarmoniaListWatcher(t *testing.T) {

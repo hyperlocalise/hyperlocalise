@@ -17,6 +17,8 @@ import { type FollowedList, useHarmoniaReads } from "./harmonia-provider";
 
 /** Changes closer together than this are answered with one read. Everyone in a workspace reads. */
 export const LIST_REFRESH_INTERVAL_MS = 5_000;
+/** Progress changes with every translation, and takes the server longer to count than a list. */
+export const PROGRESS_REFRESH_INTERVAL_MS = 10_000;
 /** Every open page hears of a change at the same moment. Each waits up to this long, at random. */
 export const LIST_REFRESH_SPREAD_MS = 2_000;
 
@@ -32,7 +34,7 @@ export function useListChanges({
   onChange,
 }: {
   list: FollowedList["list"];
-  /** The project whose files to follow. The other lists need none. */
+  /** The project whose files or progress to follow. The other lists need none. */
   projectId?: string;
   enabled?: boolean;
   /** Reads the list again. Settles once it has. */
@@ -47,10 +49,11 @@ export function useListChanges({
   useEffect(() => {
     if (!reads || !enabled) return;
     let followed: FollowedList;
-    if (list !== "files") followed = { list };
+    if (list !== "files" && list !== "progress") followed = { list };
     else if (projectId) followed = { list, projectId };
     else return;
     const id = JSON.stringify([reads.owner.organizationId, list, projectId]);
+    const interval = list === "progress" ? PROGRESS_REFRESH_INTERVAL_MS : LIST_REFRESH_INTERVAL_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let isReading = false;
     let isStopped = false;
@@ -62,7 +65,7 @@ export function useListChanges({
       document.visibilityState !== "hidden";
     const schedule = () => {
       if (isStopped || isReading || timer !== undefined || !isWaiting()) return;
-      const rest = Math.max(0, refreshedAt + LIST_REFRESH_INTERVAL_MS - Date.now());
+      const rest = Math.max(0, refreshedAt + interval - Date.now());
       timer = setTimeout(refresh, rest + Math.random() * LIST_REFRESH_SPREAD_MS);
     };
     const refresh = async () => {

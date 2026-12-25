@@ -597,7 +597,8 @@ export const SourceImportStatusSchema: GenMessage<SourceImportStatus> = /*@__PUR
 
 /**
  * ListStatus is the one row of a scope that follows a list: the workspace's
- * projects, tasks or guidelines, a project's files, or a person's tasks. It says
+ * projects, tasks or guidelines, a project's files or their progress, or a
+ * person's tasks. It says
  * that the list changed, and nothing about what is in it: the page reads the
  * list again over REST, which decides what the person may see.
  *
@@ -605,7 +606,7 @@ export const SourceImportStatusSchema: GenMessage<SourceImportStatus> = /*@__PUR
  */
 export type ListStatus = Message<"harmonia.v1.ListStatus"> & {
   /**
-   * "projects", "files", "tasks", "person-tasks" or "guidelines".
+   * "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
    *
    * @generated from field: string id = 1;
    */

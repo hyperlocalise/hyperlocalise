@@ -52,6 +52,8 @@ const LIST_SCOPES = {
   projects: ScopeKind.WORKSPACE_PROJECTS,
   /** Of one project. */
   files: ScopeKind.PROJECT_FILES,
+  /** How much of one project's files is translated. */
+  progress: ScopeKind.PROJECT_PROGRESS,
   /** All of the workspace's. Vendors may not follow it. */
   tasks: ScopeKind.WORKSPACE_TASKS,
   /** Those that this person has, or can take. */
@@ -59,8 +61,8 @@ const LIST_SCOPES = {
   guidelines: ScopeKind.WORKSPACE_GUIDELINES,
 };
 export type FollowedList =
-  | { list: "files"; projectId: string }
-  | { list: Exclude<keyof typeof LIST_SCOPES, "files"> };
+  | { list: "files" | "progress"; projectId: string }
+  | { list: Exclude<keyof typeof LIST_SCOPES, "files" | "progress"> };
 
 export type HarmoniaReads = {
   owner: Owner;
@@ -239,7 +241,7 @@ function HarmoniaConnection({
           create(ScopeSchema, {
             organizationId,
             kind: LIST_SCOPES[followed.list],
-            ...(followed.list === "files" ? { projectId: followed.projectId } : {}),
+            ...("projectId" in followed ? { projectId: followed.projectId } : {}),
             ...(followed.list === "person-tasks" ? { userId } : {}),
           }),
           listener,

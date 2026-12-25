@@ -25,12 +25,9 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { parseProjectRoute } from "./navigation-config";
 
 /** What a page shows of a project's files, and reads again when they change. */
-const FILE_QUERIES = [
-  "project-files",
-  "project-file-progress",
-  "project-locale-progress",
-  "project-source-changes",
-];
+const FILE_QUERIES = ["project-files", "project-source-changes"];
+/** What a page, or the editor, shows of how much is translated. */
+const PROGRESS_QUERIES = ["project-file-progress", "project-locale-progress"];
 
 /** What a page shows of tasks. Harmonia reports the progress of a running one by itself. */
 const TASK_QUERIES = ["jobs", "job", "project-overview-jobs"];
@@ -45,7 +42,7 @@ const GUIDELINE_QUERIES = [
 ];
 
 /**
- * Keeps the workspace's lists of projects, files, tasks and guidelines ready and current, for every
+ * Keeps the workspace's lists of projects, files, tasks and guidelines, and the progress of files, ready and current, for every
  * page at once: they show what an earlier visit loaded, and load again when Harmonia says that they
  * changed. It does nothing in a workspace without Harmonia, where the pages read as they always did.
  */
@@ -92,12 +89,21 @@ export function SyncedLists({
         readAgain(["guideline-assignment-projects", organizationSlug]),
       ]),
   });
+  const hasNativeProject =
+    !isVendor && projectId !== undefined && parseProviderProjectId(projectId) === null;
   useListChanges({
     list: "files",
     projectId,
-    enabled: !isVendor && projectId !== undefined && parseProviderProjectId(projectId) === null,
+    enabled: hasNativeProject,
     onChange: () =>
       Promise.all(FILE_QUERIES.map((root) => readAgain([root, organizationSlug, projectId]))),
+  });
+  useListChanges({
+    list: "progress",
+    projectId,
+    enabled: hasNativeProject,
+    onChange: () =>
+      Promise.all(PROGRESS_QUERIES.map((root) => readAgain([root, organizationSlug, projectId]))),
   });
   useListChanges({
     list: isVendor ? "person-tasks" : "tasks",

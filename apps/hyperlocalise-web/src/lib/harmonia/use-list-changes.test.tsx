@@ -22,6 +22,7 @@ import { emptyCache } from "./replica";
 import {
   LIST_REFRESH_INTERVAL_MS,
   LIST_REFRESH_SPREAD_MS,
+  PROGRESS_REFRESH_INTERVAL_MS,
   useListChanges,
 } from "./use-list-changes";
 
@@ -69,6 +70,7 @@ describe("useListChanges", () => {
     renderHook(() => useListChanges({ list: "projects", onChange: vi.fn() }));
     feed.isOn = true;
     renderHook(() => useListChanges({ list: "files", onChange: vi.fn() }));
+    renderHook(() => useListChanges({ list: "progress", onChange: vi.fn() }));
     renderHook(() =>
       useListChanges({ list: "files", projectId: "a", enabled: false, onChange: vi.fn() }),
     );
@@ -126,6 +128,22 @@ describe("useListChanges", () => {
     publish("b", "2");
     await wait(0);
     expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("counts progress again less often than it reads a list", async () => {
+    const onChange = vi.fn();
+    renderHook(() => useListChanges({ list: "progress", projectId: "a", onChange }));
+    const publishProgress = (mark: string) => {
+      const lists = new Map([["progress", create(ListStatusSchema, { id: "progress", mark })]]);
+      act(() => feed.listeners.get("a")?.({ ...emptyCache(), pending: [], status: "live", lists }));
+    };
+    publishProgress("1");
+    await wait(0);
+    publishProgress("2");
+    await wait(PROGRESS_REFRESH_INTERVAL_MS - 1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await wait(1);
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it("reads one time after another, and again when the list changed during a read", async () => {

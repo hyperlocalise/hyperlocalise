@@ -3,6 +3,7 @@ package harmoniaservice
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
@@ -19,6 +20,7 @@ const kindList harmoniafeed.EntityKind = "list"
 const (
 	projectsList    = "projects"
 	filesList       = "files"
+	progressList    = "progress"
 	tasksList       = "tasks"
 	personTasksList = "person-tasks"
 	guidelinesList  = "guidelines"
@@ -44,7 +46,7 @@ func (a ListAuthorizer) Authorize(ctx context.Context, identity harmoniagateway.
 	if !actor.CanRead() {
 		return harmoniagateway.ErrPermissionDenied
 	}
-	if scope.GetKind() == harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES {
+	if scope.GetProjectId() != "" {
 		_, err = a.Files.nativeProject(ctx, actor, scope.GetProjectId())
 	}
 	return err
@@ -97,9 +99,32 @@ func (s ListStore) current(scope *harmoniav1.Scope) (*harmoniav1.Record, string,
 		return nil, "", harmoniafeed.ErrClosed
 	}
 	id, _, _ := strings.Cut(list, "/")
-	return &harmoniav1.Record{Entity: &harmoniav1.Record_ListStatus{ListStatus: &harmoniav1.ListStatus{
-		Id: id, Mark: marks[statusKey{kindList, id}],
-	}}}, cursor, nil
+	return listStatus(id, marks[statusKey{kindList, id}]), cursor, nil
+}
+
+// ProgressStore says that a project's strings or translations changed, and with them the progress of
+// its files. The change log has all of those, so the feed carries this, and nothing is polled. The
+// mark is where in the log the project is: what changed is not in it.
+type ProgressStore struct{ Pool contenteditor.Pool }
+
+func (s ProgressStore) Snapshot(ctx context.Context, _ *harmoniav1.Scope, _ int, emit func([]*harmoniav1.Record) error) (string, error) {
+	var cursor string
+	if err := s.Pool.QueryRow(ctx, `select pg_current_snapshot()::text`).Scan(&cursor); err != nil {
+		return "", fmt.Errorf("read the current snapshot: %w", err)
+	}
+	return cursor, emit([]*harmoniav1.Record{listStatus(progressList, cursor)})
+}
+
+func (s ProgressStore) Changes(_ context.Context, _ *harmoniav1.Scope, changes []harmoniafeed.Change) ([]*harmoniav1.Change, error) {
+	if len(changes) == 0 {
+		return nil, nil
+	}
+	mark := strconv.FormatInt(changes[len(changes)-1].Seq, 10)
+	return []*harmoniav1.Change{{Change: &harmoniav1.Change_Upsert{Upsert: listStatus(progressList, mark)}}}, nil
+}
+
+func listStatus(id, mark string) *harmoniav1.Record {
+	return &harmoniav1.Record{Entity: &harmoniav1.Record_ListStatus{ListStatus: &harmoniav1.ListStatus{Id: id, Mark: mark}}}
 }
 
 // accessMarksSQL is who may see which project of the organization o: its grants and teams.

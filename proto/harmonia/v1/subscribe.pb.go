@@ -49,6 +49,9 @@ const (
 	// Whether the workspace's guidelines, or the projects they apply to, changed.
 	// It leaves out project_id too.
 	ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES ScopeKind = 8
+	// Whether a project's strings or translations changed, and with them how much
+	// of its files is translated. Vendors are refused.
+	ScopeKind_SCOPE_KIND_PROJECT_PROGRESS ScopeKind = 9
 )
 
 // Enum value maps for ScopeKind.
@@ -63,6 +66,7 @@ var (
 		6: "SCOPE_KIND_WORKSPACE_TASKS",
 		7: "SCOPE_KIND_PERSON_TASKS",
 		8: "SCOPE_KIND_WORKSPACE_GUIDELINES",
+		9: "SCOPE_KIND_PROJECT_PROGRESS",
 	}
 	ScopeKind_value = map[string]int32{
 		"SCOPE_KIND_UNSPECIFIED":          0,
@@ -74,6 +78,7 @@ var (
 		"SCOPE_KIND_WORKSPACE_TASKS":      6,
 		"SCOPE_KIND_PERSON_TASKS":         7,
 		"SCOPE_KIND_WORKSPACE_GUIDELINES": 8,
+		"SCOPE_KIND_PROJECT_PROGRESS":     9,
 	}
 )
 
@@ -335,7 +340,7 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\x05scope\x18\x02 \x01(\v2\x12.harmonia.v1.ScopeR\x05scope\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"6\n" +
 	"\vUnsubscribe\x12'\n" +
-	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\xac\x02\n" +
+	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId*\xcd\x02\n" +
 	"\tScopeKind\x12\x1a\n" +
 	"\x16SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SCOPE_KIND_PROJECT_STATUS\x10\x01\x12\x1e\n" +
@@ -345,7 +350,8 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\x18SCOPE_KIND_PROJECT_FILES\x10\x05\x12\x1e\n" +
 	"\x1aSCOPE_KIND_WORKSPACE_TASKS\x10\x06\x12\x1b\n" +
 	"\x17SCOPE_KIND_PERSON_TASKS\x10\a\x12#\n" +
-	"\x1fSCOPE_KIND_WORKSPACE_GUIDELINES\x10\bBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
+	"\x1fSCOPE_KIND_WORKSPACE_GUIDELINES\x10\b\x12\x1f\n" +
+	"\x1bSCOPE_KIND_PROJECT_PROGRESS\x10\tBEZCgithub.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;harmoniav1b\x06proto3"
 
 var (
 	file_harmonia_v1_subscribe_proto_rawDescOnce sync.Once

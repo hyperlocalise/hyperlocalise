@@ -12,7 +12,8 @@
  */
 /**
  * Lists of projects, files, tasks and guidelines with the workspace-harmonia-reads flag on
- * (HL-1121): a returning person sees them at once, and they follow what others change. A freelancer
+ * (HL-1121): a returning person sees them at once, and they follow what others change, as does the
+ * progress of files. A freelancer
  * follows their own tasks only. Without the flag nothing is kept.
  *
  * The test writes the rows that another person or service would write, and Harmonia finds them there.
@@ -34,6 +35,7 @@ import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/b
 import {
   provisionEditorFixture,
   seedSourceFile,
+  seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { guidelineRow, provisionGuidelineWorld } from "../helpers/guideline-fixture";
@@ -64,6 +66,7 @@ const STRINGS: SeededString[] = [{ key: "cart.title", sourceText: "Your basket" 
 /** go-svc's answers to the list of projects, and to a project's list of files. */
 const PROJECT_LIST = /\/v1\/orgs\/[^/]+\/projects$/;
 const FILE_LIST = /\/v1\/orgs\/[^/]+\/projects\/[^/]+\/files$/;
+const FILE_PROGRESS = /\/v1\/orgs\/[^/]+\/projects\/[^/]+\/file-progress$/;
 const TASK_LIST = /\/v1\/orgs\/[^/]+\/jobs$/;
 
 /** Keeps the server's answer to a list back until it is released. */
@@ -215,6 +218,36 @@ describe("lists of projects and files, live", () => {
       const reads = [countReads(page, PROJECT_LIST), countReads(page, FILE_LIST)];
       await page.waitForTimeout(QUIET_MS);
       expect(reads.map((count) => count())).toEqual([0, 0]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.tree
+  it(
+    "counts a file's progress again when someone translates it, and does not read the files",
+    async () => {
+      const { page, project, file } = await setUp({ live: true });
+      await gotoFilesPage(page, project);
+      await fileRow(page, file.sourcePath).waitFor({ state: "visible", ...UI });
+      // The reads that opening the page asks for.
+      await page.waitForTimeout(QUIET_MS);
+
+      const fileReads = countReads(page, FILE_LIST);
+      const counted = page.waitForResponse(async (response) => {
+        if (!FILE_PROGRESS.test(new URL(response.url()).pathname) || !response.ok()) return false;
+        const { files } = (await response.json()) as {
+          files: { sourcePath: string; translationProgress: number }[];
+        };
+        return files.some(
+          ({ sourcePath, translationProgress }) =>
+            sourcePath === file.sourcePath && translationProgress > 0,
+        );
+      }, LIVE);
+      await seedTranslations(project, "fr-FR", {
+        "cart.title": { text: "Votre panier", status: "approved" },
+      });
+      await counted;
+      expect(fileReads()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

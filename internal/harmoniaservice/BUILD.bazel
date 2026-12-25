@@ -51,6 +51,7 @@ go_test(
         "//internal/harmoniagateway",
         "//proto/harmonia/v1:harmonia",
         "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//proto",
     ],
 )
 

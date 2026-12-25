@@ -112,12 +112,13 @@ A project's approved terms and accepted words sync one language at a time, for p
 
 ## Lists
 
-Lists of projects, files, tasks and guidelines do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them, and a page shows that when it next reads.
+Lists of projects, files, tasks and guidelines do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them and has a sign of its own, so that a page counts it again without reading the files. Counting takes longer than reading a list, so a page does it at most every ten seconds.
 
 | List | Counts as changed when | Who may follow it |
 | --- | --- | --- |
 | Projects | A native project, a grant, a team or the number of open jobs changes | Members who read projects, not vendors |
 | Files of a project | A file, an import or the state of an open job changes | Members who may open the project, not vendors |
+| Progress of a project's files | A string or a translation changes. This comes from the change log, not from a mark that is read every two seconds. | Members who may open the project, not vendors |
 | Tasks | An open job, one of the 100 jobs that ended last, an audience, an answer, a grant, a team, or a project's name or team changes. A running job's heartbeat does not count, nor do copies of another system's jobs. | Members who read projects, not vendors |
 | A person's tasks | An open task that the person has, can take, or manages for their vendor team changes, or their answers, teams or grants | That person only. It is the one list for vendors, and other people's work never moves it. |
 | Guidelines | A guideline, what a page shows of its source, or the projects it applies to change | Members who read projects, not vendors |

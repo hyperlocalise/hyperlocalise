@@ -122,6 +122,12 @@ func TestScopeSourceOfAScope(t *testing.T) {
 	require.NoError(t, err, "the workspace's projects are of no project")
 	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: projects})
 	require.ErrorContains(t, err, "scope.project_id does not belong")
+	progress := harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_PROGRESS
+	h.gateway.sources[progress] = languageSource(&fakeAuthorizer{})
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: progress})
+	require.NoError(t, err)
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: progress})
+	require.ErrorContains(t, err, "scope.project_id is required")
 	person := harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS
 	h.gateway.sources[person] = languageSource(&fakeAuthorizer{})
 	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: person})
