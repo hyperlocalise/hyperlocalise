@@ -26,7 +26,7 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "@/compone
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
-import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
+import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
 import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
 import { savedStatusMessages } from "../../packages/strings/describing-strings/saved-status.messages";
 import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";

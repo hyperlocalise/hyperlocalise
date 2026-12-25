@@ -89,8 +89,9 @@ import {
 import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { ContentEditorGroupVariantsRegistry } from "@/packages/content-editor/translating-identical-strings/group-variants-registry";
 import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
-import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
-import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import { ContentEditorImageGenerationController } from "@/packages/content-editor/translating-images/image-generation-controller";
+import { ContentEditorImageGenerationStore } from "@/packages/content-editor/translating-images/image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
@@ -163,6 +164,7 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly imageGenerations = new ContentEditorImageGenerationStore();
   readonly imageGenerationController = new ContentEditorImageGenerationController(
     this.imageGenerations,
+    isAiCreditExhaustedError,
   );
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();

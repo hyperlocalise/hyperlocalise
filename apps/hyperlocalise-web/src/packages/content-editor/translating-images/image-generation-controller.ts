@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import {
   ContentEditorStaleFileError,
   storedFileIdFromAssetSrc,
@@ -22,7 +21,7 @@ import {
   imageEditRequest,
   type ImageEditDrawing,
 } from "@/packages/content-editor/editing-images/image-edit-drawing";
-import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
+import type { ContentEditorImageGenerationStore } from "./image-generation-store";
 
 /** Asks for a new image for one locale. */
 export type ContentEditorRegenerateImage = (
@@ -64,7 +63,11 @@ export type ContentEditorImageEditPorts = {
 export class ContentEditorImageGenerationController {
   private readonly requests = new Set<AbortController>();
 
-  constructor(private readonly store: ContentEditorImageGenerationStore) {}
+  constructor(
+    private readonly store: ContentEditorImageGenerationStore,
+    /** Whether a request was refused because the workspace has no AI credit left. */
+    private readonly isAiCreditExhausted: (error: unknown) => boolean,
+  ) {}
 
   generate(
     segment: ContentEditorSegment,
@@ -136,7 +139,7 @@ export class ContentEditorImageGenerationController {
       this.store.finish(generation);
     } catch (error) {
       this.store.fail(generation, {
-        aiCreditExhausted: isAiCreditExhaustedError(error),
+        aiCreditExhausted: this.isAiCreditExhausted(error),
         imageChanged: error instanceof ContentEditorStaleFileError,
       });
     } finally {
