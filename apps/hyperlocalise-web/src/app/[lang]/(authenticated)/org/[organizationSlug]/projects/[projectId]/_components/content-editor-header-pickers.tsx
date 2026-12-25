@@ -173,14 +173,14 @@ export function ContentEditorFileTreePicker({
             />
           }
         >
+          <VisuallyHidden>
+            <FormattedMessage {...contentEditorHeaderPickersMessages.sourceFileAriaLabel} />
+          </VisuallyHidden>
           {allFilesSelected || !selectedSourcePath ? (
             <FilesIcon className="size-4 text-muted-foreground" />
           ) : (
             <FileKindIcon path={selectedSourcePath} size="small" />
           )}
-          <VisuallyHidden>
-            <FormattedMessage {...contentEditorHeaderPickersMessages.sourceFileAriaLabel} />
-          </VisuallyHidden>
           <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
             {triggerLabel}
           </Text>
@@ -281,7 +281,10 @@ function RepositoryMenu({
     name === ALL_CONTENT_EDITOR_REPOSITORIES ? (
       <StackIcon />
     ) : (
-      <RepositoryProviderIcon provider={parseRepositorySelectValue(name).provider} />
+      <RepositoryProviderIcon
+        provider={parseRepositorySelectValue(name).provider}
+        className="size-3.5"
+      />
     );
 
   return (
