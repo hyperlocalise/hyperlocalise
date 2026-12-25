@@ -43,7 +43,6 @@ func irisRoutesMux() *http.ServeMux {
 	h.billing = &billingAPI{}
 	h.contentEditor = &editorCatAPI{}
 	h.dictionaries = &dictionaryAPI{}
-	h. = &evalAPI{}
 	h.glossaries = &glossaryAPI{}
 	h.guidelineCheck = &guidelineCheckAPI{}
 	h.guidelineDocuments = &guidelineDocumentAPI{}
@@ -63,6 +62,7 @@ func irisRoutesMux() *http.ServeMux {
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.settings = &settingsAPI{}
 	h.teams = &teamAPI{}
+	h.workspace = &workspaceAPI{}
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	h.workspaceSettings = &workspaceSettingsAPI{}
 	mux := http.NewServeMux()
