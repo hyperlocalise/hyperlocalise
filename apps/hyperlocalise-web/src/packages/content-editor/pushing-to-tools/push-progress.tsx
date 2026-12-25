@@ -26,7 +26,7 @@ import { Meter, MeterSwatch } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
 
-import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
+import { contentEditorPushProgressMessages as messages } from "./push-progress.messages";
 
 const TRANSLATED_TEXT_CLASS = "text-info";
 const APPROVED_TEXT_CLASS = "text-success";

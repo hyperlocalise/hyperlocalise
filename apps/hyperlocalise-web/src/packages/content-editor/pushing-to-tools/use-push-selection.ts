@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-import { nextPushDialogSelection } from "./content-editor-integration-toolbar-visibility";
+import { nextPushDialogSelection } from "./push-candidates";
 
 export function useContentEditorPushDialogSelection<T extends { sourcePath: string }>(input: {
   open: boolean;

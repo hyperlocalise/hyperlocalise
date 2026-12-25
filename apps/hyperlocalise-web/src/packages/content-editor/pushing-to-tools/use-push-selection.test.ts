@@ -15,7 +15,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { useContentEditorPushDialogSelection } from "./use-content-editor-push-dialog-selection";
+import { useContentEditorPushDialogSelection } from "./use-push-selection";
 
 const items = [{ sourcePath: "google-drive/a.docx" }, { sourcePath: "google-drive/b.docx" }];
 
