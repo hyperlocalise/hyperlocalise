@@ -85,10 +85,16 @@ const REVIEWED: SeededString[] = [
   inReview("open.action", "Open", "Ouvrir"),
   inReview("open.state", "Open", "Ouvert"),
 ];
+/** A draft needs review too. */
+const DRAFT: SeededString = {
+  key: "later",
+  sourceText: "See you later",
+  text: "À plus tard",
+  status: "draft",
+};
 /** Strings that a list of those that need review leaves out. */
 const OTHERS: SeededString[] = [
   { key: "thanks", sourceText: "Thank you", text: "Merci", status: "approved" },
-  { key: "later", sourceText: "See you later", text: "À plus tard", status: "draft" },
   { key: "soon", sourceText: "Coming soon" },
 ];
 const CHANGES = {
@@ -121,12 +127,19 @@ async function importReview(
     mimeType: REVIEW_FILE_TYPES[format],
     content,
   });
-  const result = selectionResult(
-    page,
-    uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
-  ).first();
+  const success = uiPattern(contentEditorImportDialogMessages.importSuccess, { imported });
+  // The dialog stays open and lists the rows it could not import. With none, it closes.
+  const dialog = page.getByRole("dialog").filter({ hasText: success });
+  const result = selectionResult(page, success).first().or(dialog);
   await result.waitFor({ state: "visible", timeout });
-  return result.innerText();
+  const summary = await result.innerText();
+  if (await dialog.isVisible()) {
+    await dialog
+      .getByRole("button", { name: uiText(contentEditorImportDialogMessages.done), exact: true })
+      .click();
+    await dialog.waitFor({ state: "hidden" });
+  }
+  return summary;
 }
 
 async function revisionCounts(keyIds: Record<string, string>) {
@@ -155,7 +168,7 @@ describe("an offline review of the editor's list", () => {
   it.each(FORMATS)(
     "brings back only the two targets changed in a filtered %s, once each",
     async (format) => {
-      const { page, project, file } = await openEditor([...REVIEWED, ...OTHERS]);
+      const { page, project, file } = await openEditor([...REVIEWED, DRAFT, ...OTHERS]);
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
@@ -167,7 +180,7 @@ describe("an offline review of the editor's list", () => {
 
       const exported = await exportBilingualFile(page, format);
       expect(await readReviewTargets(format, exported)).toEqual({
-        ...textsOf(REVIEWED),
+        ...textsOf([...REVIEWED, DRAFT]),
         // A spreadsheet would run the text as a formula without the apostrophe.
         ...(format === "CSV" ? { formula: "'=SOMME(A1:A3)" } : {}),
       });
