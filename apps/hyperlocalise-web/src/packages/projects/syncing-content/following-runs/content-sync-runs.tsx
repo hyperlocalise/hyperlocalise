@@ -55,6 +55,8 @@ const runErrorMessages: Record<string, MessageDescriptor> = {
   content_sync_service_unavailable: messages.errorServiceUnavailable,
   content_sync_service_pull_failed: messages.runServicePullFailed,
   content_sync_source_locale_missing: messages.runSourceLocaleMissing,
+  content_sync_items_missing: messages.errorItemsMissing,
+  content_sync_storyblok_plan: messages.runStoryblokPlan,
 };
 
 /** GitLab runs store their own reason for a connection problem, so only GitHub's is replaced. */

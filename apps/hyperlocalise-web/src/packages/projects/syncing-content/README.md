@@ -1,6 +1,6 @@
 # Syncing content
 
-Keeps a folder of a project in step with a folder in a repository, the entries of a Contentful space, or what people choose in Zendesk, Notion and Google Drive. A project can have several of these syncs.
+Keeps a folder of a project in step with a folder in a repository, the entries of a Contentful space, or what people choose in a connected service such as Notion or Webflow. A project can have several of these syncs.
 
 - `content-sync.ts`: `ContentSync`, `SyncRun`, and the draft that people edit
 - `create-sync-dialog.tsx`: `CreateSyncDialog`, sets up a new sync over the Sync page

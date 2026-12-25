@@ -26,6 +26,15 @@ export const contentSyncProviderSchema = z.enum([
   "zendesk",
   "notion",
   "google_drive",
+  "sanity",
+  "webflow",
+  "storyblok",
+  "braze",
+  "iterable",
+  "customer_io",
+  "loops",
+  "hubspot",
+  "mailchimp",
 ]);
 export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
 
@@ -35,10 +44,57 @@ export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
  */
 export const SERVICE_SYNC_PROVIDERS = [
   "zendesk",
+  "intercom",
   "notion",
   "google_drive",
+  "sanity",
+  "webflow",
+  "storyblok",
+  "braze",
+  "iterable",
+  "customer_io",
+  "loops",
+  "hubspot",
+  "mailchimp",
 ] as const satisfies readonly ContentSyncProvider[];
 export type ServiceSyncProvider = (typeof SERVICE_SYNC_PROVIDERS)[number];
+
+/** What a step of a workflow can name. The others sync from a project's Sync page only. */
+export const WORKFLOW_SYNC_PROVIDERS = [
+  "github",
+  "gitlab",
+  "bitbucket",
+  "contentful",
+  "intercom",
+] as const satisfies readonly ContentSyncProvider[];
+export type WorkflowSyncProvider = (typeof WORKFLOW_SYNC_PROVIDERS)[number];
+
+/** What people choose to set up a sync of each service. */
+export const SERVICE_SYNC_SETUP: Record<
+  ServiceSyncProvider,
+  {
+    /** Runs with a connection of the workspace, or with the account of who chose the content. */
+    account: "workspace" | "own";
+    /** The content is inside something chosen first: a Help Center, or a dataset. */
+    hasContainer: boolean;
+    /** Nothing chosen is not the same as everything. */
+    needsItems: boolean;
+  }
+> = {
+  zendesk: { account: "workspace", hasContainer: false, needsItems: false },
+  intercom: { account: "own", hasContainer: true, needsItems: false },
+  notion: { account: "own", hasContainer: false, needsItems: true },
+  google_drive: { account: "own", hasContainer: false, needsItems: true },
+  sanity: { account: "own", hasContainer: true, needsItems: true },
+  webflow: { account: "workspace", hasContainer: false, needsItems: true },
+  storyblok: { account: "workspace", hasContainer: false, needsItems: false },
+  braze: { account: "own", hasContainer: false, needsItems: true },
+  iterable: { account: "own", hasContainer: false, needsItems: true },
+  customer_io: { account: "own", hasContainer: false, needsItems: true },
+  loops: { account: "own", hasContainer: false, needsItems: false },
+  hubspot: { account: "own", hasContainer: false, needsItems: true },
+  mailchimp: { account: "own", hasContainer: false, needsItems: false },
+};
 
 export function isServiceSyncProvider(value: unknown): value is ServiceSyncProvider {
   return SERVICE_SYNC_PROVIDERS.some((provider) => provider === value);
@@ -86,12 +142,38 @@ export const CONTENT_SYNC_MAX_ITEMS = 50;
 
 /** Something people choose in a connected service: a Zendesk section, a Notion page. */
 export const contentSyncItemSchema = z.object({
-  kind: z.enum(["section", "page", "database", "folder", "file"]),
-  id: z.string().trim().min(1).max(128),
+  kind: z.enum([
+    "section",
+    "page",
+    "database",
+    "folder",
+    "file",
+    "collection",
+    "document_type",
+    "template",
+    "content_block",
+    "campaign",
+    "canvas",
+    "snippet",
+    "broadcast",
+    "newsletter",
+    "transactional",
+    "workflow",
+    "email",
+    "form",
+    "blog_post",
+  ]),
+  // The folders of Storyblok have their whole path as an id.
+  id: z.string().trim().min(1).max(512),
   /** As it was when it was chosen, to name it when the service doesn't answer. */
   title: z.string().trim().max(500).default(""),
 });
 export type ContentSyncItem = z.infer<typeof contentSyncItemSchema>;
+
+/** Some services number each kind of message on its own, so an id alone isn't enough. */
+export function isSameSyncItem(left: ContentSyncItem, right: ContentSyncItem): boolean {
+  return left.kind === right.kind && left.id === right.id;
+}
 
 export const contentSyncConfigSchema = z.object({
   provider: contentSyncProviderSchema,
@@ -101,11 +183,19 @@ export const contentSyncConfigSchema = z.object({
   projectFolder: folderPathSchema.min(1),
   /** Contentful: the content types whose entries come in. */
   contentTypeIds: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
-  /** Connected services: what comes in. Zendesk brings in the whole help center when empty. */
+  /** Intercom: the Help Center. Sanity: the dataset, as `project/dataset`. */
+  container: z
+    .object({
+      id: z.string().trim().min(1).max(256),
+      /** As it was when it was chosen. */
+      title: z.string().trim().max(500).default(""),
+    })
+    .optional(),
+  /** Connected services: what comes in. See `needsItems` for what an empty list means. */
   items: z.array(contentSyncItemSchema).max(CONTENT_SYNC_MAX_ITEMS).optional(),
-  /** Zendesk: bring in articles that aren't published yet. */
+  /** Zendesk, Intercom and Sanity: bring in content that isn't published yet. */
   includeDrafts: z.boolean().optional(),
-  /** Zendesk: publish translations right away, instead of saving them as drafts. */
+  /** Zendesk and Webflow: publish translations right away, instead of saving them as drafts. */
   publishTranslations: z.boolean().optional(),
   /** Notion: bring in the pages inside the chosen ones too. */
   includeSubpages: z.boolean().optional(),

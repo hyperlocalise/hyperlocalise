@@ -126,6 +126,14 @@ describe("discoverBrazeLocaleCopies", () => {
         (item) => item.sourceId,
       ),
     ).toEqual(["keep", "block"]);
+    // A sync brings in only what was chosen, also when nothing of a kind was.
+    expect(
+      selectInScopeBrazeMappings(mappings, {
+        templateIds: ["keep"],
+        contentBlockIds: [],
+        onlyChosen: true,
+      }).map((item) => item.sourceId),
+    ).toEqual(["keep"]);
   });
 
   it("keeps only campaign and Canvas mappings still in the picker", () => {
@@ -150,6 +158,13 @@ describe("discoverBrazeLocaleCopies", () => {
       selectInScopeBrazeCampaignMappings(mappings, {
         campaignIds: ["keep"],
         canvasIds: ["other"],
+      }).map((item) => item.campaignId ?? item.workflowId),
+    ).toEqual(["keep"]);
+    expect(
+      selectInScopeBrazeCampaignMappings(mappings, {
+        campaignIds: ["keep"],
+        canvasIds: [],
+        onlyChosen: true,
       }).map((item) => item.campaignId ?? item.workflowId),
     ).toEqual(["keep"]);
   });

@@ -17,6 +17,7 @@ import {
   CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
   GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
+  isServiceSyncProvider,
   normalizeContentSyncConfig,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
@@ -44,7 +45,7 @@ import {
   type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
-import { nameOfItems } from "@/lib/projects/content-sync/service-sync";
+import { isNamedAfterItems, nameOfItems } from "@/lib/projects/content-sync/service-sync";
 import { syncCause, type SyncCause } from "@/lib/projects/content-sync/sync-cause";
 import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
 import { listAllActiveVisualWorkflows } from "@/lib/visual-workflows/visual-workflow-dispatcher";
@@ -414,9 +415,10 @@ async function projectSyncSources(input: {
         name: config.resourceKey,
         resource: null,
         branch: config.branch || null,
-        // The other services are named after what was chosen.
         serviceFolder:
-          config.provider === "zendesk" && config.items?.length
+          isServiceSyncProvider(config.provider) &&
+          !isNamedAfterItems(config.provider) &&
+          config.items?.length
             ? nameOfItems(config.items, config.items[0]!.id)
             : trimFolder(config.providerFolder),
         projectFolder: trimFolder(config.projectFolder),

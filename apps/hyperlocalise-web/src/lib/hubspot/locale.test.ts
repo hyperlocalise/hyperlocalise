@@ -81,6 +81,12 @@ describe("hubspot language and copy names", () => {
         surface: "email",
       }),
     ).toBe(false);
+    // HubSpot's own default is plain English.
+    const matches = (objectLanguage: string, projectSourceLocale: string) =>
+      hubspotLanguageMatchesSource({ objectLanguage, projectSourceLocale, surface: "email" });
+    expect(matches("en", "en-US")).toBe(true);
+    expect(matches("en-us", "en")).toBe(true);
+    expect(matches("en-gb", "en-US")).toBe(false);
   });
 
   it("keeps the full project tag in the copy name", () => {

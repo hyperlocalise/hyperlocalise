@@ -73,6 +73,7 @@ type ImportContext = {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   projectId: string;
+  workflowRunId?: string;
   sourceLocale: string;
   projectSourceLocale: string;
   locales: IterableLocale[];
@@ -88,6 +89,7 @@ async function listImportItems(input: {
   client: IterableClient;
   templateIds: Set<string>;
   snippetIds: Set<string>;
+  onlyChosen?: boolean;
   locales: readonly IterableLocale[];
 }): Promise<{ items: ImportItem[]; warnings: string[] }> {
   const [templates, snippets] = await Promise.all([
@@ -111,13 +113,14 @@ async function listImportItems(input: {
       ...allTemplates.filter(
         (template) =>
           !isIterableLocalizedCopyName(template.name) &&
-          (input.templateIds.size === 0 || input.templateIds.has(template.id)),
+          ((!input.onlyChosen && input.templateIds.size === 0) ||
+            input.templateIds.has(template.id)),
       ),
       ...snippets
         .filter(
           (snippet) =>
             !isIterableLocaleSuffixSnippetName(snippet.name, localeSuffixes) &&
-            (input.snippetIds.size === 0 ||
+            ((!input.onlyChosen && input.snippetIds.size === 0) ||
               input.snippetIds.has(snippet.name) ||
               input.snippetIds.has(String(snippet.id))),
         )
@@ -188,6 +191,7 @@ async function importItem(context: ImportContext, item: ImportItem) {
     uploadSurface: "iterable_automation",
     hash: sourceContentHash,
     sourceLocale: context.sourceLocale,
+    workflowRunId: context.workflowRunId,
   });
   if (!sourceFileId) {
     throw new Error("could not save it as a file");
@@ -251,6 +255,9 @@ async function importItem(context: ImportContext, item: ImportItem) {
 export async function runImportIterableTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
+  /** Without anything chosen of a kind, brings in nothing of it, instead of all of it. */
+  onlyChosen?: boolean;
+  workflowRunId?: string;
 }): Promise<ImportIterableTemplatesResult> {
   const config = input.automation.toolConfig.iterable;
   if (!config?.enabled || !config.workosUserId) {
@@ -266,7 +273,7 @@ export async function runImportIterableTemplates(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
   const { client } = loaded.value;
 
@@ -301,6 +308,7 @@ export async function runImportIterableTemplates(input: {
     organizationId: input.organizationId,
     automation: input.automation,
     projectId,
+    workflowRunId: input.workflowRunId,
     sourceLocale: localeMapping.sourceSuffix,
     projectSourceLocale: project.sourceLocale?.trim() || "en",
     locales: localeMapping.locales,
@@ -313,6 +321,7 @@ export async function runImportIterableTemplates(input: {
     client,
     templateIds: selectedIds(config.templateIds),
     snippetIds: selectedIds(config.snippetIds),
+    onlyChosen: input.onlyChosen,
     locales: context.locales,
   });
   const result: ImportIterableTemplatesResult = {
