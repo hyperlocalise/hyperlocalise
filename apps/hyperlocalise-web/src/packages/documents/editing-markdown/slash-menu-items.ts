@@ -29,10 +29,7 @@ import {
 import type { IntlShape } from "react-intl";
 
 import { type MarkdownEditorUploadImageFiles } from "./adding-images/image-upload";
-import {
-  getMarkdownEditorImageSourceLabels,
-  insertMarkdownEditorImageViaSourceDialog,
-} from "./adding-images/image-source-dialog";
+import { insertMarkdownEditorImageViaSourceDialog } from "./adding-images/image-source-dialog";
 import { promptMarkdownEditorLink } from "./link-dialog";
 import { insertingBlocksMessages as messages } from "./inserting-blocks/inserting-blocks.messages";
 
@@ -81,7 +78,6 @@ export function buildMarkdownSlashCommandItems(
   } = {},
 ): MarkdownSlashCommandItem[] {
   const uploadImageFiles = options.uploadImageFiles ?? null;
-  const imageSourceLabels = getMarkdownEditorImageSourceLabels(intl);
 
   return [
     {
@@ -178,7 +174,7 @@ export function buildMarkdownSlashCommandItems(
       run: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run();
         const allowUpload = Boolean(uploadImageFiles);
-        void insertMarkdownEditorImageViaSourceDialog(editor, imageSourceLabels, {
+        void insertMarkdownEditorImageViaSourceDialog(editor, intl, {
           allowUpload,
           uploadImageFiles,
           pos: editor.state.selection.from,

@@ -40,6 +40,17 @@ function renderDialog(sources: WorkWhatSources) {
   return userEvent.setup();
 }
 
+/** Opens the languages of a group and ticks some. */
+async function pickLanguages(
+  user: ReturnType<typeof userEvent.setup>,
+  form: HTMLElement,
+  names: RegExp[],
+) {
+  await user.click(within(form).getByRole("button", { name: /^Languages:/ }));
+  for (const name of names) await user.click(await screen.findByRole("option", { name }));
+  await user.keyboard("{Escape}");
+}
+
 const TIER_1 = { id: "group-1", name: "Tier 1", locales: ["fr", "de"] };
 
 describe("parseLocaleCodes", () => {
@@ -56,47 +67,38 @@ describe("parseLocaleCodes", () => {
 });
 
 describe("LanguageGroupsDialog", () => {
-  it("creates a group from a name and language codes", async () => {
+  it("creates a group from a name and languages", async () => {
     const sources = fakeWorkWhatSources();
     const user = renderDialog(sources);
 
     expect(await screen.findByText("No language groups yet.")).toBeTruthy();
-    const form = screen.getByRole("heading", { name: "New group" }).parentElement!;
+    const form = screen.getByRole("region", { name: "New group" });
     await user.type(within(form).getByRole("textbox", { name: "Group name" }), "CJK");
-    await user.type(
-      within(form).getByRole("textbox", { name: "Language codes, separated by commas" }),
-      "ja, ko, zh-cn",
-    );
+    await pickLanguages(user, form, [/Japanese/, /Korean/]);
     await user.click(within(form).getByRole("button", { name: "Create group" }));
 
     expect(sources.createGroup).toHaveBeenCalledWith("acme", {
       name: "CJK",
-      locales: ["ja", "ko", "zh-CN"],
+      locales: ["ja-JP", "ko-KR"],
     });
-    expect(await screen.findByText("Japanese")).toBeTruthy();
+    expect(await screen.findByText(/Japanese/)).toBeTruthy();
     // The form is ready for the next group.
     expect(
       (within(form).getByRole("textbox", { name: "Group name" }) as HTMLInputElement).value,
     ).toBe("");
   });
 
-  it("refuses a group without languages or with something that is not a code", async () => {
+  it("says what is missing from a group", async () => {
     const sources = fakeWorkWhatSources();
     const user = renderDialog(sources);
-    const form = (await screen.findByRole("heading", { name: "New group" })).parentElement!;
+    const form = await screen.findByRole("region", { name: "New group" });
+
+    await user.click(within(form).getByRole("button", { name: "Create group" }));
+    expect(within(form).getByText("Name the group.")).toBeTruthy();
+    expect(within(form).getByText("Add at least one language.")).toBeTruthy();
 
     await user.type(within(form).getByRole("textbox", { name: "Group name" }), "CJK");
-    await user.click(within(form).getByRole("button", { name: "Create group" }));
-    expect(within(form).getByRole("alert").textContent).toBe(
-      "Add a name and at least one language code.",
-    );
-
-    await user.type(
-      within(form).getByRole("textbox", { name: "Language codes, separated by commas" }),
-      "ja, k!",
-    );
-    await user.click(within(form).getByRole("button", { name: "Create group" }));
-    expect(within(form).getByRole("alert").textContent).toBe("k! is not a language code.");
+    expect(within(form).queryByText("Name the group.")).toBeNull();
     expect(sources.createGroup).not.toHaveBeenCalled();
   });
 
@@ -108,15 +110,12 @@ describe("LanguageGroupsDialog", () => {
     const name = screen.getAllByRole("textbox", { name: "Group name" })[0]!;
     await user.clear(name);
     await user.type(name, "Launch markets");
-    const locales = screen.getAllByRole("textbox", {
-      name: "Language codes, separated by commas",
-    })[0]!;
-    await user.type(locales, ", ja");
+    await pickLanguages(user, screen.getAllByRole("listitem")[0]!, [/Japanese/]);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(sources.updateGroup).toHaveBeenCalledWith("acme", "group-1", {
       name: "Launch markets",
-      locales: ["fr", "de", "ja"],
+      locales: ["fr", "de", "ja-JP"],
     });
     expect(await screen.findByText("Launch markets")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -146,13 +145,10 @@ describe("LanguageGroupsDialog", () => {
       throw new ApiResponseError("forbidden", { code: "forbidden", status: 403 });
     });
     const user = renderDialog(sources);
-    const form = (await screen.findByRole("heading", { name: "New group" })).parentElement!;
+    const form = await screen.findByRole("region", { name: "New group" });
 
     await user.type(within(form).getByRole("textbox", { name: "Group name" }), "Tier 1");
-    await user.type(
-      within(form).getByRole("textbox", { name: "Language codes, separated by commas" }),
-      "fr",
-    );
+    await pickLanguages(user, form, [/French \(France\)/]);
     await user.click(within(form).getByRole("button", { name: "Create group" }));
     expect(await within(form).findByText("A group with this name already exists.")).toBeTruthy();
 

@@ -540,15 +540,15 @@ export const workWhatMessages = defineMessages({
     id: "9wJy7Vqub6",
     description: "Example name in the new language group box",
   },
-  groupLocalesPlaceholder: {
-    defaultMessage: "fr, de, ja",
-    id: "C3vRXkQ4sO",
-    description: "Example language codes in a language group's languages box",
+  groupAddLanguages: {
+    defaultMessage: "Add languages",
+    id: "6OSxEHdaWC",
+    description: "Shown while a language group has no languages, on the button that opens the list",
   },
-  groupLocales: {
-    defaultMessage: "Language codes, separated by commas",
-    id: "gdYD6e9HL1",
-    description: "Label of the box listing a language group's languages",
+  groupLanguages: {
+    defaultMessage: "Languages",
+    id: "5PIcVSXzdZ",
+    description: "Label of the languages in a language group",
   },
   groupCreate: {
     defaultMessage: "Create group",
@@ -600,10 +600,15 @@ export const workWhatMessages = defineMessages({
     id: "58elY0LVyh",
     description: "Error when a language group cannot be saved or deleted",
   },
+  groupNeedsName: {
+    defaultMessage: "Name the group.",
+    id: "jZGq4h5yw8",
+    description: "Error when a language group has no name",
+  },
   groupNeedsLanguages: {
-    defaultMessage: "Add a name and at least one language code.",
-    id: "akU57XRfL0",
-    description: "Error when a language group has no name or no language",
+    defaultMessage: "Add at least one language.",
+    id: "GF5cuYZrLT",
+    description: "Error when a language group has no language",
   },
   groupNotAllowed: {
     defaultMessage: "Only workspace admins can change language groups.",

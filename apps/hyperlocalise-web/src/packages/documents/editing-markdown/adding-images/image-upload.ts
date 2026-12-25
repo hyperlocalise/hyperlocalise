@@ -134,37 +134,6 @@ export async function uploadMarkdownEditorImage(file: File, images: MarkdownImag
   return images.upload(file);
 }
 
-export function pickMarkdownEditorImageFile(): Promise<File | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = MARKDOWN_EDITOR_IMAGE_ACCEPT;
-    let settled = false;
-    const finish = (file: File | null) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      window.removeEventListener("focus", onWindowFocus);
-      resolve(file);
-    };
-    const onWindowFocus = () => {
-      // Most browsers do not fire `cancel` when the picker is dismissed.
-      window.setTimeout(() => {
-        finish(input.files?.[0] ?? null);
-      }, 300);
-    };
-    input.onchange = () => {
-      finish(input.files?.[0] ?? null);
-    };
-    input.oncancel = () => {
-      finish(null);
-    };
-    window.addEventListener("focus", onWindowFocus, { once: true });
-    input.click();
-  });
-}
-
 export function collectImageFilesFromDataTransfer(dataTransfer: DataTransfer | null) {
   if (!dataTransfer) {
     return [];

@@ -12,188 +12,121 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useRef, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
 import type { Editor } from "@tiptap/core";
-import type { IntlShape } from "react-intl";
+import { LinkIcon, PlusIcon } from "@phosphor-icons/react";
+import { FormattedMessage, RawIntlProvider, useIntl, type IntlShape } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Rows } from "@/components/ui/layout/rows";
+import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
 
 import {
   createMarkdownEditorMappedPosTracker,
   insertMarkdownEditorImage,
   isValidMarkdownEditorImageSrc,
-  pickMarkdownEditorImageFile,
+  MARKDOWN_EDITOR_IMAGE_ACCEPT,
+  MARKDOWN_EDITOR_IMAGE_MAX_BYTES,
   type MarkdownEditorUploadImageFiles,
 } from "./image-upload";
-import { addingImagesMessages } from "./adding-images.messages";
-import { PlusIcon } from "@phosphor-icons/react";
+import { addingImagesMessages as messages } from "./adding-images.messages";
 
-export type MarkdownEditorImageSourceResult = { kind: "upload" } | { kind: "url"; src: string };
-
-export type MarkdownEditorImageSourceLabels = {
-  title: string;
-  upload: string;
-  enterUrl: string;
-  urlLabel: string;
-  urlPlaceholder: string;
-  insert: string;
-  cancel: string;
-};
-
-type DialogStep = "choose" | "url";
-
-export function getMarkdownEditorImageSourceLabels(
-  intl: IntlShape,
-): MarkdownEditorImageSourceLabels {
-  return {
-    title: intl.formatMessage(addingImagesMessages.imageSourceDialogTitle),
-    upload: intl.formatMessage(addingImagesMessages.imageSourceUpload),
-    enterUrl: intl.formatMessage(addingImagesMessages.imageSourceEnterUrl),
-    urlLabel: intl.formatMessage(addingImagesMessages.imagePrompt),
-    urlPlaceholder: intl.formatMessage(addingImagesMessages.imageSourceUrlPlaceholder),
-    insert: intl.formatMessage(addingImagesMessages.imageSourceInsert),
-    cancel: intl.formatMessage(addingImagesMessages.imageSourceCancel),
-  };
-}
+export type MarkdownEditorImageSourceResult =
+  | { kind: "upload"; file: File }
+  | { kind: "url"; src: string };
 
 function ImageSourceDialog({
   open,
   allowUpload,
-  labels,
   onResolve,
 }: {
   open: boolean;
   allowUpload: boolean;
-  labels: MarkdownEditorImageSourceLabels;
   onResolve: (result: MarkdownEditorImageSourceResult | null) => void;
 }) {
-  const [step, setStep] = useState<DialogStep>(allowUpload ? "choose" : "url");
-  const [url, setUrl] = useState("https://");
-  const urlInputId = useId();
-  const urlInputRef = useRef<HTMLInputElement>(null);
-  const urlIsValid = isValidMarkdownEditorImageSrc(url);
-
-  useEffect(() => {
-    if (!open || step !== "url") {
-      return;
-    }
-    const frame = window.requestAnimationFrame(() => {
-      const input = urlInputRef.current;
-      if (!input) {
-        return;
-      }
-      input.focus();
-      input.select();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [open, step]);
+  const intl = useIntl();
+  const [url, setUrl] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  const invalid = showErrors && !isValidMarkdownEditorImageSrc(url);
+  const label = intl.formatMessage(messages.imagePrompt);
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          onResolve(null);
+        if (!nextOpen) onResolve(null);
+      }}
+      size="lg"
+      title={<FormattedMessage {...messages.imageSourceDialogTitle} />}
+      description={<FormattedMessage {...messages.imageSourceDescription} />}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.imageSourceInsert} />}
+      onSubmit={() => {
+        if (!isValidMarkdownEditorImageSrc(url)) {
+          setShowErrors(true);
+          return;
         }
+        onResolve({ kind: "url", src: url.trim() });
       }}
     >
-      <DialogContent
-        showCloseButton={false}
-        size="sm"
-        spacing="2u"
-        data-markdown-image-source-dialog=""
+      {allowUpload ? (
+        <FileDropArea
+          accept={MARKDOWN_EDITOR_IMAGE_ACCEPT}
+          maxSize={MARKDOWN_EDITOR_IMAGE_MAX_BYTES}
+          title={<FormattedMessage {...messages.imageSourceUpload} />}
+          hint={<FormattedMessage {...messages.imageSourceHint} />}
+          onFiles={([file]) => {
+            if (file) onResolve({ kind: "upload", file });
+          }}
+        />
+      ) : null}
+      <OptionRow
+        label={
+          <FormattedMessage {...(allowUpload ? messages.imageSourceOrLink : messages.imageLink)} />
+        }
+        error={invalid ? <FormattedMessage {...messages.imageLinkInvalid} /> : undefined}
       >
-        <DialogHeader>
-          <DialogTitle>{labels.title}</DialogTitle>
-        </DialogHeader>
-
-        {step === "choose" ? (
-          <Rows spacing="1u">
-            <Button type="button" onClick={() => onResolve({ kind: "upload" })}>
-              {labels.upload}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setStep("url")}>
-              {labels.enterUrl}
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => onResolve(null)}>
-              {labels.cancel}
-            </Button>
-          </Rows>
-        ) : (
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!urlIsValid) {
-                return;
-              }
-              onResolve({ kind: "url", src: url.trim() });
-            }}
-          >
-            <Rows spacing="1u">
-              <Label htmlFor={urlInputId}>{labels.urlLabel}</Label>
-              <Input
-                ref={urlInputRef}
-                id={urlInputId}
-                type="text"
-                inputMode="url"
-                value={url}
-                placeholder={labels.urlPlaceholder}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => setUrl(event.target.value)}
-              />
-            </Rows>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onResolve(null)}>
-                {labels.cancel}
-              </Button>
-              <Button type="submit" disabled={!urlIsValid}>
-                <PlusIcon data-icon="inline-start" />
-                {labels.insert}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+        <OptionInput
+          label={label}
+          width="full"
+          icon={<LinkIcon />}
+          inputMode="url"
+          autoFocus={!allowUpload}
+          spellCheck={false}
+          autoCapitalize="off"
+          placeholder={intl.formatMessage(messages.imageSourceUrlPlaceholder)}
+          invalid={invalid}
+          value={url}
+          onValueChange={setUrl}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }
 
+/** Asks for an image: a file, or a link to one. Resolves to `null` when the person cancels. */
 export function promptMarkdownEditorImageSource(
-  labels: MarkdownEditorImageSourceLabels,
+  intl: IntlShape,
   options: { allowUpload: boolean },
 ): Promise<MarkdownEditorImageSourceResult | null> {
   return new Promise((resolve) => {
     const container = document.createElement("div");
     document.body.appendChild(container);
-    const root: Root = createRoot(container);
+    const root = createRoot(container);
     let settled = false;
 
-    const finish = (result: MarkdownEditorImageSourceResult | null) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
+    const render = (open: boolean) =>
       root.render(
-        <ImageSourceDialog
-          open={false}
-          allowUpload={options.allowUpload}
-          labels={labels}
-          onResolve={() => undefined}
-        />,
+        // The dialog has a page root of its own, outside the providers of the editor.
+        <RawIntlProvider value={intl}>
+          <ImageSourceDialog open={open} allowUpload={options.allowUpload} onResolve={finish} />
+        </RawIntlProvider>,
       );
+    const finish = (result: MarkdownEditorImageSourceResult | null) => {
+      if (settled) return;
+      settled = true;
+      render(false);
       queueMicrotask(() => {
         root.unmount();
         container.remove();
@@ -201,24 +134,17 @@ export function promptMarkdownEditorImageSource(
       });
     };
 
-    root.render(
-      <ImageSourceDialog
-        open
-        allowUpload={options.allowUpload}
-        labels={labels}
-        onResolve={finish}
-      />,
-    );
+    render(true);
   });
 }
 
 /**
  * Opens the image source dialog, then inserts via URL or upload while remapping
- * the original caret through any edits made while the dialog/picker is open.
+ * the original caret through any edits made while the dialog is open.
  */
 export async function insertMarkdownEditorImageViaSourceDialog(
   editor: Editor,
-  labels: MarkdownEditorImageSourceLabels,
+  intl: IntlShape,
   options: {
     allowUpload: boolean;
     uploadImageFiles?: MarkdownEditorUploadImageFiles | null;
@@ -230,7 +156,7 @@ export async function insertMarkdownEditorImageViaSourceDialog(
     options.pos ?? editor.state.selection.from,
   );
   try {
-    const choice = await promptMarkdownEditorImageSource(labels, {
+    const choice = await promptMarkdownEditorImageSource(intl, {
       allowUpload: options.allowUpload,
     });
     if (!choice) {
@@ -247,11 +173,7 @@ export async function insertMarkdownEditorImageViaSourceDialog(
     if (!options.uploadImageFiles) {
       return false;
     }
-    const file = await pickMarkdownEditorImageFile();
-    if (!file) {
-      return false;
-    }
-    return options.uploadImageFiles(editor, [file], { pos: insertPosTracker.getPos() });
+    return options.uploadImageFiles(editor, [choice.file], { pos: insertPosTracker.getPos() });
   } finally {
     insertPosTracker.stop();
   }
