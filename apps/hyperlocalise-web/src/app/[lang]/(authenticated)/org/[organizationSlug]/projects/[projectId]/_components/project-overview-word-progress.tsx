@@ -84,7 +84,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             values={{ percent: totals.translatedPercent }}
           />
         </Text>
-        <Text tagName="span" size="xsmall" tone="subtle">
+        <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...messages.translatedLower} />
         </Text>
       </div>
