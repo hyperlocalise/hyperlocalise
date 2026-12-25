@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isGlossaryTextField } from "./glossary-activity";
+import { isGlossaryTextField } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";

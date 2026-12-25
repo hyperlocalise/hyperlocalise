@@ -14,7 +14,6 @@
  */
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -41,36 +40,31 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Language } from "@/components/ui/language";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
+import type { GlossaryTermSuggestion } from "./glossary-proposal";
 import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
-import { invalidateGlossaryContents } from "./invalidate-glossary";
 
 const TERM_MAX_LENGTH = 1000;
 const REASON_MAX_LENGTH = 1000;
 
 /** Lets a contributor send a term to the glossary's managers. */
-export function GlossaryProposeTermPopover({
-  organizationSlug,
-  glossaryId,
+export function ProposeTermPopover({
   sourceLocale,
   targetLocales,
+  onPropose,
 }: {
-  organizationSlug: string;
-  glossaryId: string;
   sourceLocale: string;
   /** The languages the glossary already has or needs, offered first. */
   targetLocales: readonly string[];
+  /** Rejects with an error whose message says why. */
+  onPropose: (suggestion: GlossaryTermSuggestion) => Promise<void>;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
   const sentMark = useDoneMark();
   const id = useId();
-  const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
   const locales = useMemo(
     () =>
       [...new Set([...targetLocales, ...COMMON_LOCALES])].filter(
@@ -83,36 +77,32 @@ export function GlossaryProposeTermPopover({
   const [translation, setTranslation] = useState("");
   const [pickedLocale, setPickedLocale] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [sending, setSending] = useState(false);
   const locale = pickedLocale ?? locales[0] ?? "";
   const canSubmit = Boolean(sourceTerm.trim() && translation.trim() && locale);
 
-  const propose = useMutation({
-    onMutate: failure.clear,
-    mutationFn: () =>
-      goSvcClient.glossary.proposals.create(organizationSlug, glossaryId, {
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit || sending) return;
+    failure.clear();
+    setSending(true);
+    try {
+      await onPropose({
         sourceTerm: sourceTerm.trim(),
         translation: translation.trim(),
         locale,
-        source: "contributor",
         ...(reason.trim() ? { reason: reason.trim() } : {}),
-      }),
-    onSuccess: async () => {
+      });
       setOpen(false);
       setSourceTerm("");
       setTranslation("");
       setReason("");
       sentMark.show(intl.formatMessage(doneMarkMessages.sent));
-      await invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
-    },
-    onError: (error) => {
+    } catch (error) {
       const title = intl.formatMessage(messages.sendFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-  });
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (canSubmit && !propose.isPending) propose.mutate();
+      failure.show(title, error instanceof Error ? error.message : title);
+    }
+    setSending(false);
   };
 
   return (
@@ -130,7 +120,7 @@ export function GlossaryProposeTermPopover({
             <FormattedMessage {...messages.proposeDescription} />
           </PopoverDescription>
         </PopoverHeader>
-        <form className="grid gap-3" onSubmit={submit}>
+        <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
           <Field density="compact">
             <FieldLabel htmlFor={`${id}-source`}>
               <FormattedMessage
@@ -199,7 +189,7 @@ export function GlossaryProposeTermPopover({
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" size="sm" pending={propose.isPending} disabled={!canSubmit}>
+            <Button type="submit" size="sm" pending={sending} disabled={!canSubmit}>
               <FormattedMessage {...messages.submit} />
             </Button>
           </Row>

@@ -22,8 +22,8 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
-import { glossaryConceptHistoryMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-history-page.messages";
+import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
+import { glossaryConceptHistoryMessages as historyMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-concept-history.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";

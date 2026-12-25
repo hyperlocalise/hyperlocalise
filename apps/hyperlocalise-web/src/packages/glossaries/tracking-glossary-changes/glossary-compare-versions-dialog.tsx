@@ -14,8 +14,7 @@
  */
 import { ChangedText } from "@/components/ui/changed-text";
 import { Grid } from "@/components/ui/layout/grid";
-import { useId, useState, type ReactNode } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useId, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
@@ -49,18 +48,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history-page.messages";
-import { compareGlossaryVersions } from "./glossary-version-compare";
+import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
+import { compareGlossaryVersions } from "./comparing-versions/glossary-version-compare";
+import type { GlossaryHistoryEvent } from "./glossary-changes";
+import type { GlossaryConceptVersion } from "./glossary-concept-version";
+
+/** The ids of the two changes to compare. */
+export type ComparedVersions = { before: string; after: string };
 
 type CompareProps = {
-  organizationSlug: string;
-  glossaryId: string;
-  conceptId: string;
-  /** Newest first; at least two. */
-  events: GlossaryHistoryEventRecord[];
+  /** Newest first. */
+  events: readonly GlossaryHistoryEvent[];
+  compared: ComparedVersions;
+  onComparedChange: (compared: ComparedVersions) => void;
+  /** The concept after each of the two changes. Left out until both have loaded. */
+  versions?: { before: GlossaryConceptVersion; after: GlossaryConceptVersion };
+  /** Why a version couldn't be loaded. Left out when they could. */
+  loadError?: string;
+  retrying: boolean;
+  onRetry: () => void;
 };
 
 /** Shows a concept as it was after two of its changes, side by side. */
@@ -86,13 +93,18 @@ export function GlossaryCompareVersionsDialog({
   );
 }
 
-function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: CompareProps) {
+function CompareVersions({
+  events,
+  compared,
+  onComparedChange,
+  versions,
+  loadError,
+  retrying,
+  onRetry,
+}: CompareProps) {
   const intl = useIntl();
   const id = useId();
-  const { client: goSvcClient } = useGoSvcClient();
-  const [beforeId, setBeforeId] = useState(events[1]!.id);
-  const [afterId, setAfterId] = useState(events[0]!.id);
-  const versions = events.map((event) => ({
+  const options = events.map((event) => ({
     id: event.id,
     label: intl.formatMessage(messages.versionOption, {
       date: intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "medium" }),
@@ -107,23 +119,7 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
       />
     ),
   }));
-  const [before, after] = useQueries({
-    queries: [beforeId, afterId].map((eventId) => ({
-      // A snapshot takes back every later change, so a new change does not alter it.
-      queryKey: ["glossary-concept-snapshot", organizationSlug, glossaryId, conceptId, eventId],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        goSvcClient.glossary.concepts.historySnapshot(
-          organizationSlug,
-          glossaryId,
-          conceptId,
-          eventId,
-          { signal },
-        ),
-    })),
-  });
-  const failed = [before, after].find((query) => query?.isError);
-  const rows =
-    before?.data && after?.data ? compareGlossaryVersions(before.data, after.data, intl) : null;
+  const rows = versions ? compareGlossaryVersions(versions.before, versions.after, intl) : null;
 
   return (
     <ScrollArea overscroll="contain" height="fill">
@@ -133,26 +129,26 @@ function CompareVersions({ organizationSlug, glossaryId, conceptId, events }: Co
             <VersionSelect
               id={`${id}-before`}
               label={intl.formatMessage(messages.olderVersion)}
-              value={beforeId}
-              versions={versions}
-              onChange={setBeforeId}
+              value={compared.before}
+              versions={options}
+              onChange={(before) => onComparedChange({ ...compared, before })}
             />
             <VersionSelect
               id={`${id}-after`}
               label={intl.formatMessage(messages.newerVersion)}
-              value={afterId}
-              versions={versions}
-              onChange={setAfterId}
+              value={compared.after}
+              versions={options}
+              onChange={(after) => onComparedChange({ ...compared, after })}
             />
           </Grid>
         </Box>
-        {failed ? (
+        {loadError !== undefined ? (
           <LoadError
             size="compact"
             title={<FormattedMessage {...messages.compareFailed} />}
-            description={failed.error?.message}
-            onRetry={() => void failed.refetch()}
-            retrying={failed.isFetching}
+            description={loadError}
+            onRetry={onRetry}
+            retrying={retrying}
           />
         ) : !rows ? (
           <Skeleton height={64} width="full" />

@@ -13,7 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GlossaryConceptSnapshot } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryConceptVersion } from "../glossary-concept-version";
 
 import { compareGlossaryVersions } from "./glossary-version-compare";
 
@@ -26,7 +26,7 @@ function snapshot(
   return {
     concept: { primaryTerm: "Parcel", definition },
     terms,
-  } as unknown as GlossaryConceptSnapshot;
+  } as unknown as GlossaryConceptVersion;
 }
 
 describe("compareGlossaryVersions", () => {
@@ -56,7 +56,7 @@ describe("compareGlossaryVersions", () => {
   });
 
   it("shows a deleted concept as missing on one side", () => {
-    const deleted = { concept: null, terms: [] } as unknown as GlossaryConceptSnapshot;
+    const deleted = { concept: null, terms: [] } as unknown as GlossaryConceptVersion;
     const term = { id: "de", locale: "de-DE", term: "Paket", status: "draft" };
     const rows = compareGlossaryVersions(snapshot("A box", [term]), deleted, intl);
     expect(rows.find((row) => row.key === "definition")).toMatchObject({

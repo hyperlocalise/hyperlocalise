@@ -14,7 +14,6 @@
  */
 import type { ReactNode } from "react";
 import { ArrowCounterClockwiseIcon, UserIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -27,39 +26,29 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { glossaryFindTermsMessages as messages } from "./glossary-find-terms.messages";
+import type { GlossaryIgnoredTerm, LoadedPart } from "../glossary-term-search";
+import { glossaryFindTermsMessages as messages } from "../glossary-find-terms.messages";
 
 /** The terms people keep out of the search, each with a way back. */
-export function GlossaryIgnoredTermsDialog({
+export function IgnoredTermsDialog({
   open,
   onOpenChange,
-  organizationSlug,
-  glossaryId,
+  ignored,
   restoring,
   onRestore,
   failure,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  glossaryId: string;
+  ignored: LoadedPart<readonly GlossaryIgnoredTerm[]>;
   restoring: boolean;
   onRestore: (term: string) => void;
   /** Why a term was not brought back. */
   failure?: ReactNode;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
-  const ignoredQuery = useQuery({
-    queryKey: ["glossary-ignored-terms", organizationSlug, glossaryId],
-    enabled: open,
-    queryFn: ({ signal }) =>
-      goSvcClient.glossary.termCandidates.ignored(organizationSlug, glossaryId, { signal }),
-  });
-  const terms = ignoredQuery.data?.terms ?? [];
+  const terms = ignored.data ?? [];
 
   return (
     <FormDialog
@@ -71,15 +60,15 @@ export function GlossaryIgnoredTermsDialog({
       failure={failure}
       closeOnly={<FormattedMessage {...messages.ignoredClose} />}
     >
-      {ignoredQuery.isPending ? (
+      {ignored.error === null && ignored.data === undefined ? (
         <Skeleton height={14} width="full" />
-      ) : ignoredQuery.isError ? (
+      ) : ignored.error !== null ? (
         <LoadError
           size="compact"
           title={<FormattedMessage {...messages.ignoredLoadFailed} />}
-          description={goSvcErrorMessage(ignoredQuery.error, "")}
-          onRetry={() => void ignoredQuery.refetch()}
-          retrying={ignoredQuery.isFetching}
+          description={ignored.error}
+          onRetry={ignored.onRetry}
+          retrying={ignored.loading}
         />
       ) : terms.length === 0 ? (
         <Text size="small" tone="subtle">

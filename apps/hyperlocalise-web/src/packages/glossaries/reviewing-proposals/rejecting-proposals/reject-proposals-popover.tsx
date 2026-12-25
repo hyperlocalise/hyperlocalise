@@ -27,11 +27,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import type { GlossaryRejectReason } from "@/lib/go-svc/go-svc-client.types";
 
-import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
-
-export type GlossaryRejection = { reasonCode?: GlossaryRejectReason; note?: string };
+import type { GlossaryProposalRejection, GlossaryRejectReason } from "../glossary-proposal";
+import { glossaryProposalsMessages as messages } from "../glossary-proposals.messages";
 
 const NOTE_MAX_LENGTH = 500;
 
@@ -42,7 +40,7 @@ const REASONS: { code: GlossaryRejectReason; message: MessageDescriptor }[] = [
 ];
 
 /** Asks why before rejecting one or more proposed terms. */
-export function GlossaryProposalRejectPopover({
+export function RejectProposalsPopover({
   count,
   disabled,
   trigger,
@@ -51,7 +49,7 @@ export function GlossaryProposalRejectPopover({
   count: number;
   disabled?: boolean;
   trigger: ReactElement;
-  onReject: (rejection: GlossaryRejection) => void;
+  onReject: (rejection: GlossaryProposalRejection) => void;
 }) {
   const intl = useIntl();
   const noteId = useId();

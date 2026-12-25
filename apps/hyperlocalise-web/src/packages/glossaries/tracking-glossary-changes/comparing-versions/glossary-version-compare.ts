@@ -12,10 +12,10 @@
  */
 import type { IntlShape } from "react-intl";
 
-import type { GlossaryConceptSnapshot } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryConceptVersion } from "../glossary-concept-version";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import { glossaryFieldLabel, glossaryFieldValue, isGlossaryTextField } from "./glossary-activity";
+import { glossaryFieldLabel, glossaryFieldValue, isGlossaryTextField } from "../glossary-changes";
 
 const CONCEPT_FIELDS = [
   "primaryTerm",
@@ -60,8 +60,8 @@ export type GlossaryVersionRow = {
  * other fields of a term only have one when they differ.
  */
 export function compareGlossaryVersions(
-  before: GlossaryConceptSnapshot,
-  after: GlossaryConceptSnapshot,
+  before: GlossaryConceptVersion,
+  after: GlossaryConceptVersion,
   intl: IntlShape,
 ): GlossaryVersionRow[] {
   const rows = CONCEPT_FIELDS.map((field) =>

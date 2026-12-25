@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,22 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { PersonAvatar } from "@/components/ui/person-avatar";
 
+import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -36,35 +32,23 @@ import {
   ViewToolbarFilterMenu,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
-import { SearchField } from "@/components/ui/search-field";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type {
-  GlossaryHistoryEventRecord,
-  GlossaryHistoryPageResponse,
-} from "@/lib/glossary/glossary-api.schema";
-import type { GlossaryHistoryFilters } from "@/lib/go-svc/go-svc-client.types";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
+import {
+  GlossaryCategoryBadge,
+  GlossaryChangeList,
+} from "./describing-changes/glossary-change-visuals";
+import { glossaryActivityFeedMessages as feedMessages } from "./glossary-activity-feed.messages";
 import {
   describeGlossaryEvent,
   glossaryDayLabel,
   glossaryImportRunId,
   groupGlossaryEventsByDay,
-} from "./glossary-activity";
-import { glossaryActivityMessages as messages } from "./glossary-activity.messages";
-import {
-  isInvalidGlossaryHistoryCursorError,
-  isUnavailableGlossaryHistoryError,
-  toGlossaryHistoryError,
-} from "./glossary-history-error";
-import { glossaryHistoryPageMessages as historyMessages } from "./glossary-history-page.messages";
-import { GlossaryCategoryBadge, GlossaryChangeList } from "./glossary-history-visuals";
-
-const PAGE_SIZE = 50;
-const HOUR_MS = 3_600_000;
+  type GlossaryHistoryEvent,
+} from "./glossary-changes";
+import { glossaryActivityMessages as messages } from "./glossary-changes.messages";
+import type { ActivityFilterField, GlossaryActivityFilters } from "./use-glossary-activity-filters";
 
 const TYPE_FILTERS: { value: string; message: MessageDescriptor }[] = [
   { value: "review", message: messages.filterReviews },
@@ -78,117 +62,66 @@ const TYPE_FILTERS: { value: string; message: MessageDescriptor }[] = [
   { value: "settings", message: messages.filterSettings },
 ];
 
-const DATE_FILTERS: { value: string; hours: number; message: MessageDescriptor }[] = [
-  { value: "24h", hours: 24, message: messages.date24h },
-  { value: "7d", hours: 7 * 24, message: messages.date7d },
-  { value: "30d", hours: 30 * 24, message: messages.date30d },
-  { value: "90d", hours: 90 * 24, message: messages.date90d },
+const DATE_FILTERS: { value: string; message: MessageDescriptor }[] = [
+  { value: "24h", message: messages.date24h },
+  { value: "7d", message: messages.date7d },
+  { value: "30d", message: messages.date30d },
+  { value: "90d", message: messages.date90d },
 ];
 
-type ActivityFilterField = "actor" | "type" | "date";
-type ActivityFilterValues = Record<ActivityFilterField, string | null>;
-
-const NO_FILTERS: ActivityFilterValues = { actor: null, type: null, date: null };
+/** Empty links, which the feed fills. */
+export type GlossaryActivityLinks = {
+  importReport: (runId: string) => ReactElement;
+  concept: (conceptId: string) => ReactElement;
+};
 
 /** Every change to a glossary, newest first, by day, with filters and a CSV export. */
 export function GlossaryActivityFeed({
-  organizationSlug,
-  glossaryId,
+  filters,
+  actors,
+  actorsLoading,
+  events,
+  status,
+  restarted,
+  onRetry,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  exporting,
+  exportFailure,
+  onExport,
+  links,
 }: {
-  organizationSlug: string;
-  glossaryId: string;
+  /** From `useGlossaryActivityFilters`. */
+  filters: GlossaryActivityFilters;
+  /** Everyone who changed something, to filter by. */
+  actors: readonly { userId: string; displayName: string; avatarUrl?: string | null }[];
+  actorsLoading: boolean;
+  events: readonly GlossaryHistoryEvent[];
+  /** `unavailable` when people may not read the history, or the glossary has none here. */
+  status: "loading" | "ready" | "failed" | "unavailable";
+  /** The next page was no longer valid, so the feed starts from the first one again. */
+  restarted: boolean;
+  onRetry: () => void;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  exporting: boolean;
+  /** Says that the export failed, under the toolbar. */
+  exportFailure?: ReactNode;
+  onExport: () => void;
+  links: GlossaryActivityLinks;
 }) {
   const intl = useIntl();
-  const failure = useFailureNotice();
-  const { client: goSvcClient } = useGoSvcClient();
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState(NO_FILTERS);
-  // The start of the range is fixed when it is picked, so paging keeps one window.
-  const [from, setFrom] = useState<string | null>(null);
-  const [paginationEpoch, setPaginationEpoch] = useState(0);
-  const [cursorNotice, setCursorNotice] = useState<string | null>(null);
-
-  const filters: GlossaryHistoryFilters = {
-    topLevel: true,
-    ...(search.trim() ? { search: search.trim() } : {}),
-    ...(selected.actor ? { actorUserId: selected.actor } : {}),
-    ...(selected.type ? { category: selected.type } : {}),
-    ...(from ? { from } : {}),
-  };
-  const hasFilters = Object.keys(filters).length > 1;
-  const filterKey = JSON.stringify(filters);
-
-  const historyQuery = useInfiniteQuery({
-    queryKey: ["glossary-history", organizationSlug, glossaryId, filterKey, paginationEpoch],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) => {
-      try {
-        return (await goSvcClient.glossary.concepts.history(
-          organizationSlug,
-          glossaryId,
-          { ...filters, limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) },
-          { signal },
-        )) as unknown as GlossaryHistoryPageResponse;
-      } catch (error) {
-        throw toGlossaryHistoryError(error, intl.formatMessage(historyMessages.errorTitle));
-      }
-    },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
-
-  const actorsQuery = useQuery({
-    queryKey: ["glossary-history-actors", organizationSlug, glossaryId],
-    queryFn: ({ signal }) =>
-      goSvcClient.glossary.concepts.historyActors(organizationSlug, glossaryId, { signal }),
-    retry: false,
-  });
-  const actors = actorsQuery.data?.actors ?? [];
-
-  const exportLog = useMutation({
-    onMutate: failure.clear,
-    mutationFn: () =>
-      goSvcClient.glossary.concepts.historyExport(organizationSlug, glossaryId, filters),
-    onSuccess: (file) => saveGoSvcDownload(file, "glossary-activity.csv"),
-    onError: (error) => {
-      const title = intl.formatMessage(messages.exportFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-  });
-
-  const invalidCursor = isInvalidGlossaryHistoryCursorError(historyQuery.error);
-  useEffect(() => {
-    if (!invalidCursor) return;
-    setCursorNotice(intl.formatMessage(historyMessages.invalidCursor));
-    setPaginationEpoch((epoch) => epoch + 1);
-  }, [intl, invalidCursor]);
-
-  useEffect(() => {
-    setCursorNotice(null);
-  }, [filterKey]);
-
   const timeZone = displayTimeZone(intl);
-  const days = useMemo(
-    () =>
-      groupGlossaryEventsByDay(
-        historyQuery.data?.pages.flatMap((page) => page.events) ?? [],
-        timeZone,
-      ),
-    [historyQuery.data?.pages, timeZone],
-  );
-  const unavailable = isUnavailableGlossaryHistoryError(historyQuery.error);
+  const days = useMemo(() => groupGlossaryEventsByDay(events, timeZone), [events, timeZone]);
+  const unavailable = status === "unavailable";
 
-  const setFilter = (field: ActivityFilterField, value: string | null) => {
-    setSelected((current) => ({ ...current, [field]: value }));
-    if (field === "date") {
-      const hours = DATE_FILTERS.find((option) => option.value === value)?.hours;
-      setFrom(hours ? new Date(Date.now() - hours * HOUR_MS).toISOString() : null);
-    }
-  };
   const categories: ViewToolbarFilterCategory<ActivityFilterField>[] = [
     {
       id: "actor",
       label: intl.formatMessage(messages.filterPerson),
-      loading: actorsQuery.isPending,
+      loading: actorsLoading,
       options: actors.map(({ displayName, ...actor }) =>
         personFilterOption({ ...actor, name: displayName }),
       ),
@@ -211,7 +144,7 @@ export function GlossaryActivityFeed({
     },
   ];
   const activeFilters = categories.flatMap(({ id, label, options }) => {
-    const value = selected[id];
+    const value = filters.selected[id];
     return value
       ? [
           {
@@ -232,19 +165,19 @@ export function GlossaryActivityFeed({
           <SearchField
             size="compact"
             width="medium"
-            value={search}
-            onValueChange={setSearch}
-            label={intl.formatMessage(historyMessages.searchLabel)}
-            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
+            value={filters.search}
+            onValueChange={filters.setSearch}
+            label={intl.formatMessage(feedMessages.searchLabel)}
+            placeholder={intl.formatMessage(feedMessages.searchPlaceholder)}
           />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<ActivityFilterField>
               categories={categories}
               selectedValues={Object.fromEntries(
-                activeFilters.map(({ field }) => [field, [selected[field]]]),
+                activeFilters.map(({ field }) => [field, [filters.selected[field]]]),
               )}
               onToggleValue={(field, value) =>
-                setFilter(field, selected[field] === value ? null : value)
+                filters.setFilter(field, filters.selected[field] === value ? null : value)
               }
               activeCount={activeFilters.length}
             />
@@ -252,8 +185,8 @@ export function GlossaryActivityFeed({
               type="button"
               variant="outline"
               size="sm"
-              disabled={exportLog.isPending || days.length === 0}
-              onClick={() => exportLog.mutate()}
+              disabled={exporting || days.length === 0}
+              onClick={onExport}
             >
               <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportLog} />
@@ -262,59 +195,55 @@ export function GlossaryActivityFeed({
         </ViewToolbar>
         <ViewToolbarActiveFilters
           filters={activeFilters}
-          onRemove={(field) => setFilter(field, null)}
-          onClearAll={() => {
-            setSearch("");
-            setSelected(NO_FILTERS);
-            setFrom(null);
-          }}
+          onRemove={(field) => filters.setFilter(field, null)}
+          onClearAll={filters.clear}
           variant="page"
         />
-        {failure.notice ? <Box paddingTop="1.5u">{failure.notice}</Box> : null}
+        {exportFailure ? <Box paddingTop="1.5u">{exportFailure}</Box> : null}
       </Box>
 
-      {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (
+      {status === "loading" && days.length === 0 ? (
         <Box display="grid" spacing="1.5u" aria-busy="true">
           {Array.from({ length: 5 }, (_, index) => (
             <Skeleton key={index} height={10} width="full" />
           ))}
         </Box>
-      ) : historyQuery.isError && !invalidCursor ? (
+      ) : status === "failed" || status === "unavailable" ? (
         <LoadError
           title={
             <FormattedMessage
-              {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
+              {...(unavailable ? feedMessages.unavailableTitle : feedMessages.errorTitle)}
             />
           }
           description={
             <FormattedMessage
               {...(unavailable
-                ? historyMessages.unavailableDescription
-                : historyMessages.errorDescription)}
+                ? feedMessages.unavailableDescription
+                : feedMessages.errorDescription)}
             />
           }
-          onRetry={unavailable ? undefined : () => void historyQuery.refetch()}
+          onRetry={unavailable ? undefined : onRetry}
         />
       ) : days.length === 0 ? (
         <Empty size="compact" frame="dashed">
           <EmptyHeader>
             <EmptyTitle>
               <FormattedMessage
-                {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)}
+                {...(filters.hasFilters ? messages.noMatches : feedMessages.emptyTitle)}
               />
             </EmptyTitle>
-            {hasFilters ? null : (
+            {filters.hasFilters ? null : (
               <EmptyDescription>
-                <FormattedMessage {...historyMessages.emptyDescription} />
+                <FormattedMessage {...feedMessages.emptyDescription} />
               </EmptyDescription>
             )}
           </EmptyHeader>
         </Empty>
       ) : (
         <Box display="grid" spacing="3u">
-          {cursorNotice ? (
+          {restarted ? (
             <Text size="small" tone="subtle" role="status">
-              {cursorNotice}
+              <FormattedMessage {...feedMessages.invalidCursor} />
             </Text>
           ) : null}
           {days.map((day) => (
@@ -324,24 +253,20 @@ export function GlossaryActivityFeed({
               </Title>
               <Rows spacing="0" dividers>
                 {day.events.map((event) => (
-                  <ActivityRow
-                    key={event.id}
-                    event={event}
-                    glossaryHref={`/org/${organizationSlug}/glossaries/${glossaryId}`}
-                  />
+                  <ActivityRow key={event.id} event={event} links={links} />
                 ))}
               </Rows>
             </Box>
           ))}
-          {historyQuery.hasNextPage ? (
+          {hasMore ? (
             <Button
               type="button"
               variant="outline"
               selfAlign="center"
-              disabled={historyQuery.isFetchingNextPage}
-              onClick={() => void historyQuery.fetchNextPage()}
+              disabled={loadingMore}
+              onClick={onLoadMore}
             >
-              <FormattedMessage {...historyMessages.loadMore} />
+              <FormattedMessage {...feedMessages.loadMore} />
             </Button>
           ) : null}
         </Box>
@@ -352,19 +277,19 @@ export function GlossaryActivityFeed({
 
 function ActivityRow({
   event,
-  glossaryHref,
+  links,
 }: {
-  event: GlossaryHistoryEventRecord;
-  glossaryHref: string;
+  event: GlossaryHistoryEvent;
+  links: GlossaryActivityLinks;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const runId = glossaryImportRunId(event);
   const summary = describeGlossaryEvent(event, intl);
   const link = runId
-    ? { href: `${glossaryHref}/imports/${encodeURIComponent(runId)}`, message: messages.report }
+    ? { element: links.importReport(runId), message: messages.report }
     : event.conceptId && event.conceptExists
-      ? { href: `${glossaryHref}/concepts/${event.conceptId}`, message: messages.view }
+      ? { element: links.concept(event.conceptId), message: messages.view }
       : null;
 
   return (
@@ -412,7 +337,7 @@ function ActivityRow({
             </Button>
           ) : null}
           {link ? (
-            <Button render={<Link href={link.href} />} variant="quiet" size="xs">
+            <Button render={link.element} variant="quiet" size="xs">
               <FormattedMessage {...link.message} />
             </Button>
           ) : null}

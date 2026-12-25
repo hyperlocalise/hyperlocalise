@@ -10,20 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isGlossaryTextField } from "./glossary-activity";
+import { isGlossaryTextField } from "../glossary-changes";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Badge } from "@/components/ui/badge";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 
 import {
   CATEGORY_BADGES,
   glossaryFieldLabel,
   glossaryFieldValue,
+  type GlossaryHistoryCategory,
   type GlossaryHistoryChange,
-} from "./glossary-activity";
+} from "../glossary-changes";
 
 export function GlossaryCategoryBadge({ category }: { category: string | undefined }) {
   const badge = category ? CATEGORY_BADGES[category as GlossaryHistoryCategory] : undefined;

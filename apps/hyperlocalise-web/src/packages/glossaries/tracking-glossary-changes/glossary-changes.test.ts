@@ -13,8 +13,6 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
-
 import {
   collapseGlossaryHistoryRuns,
   describeGlossaryEvent,
@@ -22,21 +20,19 @@ import {
   glossaryFieldValue,
   glossaryImportRunId,
   groupGlossaryEventsByDay,
-} from "./glossary-activity";
+  type GlossaryHistoryEvent,
+} from "./glossary-changes";
 
 const intl = createIntl({ locale: "en", messages: {}, timeZone: "Pacific/Pago_Pago" });
 
-function event(overrides: Partial<GlossaryHistoryEventRecord> = {}): GlossaryHistoryEventRecord {
+function event(overrides: Partial<GlossaryHistoryEvent> = {}): GlossaryHistoryEvent {
   return {
     id: "event-1",
     conceptId: "concept-1",
     termId: "term-1",
     eventType: "updated",
-    actorKind: "user",
     actorUserId: "user-1",
-    actorCredentialId: null,
     actorDisplayName: "Ada Lovelace",
-    version: 2,
     reason: null,
     changedFields: [],
     changes: [],

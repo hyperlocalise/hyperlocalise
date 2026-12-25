@@ -14,14 +14,50 @@ import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
-import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
-import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
-import { glossaryActivityMessages as messages } from "./glossary-activity.messages";
+import { glossaryActivityMessages as messages } from "./glossary-changes.messages";
 
-export type GlossaryHistoryChange = GlossaryHistoryEventRecord["changes"][number];
+/** One field that changed. */
+export type GlossaryHistoryChange = { field: string; before?: unknown; after?: unknown };
+
+export type GlossaryHistoryCategory =
+  | "review"
+  | "proposal"
+  | "import"
+  | "projects"
+  | "settings"
+  | "delete"
+  | "concept"
+  | "status"
+  | "term";
+
+/** Something that happened to a glossary, a concept or a term. */
+export type GlossaryHistoryEvent = {
+  id: string;
+  /** Null for a change to the glossary itself. */
+  conceptId: string | null;
+  /** Null for a change to a whole concept. */
+  termId: string | null;
+  eventType: string;
+  actorUserId: string | null;
+  actorDisplayName: string;
+  actorAvatarUrl?: string | null;
+  reason: string | null;
+  changedFields: string[];
+  changes: GlossaryHistoryChange[];
+  /** More about some types, such as the file of an import. */
+  attributes: Record<string, unknown>;
+  category?: string;
+  primaryTerm?: string | null;
+  term?: string | null;
+  locale?: string | null;
+  conceptExists?: boolean;
+  /** Whether the concept can go back to how it was before this. */
+  restorable?: boolean;
+  occurredAt: string;
+};
 
 export const CATEGORY_BADGES: Record<
   GlossaryHistoryCategory,
@@ -141,7 +177,7 @@ function projectNames(value: unknown) {
 }
 
 /** The import run an import event reports on, or null for one without a report page. */
-export function glossaryImportRunId(event: GlossaryHistoryEventRecord) {
+export function glossaryImportRunId(event: GlossaryHistoryEvent) {
   return event.eventType === "imported" ? text(event.attributes.runId) || null : null;
 }
 
@@ -162,7 +198,7 @@ function describeProjects(attributes: Record<string, unknown>, intl: IntlShape) 
 }
 
 /** One history event as one line of text, without the name of the person. */
-export function describeGlossaryEvent(event: GlossaryHistoryEventRecord, intl: IntlShape): string {
+export function describeGlossaryEvent(event: GlossaryHistoryEvent, intl: IntlShape): string {
   const { attributes, changes } = event;
   const untitled = intl.formatMessage(messages.untitledTerm);
   const concept = event.primaryTerm || untitled;
@@ -261,7 +297,7 @@ export function glossaryDayLabel(value: string, intl: IntlShape, now = new Date(
 
 /** Splits events, newest first, into one group per day in `timeZone`. */
 export function groupGlossaryEventsByDay<Event extends { occurredAt: string }>(
-  events: Event[],
+  events: readonly Event[],
   timeZone: string,
 ) {
   const days: { key: string; occurredAt: string; events: Event[] }[] = [];
@@ -280,8 +316,8 @@ const HISTORY_RUN_SHOWN = 2;
 
 export type GlossaryHistoryRun = {
   id: string;
-  shown: GlossaryHistoryEventRecord[];
-  hidden: GlossaryHistoryEventRecord[];
+  shown: GlossaryHistoryEvent[];
+  hidden: GlossaryHistoryEvent[];
 };
 
 /**
@@ -289,10 +325,10 @@ export type GlossaryHistoryRun = {
  * most of a long run, so a bulk edit does not push everything else off the page.
  */
 export function collapseGlossaryHistoryRuns(
-  events: GlossaryHistoryEventRecord[],
+  events: readonly GlossaryHistoryEvent[],
   timeZone: string,
 ): GlossaryHistoryRun[] {
-  const runs: { key: string; events: GlossaryHistoryEventRecord[] }[] = [];
+  const runs: { key: string; events: GlossaryHistoryEvent[] }[] = [];
   for (const event of events) {
     const key = [
       event.actorUserId ?? event.actorDisplayName,

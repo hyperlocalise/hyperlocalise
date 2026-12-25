@@ -22,8 +22,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
+import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
+import { glossaryActivityFeedMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
@@ -242,7 +243,7 @@ async function filterByEventType(page: Page, type: MessageDescriptor) {
 }
 
 function searchBox(page: Page) {
-  return page.getByLabel(uiText(historyMessages.searchLabel));
+  return page.getByLabel(uiText(glossaryActivityFeedMessages.searchLabel));
 }
 
 function emptyHistory(page: Page) {
@@ -469,7 +470,9 @@ describe("glossary activity", () => {
       try {
         await openActivity(page, owner, glossary.id);
         await waitForEventCount(page, HISTORY_PAGE_SIZE);
-        const loadMore = page.getByRole("button", { name: uiText(historyMessages.loadMore) });
+        const loadMore = page.getByRole("button", {
+          name: uiText(glossaryActivityFeedMessages.loadMore),
+        });
         await loadMore.waitFor({ state: "visible" });
         await waitForSettledPage(page);
 
@@ -648,7 +651,7 @@ describe("glossary activity", () => {
       try {
         await openActivity(page, owner, glossary.id);
         await page
-          .getByText(uiText(historyMessages.errorTitle), { exact: true })
+          .getByText(uiText(glossaryActivityFeedMessages.errorTitle), { exact: true })
           .waitFor({ state: "visible", timeout: 60_000 });
         expect(await historyEvents(page).count()).toBe(0);
         failing = false;

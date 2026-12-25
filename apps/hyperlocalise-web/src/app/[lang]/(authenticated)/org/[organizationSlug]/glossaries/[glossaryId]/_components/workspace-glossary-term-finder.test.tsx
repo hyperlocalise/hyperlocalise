@@ -22,7 +22,7 @@ import type { GlossaryProjectRecord } from "@/lib/glossary/glossary-api.schema";
 import type { GlossaryTermCandidatesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
-import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
+import { WorkspaceGlossaryTermFinder } from "./workspace-glossary-term-finder";
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
@@ -101,7 +101,7 @@ function renderTab({
   return render(
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
-        <GlossaryFindTermsTab
+        <WorkspaceGlossaryTermFinder
           organizationSlug="acme"
           glossaryId="glossary-1"
           projectsQuery={
@@ -123,7 +123,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-describe("GlossaryFindTermsTab", () => {
+describe("WorkspaceGlossaryTermFinder", () => {
   it("searches one file of a project, and every file again for another project", async () => {
     mocks.find.mockResolvedValue(found(["dashboard"]));
     mocks.files.mockResolvedValue({
