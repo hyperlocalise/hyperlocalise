@@ -12,7 +12,7 @@
  */
 
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
-import { CLDR_PLURAL_CATEGORIES } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { CLDR_PLURAL_CATEGORIES } from "@/packages/strings/showing-messages/plural-forms";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 
 /**

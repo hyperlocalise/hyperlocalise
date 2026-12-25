@@ -12,7 +12,7 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import type { ContentEditorMessageParityIssue } from "./content-editor-message-format";
+import type { ContentEditorMessageParityIssue } from "./message-format";
 
 export type ContentEditorFormatMessageIntl = Pick<IntlShape, "formatMessage">;
 

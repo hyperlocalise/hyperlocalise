@@ -18,7 +18,7 @@ import {
   extractInternalMarkupSpans,
   stripLeakedInternalMarkupFromStoredMessage,
   type ContentEditorInternalMarkupSpan,
-} from "./content-editor-internal-markup";
+} from "./internal-markup";
 
 export type OfficeRunLayout = {
   /** Sentinel literals before each run, plus one trailing cluster (`runs.length + 1`). */

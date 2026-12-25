@@ -23,7 +23,7 @@ import {
   type PluralForm,
   type PluralFormFinding,
   type PluralSource,
-} from "@/components/content-editor/message-format/content-editor-plural-forms";
+} from "@/packages/strings/showing-messages/plural-forms";
 
 export type ContentEditorPluralFormsMode = "forms" | "raw";
 

@@ -12,7 +12,7 @@
  */
 import { defineRule } from "@oxlint/plugins";
 
-const COMPONENT = "@/components/content-editor/message-format/message-text";
+const COMPONENT = "@/packages/strings/showing-messages/message-text";
 
 /** Names that hold the text of a string or of its translation, such as `entry.targetText`. */
 const MESSAGE_TEXT = /^(?:source|target)Text$/;

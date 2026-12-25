@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 

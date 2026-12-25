@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useId, useRef } from "react";
 import { useIntl } from "react-intl";
 
@@ -21,7 +21,7 @@ import { cn } from "@/lib/primitives/cn";
 import {
   pluralFormStatus,
   type PluralForm,
-} from "@/components/content-editor/message-format/content-editor-plural-forms";
+} from "@/packages/strings/showing-messages/plural-forms";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";

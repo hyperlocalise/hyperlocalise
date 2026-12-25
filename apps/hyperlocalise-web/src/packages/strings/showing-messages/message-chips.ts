@@ -17,7 +17,7 @@ import {
   analyzeCatMessageFormat,
   contentEditorMessageTokenSignature,
   type ContentEditorMessageToken,
-} from "./content-editor-message-format";
+} from "./message-format";
 
 export interface MessageTextChip {
   kind: MessageChipKind;

@@ -18,8 +18,8 @@ import { type RefObject, useMemo } from "react";
 import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { localizeCatMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { localizeCatMessageParityIssue } from "@/packages/strings/showing-messages/message-format-i18n";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";

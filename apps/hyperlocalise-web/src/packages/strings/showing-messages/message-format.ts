@@ -41,7 +41,7 @@ import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 import {
   extractInternalMarkupSpans,
   stripLeakedInternalMarkupFromStoredMessage,
-} from "./content-editor-internal-markup";
+} from "./internal-markup";
 
 export type ContentEditorMessageTokenKind =
   | "argument"

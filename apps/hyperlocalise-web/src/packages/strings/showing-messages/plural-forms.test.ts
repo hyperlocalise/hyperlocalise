@@ -21,7 +21,7 @@ import {
   pluralFormValues,
   pluralFormsFor,
   serializePluralForms,
-} from "./content-editor-plural-forms";
+} from "./plural-forms";
 
 const SOURCE =
   "{count, plural, =0 {No files waiting} one {# file waiting for {reviewer}} other {# files waiting for {reviewer}}}";

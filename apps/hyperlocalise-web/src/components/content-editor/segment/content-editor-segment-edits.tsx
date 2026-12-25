@@ -29,7 +29,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";

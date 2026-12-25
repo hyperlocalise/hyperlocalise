@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { MatchScore } from "@/components/ui/match-score";
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,

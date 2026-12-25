@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 
-import { extractInternalMarkupSpans } from "./content-editor-internal-markup";
+import { extractInternalMarkupSpans } from "./internal-markup";
 
 type MarkdownDelimiter = {
   start: number;

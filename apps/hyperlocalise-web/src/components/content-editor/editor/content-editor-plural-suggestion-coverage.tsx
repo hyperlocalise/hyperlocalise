@@ -17,7 +17,7 @@ import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
-import { pluralSuggestionCoverage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { pluralSuggestionCoverage } from "@/packages/strings/showing-messages/plural-forms";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 

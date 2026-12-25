@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { ChangedText, type ChangedTextProps } from "@/components/ui/changed-text";
 
 /** `ChangedText` for a source text or a translation, with its placeholders and tags as chips. */

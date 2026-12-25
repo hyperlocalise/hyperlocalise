@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { stripLeakedInternalMarkupFromStoredMessage } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
 import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type {

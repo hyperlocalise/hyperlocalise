@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { analyzeCatMessageFormat } from "./content-editor-message-format";
+import { analyzeCatMessageFormat } from "./message-format";
 import {
   canUseMarkdownCatEditor,
   isStructuralMarkdownMarkupToken,
@@ -22,11 +22,8 @@ import {
   serializeMarkdownDisplaySpans,
   serializeMarkdownEditorDoc,
   sourceHeadingIdLiteral,
-} from "./content-editor-markdown-display";
-import {
-  formatMarkdownMarkupForDisplay,
-  recoverMarkdownMarkupTokens,
-} from "./content-editor-markdown-markup";
+} from "./markdown-display";
+import { formatMarkdownMarkupForDisplay, recoverMarkdownMarkupTokens } from "./markdown-markup";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";

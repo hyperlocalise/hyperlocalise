@@ -153,7 +153,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
 
-- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/components/content-editor/message-format/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
+- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/packages/strings/showing-messages/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
   An opening and a closing tag are two chips, so the words between them stay readable. A source text doesn't turn red while someone types their first translation.
   Why: translators must keep these exactly as they are, so they should find them at a glance, and know them again in a TM match, a check or an old version. Red has to mean that something is wrong.
   Not for: blue, which marks glossary terms, or status colors. Tooltips show the text as it is saved.

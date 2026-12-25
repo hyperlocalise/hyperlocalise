@@ -13,13 +13,13 @@
 
 import { stripIntercomHeadingId } from "@/packages/documents/editing-documents/document-heading";
 
-import { extractInternalMarkupSpans } from "./content-editor-internal-markup";
+import { extractInternalMarkupSpans } from "./internal-markup";
 import {
   collectStandardMarkdownDelimiters,
   formatMarkdownMarkupForDisplay,
   protectMarkdownMarkupKeepingLinks,
   type MarkdownMarkupDisplayOptions,
-} from "./content-editor-markdown-markup";
+} from "./markdown-markup";
 
 export type ContentEditorMarkdownDisplaySpan =
   | { type: "text"; text: string }

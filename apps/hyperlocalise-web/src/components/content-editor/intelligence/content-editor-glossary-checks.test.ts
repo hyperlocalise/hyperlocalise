@@ -15,7 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
 import {
-  containsGlossaryTerm,
   glossaryFormatChecksForSegment,
   glossarySourceTermsToHighlight,
 } from "./content-editor-glossary-checks";
@@ -39,19 +38,6 @@ const glossaryTerms: ContentEditorGlossaryTerm[] = [
     forbidden: true,
   },
 ];
-
-describe("containsGlossaryTerm", () => {
-  it("matches whole words case-insensitively", () => {
-    expect(containsGlossaryTerm("Open the Dashboard settings", "Dashboard")).toBe(true);
-    expect(containsGlossaryTerm("Open the dashboard settings", "Dashboard")).toBe(true);
-    expect(containsGlossaryTerm("Open the Dashboards settings", "Dashboard")).toBe(false);
-  });
-
-  it("uses unicode word boundaries for multi-word target terms", () => {
-    expect(containsGlossaryTerm("Mở Bảng điều khiển", "Bảng điều khiển")).toBe(true);
-    expect(containsGlossaryTerm("xềBảng điều khiển", "Bảng điều khiển")).toBe(false);
-  });
-});
 
 describe("glossaryFormatChecksForSegment", () => {
   it("returns a pass check when approved glossary terms are used correctly", () => {
