@@ -21,6 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_APPS = [
     "apps/hyperlocalise-web",
     "apps/canva-app",
+    "apps/ui",
 ];
 
 const SOURCE_EXTENSIONS = new Set([
