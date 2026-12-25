@@ -74,6 +74,9 @@ describe("browser support", () => {
       }, SAVED);
 
       await chooseStringAction(page, thanks, contentEditorSegmentActionsMessages.copyLink);
+      await page
+        .getByText(uiText(contentEditorSegmentActionsMessages.linkCopied), { exact: true })
+        .waitFor({ state: "visible" });
       const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       await search.click();
       await page.keyboard.press("ControlOrMeta+v");
