@@ -145,6 +145,8 @@ export function FormDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // A dialog opened from another one must not send that one too.
+    event.stopPropagation();
     if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 

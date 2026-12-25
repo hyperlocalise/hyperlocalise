@@ -96,7 +96,7 @@ vi.mock("./project-issue-templates-panel", () => ({
   ),
 }));
 
-vi.mock("./project-native-connect-cli-panel", () => ({
+vi.mock("@/packages/projects/editing-project-settings/project-native-connect-cli-panel", () => ({
   ProjectNativeConnectCliPanel: () => null,
 }));
 

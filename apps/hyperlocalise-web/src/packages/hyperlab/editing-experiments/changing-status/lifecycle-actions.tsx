@@ -147,7 +147,7 @@ export function HyperlabLifecycleActions({
     onDone: async (_result, next) => {
       setOpen(false);
       if (next === "delete") {
-        // The experiment's page is about to close.
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
         toast.success(intl.formatMessage(messages.deleteSuccess));
         onDeleted();
         return;

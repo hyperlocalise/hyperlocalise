@@ -28,9 +28,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { PretranslationOptions } from "@/components/projects/pretranslation-options";
-import { MemoryRoleOption } from "@/components/translation-memory/memory-role-option";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { PretranslationOptions } from "@/packages/projects/setting-editor-behavior/pretranslation-options";
+import { MemoryRoleOption } from "@/packages/projects/using-translation-memories/memory-role-option";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import {
   DoneIcon,
   GlossariesIcon,

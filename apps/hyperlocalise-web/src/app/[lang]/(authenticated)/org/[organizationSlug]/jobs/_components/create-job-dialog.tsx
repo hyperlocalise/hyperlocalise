@@ -104,6 +104,7 @@ import {
   type JobPlanFile,
   type JobStringScope,
 } from "@/packages/jobs/creating-jobs/job-plan";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -460,6 +461,7 @@ export function CreateJobDialog({
       id: member.workosUserId,
       name: member.displayName || member.email,
       description: member.email,
+      note: <AvailabilityBadge periods={member.availability} />,
       userId: member.userId,
       avatarUrl: member.avatarUrl,
     }));
@@ -649,6 +651,7 @@ export function CreateJobDialog({
   const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
     const result = await addReferenceFiles.add(files, jobIds);
     if (result.failed.length === 0) {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
       toast.success(
         intl.formatMessage(jobReferenceFilesMessages.added, { count: result.succeeded.length }),
       );
@@ -1020,6 +1023,7 @@ export function CreateJobDialog({
       ]);
       onCreated?.(result.jobIds);
       if (result.skippedStrings) {
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
         toast.info(
           intl.formatMessage(createJobDialogMessages.skippedStrings, {
             count: result.skippedStrings,
@@ -1049,6 +1053,7 @@ export function CreateJobDialog({
             totalCount: total,
             filesLeft,
           });
+          // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
           if (filesLeft === 0) toast.info(stopped);
           else setStoppedNote(stopped);
         } else {

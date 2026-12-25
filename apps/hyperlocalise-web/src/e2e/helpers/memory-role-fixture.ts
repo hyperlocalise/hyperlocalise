@@ -16,10 +16,10 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { projectTranslationMemoriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-translation-memories-panel.messages";
+import { projectTranslationMemoriesMessages } from "@/packages/projects/using-translation-memories/project-memories-panel.messages";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
-import { memoryPenaltySelectMessages } from "@/components/translation-memory/memory-penalty-select.messages";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryPenaltySelectMessages } from "@/packages/projects/using-translation-memories/memory-penalty-select.messages";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { isOk } from "@/lib/primitives/result/results";

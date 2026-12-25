@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
-import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-placeholder-patterns-settings.messages";
+import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/packages/projects/setting-editor-behavior/placeholder-patterns-settings.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { placeholderPatternsFieldMessages as patternMessages } from "@/packages/files/changing-files/placeholder-patterns-field.messages";
 import { db, schema } from "@/lib/database/client";

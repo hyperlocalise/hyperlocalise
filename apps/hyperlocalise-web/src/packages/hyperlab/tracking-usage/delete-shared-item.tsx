@@ -61,6 +61,7 @@ export function DeleteSharedItem({
   const deletion = useAction({
     run: onDelete,
     onDone: () => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.deleted, { name }));
       onDeleted();
     },

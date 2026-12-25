@@ -91,6 +91,7 @@ export * from "./schema/file-translation-pipeline";
 export * from "./schema/content-change-events";
 export * from "./schema/outbound-webhooks";
 export * from "./schema/user-preferences";
+export * from "./schema/user-availability";
 export * from "./schema/user-editor-layouts";
 export * from "./schema/saved-views";
 export * from "./schema/sync-changes";

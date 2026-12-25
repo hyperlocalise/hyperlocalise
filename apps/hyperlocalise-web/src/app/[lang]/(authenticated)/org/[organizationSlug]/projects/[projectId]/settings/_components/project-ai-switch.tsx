@@ -12,24 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { AiSwitch } from "@/components/ai-switch/ai-switch";
-import { aiSwitchMessages as messages } from "@/components/ai-switch/ai-switch.messages";
-import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
-import { Text } from "@/components/ui/typography";
 import { projectContentEditorBehaviorQueryKey } from "@/lib/ai/use-project-ai-disabled-by";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+import { ProjectAiSettings } from "@/packages/projects/editing-project-settings/project-ai-settings";
 
 /** The project's own AI switch. It shares the Content Editor behavior endpoint and its query. */
 export function ProjectAiSwitch({
@@ -41,9 +29,6 @@ export function ProjectAiSwitch({
   projectId: string;
   canManage: boolean;
 }) {
-  const intl = useIntl();
-  const done = useDoneMark();
-  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const queryKey = projectContentEditorBehaviorQueryKey(organizationSlug, projectId);
@@ -53,60 +38,25 @@ export function ProjectAiSwitch({
       (await client.project.contentEditorBehavior(organizationSlug, projectId))
         .contentEditorBehavior,
   });
-  const update = useMutation({
-    onMutate: failure.clear,
-    mutationFn: async (aiDisabled: boolean) =>
-      (
-        await client.project.updateContentEditorBehavior(organizationSlug, projectId, {
-          aiDisabled,
-        })
-      ).contentEditorBehavior,
-    onSuccess: (behavior) => {
-      queryClient.setQueryData(queryKey, behavior);
-      done.show(intl.formatMessage(doneMarkMessages.saved));
-    },
-    onError: (error) => {
-      const title = intl.formatMessage(messages.saveFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-  });
   const behavior = behaviorQuery.data;
   const disabledBy = behavior?.aiDisabledBy ?? null;
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      paddingX="2u"
-      paddingTop="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={UnicornIcon}
-        tone="beam"
-        title={intl.formatMessage(messages.sectionTitle)}
-      />
-      {behavior ? (
-        <AiSwitch
-          scope="project"
-          aiDisabled={behavior.aiDisabled ?? false}
-          offAbove={disabledBy === "project" ? null : disabledBy}
-          canChange={canManage}
-          isSaving={update.isPending}
-          done={done.markAt()}
-          failure={failure.notice}
-          onChange={(aiDisabled) => update.mutate(aiDisabled)}
-        />
-      ) : behaviorQuery.isError ? (
-        <Text size="small" tone="critical">
-          {intl.formatMessage(messages.loadFailed)}
-        </Text>
-      ) : (
-        <Spinner />
-      )}
-    </Box>
+    <ProjectAiSettings
+      ai={
+        behavior && {
+          isOff: behavior.aiDisabled ?? false,
+          offAbove: disabledBy === "project" ? null : disabledBy,
+        }
+      }
+      isError={behaviorQuery.isError}
+      canManage={canManage}
+      onChange={async (aiDisabled) => {
+        const updated = await withGoSvcErrorReason(
+          client.project.updateContentEditorBehavior(organizationSlug, projectId, { aiDisabled }),
+        );
+        queryClient.setQueryData(queryKey, updated.contentEditorBehavior);
+      }}
+    />
   );
 }

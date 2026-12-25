@@ -20,7 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { ProjectsMenu } from "@/components/projects-menu/projects-menu";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { PropertyPill } from "@/components/ui/property-menu";

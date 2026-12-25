@@ -171,6 +171,8 @@ export type JobReviewer = {
   id: string;
   name: string;
   description?: string;
+  /** Below both, such as a badge that says they are away. */
+  note?: ReactNode;
   userId?: string | null;
   avatarUrl?: string | null;
   isTeam?: boolean;
@@ -248,6 +250,7 @@ export function ReviewerProperty({
             value: reviewer.id,
             label: reviewer.name,
             description: reviewer.description,
+            note: reviewer.note,
             keywords: reviewer.description ? [reviewer.description] : undefined,
             icon: reviewerIcon(reviewer),
             checked: reviewer.id === chosen?.id,

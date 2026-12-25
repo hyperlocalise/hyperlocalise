@@ -183,7 +183,7 @@ describe("FigmaConnectionPanel", () => {
     await openPanel("Manage");
     await userEvent.click(await screen.findByRole("button", { name: "Regenerate token" }));
 
-    expect(await screen.findByText("Copy this Figma connection token")).toBeInTheDocument();
+    expect(await screen.findByText("Figma connection token created")).toBeInTheDocument();
     expect(mocks.regenerateFigmaConnectionToken).toHaveBeenCalledWith("acme", "conn_1");
   });
 });

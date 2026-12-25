@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { CheckCircleIcon, CheckIcon, FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,15 +23,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { List } from "@/components/ui/list";
@@ -526,44 +518,24 @@ export function CanvaConnectionPanel({
         />
       </CollapsibleIntegrationRow>
 
-      <Dialog
-        open={revealedToken !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setRevealedToken(null);
-          }
-        }}
-      >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
+      {revealedToken !== null ? (
+        <CopyOnceDialog
+          title={
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <IntegrationLogo src="/images/canva-logo.svg" />
               <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            readOnly
-            aria-label={intl.formatMessage(canvaConnectionPanelMessages.tokenFieldName)}
-            value={revealedToken ?? ""}
-          />
-          <DialogFooter>
-            <CopyButton value={revealedToken ?? ""} size="default">
-              <FormattedMessage {...canvaConnectionPanelMessages.copyToken} />
-            </CopyButton>
-            <Button
-              type="button"
-              onClick={() => {
-                setRevealedToken(null);
-              }}
-            >
-              <CheckIcon data-icon="inline-start" />
-              <FormattedMessage {...canvaConnectionPanelMessages.done} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </Row>
+          }
+          description={
+            <FormattedMessage {...canvaConnectionPanelMessages.tokenDialogDescription} />
+          }
+          label={intl.formatMessage(canvaConnectionPanelMessages.tokenFieldName)}
+          value={revealedToken}
+          copyLabel={<FormattedMessage {...canvaConnectionPanelMessages.copyToken} />}
+          dismissDescription={<FormattedMessage {...canvaConnectionPanelMessages.tokenLost} />}
+          onClose={() => setRevealedToken(null)}
+        />
+      ) : null}
     </>
   );
 }

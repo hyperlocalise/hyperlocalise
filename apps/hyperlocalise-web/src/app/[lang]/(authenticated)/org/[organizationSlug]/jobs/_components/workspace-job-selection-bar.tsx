@@ -255,6 +255,7 @@ export function WorkspaceJobSelectionBar({
           id: member.workosUserId,
           name: memberLabel(member),
           email: member.email,
+          availability: member.availability,
         })),
         isLoading: membersQuery.isLoading,
         error: membersQuery.error?.message,

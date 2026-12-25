@@ -484,6 +484,7 @@ export function NativeJobDetailContent({
       if (taskOwnerOnly) {
         // The finished task is no longer theirs to open, so the page ends here.
         setMarkDoneDialogOpen(false);
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The finished task is no longer theirs to open.
         toast.success(intl.formatMessage(messages.taskMarkedDone));
         await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
         router.replace(myJobsHref);
@@ -521,7 +522,9 @@ export function NativeJobDetailContent({
   const taskNoLongerOpen = jobQuery.error instanceof TaskNoLongerOpenError;
   useEffect(() => {
     if (taskNoLongerOpen) {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes, because they can't open it any more.
       if (gaveBack.current) toast.success(intl.formatMessage(messages.taskReleased));
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes, because they can't open it any more.
       else toast.info(intl.formatMessage(messages.taskNoLongerYours));
       router.replace(myJobsHref);
     }
@@ -1065,7 +1068,7 @@ export function NativeJobDetailContent({
           onAnswered={async (answer) => {
             await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
             if (answer === "declined" && taskOwnerOnly) {
-              // The task was all they could see of the project, so the page ends here.
+              // oxlint-disable-next-line hyperlocalise/no-success-toast -- The task was all they could see of the project.
               toast.success(intl.formatMessage(taskAnswerMessages.declined));
               router.replace(myJobsHref);
               return;

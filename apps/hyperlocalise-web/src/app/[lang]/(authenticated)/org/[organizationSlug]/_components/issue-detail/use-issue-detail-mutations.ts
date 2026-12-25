@@ -267,6 +267,7 @@ export function useIssueDetailMutations({
         }),
         queryClient.invalidateQueries({ queryKey: ["issue-notification", organizationSlug] }),
       ]);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.deleted));
       onDeleted?.();
     },
