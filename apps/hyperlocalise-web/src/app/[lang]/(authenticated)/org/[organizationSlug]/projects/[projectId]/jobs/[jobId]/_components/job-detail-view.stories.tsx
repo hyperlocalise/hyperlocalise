@@ -24,7 +24,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { TaskReport } from "@/components/reports/task-report";
+import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
 import { reportsMswHandlers } from "@/components/reports/reports-msw-handlers";
 import { Button } from "@/components/ui/button";
 import type { IntlShape } from "react-intl";
@@ -488,7 +488,7 @@ export const AgentTimeline: Story = {
     ...agentViewArgs(timeoutJob),
     statusPanel: agentPanel(timedOutJobEvents, "failed", "Failed"),
     renderReportSection: () => (
-      <TaskReport
+      <WorkspaceTaskReport
         organizationSlug={organizationSlug}
         jobId={timeoutJob.id}
         defaultStep="translation"

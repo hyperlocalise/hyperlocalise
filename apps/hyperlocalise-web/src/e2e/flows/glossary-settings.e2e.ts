@@ -25,8 +25,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
 import { glossaryConceptHistoryMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-history-page.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
-import { glossarySettingsTabMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-settings-tab.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
+import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 import { contentEditorIntelligencePanelMessages as panel } from "@/components/content-editor/shared/content-editor.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
@@ -191,11 +191,10 @@ async function openGlossaryOrder(page: Page, project: NativeProjectFixture) {
   return dialog;
 }
 
-/** The button that shows a project's glossary order. Its text is this glossary's place in it. */
+/** The button that shows a project's glossary order. Its name ends with this glossary's place in it. */
 function showOrderButton(dialog: Locator, project: NativeProjectFixture) {
   return dialog.getByRole("button", {
     name: uiText(projectsMessages.showOrder, { name: project.projectName }),
-    exact: true,
   });
 }
 

@@ -28,11 +28,11 @@ import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
-import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { costEstimateTabMessages } from "@/packages/reports/reading-reports/cost-estimate-tab.messages";
+import { quoteDialogMessages } from "@/packages/reports/pricing-work/quote-dialog.messages";
 import { db, schema } from "@/lib/database/client";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {

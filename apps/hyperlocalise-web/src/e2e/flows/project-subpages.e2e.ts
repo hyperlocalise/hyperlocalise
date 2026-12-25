@@ -14,7 +14,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
 
@@ -35,7 +35,7 @@ const PROJECT_PAGES: ProjectPage[] = [
   {
     path: "/branches",
     testId: "page-project-branches",
-    action: projectBranchesPageContentMessages.createAction,
+    action: branchesPageMessages.createAction,
   },
   { path: "/qa", testId: "page-project-qa", action: qaProjectMessages.run },
   { path: "/reports", testId: "page-reports" },

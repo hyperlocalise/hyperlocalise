@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   isVisualContextScreenshotFile,
@@ -18,17 +19,6 @@ import {
 
 /** How many screenshots upload at the same time. */
 export const PROJECT_SCREENSHOT_UPLOAD_CONCURRENCY = 3;
-
-export type ProjectScreenshotUploadFailure = "too_large" | "invalid_type" | "failed";
-
-export type ProjectScreenshotUploadRow = {
-  id: string;
-  name: string;
-  status: "queued" | "uploading" | "done" | "failed";
-  failure?: ProjectScreenshotUploadFailure;
-  /** The server's message for a `failed` upload, when it gave one. */
-  message?: string;
-};
 
 export type ProjectScreenshotUploadResult = {
   screenshotId: string;

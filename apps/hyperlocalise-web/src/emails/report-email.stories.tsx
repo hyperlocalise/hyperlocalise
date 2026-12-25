@@ -18,9 +18,9 @@ import { expect, waitFor, within } from "storybook/test";
 import {
   createReportsWordCounts,
   reportsActivity,
-  reportsBudgets,
   reportsCosts,
-} from "@/components/reports/reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsBudgets } from "@/packages/reports/pricing-work/pricing-work.fixture";
 import type { InternalReport } from "@/lib/go-svc/go-svc-reports-api";
 import { reportEmailContent } from "@/lib/reporting/report-email-content";
 

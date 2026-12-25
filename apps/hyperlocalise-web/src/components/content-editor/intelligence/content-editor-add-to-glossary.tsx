@@ -24,12 +24,12 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   GlossaryTermMetadataFields,
   glossaryTermMetadataToPayload,
-} from "@/components/glossary/glossary-term-property-pickers";
+} from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorIntelligenceStore } from "@/components/content-editor/workspace/store/content-editor-intelligence-store";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary";
+import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary-term-properties";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {

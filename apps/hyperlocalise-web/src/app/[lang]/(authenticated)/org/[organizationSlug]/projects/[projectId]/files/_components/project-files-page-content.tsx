@@ -50,6 +50,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
+import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -99,22 +100,25 @@ import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import { importTranslationsDialogMessages } from "./import-translations-dialog.messages";
 import type { StartedTranslationImport } from "./translation-import-results";
-import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
-import { ProjectFilesEmpty } from "./project-files-empty";
+import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";
 import {
   ProjectFilesTreePanel,
   projectFilesQueryKey,
   sortFilesByPath,
 } from "./project-files-tree-panel";
-import { ProjectFilesTable } from "./project-files-table";
+import { ProjectFilesTable } from "@/packages/files/browsing-files/project-files-table";
 import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
-import { useProjectFileActions } from "./use-project-file-actions";
+import {
+  buildProjectFileActionCapabilities,
+  useProjectFileActions,
+} from "./use-project-file-actions";
 import {
   translationAsSourceReceiptsQueryKey,
   translationAsSourceSendsQueryKey,
 } from "./translation-as-source-sent-mark";
-import { translationAsSourceSentMarkMessages } from "./translation-as-source-sent-mark.messages";
+import { sentFilesMessages } from "@/packages/files/browsing-files/sent-files.messages";
 import { UseTranslationAsSourceDialog } from "./use-translation-as-source-dialog";
 import {
   PROJECT_FILES_MAX_UPLOAD,
@@ -886,17 +890,30 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     [pageStore],
   );
 
-  const treeFileActions = useMemo<ProjectFileTreeActionsConfig>(
+  const treeFileActions = useMemo<FileActions<ProjectFileRecord>>(
     () => ({
-      organizationSlug,
-      projectId,
-      highlightLocale,
-      projectTargetLocales,
-      sourceLocale: projectSourceLocale,
-      nativeSourcePaths,
-      branch: selectedBranch,
+      capabilitiesOf: (file) =>
+        buildProjectFileActionCapabilities({
+          organizationSlug,
+          projectId,
+          file,
+          highlightLocale,
+          projectTargetLocales,
+          branch: selectedBranch,
+          intl,
+        }),
+      renderAiAction: (action) => (
+        <AiFeatureAction
+          organizationSlug={organizationSlug}
+          projectAiDisabledBy={aiDisabledBy}
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start rounded-xl"
+        >
+          {action}
+        </AiFeatureAction>
+      ),
       onViewStrings: (file) => openFileInCat(file.sourcePath),
-      aiDisabledBy,
       onTranslateFile: (file) => openFileDialog(file, "translate"),
       onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
@@ -917,12 +934,11 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       canUploadSources,
       canImportTranslations,
       highlightLocale,
-      nativeSourcePaths,
+      intl,
       openFileDialog,
       openFileInCat,
       organizationSlug,
       projectId,
-      projectSourceLocale,
       projectTargetLocales,
       selectedBranch,
     ],
@@ -960,7 +976,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           sourcePath={translationAsSourceFile.sourcePath}
           onSent={() =>
             fileDone.show(
-              intl.formatMessage(translationAsSourceSentMarkMessages.sent),
+              intl.formatMessage(sentFilesMessages.sent),
               translationAsSourceFile.sourcePath,
             )
           }

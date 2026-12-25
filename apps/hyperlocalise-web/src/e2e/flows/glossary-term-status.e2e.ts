@@ -16,9 +16,12 @@ import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
-import { glossaryConceptStatusTableMessages as tableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
+import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import type { GlossaryTermStatus, GlossaryTermUsageStatus } from "@/lib/glossary/glossary";
+import type {
+  GlossaryTermStatus,
+  GlossaryTermUsageStatus,
+} from "@/lib/glossary/glossary-term-properties";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -217,7 +220,7 @@ async function expectFrenchStatusResults(
 ) {
   await openGlossary(page, fixture);
   // Source terms are preferred too, so the language filter keeps the status to French terms.
-  await chooseListFilter(page, messages.filterLanguageLabel, FRENCH);
+  await chooseListFilter(page, tableMessages.filterLanguageLabel, FRENCH);
   await chooseStatusChip(page, status);
   await expectConceptRows(page, CONCEPT_TERMS, expected);
 }
@@ -338,7 +341,7 @@ describe("glossary term review and usage status", () => {
       await expectControlsKept(fixture);
       await expectFrenchStatusResults(page, fixture, "forbidden", []);
       await page
-        .getByText(uiText(messages.noConcepts), { exact: true })
+        .getByText(uiText(tableMessages.noConcepts), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await expectFrenchStatusResults(page, fixture, "preferred", [CHECKOUT, PAYMENT]);
       await expectFrenchStatusResults(page, fixture, "admitted", []);

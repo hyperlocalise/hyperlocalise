@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { reportsActivity } from "@/components/reports/reports.fixture";
+import { reportsActivity } from "@/packages/reports/reading-reports/reports.fixture";
 import type { DueReportEmail } from "@/lib/go-svc/go-svc-reports-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
