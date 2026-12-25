@@ -18,7 +18,6 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,7 +27,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { createProjectFileRecord } from "./project-files.fixture";
+import type { BrowsedFile } from "./browsed-file";
+import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
 import { ProjectFilesTree, type ProjectFilesTreeFileSends } from "./project-files-tree";
 
 vi.mock("@/lib/billing/use-ai-features-access", () => ({
@@ -60,9 +60,8 @@ function FilesPageWithChurningFiles() {
   const [translateOpen, setTranslateOpen] = useState(false);
   const [renderCount, setRenderCount] = useState(0);
 
-  const file = createProjectFileRecord({
+  const file = createBrowsedFile({
     sourcePath: "marketing/pricing.json",
-    storedFileId: "file_pricing",
     provider: null,
   });
 
@@ -74,11 +73,7 @@ function FilesPageWithChurningFiles() {
           selectedSourcePath={file.sourcePath}
           onSelectFile={vi.fn()}
           fileActions={{
-            organizationSlug: "acme",
-            projectId: "proj_1",
-            highlightLocale: null,
-            projectTargetLocales: ["fr"],
-            sourceLocale: "en",
+            capabilitiesOf: () => ALL_FILE_CAPABILITIES,
             onViewStrings: vi.fn(),
             onTranslateFile: () => {
               setRenderCount((count) => count + 1);
@@ -108,9 +103,8 @@ function FilesPageWithChurningFiles() {
 
 describe("ProjectFilesTree context menu", () => {
   it("shows Translate with agent in the row Options menu", async () => {
-    const file = createProjectFileRecord({
+    const file = createBrowsedFile({
       sourcePath: "marketing/pricing.json",
-      storedFileId: "file_pricing",
       provider: null,
     });
 
@@ -122,11 +116,7 @@ describe("ProjectFilesTree context menu", () => {
             selectedSourcePath={file.sourcePath}
             onSelectFile={vi.fn()}
             fileActions={{
-              organizationSlug: "acme",
-              projectId: "proj_1",
-              highlightLocale: null,
-              projectTargetLocales: ["fr"],
-              sourceLocale: "en",
+              capabilitiesOf: () => ALL_FILE_CAPABILITIES,
               onViewStrings: vi.fn(),
               onTranslateFile: vi.fn(),
               onImportFile: vi.fn(),
@@ -195,9 +185,9 @@ describe("ProjectFilesTree context menu", () => {
 
 describe("ProjectFilesTree sent mark", () => {
   it("marks a file once its sends to another project arrive", async () => {
-    const file = createProjectFileRecord({
+    const file = createBrowsedFile({
       sourcePath: "requests/report.docx",
-      storedFileId: "file_report",
+      latestJob: { status: "running" },
       provider: null,
     });
     const tree = (fileSends?: ProjectFilesTreeFileSends) => (
@@ -247,14 +237,13 @@ describe("ProjectFilesTree sent mark", () => {
   });
 
   it("marks a file whose extraction fails after it is listed, until a corrected version is read", async () => {
-    const tree = (state: Partial<ProjectFileRecord>) => (
+    const tree = (state: Partial<BrowsedFile>) => (
       <IntlProvider locale="en">
         <div style={{ width: 640, height: 480 }}>
           <ProjectFilesTree
             files={[
-              createProjectFileRecord({
+              createBrowsedFile({
                 sourcePath: "marketing/pricing.json",
-                storedFileId: "file_pricing",
                 provider: null,
                 ...state,
               }),
@@ -286,9 +275,8 @@ describe("ProjectFilesTree sent mark", () => {
   });
 
   it("reports a file clicked again after the caller kept All files", async () => {
-    const file = createProjectFileRecord({
+    const file = createBrowsedFile({
       sourcePath: "marketing/pricing.json",
-      storedFileId: "file_pricing",
       provider: null,
     });
     const onSelectFile = vi.fn();
@@ -324,9 +312,8 @@ describe("ProjectFilesTree sent mark", () => {
   });
 
   it("marks a file sent here from another project", async () => {
-    const file = createProjectFileRecord({
+    const file = createBrowsedFile({
       sourcePath: "requests/report.docx",
-      storedFileId: "file_report",
       provider: null,
       latestJob: null,
     });
@@ -367,7 +354,7 @@ describe("ProjectFilesTree sent mark", () => {
 
 describe("ProjectFilesTree search", () => {
   const files = ["web/messages.json", "mobile/messages.json", "docs/guide.json"].map((sourcePath) =>
-    createProjectFileRecord({ sourcePath, storedFileId: `file_${sourcePath}`, provider: null }),
+    createBrowsedFile({ sourcePath, provider: null }),
   );
   const tree = (searchQuery?: string) => (
     <IntlProvider locale="en" messages={{}}>

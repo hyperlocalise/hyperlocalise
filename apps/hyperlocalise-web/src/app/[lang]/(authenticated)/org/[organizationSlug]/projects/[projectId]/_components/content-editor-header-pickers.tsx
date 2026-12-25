@@ -49,7 +49,7 @@ import {
 
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
-import { ProjectFilesTree } from "../files/_components/project-files-tree";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
 import { RepositoryProviderIcon } from "../../../_components/repository-provider-icon";
 import { ALL_CONTENT_EDITOR_REPOSITORIES } from "../jobs/[jobId]/strings/_components/select-job-content-editor-repository";
 import { contentEditorHeaderPickersMessages } from "./content-editor-header-pickers.messages";

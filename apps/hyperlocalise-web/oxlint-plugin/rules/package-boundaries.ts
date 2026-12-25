@@ -31,6 +31,8 @@ const FOUNDATION = [
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
+  // Whether the text of an uploaded file has been read, which imports no app code.
+  /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // Which locales there are, and their names.
   /^src\/lib\/i18n\/locales$/,
   // What counts as a dictionary word, by the same rules as go-svc.

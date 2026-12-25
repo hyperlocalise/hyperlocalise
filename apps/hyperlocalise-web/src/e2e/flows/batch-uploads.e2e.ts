@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { PROJECT_FILES_MAX_UPLOAD } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/store/project-files-page-store";
 import { db, schema } from "@/lib/database/client";
 

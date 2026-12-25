@@ -14,17 +14,26 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { ProjectFilesTree } from "./project-files-tree";
-import { projectFilesFixture } from "./project-files.fixture";
+import { createBrowsedFile } from "./browsed-file.fixture";
+
+const files = [
+  createBrowsedFile({ latestJob: { status: "running" } }),
+  createBrowsedFile({
+    sourcePath: "marketing/pricing.json",
+    latestJob: { status: "waiting_for_review" },
+  }),
+  createBrowsedFile({ sourcePath: "app/mobile/en.xcstrings" }),
+];
 
 const meta = {
-  title: "App/Project/Files/Tree",
+  title: "Packages/Files/Browsing files/Files Tree",
   component: ProjectFilesTree,
   parameters: {
     layout: "padded",
   },
   args: {
-    files: projectFilesFixture,
-    selectedSourcePath: projectFilesFixture[0]?.sourcePath ?? null,
+    files,
+    selectedSourcePath: "marketing/home.json",
     onSelectFile: fn(),
   },
 } satisfies Meta<typeof ProjectFilesTree>;

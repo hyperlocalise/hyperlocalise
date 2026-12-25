@@ -21,6 +21,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
 import { TypographyP } from "@/components/ui/typography";
 
+import type { BrowsedFile } from "./browsed-file";
 import { projectFilesTableMessages as messages } from "./project-files-table.messages";
 import { ProjectFilesTree } from "./project-files-tree";
 import { projectFilesTreeMessages } from "./project-files-tree.messages";
@@ -28,7 +29,7 @@ import {
   TREE_COLUMNS,
   TREE_COLUMNS_WIDTH_PX,
   TREE_END_SPACE_PX,
-} from "./project-files-tree-styles";
+} from "./arranging-rows/project-files-tree-styles";
 
 /** Below this the names have less room than the columns, so each file gets two lines instead. */
 const MINIMUM_NAME_WIDTH_PX = 280;
@@ -48,8 +49,11 @@ function useWidth() {
 }
 
 /** The project's files with a column for each thing to know about them, or two lines where narrow. */
-export function ProjectFilesTable(
-  props: Omit<ComponentProps<typeof ProjectFilesTree>, "fillHeight" | "layout" | "searchQuery">,
+export function ProjectFilesTable<File extends BrowsedFile>(
+  props: Omit<
+    ComponentProps<typeof ProjectFilesTree<File>>,
+    "fillHeight" | "layout" | "searchQuery"
+  >,
 ) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState("");

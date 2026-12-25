@@ -17,7 +17,7 @@ import { FormattedMessage } from "react-intl";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 
-import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
+import { projectFilesEmptyMessages as messages } from "./project-files-empty.messages";
 
 /** The files area of a project that has no files yet. */
 export function ProjectFilesEmpty({

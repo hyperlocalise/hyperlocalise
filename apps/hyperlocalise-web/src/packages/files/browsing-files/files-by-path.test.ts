@@ -12,10 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  dedupeLiveFilesBySourcePath,
-  type LiveFileSourcePathRecord,
-} from "./tms-provider-live-file-dedupe";
+import { keepOneFilePerPath, type LiveFileSourcePathRecord } from "./files-by-path";
 
 function liveFile(input: {
   sourcePath: string;
@@ -33,9 +30,9 @@ function liveFile(input: {
   };
 }
 
-describe("dedupeLiveFilesBySourcePath", () => {
+describe("keepOneFilePerPath", () => {
   it("keeps one file per source path", () => {
-    const files = dedupeLiveFilesBySourcePath([
+    const files = keepOneFilePerPath([
       liveFile({
         sourcePath: "service/specialty/en/long-term-care-clinician.md",
         resourceType: "file",
@@ -54,7 +51,7 @@ describe("dedupeLiveFilesBySourcePath", () => {
   });
 
   it("prefers file resources over key resources for the same path", () => {
-    const files = dedupeLiveFilesBySourcePath([
+    const files = keepOneFilePerPath([
       liveFile({
         sourcePath: "locales/en-US/home.json",
         resourceType: "key",
@@ -73,7 +70,7 @@ describe("dedupeLiveFilesBySourcePath", () => {
   });
 
   it("leaves out the strings of a listed file, and keeps strings without one", () => {
-    const files = dedupeLiveFilesBySourcePath([
+    const files = keepOneFilePerPath([
       liveFile({ sourcePath: "web/app.json", resourceType: "file", externalResourceId: "f1" }),
       liveFile({
         sourcePath: "web/app.json/keys/h1",

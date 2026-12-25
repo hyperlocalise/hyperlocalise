@@ -12,13 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { createProjectFileRecord } from "./project-files.fixture";
+import { createBrowsedFile } from "../browsed-file.fixture";
 import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";
 
 function arrange(...paths: string[]) {
-  const rows = arrangeProjectFiles(
-    paths.map((sourcePath) => createProjectFileRecord({ sourcePath })),
-  );
+  const rows = arrangeProjectFiles(paths.map((sourcePath) => createBrowsedFile({ sourcePath })));
   return [...rows].map(([treePath, { file, place }]) => [file.sourcePath, treePath, place]);
 }
 

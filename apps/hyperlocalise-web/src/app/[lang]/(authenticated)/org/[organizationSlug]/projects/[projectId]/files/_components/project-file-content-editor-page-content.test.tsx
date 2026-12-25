@@ -162,7 +162,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./project-files-tree", () => ({
+vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ProjectFilesTree: projectFilesTreeMock,
 }));
 

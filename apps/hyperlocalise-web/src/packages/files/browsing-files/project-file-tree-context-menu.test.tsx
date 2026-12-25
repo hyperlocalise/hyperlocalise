@@ -18,46 +18,19 @@ import type { ContextMenuOpenContext } from "@pierre/trees";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import type { BrowsedFile } from "./browsed-file";
+import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
+import type { FileActions, FileCapabilities } from "./file-actions";
+import { ProjectFileTreeContextMenu, resolveMenuStyle } from "./project-file-tree-context-menu";
 
-import { createProjectFileRecord } from "./project-files.fixture";
-import {
-  ProjectFileTreeContextMenu,
-  resolveMenuStyle,
-  type ProjectFileTreeActionsConfig,
-} from "./project-file-tree-context-menu";
-import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
-
-vi.mock("@/lib/billing/use-ai-features-access", () => ({
-  useAiFeaturesAccess: () => ({ status: "allowed" }),
-}));
-
-const pricingFile = createProjectFileRecord({
+const pricingFile = createBrowsedFile({
   sourcePath: "marketing/pricing.json",
   filename: "pricing.json",
-  storedFileId: "file_pricing",
 });
 
-function capabilitiesWith(
-  overrides: Partial<ProjectFileActionCapabilities> = {},
-): ProjectFileActionCapabilities {
-  return {
-    canOpenCat: true,
-    canTranslateWithAgent: true,
-    canConfigureSegmentation: true,
-    canConfigureImportSettings: true,
-    canUseTranslationAsSource: false,
-    contentEditorHref: "/cat",
-    isNativeFile: true,
-    translateDisabledTitle: undefined,
-    showDeleteFile: true,
-    canDeleteFile: true,
-    deleteDisabledTitle: undefined,
-    canMoveFile: true,
-    moveDisabledTitle: undefined,
-    ...overrides,
-  };
-}
+const tmsFile = createBrowsedFile({
+  provider: { resourceType: "file", externalResourceId: "42", revision: null, format: "json" },
+});
 
 function renderMenu({
   file = pricingFile,
@@ -65,10 +38,10 @@ function renderMenu({
   fileActions = {},
   capabilities = {},
 }: {
-  file?: ProjectFileRecord;
+  file?: BrowsedFile;
   close?: () => void;
-  fileActions?: Partial<ProjectFileTreeActionsConfig>;
-  capabilities?: Partial<ProjectFileActionCapabilities>;
+  fileActions?: FileActions;
+  capabilities?: Partial<FileCapabilities>;
 } = {}) {
   return render(
     <IntlProvider locale="en" messages={{}}>
@@ -76,14 +49,10 @@ function renderMenu({
         file={file}
         context={{ close } as unknown as ContextMenuOpenContext}
         fileActions={{
-          organizationSlug: "acme",
-          projectId: "proj_1",
-          highlightLocale: null,
-          projectTargetLocales: ["fr"],
+          capabilitiesOf: () => ({ ...ALL_FILE_CAPABILITIES, ...capabilities }),
           onViewStrings: vi.fn(),
           ...fileActions,
         }}
-        capabilities={capabilitiesWith(capabilities)}
       />
     </IntlProvider>,
   );
@@ -135,10 +104,7 @@ describe("ProjectFileTreeContextMenu", () => {
   });
 
   it("offers hiding only for native files", () => {
-    renderMenu({
-      fileActions: { onSetFileHidden: vi.fn() },
-      capabilities: { isNativeFile: false },
-    });
+    renderMenu({ file: tmsFile, fileActions: { onSetFileHidden: vi.fn() } });
 
     expect(screen.queryByRole("menuitem", { name: "Hide file" })).toBeNull();
   });
@@ -331,8 +297,9 @@ describe("ProjectFileTreeContextMenu", () => {
 
   it("leaves delete out for files this workspace does not store", () => {
     renderMenu({
+      file: tmsFile,
       fileActions: { onDeleteFile: vi.fn() },
-      capabilities: { isNativeFile: false, showDeleteFile: false, canDeleteFile: false },
+      capabilities: { showDeleteFile: false, canDeleteFile: false },
     });
 
     expect(screen.queryByRole("menuitem", { name: "Delete file" })).toBeNull();
@@ -365,7 +332,7 @@ describe("ProjectFileTreeContextMenu", () => {
     vi.useFakeTimers();
     try {
       const onUseTranslationAsSource = vi.fn();
-      const file = createProjectFileRecord({ sourcePath: "docs/brief.docx" });
+      const file = createBrowsedFile({ sourcePath: "docs/brief.docx" });
 
       const hidden = renderMenu({
         file,
@@ -390,6 +357,15 @@ describe("ProjectFileTreeContextMenu", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("actions that use AI", () => {
+  it("lets the app leave them out", () => {
+    renderMenu({ fileActions: { onTranslateFile: vi.fn(), renderAiAction: () => null } });
+
+    expect(screen.queryByRole("menuitem", { name: "Translate with agent" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toBeInTheDocument();
   });
 });
 

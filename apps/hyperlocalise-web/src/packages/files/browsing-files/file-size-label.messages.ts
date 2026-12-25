@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFilesSharedMessages = defineMessages({
+export const fileSizeLabelMessages = defineMessages({
   unknownSize: {
     defaultMessage: "Unknown size",
     id: "ch9kNq8+UC",
