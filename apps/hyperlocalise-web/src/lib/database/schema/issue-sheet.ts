@@ -19,6 +19,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -713,6 +714,22 @@ export const issueNotifications = pgTable(
 
 export type UserNotificationEmailFormat = "digest" | "immediate";
 
+/** What a notification is about, as people choose it. The types in each: `notification-choices.ts`. */
+export const NOTIFICATION_GROUPS = [
+  "tasks",
+  "claimable",
+  "mentions",
+  "queries",
+  "qa",
+  "glossaries",
+  "projects",
+  "workspace",
+] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+
+/** How much someone hears of one project. Without a row they hear of everything. */
+export type ProjectNotificationLevel = "mentions" | "muted";
+
 /**
  * Account-scoped preferences for Issue Sheet Inbox email delivery.
  * Subscribe/watch remains eligibility; this table only controls the email channel.
@@ -729,8 +746,35 @@ export const userNotificationPreferences = pgTable("user_notification_preference
   // Whether to hear about tasks the person can claim (`job_available`). Not only email: off
   // means no Inbox notice either.
   availableTasksEnabled: boolean("available_tasks_enabled").notNull().default(true),
+  // Groups the person turned off for a channel. A new group or type is therefore on for everyone.
+  // The notifications are still made, and hidden or not emailed.
+  inboxOff: text("inbox_off").array().$type<NotificationGroup[]>().notNull().default([]),
+  emailOff: text("email_off").array().$type<NotificationGroup[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
     .$onUpdateFn(() => new Date()),
 });
+
+/** Projects someone hears less of, in the Inbox and by email. */
+export const userProjectNotificationLevels = pgTable(
+  "user_project_notification_levels",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    level: text("level").$type<ProjectNotificationLevel>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.projectId] }),
+    index("idx_user_project_notification_levels_project").on(table.projectId),
+    check("user_project_notification_levels_level", sql`${table.level} in ('mentions', 'muted')`),
+  ],
+);

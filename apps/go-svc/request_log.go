@@ -78,6 +78,9 @@ func requestLogPath(path string) string {
 		return "/v1/orgs/{organizationSlug}/notifications/{resource}"
 	}
 	if parts[4] == "notification-preferences" {
+		if len(parts) >= 6 {
+			return "/v1/orgs/{organizationSlug}/notification-preferences/{resource}"
+		}
 		return "/v1/orgs/{organizationSlug}/notification-preferences"
 	}
 	if parts[4] == "billing" {
