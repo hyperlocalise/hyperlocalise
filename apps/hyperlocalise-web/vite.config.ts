@@ -198,6 +198,7 @@ export default defineConfig({
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -267,7 +268,10 @@ export default defineConfig({
           "**/(marketing)/**",
           "src/components/marketing/**",
         ],
-        rules: { "hyperlocalise/one-icon-per-meaning": "off" },
+        rules: {
+          "hyperlocalise/file-kind-icon": "off",
+          "hyperlocalise/one-icon-per-meaning": "off",
+        },
       },
       {
         files: [

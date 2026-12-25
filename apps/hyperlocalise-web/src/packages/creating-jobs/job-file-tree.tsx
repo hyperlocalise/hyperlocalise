@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
   CaretRightIcon,
-  FileIcon,
   FolderIcon,
   FolderOpenIcon,
   MagnifyingGlassIcon,
@@ -153,7 +153,7 @@ function FileTreeFolder({
         >
           <Row tagName="span" spacing="1u" alignY="center" minWidth="0">
             {createElement(open ? FolderOpenIcon : FolderIcon, {
-              className: "size-4 shrink-0 text-muted-foreground",
+              className: "size-5 shrink-0 text-muted-foreground",
             })}
             <Text tagName="span" minWidth="0" size="inherit" tone="content" weight="medium">
               <MiddleCutText>{folder.name}</MiddleCutText>
@@ -247,26 +247,28 @@ function FileTreeNode({
         className="size-4 shrink-0 rounded-sm border border-input accent-primary"
         onChange={() => onToggleIds([node.id], !checked)}
       />
-      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <MiddleCutText>{node.name}</MiddleCutText>
-      {meta?.inOpenJob ? (
-        <Tooltip>
-          <TooltipTrigger render={<Badge intent="warning" appearance="muted" size="sm" />}>
-            {intl.formatMessage(jobFileTreeMessages.fileInOpenJob)}
-          </TooltipTrigger>
-          <TooltipContent>
-            {intl.formatMessage(jobFileTreeMessages.fileInOpenJobTitle)}
-          </TooltipContent>
-        </Tooltip>
-      ) : null}
-      {meta?.strings != null ? (
-        <>
-          <Box tagName="span" flexSize="grow" />
+      <FileKindIcon path={node.path} />
+      {/* Where there is little room, the name has a line of its own. */}
+      <Row tagName="span" width="full" spacing="1u" spacingY="0" alignY="center" wrap="wrap">
+        <Box tagName="span" flexSize="grow-or-full-row">
+          <MiddleCutText>{node.name}</MiddleCutText>
+        </Box>
+        {meta?.inOpenJob ? (
+          <Tooltip>
+            <TooltipTrigger render={<Badge intent="warning" appearance="muted" size="sm" />}>
+              {intl.formatMessage(jobFileTreeMessages.fileInOpenJob)}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatMessage(jobFileTreeMessages.fileInOpenJobTitle)}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+        {meta?.strings != null ? (
           <Text tagName="span" flexSize="fixed" size="inherit" tone="subtle" numeric="tabular">
             {intl.formatMessage(jobFileTreeMessages.fileStringCount, { count: meta.strings })}
           </Text>
-        </>
-      ) : null}
+        ) : null}
+      </Row>
     </label>
   );
 }

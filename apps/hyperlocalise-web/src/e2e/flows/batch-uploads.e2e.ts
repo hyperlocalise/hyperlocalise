@@ -18,6 +18,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import type { Page, Request } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
 import { PROJECT_FILES_MAX_UPLOAD } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/store/project-files-page-store";
@@ -45,7 +46,7 @@ import {
   type UploadFile,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 /** Several uploads, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -139,8 +140,7 @@ async function expectFiles(projectId: string, files: Record<string, ReturnType<t
 function pickedFiles(page: Page) {
   return page.getByRole("listitem").filter({
     has: page.getByRole("button", {
-      name: uiText(projectFilesPageContentMessages.remove),
-      exact: true,
+      name: uiPattern(fileDropAreaMessages.removeFile),
     }),
   });
 }
@@ -244,7 +244,7 @@ describe("uploading several files, and files that cannot be read", () => {
       await expectPickedFiles(page, [CART.name, DIGEST.name, ALERTS.name]);
       await pickedFiles(page)
         .filter({ has: page.getByText(DIGEST.name, { exact: true }) })
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.remove), exact: true })
+        .getByRole("button", { name: uiPattern(fileDropAreaMessages.removeFile) })
         .click();
       await expectPickedFiles(page, [CART.name, ALERTS.name]);
       await uploadPickedFiles(page, [CART.name, ALERTS.name]);
