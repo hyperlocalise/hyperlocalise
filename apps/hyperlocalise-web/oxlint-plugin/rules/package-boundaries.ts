@@ -29,9 +29,11 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(bulk-run|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
+  // The agent's name in comments, and the icons that a field of a query can have.
+  /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Which locales there are, and their names.
   /^src\/lib\/i18n\/locales$/,
   // What counts as a dictionary word, by the same rules as go-svc.

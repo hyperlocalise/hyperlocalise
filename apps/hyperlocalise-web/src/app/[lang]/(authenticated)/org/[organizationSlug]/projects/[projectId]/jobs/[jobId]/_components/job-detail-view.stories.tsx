@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
+import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
