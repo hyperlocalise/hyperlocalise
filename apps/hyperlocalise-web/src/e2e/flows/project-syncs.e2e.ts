@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
+import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { sourcesTableMessages } from "@/packages/projects/tracking-syncs/sources-table.messages";
 import { syncPageMessages } from "@/packages/projects/tracking-syncs/sync-page.messages";
 
@@ -243,7 +244,7 @@ describe("syncs of a project", { timeout: FLOW_TIMEOUT_MS }, () => {
     }, SYNC_WORK);
     await vi.waitFor(async () => {
       expect(
-        await table.getByText(uiText(sourcesTableMessages.synced), { exact: true }).count(),
+        await table.getByText(uiText(sourceStateMessages.synced), { exact: true }).count(),
       ).toBe(2);
     }, SYNC_WORK);
 

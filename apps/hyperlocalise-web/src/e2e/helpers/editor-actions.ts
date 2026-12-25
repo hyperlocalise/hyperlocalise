@@ -290,7 +290,10 @@ export async function writeContextNote(page: Page, row: Locator, note: string) {
 }
 
 /** Opens a panel by its tab's title, as `openPanel` does by its id. */
-async function openPanelByTitle(page: Page, title: keyof typeof contentEditorViewTitleMessages) {
+export async function openPanelByTitle(
+  page: Page,
+  title: keyof typeof contentEditorViewTitleMessages,
+) {
   const open = await page.evaluate((id) => {
     const tab = document.querySelector<HTMLElement>(`[data-tab][data-tab-id="${id}"]`);
     return Boolean(
