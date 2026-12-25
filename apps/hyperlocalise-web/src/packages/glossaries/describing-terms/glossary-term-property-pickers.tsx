@@ -48,7 +48,7 @@ import {
   type GlossaryPartOfSpeech,
   type GlossaryTermStatus,
   type GlossaryTermType,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 import { cn } from "@/lib/primitives/cn";
 
 import { glossaryTermPropertyPickersMessages as messages } from "./glossary-term-property-pickers.messages";
@@ -58,13 +58,6 @@ export type GlossaryTermMetadataDraft = {
   gender: string | null;
   termType: string | null;
   status: GlossaryTermStatus;
-};
-
-export const emptyGlossaryTermMetadataDraft: GlossaryTermMetadataDraft = {
-  partOfSpeech: "",
-  gender: null,
-  termType: null,
-  status: "draft",
 };
 
 const genderOptions = glossaryGenderValues;
@@ -100,7 +93,7 @@ const partOfSpeechMarks: Record<string, string> = {
   other: "Other",
 };
 
-export function partOfSpeechMark(value: string) {
+function partOfSpeechMark(value: string) {
   return partOfSpeechMarks[value.trim().toLowerCase()] ?? "Other";
 }
 
@@ -111,7 +104,7 @@ const genderMarks: Record<string, string> = {
   other: "O",
 };
 
-export function genderMark(value: string) {
+function genderMark(value: string) {
   return genderMarks[value.trim().toLowerCase()] ?? "O";
 }
 
@@ -133,7 +126,7 @@ const termTypeDescriptionMessages: Record<GlossaryTermType, MessageDescriptor> =
   variant: messages.termTypeVariantDescription,
 };
 
-export function termTypeMark(value: string) {
+function termTypeMark(value: string) {
   return termTypeMarks[value.trim().toLowerCase() as GlossaryTermType] ?? "VAR";
 }
 
@@ -154,11 +147,11 @@ function TermMark({ mark }: { mark: string }) {
   );
 }
 
-export function PartOfSpeechMark({ value }: { value: string }) {
+function PartOfSpeechMark({ value }: { value: string }) {
   return <TermMark mark={partOfSpeechMark(value)} />;
 }
 
-export function GenderMark({ value }: { value: string }) {
+function GenderMark({ value }: { value: string }) {
   return <TermMark mark={genderMark(value)} />;
 }
 
@@ -497,7 +490,7 @@ export function TermTypePicker({
   );
 }
 
-export function TermStatusPicker({
+function TermStatusPicker({
   value,
   onValueChange,
   disabled = false,

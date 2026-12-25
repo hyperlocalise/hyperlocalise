@@ -19,7 +19,7 @@ import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)
 import { deleteGlossaryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-content.messages";
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
 import { e2eUrl, organizationPath } from "../constants";

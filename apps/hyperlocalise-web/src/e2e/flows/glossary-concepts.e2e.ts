@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryTermPropertyPickersMessages } from "@/components/glossary/glossary-term-property-pickers.messages";
+import { glossaryTermPropertyPickersMessages } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers.messages";
 
 import { e2eUrl } from "../constants";
 import {

@@ -18,7 +18,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryConceptStatusTableMessages as tableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
 import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import type { GlossaryTermStatus, GlossaryTermUsageStatus } from "@/lib/glossary/glossary";
+import type {
+  GlossaryTermStatus,
+  GlossaryTermUsageStatus,
+} from "@/lib/glossary/glossary-term-properties";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

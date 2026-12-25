@@ -21,8 +21,8 @@ import { ProjectsMenu, type ProjectsMenuProject } from "@/components/projects-me
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
-import type { GlossaryCreateErrors, GlossaryCreateForm } from "../store/glossaries-page-store";
-import { glossariesPageViewMessages as messages } from "./glossaries-page-view.messages";
+import type { GlossaryCreateErrors, GlossaryCreateForm } from "../glossary-list";
+import { glossariesPageViewMessages as messages } from "../glossaries-page-view.messages";
 
 /** A project that a new glossary can be assigned to. */
 export type GlossaryCreateProject = ProjectsMenuProject & { sourceLocale: string };

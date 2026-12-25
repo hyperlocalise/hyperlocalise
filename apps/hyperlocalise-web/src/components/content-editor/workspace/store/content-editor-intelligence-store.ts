@@ -16,7 +16,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegmentIntelligence,
 } from "@/components/content-editor/shared/types";
-import type { GlossaryTermStatus } from "@/lib/glossary/glossary";
+import type { GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
 
 export type ContentEditorGlossaryWizardGlossary = {
   id: string;

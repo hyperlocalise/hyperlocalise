@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { glossaryTermUsageStatus } from "@/lib/glossary/glossary";
+import { glossaryTermUsageStatus } from "@/lib/glossary/glossary-term-properties";
 
 type RankedTerm = { status: string; forbidden: boolean };
 

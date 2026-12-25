@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { groupByTmsProvider, tmsProviderTitle } from "./tms-resource-groups";
+import { groupByTmsProvider, tmsProviderTitle } from "./provider-groups";
 
 describe("tmsProviderTitle", () => {
   it("uses the TMS brand name", () => {

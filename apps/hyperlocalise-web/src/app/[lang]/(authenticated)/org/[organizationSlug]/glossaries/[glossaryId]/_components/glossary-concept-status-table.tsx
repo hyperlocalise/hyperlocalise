@@ -26,7 +26,7 @@ import {
   glossaryTermUsageStatus,
   glossaryTermUsageStatusValues,
   type GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";

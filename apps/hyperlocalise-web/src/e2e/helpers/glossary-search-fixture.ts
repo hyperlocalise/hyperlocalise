@@ -22,7 +22,7 @@ import {
   glossaryTermUsageStatus,
   type GlossaryTermStatus,
   type GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 
 import { uiText } from "./ui-text";
 

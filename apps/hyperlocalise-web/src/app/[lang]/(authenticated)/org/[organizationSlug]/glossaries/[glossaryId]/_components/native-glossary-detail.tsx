@@ -48,7 +48,7 @@ import type {
 import {
   glossaryTermFieldsForUsageStatus,
   type GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";

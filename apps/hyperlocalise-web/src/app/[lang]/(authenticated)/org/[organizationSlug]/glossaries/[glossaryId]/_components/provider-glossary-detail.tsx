@@ -38,7 +38,8 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
-import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
+import { type GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import { useGlossary } from "./use-glossary";

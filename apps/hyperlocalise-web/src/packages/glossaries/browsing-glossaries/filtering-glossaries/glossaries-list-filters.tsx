@@ -23,11 +23,10 @@ import {
   ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
 } from "@/components/ui/view-toolbar";
-import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
-import type { GlossaryFilterField, GlossaryFilterValues } from "../store/glossaries-page-store";
+import type { GlossaryFilterField, GlossaryFilterValues, GlossarySort } from "../glossary-list";
 import { glossariesListFiltersMessages as messages } from "./glossaries-list-filters.messages";
 
 const FILTER_FIELDS = [

@@ -12,38 +12,22 @@
  */
 // @vitest-environment happy-dom
 
-import type { ReactElement, ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
-import { createEmptyGlossaryFormFixture, createGlossaryListRow } from "./glossaries.fixture";
-import { GlossariesPageView } from "./glossaries-page-view";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/org/acme/glossaries",
-}));
-
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
-
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({
-    client: { tms: { listProjects: async () => ({ projects: [] }) } },
-    loading: false,
-  }),
-}));
+import {
+  createEmptyGlossaryFormFixture,
+  createGlossaryListRow,
+  glossaryLinksFixture,
+} from "./glossaries.fixture";
+import { GlossariesPageView } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view";
 
 function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]> = {}) {
-  const ui: ReactElement = (
+  return render(
     <IntlProvider locale="en" messages={{}}>
       <GlossariesPageView
-        organizationSlug="acme"
+        links={glossaryLinksFixture}
         nativeGlossaries={[]}
         externalGlossaries={[]}
         nativeTotal={0}
@@ -55,8 +39,8 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
         useLiveProviderGlossaries={false}
         useLiveCrowdinGlossaries={false}
         connectedProviderKinds={[]}
-        selectedExternalProjectId=""
-        onSelectedExternalProjectIdChange={vi.fn()}
+        isProviderProjectChosen={false}
+        renderProviderIcon={() => null}
         searchQuery=""
         onSearchQueryChange={vi.fn()}
         hasActiveFilters={false}
@@ -83,14 +67,8 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
         onSubmitCreateGlossary={vi.fn()}
         {...overrides}
       />
-    </IntlProvider>
+    </IntlProvider>,
   );
-
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity } },
-  });
-  queryClient.setQueryData(tmsLiveProjectsQueryKey("acme"), []);
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 }
 
 describe("GlossariesPageView", () => {
@@ -107,7 +85,6 @@ describe("GlossariesPageView", () => {
         createGlossaryListRow({
           source: "external_tms",
           externalProviderKind: "crowdin",
-          isLiveApi: true,
         }),
       ],
       externalTotal: 1,

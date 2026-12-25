@@ -11,18 +11,17 @@
  * Version 2.0 or later.
  */
 
-import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-
-export const HYPERLOCALISE_GROUP_TITLE = "Hyperlocalise";
+import { providerLabel } from "../glossary-list";
 
 export function tmsProviderTitle(kind: string | null | undefined) {
   if (!kind || kind === "unknown") {
     return "TMS";
   }
 
-  return getTmsProviderBranding(kind).name;
+  return providerLabel(kind);
 }
 
+/** One group for each TMS, connected ones first, also when they have no glossaries. */
 export function groupByTmsProvider<T extends { externalProviderKind: string | null }>({
   items,
   connectedKinds,

@@ -26,7 +26,7 @@ import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import {
   readableEnumLabel,
   TermStatusIcon,
-} from "@/components/glossary/glossary-term-property-pickers";
+} from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
@@ -39,7 +39,7 @@ import {
   glossaryPartOfSpeechValues,
   glossaryTermStatusValues,
   glossaryTermTypeValues,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 
 import type { ConceptFilterField, ConceptFilters } from "../store/glossary-detail-page-store";
 import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";

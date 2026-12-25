@@ -12,12 +12,16 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, waitFor, within } from "storybook/test";
+
+import { Button } from "@/components/ui/button";
 
 import {
   createEmptyGlossaryFormFixture,
   createGlossaryListRow,
   glossariesFixture,
+  glossaryLinksFixture,
 } from "./glossaries.fixture";
 import { GlossariesPageView } from "./glossaries-page-view";
 
@@ -27,13 +31,13 @@ const externalGlossaries = glossariesFixture.filter(
 );
 
 const meta = {
-  title: "App/Glossaries/Page",
+  title: "Packages/Glossaries/Browsing glossaries/Page",
   component: GlossariesPageView,
   parameters: {
     layout: "fullscreen",
   },
   args: {
-    organizationSlug: "acme",
+    links: glossaryLinksFixture,
     nativeGlossaries,
     externalGlossaries,
     nativeTotal: nativeGlossaries.length,
@@ -45,8 +49,8 @@ const meta = {
     connectedProviderKinds: ["phrase", "crowdin"],
     useLiveProviderGlossaries: false,
     useLiveCrowdinGlossaries: false,
-    selectedExternalProjectId: "",
-    onSelectedExternalProjectIdChange: fn(),
+    isProviderProjectChosen: false,
+    renderProviderIcon: () => <PlugIcon className="size-4 text-muted-foreground" />,
     searchQuery: "",
     onSearchQueryChange: fn(),
     hasActiveFilters: false,
@@ -114,13 +118,8 @@ export const LiveProviderGlossary: Story = {
         source: "external_tms",
         externalProviderKind: "crowdin",
         externalProjectId: "crowdin-project-1",
-        externalGlossaryId: "99",
         externalUrl: null,
         projectLinkId: "crowdin-project-link-1",
-        isLiveApi: true,
-        providerLogoSrc: "/images/tms/crowdin.png",
-        resourceTypeLabel: "Glossary",
-        controlLevel: "org",
       }),
     ],
     nativeTotal: 0,
@@ -129,6 +128,7 @@ export const LiveProviderGlossary: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
     allowCreateGlossaries: true,
     useLiveProviderGlossaries: true,
+    providerProjectPicker: <Button size="sm">TMS project</Button>,
     useLiveCrowdinGlossaries: true,
     connectedProviderKinds: ["crowdin"],
   },

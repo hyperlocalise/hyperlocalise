@@ -15,28 +15,18 @@
 import { Text } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
-import { providerLabel, type GlossaryListRow } from "./glossary-list";
+import { providerLabel, type GlossaryListLinks, type GlossaryListRow } from "../glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
 
-export type GlossariesTableQuery = {
-  isLoading: boolean;
-  isError: boolean;
-  isSuccess: boolean;
-  error: Error | null;
-  refetch?: () => void;
-};
-
 export function useGlossariesTableColumns(
-  organizationSlug: string,
+  links: GlossaryListLinks,
 ): GroupedTableColumn<GlossaryListRow>[] {
   const intl = useIntl();
 
@@ -45,9 +35,7 @@ export function useGlossariesTableColumns(
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
       primary: true,
-      cell: (glossary) => (
-        <GlossaryNameCell glossary={glossary} organizationSlug={organizationSlug} />
-      ),
+      cell: (glossary) => <GlossaryNameCell glossary={glossary} renderLink={links.glossary} />,
     },
     {
       id: "source",
@@ -88,7 +76,7 @@ export function useGlossariesTableColumns(
           <GlossaryProjectsCell
             glossary={glossary}
             projects={projects}
-            organizationSlug={organizationSlug}
+            renderLink={links.project}
           />
         ) : null;
       },
@@ -119,15 +107,13 @@ function glossaryLocales(glossary: GlossaryListRow) {
 
 function GlossaryNameCell({
   glossary,
-  organizationSlug,
+  renderLink,
 }: {
   glossary: GlossaryListRow;
-  organizationSlug: string;
+  renderLink: GlossaryListLinks["glossary"];
 }) {
   const name = glossary.detailId ? (
-    <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossary.detailId}`} prefetch>
-      {glossary.name}
-    </OrgNavLink>
+    renderLink({ glossaryId: glossary.detailId, children: glossary.name })
   ) : glossary.externalUrl ? (
     <a href={glossary.externalUrl} target="_blank" rel="noreferrer">
       {glossary.name}
@@ -162,26 +148,16 @@ function glossaryProjectsLabel(glossary: GlossaryListRow, intl: ReturnType<typeo
 function GlossaryProjectsCell({
   glossary,
   projects,
-  organizationSlug,
+  renderLink,
 }: {
   glossary: GlossaryListRow;
   projects: string;
-  organizationSlug: string;
+  renderLink: GlossaryListLinks["project"];
 }) {
   if (glossary.projectLinkId) {
     return (
       <Tooltip whenTruncated>
-        <TooltipTrigger
-          render={
-            <OrgNavLink
-              href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
-              prefetch
-              className="underline-offset-2 hover:text-foreground hover:underline"
-            />
-          }
-        >
-          {projects}
-        </TooltipTrigger>
+        <TooltipTrigger render={renderLink(glossary.projectLinkId)}>{projects}</TooltipTrigger>
         <TooltipContent>{projects}</TooltipContent>
       </Tooltip>
     );
@@ -192,23 +168,5 @@ function GlossaryProjectsCell({
       <TooltipTrigger render={<Box tagName="span" />}>{projects}</TooltipTrigger>
       <TooltipContent>{projects}</TooltipContent>
     </Tooltip>
-  );
-}
-
-export function GlossariesEmptyAction({
-  organizationSlug,
-  label,
-}: {
-  organizationSlug: string;
-  label?: string;
-}) {
-  return (
-    <Button
-      render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
-      variant="outline"
-      size="sm"
-    >
-      {label ?? <FormattedMessage {...glossariesTableMessages.connectProvider} />}
-    </Button>
   );
 }

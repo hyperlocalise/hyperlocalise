@@ -18,7 +18,7 @@ import type {
   GlossaryTermStatus,
   GlossaryTermType,
   GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 
 export type ConceptSortDir = "asc" | "desc";
 export type ConceptModifiedPreset = "" | "24h" | "7d" | "30d";

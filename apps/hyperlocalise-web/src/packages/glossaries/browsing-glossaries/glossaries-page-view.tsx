@@ -21,36 +21,34 @@ import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 
-import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
-import { groupByTmsProvider } from "../../_components/tms-resource-groups";
+import { groupByTmsProvider } from "./listing-glossaries/provider-groups";
 import { GroupedTable } from "@/components/ui/grouped-table";
-import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import { PageShell } from "@/components/ui/page-shell";
-import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
-import type {
-  GlossaryCreateErrors,
-  GlossaryCreateForm,
-  GlossaryFilterField,
-  GlossaryFilterValues,
-} from "../store/glossaries-page-store";
-import { CreateGlossaryDialog, type GlossaryCreateProject } from "./create-glossary-dialog";
-import { GlossariesListFilters } from "./glossaries-list-filters";
-import { mergeGlossaryPages, type GlossaryListRow } from "./glossary-list";
-import { GlossariesEmptyState } from "./glossaries-empty-state";
 import {
-  GlossariesEmptyAction,
-  useGlossariesTableColumns,
-  type GlossariesTableQuery,
-} from "./glossaries-table";
+  CreateGlossaryDialog,
+  type GlossaryCreateProject,
+} from "./creating-glossaries/create-glossary-dialog";
+import { GlossariesListFilters } from "./filtering-glossaries/glossaries-list-filters";
+import {
+  mergeGlossaryPages,
+  type GlossaryCreateErrors,
+  type GlossaryCreateForm,
+  type GlossaryFilterField,
+  type GlossaryFilterValues,
+  type GlossaryListLinks,
+  type GlossaryListQuery,
+  type GlossaryListRow,
+  type GlossarySort,
+} from "./glossary-list";
+import { GlossariesEmptyState } from "./glossaries-empty-state";
+import { useGlossariesTableColumns } from "./listing-glossaries/glossaries-table";
+import { ConnectProviderButton } from "./connect-provider-button";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
 
-export const GLOSSARIES_PAGE_SIZE = 100;
-
-export type { GlossaryCreateForm } from "../store/glossaries-page-store";
-
+/** The glossaries of the workspace and of a connected TMS, or what one is for while there are none. */
 export function GlossariesPageView({
-  organizationSlug,
+  links,
   nativeGlossaries,
   externalGlossaries,
   nativeTotal,
@@ -62,8 +60,9 @@ export function GlossariesPageView({
   useLiveProviderGlossaries,
   useLiveCrowdinGlossaries,
   connectedProviderKinds,
-  selectedExternalProjectId,
-  onSelectedExternalProjectIdChange,
+  isProviderProjectChosen,
+  providerProjectPicker,
+  renderProviderIcon,
   searchQuery,
   onSearchQueryChange,
   hasActiveFilters,
@@ -90,20 +89,23 @@ export function GlossariesPageView({
   isCreating,
   onSubmitCreateGlossary,
 }: {
-  organizationSlug: string;
+  links: GlossaryListLinks;
   nativeGlossaries: GlossaryListRow[];
   externalGlossaries: GlossaryListRow[];
   nativeTotal: number;
   externalTotal: number;
-  nativeQuery: GlossariesTableQuery;
-  externalQuery: GlossariesTableQuery;
+  nativeQuery: GlossaryListQuery;
+  externalQuery: GlossaryListQuery;
   allowCreateGlossaries: boolean;
   hasConnectedProvider: boolean;
   useLiveProviderGlossaries: boolean;
   useLiveCrowdinGlossaries: boolean;
   connectedProviderKinds?: readonly string[];
-  selectedExternalProjectId: string;
-  onSelectedExternalProjectIdChange: (value: string) => void;
+  isProviderProjectChosen: boolean;
+  /** Picks the TMS project whose glossaries are read live. */
+  providerProjectPicker?: ReactNode;
+  /** The logo of a TMS, or of Hyperlocalise for "native". */
+  renderProviderIcon: (providerKind: string) => ReactNode;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
   hasActiveFilters: boolean;
@@ -132,9 +134,9 @@ export function GlossariesPageView({
   onSubmitCreateGlossary: () => void;
 }) {
   const intl = useIntl();
-  const columns = useGlossariesTableColumns(organizationSlug);
+  const columns = useGlossariesTableColumns(links);
   const liveProjectSelectionRequired =
-    useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !selectedExternalProjectId;
+    useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !isProviderProjectChosen;
   const nativeEmptyTitle = allowCreateGlossaries
     ? intl.formatMessage(glossariesPageViewMessages.emptyTitle)
     : intl.formatMessage(glossariesPageViewMessages.nativeEmptyTitle);
@@ -148,7 +150,7 @@ export function GlossariesPageView({
   });
   const liveProviderKind = useLiveProviderGlossaries ? (connectedProviderKinds?.[0] ?? null) : null;
   const providerConnectAction = !hasConnectedProvider ? (
-    <GlossariesEmptyAction organizationSlug={organizationSlug} />
+    <ConnectProviderButton integrationsLink={links.integrations} />
   ) : undefined;
   const hasAnyResults = nativeTotal > 0 || externalTotal > 0;
   const groupNoResults = {
@@ -167,17 +169,12 @@ export function GlossariesPageView({
   const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderGlossaries);
   const liveProviderControls = useLiveProviderGlossaries ? (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
-      <TmsLiveProjectPicker
-        organizationSlug={organizationSlug}
-        value={selectedExternalProjectId}
-        onValueChange={onSelectedExternalProjectIdChange}
-        allowAll={useLiveCrowdinGlossaries}
-      />
+      {providerProjectPicker}
     </div>
   ) : null;
   const includeNative = filters.source !== "external_tms";
   const includeExternal = filters.source !== "native" && !liveProjectSelectionRequired;
-  const unifiedQuery: GlossariesTableQuery = {
+  const unifiedQuery: GlossaryListQuery = {
     isLoading:
       (includeNative && nativeQuery.isLoading) || (includeExternal && externalQuery.isLoading),
     isError: (includeNative && nativeQuery.isError) || (includeExternal && externalQuery.isError),
@@ -303,7 +300,7 @@ export function GlossariesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    icon: <TmsProviderGroupIcon providerKind="native" />,
+                    icon: renderProviderIcon("native"),
                     count: nativeTotal,
                     items: nativeGlossaries,
                     query: nativeQuery,
@@ -320,7 +317,7 @@ export function GlossariesPageView({
                         <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
                       </Button>
                     ) : !hasConnectedProvider ? (
-                      <GlossariesEmptyAction organizationSlug={organizationSlug} />
+                      <ConnectProviderButton integrationsLink={links.integrations} />
                     ) : undefined,
                     hasMore: nativeHasMore,
                     isLoadingMore: nativeIsLoadingMore,
@@ -331,7 +328,7 @@ export function GlossariesPageView({
                     isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                     noResults: groupNoResults,
                     title: group.title,
-                    icon: <TmsProviderGroupIcon providerKind={group.id} />,
+                    icon: renderProviderIcon(group.id),
                     count: liveProjectSelectionRequired ? 0 : group.items.length,
                     items: group.items,
                     query: liveProjectSelectionRequired

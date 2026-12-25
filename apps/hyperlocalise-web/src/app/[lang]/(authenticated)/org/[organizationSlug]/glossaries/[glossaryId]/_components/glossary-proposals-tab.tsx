@@ -23,7 +23,7 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
-import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
+import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,7 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { glossaryTermUsageStatus } from "@/lib/glossary/glossary";
+import { glossaryTermUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import type {
   GlossaryProposal,
   GlossaryProposalSource,

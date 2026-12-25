@@ -20,12 +20,12 @@
 import type { BrowserContext, Page } from "playwright";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { tmsProviderTitle } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-resource-groups";
+import { providerLabel } from "@/packages/glossaries/browsing-glossaries/glossary-list";
 import { tmsLiveProjectPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-live-project-picker.messages";
 import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
+import { glossariesTableMessages } from "@/packages/glossaries/browsing-glossaries/listing-glossaries/glossaries-table.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
@@ -64,7 +64,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 240_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
 const UI_TIMEOUT_MS = 45_000;
-const CROWDIN = tmsProviderTitle("crowdin");
+const CROWDIN = providerLabel("crowdin");
 
 type Session = { context: BrowserContext; page: Page };
 

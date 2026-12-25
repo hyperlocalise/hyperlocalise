@@ -16,7 +16,7 @@ import {
   glossaryTermStatusValues,
   glossaryTermTypeValues,
   glossaryTermUsageStatusValues,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 import {

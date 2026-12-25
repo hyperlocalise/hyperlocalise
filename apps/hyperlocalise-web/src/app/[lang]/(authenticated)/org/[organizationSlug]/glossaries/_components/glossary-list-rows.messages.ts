@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const glossaryListMessages = defineMessages({
+export const glossaryListRowsMessages = defineMessages({
   noDescription: {
     defaultMessage: "No description",
     id: "zEYxUcr2AM",
