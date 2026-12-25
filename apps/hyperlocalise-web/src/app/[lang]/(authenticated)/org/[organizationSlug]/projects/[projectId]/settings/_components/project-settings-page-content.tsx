@@ -58,14 +58,14 @@ import {
   type ProjectFormErrors,
   type ProjectFormValues,
   type ProjectSettingsSection,
-} from "../../../_components/project-form";
+} from "@/packages/projects/editing-projects/project-form";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
-import { ProjectAvatar } from "../../../_components/project-avatar";
-import type { ProjectListRow } from "../../../_components/project-list";
+import { WorkspaceProjectAvatar } from "../../../_components/workspace-project-avatar";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import {
   ProjectSourceLocalePicker,
   ProjectTargetLocalesPicker,
-} from "../../../_components/project-locale-picker";
+} from "@/packages/projects/editing-projects/project-locale-picker";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -621,7 +621,7 @@ export function ProjectSettingsPageContent({
                           failure={iconFailure}
                         />
                       ) : (
-                        <ProjectAvatar project={project} />
+                        <WorkspaceProjectAvatar project={project} />
                       )}
                       <Input
                         id="project-name"

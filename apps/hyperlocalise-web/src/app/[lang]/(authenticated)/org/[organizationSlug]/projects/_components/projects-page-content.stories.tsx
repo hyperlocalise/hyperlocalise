@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, waitFor, within } from "storybook/test";
 import { ProjectsPageContent } from "./projects-page-content";
-import { recordRecentProjectVisit } from "./recent-projects";
+import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 
 const ORGANIZATION_SLUG = "projects-design-preview";
 const HOURS = 3_600_000;

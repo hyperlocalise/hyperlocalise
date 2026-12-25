@@ -21,11 +21,8 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import type { UseQueryResult } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,8 +40,6 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyP, Text } from "@/components/ui/typography";
-import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import {
   Table,
   TableBody,
@@ -60,10 +55,17 @@ import { LanguageRoute } from "@/components/ui/language";
 
 import { ProjectAvatar } from "./project-avatar";
 import { ProjectDueDate } from "./project-due-date";
-import { type ProjectListRow } from "./project-list";
+import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
 export const PROJECTS_PAGE_SIZE = 12;
+
+/** How a TMS is shown. The app has the names and logos. */
+export type ProjectProviderDisplay = {
+  name: (providerKind: string | null) => string;
+  /** The small logo on a project's icon. */
+  renderMark: (providerKind: string) => ReactNode;
+};
 
 function NativeEmptyState({
   compact,
@@ -114,7 +116,8 @@ function NativeEmptyState({
 
 function ProjectRow({
   project,
-  organizationSlug,
+  links,
+  provider,
   isSavingProject,
   isDeletingProject,
   onEditProject,
@@ -127,7 +130,8 @@ function ProjectRow({
   isNew = false,
 }: {
   project: ProjectListRow;
-  organizationSlug: string;
+  links: ProjectListLinks;
+  provider: ProjectProviderDisplay;
   isSavingProject: boolean;
   isDeletingProject: boolean;
   onEditProject?: (project: ProjectListRow) => void;
@@ -144,7 +148,7 @@ function ProjectRow({
   const intl = useIntl();
   const providerName =
     project.source === "external_tms"
-      ? getTmsProviderBranding(project.externalProviderKind).name
+      ? provider.name(project.externalProviderKind)
       : intl.formatMessage(projectsTableMessages.hyperlocaliseProvider);
   const localeRoute = (
     <LanguageRoute source={project.sourceLocale} targets={project.targetLocales} />
@@ -155,27 +159,32 @@ function ProjectRow({
     project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable)
   );
   const isNativeProject = project.source === "native";
-  const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 
   return (
     <TableRow flash={isNew}>
       <TableRowHeader weight="regular">
         <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-          <ProjectAvatar project={project} />
+          <ProjectAvatar
+            project={project}
+            providerMark={
+              project.source === "external_tms" && project.externalProviderKind
+                ? provider.renderMark(project.externalProviderKind)
+                : undefined
+            }
+          />
           <Box minWidth="0">
             {removed ? (
               <Text size="small" weight="medium" tone="content" lineClamp={1}>
                 {project.name}
               </Text>
             ) : (
-              <OrgNavLink
-                href={projectHref}
-                prefetch
-                onClick={() => onOpenProject?.(project.id)}
-                className="block truncate text-sm font-medium text-foreground hover:underline"
-              >
-                {project.name}
-              </OrgNavLink>
+              links.project({
+                projectId: project.id,
+                prefetch: true,
+                onClick: () => onOpenProject?.(project.id),
+                className: "block truncate text-sm font-medium text-foreground hover:underline",
+                children: project.name,
+              })
             )}
             <Box maxWidth="form" paddingTop="0.25u">
               {mark ?? (
@@ -206,20 +215,17 @@ function ProjectRow({
         <TooltipContent>{localeRoute}</TooltipContent>
       </Tooltip>
       <TableCell numeric>
-        {project.openJobCount > 0 ? (
-          <OrgNavLink
-            href={`${projectHref}/jobs`}
-            prefetch
-            className="font-medium text-primary hover:underline"
-            aria-label={intl.formatMessage(projectsTableMessages.openJobsCount, {
-              count: project.openJobCount,
-            })}
-          >
-            {intl.formatNumber(project.openJobCount)}
-          </OrgNavLink>
-        ) : (
-          intl.formatNumber(0)
-        )}
+        {project.openJobCount > 0
+          ? links.jobs({
+              projectId: project.id,
+              prefetch: true,
+              className: "font-medium text-primary hover:underline",
+              "aria-label": intl.formatMessage(projectsTableMessages.openJobsCount, {
+                count: project.openJobCount,
+              }),
+              children: intl.formatNumber(project.openJobCount),
+            })
+          : intl.formatNumber(0)}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
         {project.dueAt ? <ProjectDueDate project={project} /> : "–"}
@@ -279,7 +285,9 @@ function ProjectRow({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
-                  <DropdownMenuItem render={<OrgNavLink href={projectHref} prefetch />}>
+                  <DropdownMenuItem
+                    render={links.project({ projectId: project.id, prefetch: true })}
+                  >
                     <FormattedMessage {...projectsTableMessages.openProject} />
                   </DropdownMenuItem>
                   <DropdownMenuItem
@@ -325,6 +333,7 @@ function ProjectRow({
   );
 }
 
+/** The column titles, once for the groups below them. */
 export function ProjectsTableHeader() {
   return (
     <TableHeader background="muted">
@@ -355,12 +364,15 @@ export function ProjectsTableHeader() {
   );
 }
 
+/** Projects of one source, with what people can do to them. */
 export function ProjectsTable({
   projects,
   projectsQuery,
   isSavingProject,
   isDeletingProject,
-  organizationSlug,
+  links,
+  provider,
+  problem,
   variant,
   compactEmptyNative = false,
   groupLabel,
@@ -380,10 +392,13 @@ export function ProjectsTable({
   isNew,
 }: {
   projects: ProjectListRow[];
-  projectsQuery: UseQueryResult<ProjectListRow[], Error>;
+  projectsQuery: ProjectListQuery;
   isSavingProject: boolean;
   isDeletingProject: boolean;
-  organizationSlug: string;
+  links: ProjectListLinks;
+  provider: ProjectProviderDisplay;
+  /** What people must do before the projects can load, in place of the error. */
+  problem?: ReactNode;
   variant: "native" | "tms";
   compactEmptyNative?: boolean;
   groupLabel?: string;
@@ -448,19 +463,13 @@ export function ProjectsTable({
       {projectsQuery.isError ? (
         <TableRow>
           <TableCell colSpan={7}>
-            {variant === "tms" && isTmsUserConnectionRequiredError(projectsQuery.error) ? (
-              <TmsUserConnectionErrorPanel
-                organizationSlug={organizationSlug}
-                resource="projects"
-                error={projectsQuery.error}
-              />
-            ) : (
+            {problem ?? (
               <Rows spacing="0.5u" role="alert">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
                 </TypographyP>
                 <TypographyP size="xsmall" tone="subtle">
-                  {projectsQuery.error.message ||
+                  {projectsQuery.error?.message ||
                     intl.formatMessage(projectsTableMessages.loadFailedFallback)}
                 </TypographyP>
               </Rows>
@@ -491,7 +500,8 @@ export function ProjectsTable({
             <ProjectRow
               key={project.id}
               project={project}
-              organizationSlug={organizationSlug}
+              links={links}
+              provider={provider}
               isSavingProject={isSavingProject}
               isDeletingProject={isDeletingProject}
               onEditProject={onEditProject}

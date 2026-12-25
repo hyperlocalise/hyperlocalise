@@ -21,13 +21,12 @@ import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DeleteProjectDialog } from "./delete-project-dialog";
-import type { ProjectListRow } from "./project-list";
 
 afterEach(() => {
   cleanup();
 });
 
-const project = { id: "project_1", name: "Marketing Site" } as ProjectListRow;
+const project = { id: "project_1", name: "Marketing Site" };
 
 function renderDialog(onDelete = vi.fn()) {
   render(
@@ -68,7 +67,7 @@ describe("DeleteProjectDialog", () => {
   it("keeps one dialog element while it closes, and forgets the typed name", async () => {
     const user = userEvent.setup();
     function Page() {
-      const [chosen, setChosen] = useState<ProjectListRow | null>(null);
+      const [chosen, setChosen] = useState<typeof project | null>(null);
       return (
         <IntlProvider locale="en" messages={{}}>
           <button type="button" onClick={() => setChosen(project)}>

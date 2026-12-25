@@ -54,8 +54,6 @@ describe("ProjectAvatar", () => {
           id: "project_abc",
           name: "Tourmatic",
           logoUrl: null,
-          externalProviderKind: null,
-          source: "native",
           icon: null,
         }}
       />,
@@ -73,8 +71,6 @@ describe("ProjectAvatar", () => {
           id: "project_abc",
           name: "Docs",
           logoUrl: null,
-          externalProviderKind: null,
-          source: "native",
           icon: { type: "emoji", emoji: "🌸", color: "blush" },
         }}
       />,
@@ -92,8 +88,6 @@ describe("ProjectAvatar", () => {
           id: "ext:crowdin:1",
           name: "Mobile App",
           logoUrl: "https://crowdin.example/project.png",
-          externalProviderKind: "crowdin",
-          source: "external_tms",
           icon: null,
         }}
       />,

@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { JobTemplateOption } from "@/lib/projects/job-templates/use-job-template-options";
 
 import { defaultJobTemplateSelectMessages as messages } from "./default-job-template-select.messages";
 
@@ -45,7 +44,7 @@ export function DefaultJobTemplateSelect({
   onChange,
 }: {
   value: string | null;
-  options: readonly JobTemplateOption[];
+  options: readonly { id: string; name: string }[];
   disabled?: boolean;
   description?: ReactNode;
   error?: string;

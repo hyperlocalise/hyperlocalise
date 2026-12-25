@@ -36,6 +36,8 @@ const FOUNDATION = [
   /^src\/lib\/markdown\/strip-markdown$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What the short code of a project, such as WEB in WEB-12, can be.
+  /^src\/lib\/projects\/issue-identifier\/project-issue-identifier$/,
   // What the settings of a file can be: import filters and the rules that split strings.
   /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
   /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,

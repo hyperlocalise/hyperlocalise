@@ -14,13 +14,13 @@
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { mapProjectToListRow } from "./project-list";
+import { createProjectListRow } from "./projects.fixture";
 import { PROJECTS_PAGE_SIZE } from "./projects-table";
 import { ProjectsPageStore } from "./projects-page-store";
 import { recordRecentProjectVisit } from "./recent-projects";
 
 function createRow(id: string, name: string) {
-  return mapProjectToListRow({ id, name });
+  return createProjectListRow({ id, name });
 }
 
 describe("ProjectsPageStore", () => {

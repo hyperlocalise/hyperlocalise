@@ -31,6 +31,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -247,12 +248,12 @@ export function ProjectTargetLocalesPicker({
                     variant={isSelected ? "default" : "outline"}
                     disabled={disabled}
                     onClick={() => toggleLocale(locale)}
-                    aria-label={formatLocaleOptionLabel(intl, locale)}
                     aria-pressed={isSelected}
                   />
                 }
               >
                 <Language locale={locale} show="name" />
+                <VisuallyHidden>{`(${locale})`}</VisuallyHidden>
               </TooltipTrigger>
               <TooltipContent>
                 <Language locale={locale} />
@@ -272,12 +273,12 @@ export function ProjectTargetLocalesPicker({
                     variant="default"
                     disabled={disabled}
                     onClick={() => toggleLocale(locale)}
-                    aria-label={formatLocaleOptionLabel(intl, locale)}
                     aria-pressed
                   />
                 }
               >
                 <Language locale={locale} show="name" />
+                <VisuallyHidden>{`(${locale})`}</VisuallyHidden>
               </TooltipTrigger>
               <TooltipContent>
                 <Language locale={locale} />

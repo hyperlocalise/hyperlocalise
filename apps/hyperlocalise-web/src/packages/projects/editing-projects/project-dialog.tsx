@@ -32,7 +32,6 @@ import { DatePickerButton } from "@/components/ui/date-input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
-import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
@@ -45,12 +44,14 @@ import {
   validateProjectForm,
   type ProjectFormErrors,
   type ProjectFormValues,
+  type ProjectSource,
+  type ProjectTemplateChoice,
 } from "./project-form";
-import type { ProjectListRow } from "./project-list";
 
 /** Catches a year typed one digit short. */
 const FIRST_DUE_DAY = "2000-01-01";
 
+/** Makes, copies or edits a project. */
 export function ProjectDialog({
   open,
   title,
@@ -69,10 +70,10 @@ export function ProjectDialog({
   title: string;
   description: string;
   mode: "create" | "edit";
-  projectSource?: ProjectListRow["source"];
+  projectSource?: ProjectSource;
   initialValues: ProjectFormValues;
   /** Templates a new project can start from. Shown in create mode when there are any. */
-  templates?: readonly ProjectTemplateRecord[];
+  templates?: readonly ProjectTemplateChoice[];
   /** Offers to share a copy with the people its original is shared with. */
   canCopyAccess?: boolean;
   isSaving: boolean;
@@ -102,7 +103,7 @@ export function ProjectDialog({
   const change = (changes: Partial<ProjectFormValues>) =>
     setValues((current) => ({ ...current, ...changes }));
 
-  function startFrom(next: ProjectTemplateRecord | null) {
+  function startFrom(next: ProjectTemplateChoice | null) {
     setValues((current) => applyProjectTemplate(current, next));
     setErrors({});
   }

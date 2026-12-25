@@ -24,27 +24,28 @@ import {
   toProjectSectionPayload,
   validateProjectForm,
   validateProjectSettingsSection,
+  type EditableProject,
 } from "./project-form";
-import { mapProjectToListRow, type ApiProject } from "./project-list";
 
-function createProject(overrides: Partial<ApiProject> = {}): ApiProject {
+function createProject(overrides: Partial<EditableProject> = {}): EditableProject {
   return {
     id: "project_1234abcd",
     name: "Website Launch",
     identifier: "WL",
     description: "Marketing site refresh",
+    descriptionValue: "Marketing site refresh",
     translationContext: "Use a concise launch voice.",
+    translationContextValue: "Use a concise launch voice.",
     sourceLocale: "en-US",
     targetLocales: ["fr-FR", "de-DE"],
-    createdAt: "2026-04-29T00:00:00.000Z",
-    updatedAt: "2026-04-30T03:20:00.000Z",
+    dueAt: null,
     ...overrides,
   };
 }
 
 describe("project form helpers", () => {
   it("builds editable values from a project list row", () => {
-    const values = createProjectFormFromRow(mapProjectToListRow(createProject()));
+    const values = createProjectFormFromRow(createProject());
 
     expect(values).toEqual({
       dueAt: null,
@@ -66,7 +67,7 @@ describe("project form helpers", () => {
       translationContext: "Use a concise launch voice.",
       sourceLocale: "en-US",
       targetLocales: ["fr-FR", "de-DE"],
-    } as ReturnType<typeof mapProjectToListRow>);
+    } as EditableProject);
 
     expect(values.description).toBe("Marketing site refresh");
     expect(values.translationContext).toBe("Use a concise launch voice.");
@@ -193,7 +194,7 @@ describe("project form helpers", () => {
   });
 
   it("tracks dirty state per settings section", () => {
-    const baseline = createProjectFormFromRow(mapProjectToListRow(createProject()));
+    const baseline = createProjectFormFromRow(createProject());
     const values = {
       ...baseline,
       name: "Renamed",
@@ -235,22 +236,21 @@ describe("project form helpers", () => {
   });
 
   it("keeps dirty fields when reconciling a newer project snapshot", () => {
-    const project = mapProjectToListRow(createProject());
+    const project = createProject();
     const baseline = createProjectFormFromRow(project);
     const current = {
       ...baseline,
       name: "Local rename",
       identifier: "EDIT",
     };
-    const nextProject = mapProjectToListRow(
-      createProject({
-        name: "Website Launch",
-        identifier: "WL",
-        sourceLocale: "ja-JP",
-        targetLocales: ["ko-KR"],
-        translationContext: "Server style guide",
-      }),
-    );
+    const nextProject = createProject({
+      name: "Website Launch",
+      identifier: "WL",
+      sourceLocale: "ja-JP",
+      targetLocales: ["ko-KR"],
+      translationContext: "Server style guide",
+      translationContextValue: "Server style guide",
+    });
 
     const reconciled = reconcileProjectForm(current, baseline, nextProject);
 
@@ -263,7 +263,7 @@ describe("project form helpers", () => {
   });
 
   it("applies a saved section without clearing other drafts", () => {
-    const baseline = createProjectFormFromRow(mapProjectToListRow(createProject()));
+    const baseline = createProjectFormFromRow(createProject());
     const current = {
       ...baseline,
       name: "Local rename",
@@ -332,7 +332,7 @@ describe("applyProjectTemplate", () => {
   });
 
   it("sends a due date only where the form has the field", () => {
-    const row = mapProjectToListRow(createProject({ dueAt: "2031-03-15T12:59:59.000Z" }));
+    const row = createProject({ dueAt: "2031-03-15T12:59:59.000Z" });
     const values = createProjectFormFromRow(row);
     expect(toProjectPayload(values, { mode: "edit" })).not.toHaveProperty("dueAt");
     expect(toProjectPayload(values, { mode: "edit", includeDueAt: true })).toMatchObject({

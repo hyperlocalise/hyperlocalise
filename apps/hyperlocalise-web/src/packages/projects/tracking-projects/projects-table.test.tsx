@@ -12,19 +12,14 @@
  */
 // @vitest-environment happy-dom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { UseQueryResult } from "@tanstack/react-query";
-import type { ReactElement } from "react";
-import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectListRow } from "./project-list";
-import { ProjectsTable } from "./projects-table";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/en/org/acme/projects",
-}));
+import { createProjectListRow, projectLinksFixture } from "./projects.fixture";
+import { ProjectsTable } from "./projects-table";
 
 afterEach(() => {
   cleanup();
@@ -48,68 +43,31 @@ function stubLoadedImages() {
   );
 }
 
-function renderWithIntl(ui: ReactElement) {
-  return render(
-    <IntlProvider locale="en" messages={{}}>
-      {ui}
-    </IntlProvider>,
-  );
-}
+const loaded = { isError: false, isLoading: false, isSuccess: true, error: null };
 
-function createProject(overrides: Partial<ProjectListRow> = {}): ProjectListRow {
-  return {
-    id: "project_native",
-    name: "Hyperlocalise Web",
-    key: "HW",
-    identifier: "HW",
-    description: "No description",
-    descriptionValue: "",
-    translationContext: "No translation context",
-    translationContextValue: "",
-    created: "Apr 29, 2026",
-    updated: "Apr 30, 2026",
-    source: "native",
-    externalProviderKind: null,
-    externalProjectId: null,
-    sourceLocale: "en",
-    targetLocales: ["vi"],
-    externalProjectUrl: null,
-    isActive: true,
-    logoUrl: null,
-    lastActivityAt: null,
-    lastSyncedAt: null,
-    lastSyncErrorAt: null,
-    lastSyncErrorMessage: null,
-    openJobCount: 0,
-    ...overrides,
-  };
-}
-
-function successQuery(): UseQueryResult<ProjectListRow[], Error> {
-  return {
-    isError: false,
-    isLoading: false,
-    isSuccess: true,
-  } as UseQueryResult<ProjectListRow[], Error>;
-}
+const provider = {
+  name: (kind: string | null) => (kind === "crowdin" ? "Crowdin" : "TMS"),
+  renderMark: () => null,
+};
 
 describe("ProjectsTable", () => {
   it("shows source badges and accessible locale routes for native and external rows", () => {
     renderWithIntl(
       <>
         <ProjectsTable
-          projects={[createProject()]}
-          projectsQuery={successQuery()}
+          projects={[createProjectListRow()]}
+          projectsQuery={loaded}
           isSavingProject={false}
           isDeletingProject={false}
-          organizationSlug="acme"
+          links={projectLinksFixture}
+          provider={provider}
           variant="native"
           onEditProject={vi.fn()}
           onDeleteProject={vi.fn()}
         />
         <ProjectsTable
           projects={[
-            createProject({
+            createProjectListRow({
               id: "project_crowdin",
               name: "Crowdin Site",
               key: "CS",
@@ -119,10 +77,11 @@ describe("ProjectsTable", () => {
               lastActivityAt: "2026-04-30T03:20:00.000Z",
             }),
           ]}
-          projectsQuery={successQuery()}
+          projectsQuery={loaded}
           isSavingProject={false}
           isDeletingProject={false}
-          organizationSlug="acme"
+          links={projectLinksFixture}
+          provider={provider}
           variant="tms"
         />
       </>,
@@ -146,15 +105,16 @@ describe("ProjectsTable", () => {
   it("opens native delete from the actions menu instead of a standalone icon button", async () => {
     const user = userEvent.setup();
     const onDeleteProject = vi.fn();
-    const project = createProject();
+    const project = createProjectListRow();
 
     renderWithIntl(
       <ProjectsTable
         projects={[project]}
-        projectsQuery={successQuery()}
+        projectsQuery={loaded}
         isSavingProject={false}
         isDeletingProject={false}
-        organizationSlug="acme"
+        links={projectLinksFixture}
+        provider={provider}
         variant="native"
         onEditProject={vi.fn()}
         onDeleteProject={onDeleteProject}
@@ -176,9 +136,10 @@ describe("ProjectsTable", () => {
     const onOpenProject = vi.fn();
     renderWithIntl(
       <ProjectsTable
-        projects={[createProject({ openJobCount: 3, targetLocales: ["vi", "fr"] })]}
-        projectsQuery={successQuery()}
-        organizationSlug="acme"
+        projects={[createProjectListRow({ openJobCount: 3, targetLocales: ["vi", "fr"] })]}
+        projectsQuery={loaded}
+        links={projectLinksFixture}
+        provider={provider}
         variant="native"
         isSavingProject={false}
         isDeletingProject={false}
@@ -196,7 +157,7 @@ describe("ProjectsTable", () => {
     );
     expect(within(row).getByRole("link", { name: "3 jobs" })).toHaveAttribute(
       "href",
-      "/en/org/acme/projects/project_native/jobs",
+      "/org/acme/projects/project_native/jobs",
     );
     await user.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledOnce();
@@ -209,7 +170,7 @@ describe("ProjectsTable", () => {
     renderWithIntl(
       <ProjectsTable
         projects={[
-          createProject({
+          createProjectListRow({
             id: "project_crowdin",
             name: "Crowdin Site",
             source: "external_tms",
@@ -217,10 +178,11 @@ describe("ProjectsTable", () => {
             logoUrl: "https://crowdin.example/site.png",
           }),
         ]}
-        projectsQuery={successQuery()}
+        projectsQuery={loaded}
         isSavingProject={false}
         isDeletingProject={false}
-        organizationSlug="acme"
+        links={projectLinksFixture}
+        provider={provider}
         variant="tms"
       />,
     );

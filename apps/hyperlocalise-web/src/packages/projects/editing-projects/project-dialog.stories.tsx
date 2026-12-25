@@ -13,10 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen } from "storybook/test";
 
-import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
-
 import { ProjectDialog } from "./project-dialog";
-import { createEmptyProjectForm } from "./project-form";
+import { createEmptyProjectForm, type ProjectTemplateChoice } from "./project-form";
 
 const template = {
   id: "template-app",
@@ -25,10 +23,10 @@ const template = {
   targetLocales: ["fr-CA", "de-CH", "nb-NO", "ja-JP"],
   projectDescription: "Product and legal text for the app.",
   translationContext: "",
-} as ProjectTemplateRecord;
+} as ProjectTemplateChoice;
 
 const meta = {
-  title: "App/Projects/ProjectDialog",
+  title: "Packages/Projects/Editing projects/Project dialog",
   component: ProjectDialog,
   args: {
     open: true,

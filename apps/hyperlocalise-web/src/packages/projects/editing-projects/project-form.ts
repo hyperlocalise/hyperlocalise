@@ -12,12 +12,39 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { canonicalizeLocale, normalizeProjectLocales } from "@/lib/i18n/locales";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 
 import { projectFormMessages } from "./project-form.messages";
-import type { ProjectListRow } from "./project-list";
+
+/** What the forms need to know about a project that exists. */
+export type EditableProject = {
+  id: string;
+  name: string;
+  identifier: string;
+  /** Can be a sentence that says there is none; `descriptionValue` is what was saved. */
+  description: string;
+  descriptionValue: string;
+  /** Like `description`. */
+  translationContext: string;
+  translationContextValue: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  dueAt?: string | null;
+};
+
+/** A project that lives here, or in a connected TMS. */
+export type ProjectSource = "native" | "external_tms";
+
+/** A template that a new project can start from. */
+export type ProjectTemplateChoice = {
+  id: string;
+  name: string;
+  sourceLocale: string;
+  targetLocales: string[];
+  projectDescription: string;
+  translationContext: string;
+};
 
 export type ProjectFormValues = {
   name: string;
@@ -69,7 +96,7 @@ export function createEmptyProjectForm(): ProjectFormValues {
   };
 }
 
-export function createProjectFormFromRow(project: ProjectListRow): ProjectFormValues {
+export function createProjectFormFromRow(project: EditableProject): ProjectFormValues {
   return {
     name: project.name,
     identifier: project.identifier ?? "",
@@ -86,7 +113,7 @@ export function createProjectFormFromRow(project: ProjectListRow): ProjectFormVa
 
 /** The form for a copy of a project: its languages and texts, under a name of its own. */
 export function createProjectCopyForm(
-  project: ProjectListRow,
+  project: EditableProject,
   options: { name: string; copyAccess: boolean },
 ): ProjectFormValues {
   return {
@@ -178,10 +205,7 @@ export type ProjectCreatePayload = ProjectMetadataPayload & {
  */
 export function applyProjectTemplate(
   values: ProjectFormValues,
-  template: Pick<
-    ProjectTemplateRecord,
-    "id" | "sourceLocale" | "targetLocales" | "projectDescription" | "translationContext"
-  > | null,
+  template: Omit<ProjectTemplateChoice, "name"> | null,
 ): ProjectFormValues {
   if (!template) {
     const { templateId: _templateId, ...rest } = values;
@@ -487,7 +511,7 @@ export function applyProjectSettingsSection(
 export function reconcileProjectForm(
   current: ProjectFormValues,
   baseline: ProjectFormValues,
-  project: ProjectListRow,
+  project: EditableProject,
 ): { values: ProjectFormValues; baseline: ProjectFormValues } {
   const nextBaseline = createProjectFormFromRow(project);
 
@@ -514,10 +538,7 @@ export function reconcileProjectForm(
   };
 }
 
-export function projectFormRequiresLocales(
-  mode: "create" | "edit",
-  source: ProjectListRow["source"],
-) {
+export function projectFormRequiresLocales(mode: "create" | "edit", source: ProjectSource) {
   return mode === "create" || source === "native";
 }
 

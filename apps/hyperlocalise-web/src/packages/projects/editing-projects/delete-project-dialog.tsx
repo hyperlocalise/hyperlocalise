@@ -12,31 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, useIntl } from "react-intl";
+import type { ReactNode } from "react";
+import { FormattedMessage } from "react-intl";
 
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { FailureNotice } from "@/components/ui/failure-notice";
 
 import { deleteProjectDialogMessages as messages } from "./delete-project-dialog.messages";
-import type { ProjectListRow } from "./project-list";
 
 /** Asks people to type the name of a project before it is deleted with everything in it. */
 export function DeleteProjectDialog({
   project,
   isDeleting,
-  error,
+  failure,
   onOpenChange,
   onDelete,
 }: {
   /** The project to delete, or null while the dialog is closed. */
-  project: ProjectListRow | null;
+  project: { id: string; name: string } | null;
   isDeleting: boolean;
   /** Why it was not deleted. */
-  error?: string;
+  failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onDelete: (input: { projectId: string; confirmName: string }) => void;
 }) {
-  const intl = useIntl();
   const projectName = project?.name ?? "";
   return (
     <DeleteDialog
@@ -47,9 +45,7 @@ export function DeleteProjectDialog({
       typeName={projectName}
       confirmLabel={<FormattedMessage {...messages.delete} />}
       pending={isDeleting}
-      failure={
-        error ? <FailureNotice title={intl.formatMessage(messages.failed)} reason={error} /> : null
-      }
+      failure={failure}
       // The server compares the name too, and wants it exactly as it is saved.
       onConfirm={() => {
         if (project) onDelete({ projectId: project.id, confirmName: project.name });
