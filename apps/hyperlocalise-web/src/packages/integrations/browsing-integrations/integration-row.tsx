@@ -29,15 +29,18 @@ import {
   ItemContent,
   ItemDescription,
   ItemMedia,
+  ItemStatus,
   ItemTitle,
 } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedLabel } from "@/components/ui/locked";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
+import { ConnectionState, needsReconnecting, type ConnectionStateName } from "./connection-state";
 import { integrationRowMessages } from "./integration-row.messages";
 
 export type IntegrationRowAction = "connect" | "manage" | "coming-soon" | "view-only" | "open";
@@ -48,6 +51,8 @@ type IntegrationRowProps = {
   icon?: ReactNode;
   iconMuted?: boolean;
   action: IntegrationRowAction;
+  /** How the account is doing. Left out, a row to manage is connected and any other has no state. */
+  state?: ConnectionStateName | null;
   /** Where Open goes. */
   openLink?: ReactElement;
   expanded?: boolean;
@@ -71,6 +76,7 @@ export function IntegrationRowFrame({
   name,
   description,
   nameExtra,
+  state,
   action,
   showPanel,
   loadFailed = false,
@@ -86,6 +92,8 @@ export function IntegrationRowFrame({
   name: string;
   description: string;
   nameExtra?: ReactNode;
+  /** How the account is doing. Nothing for a service that nobody connected. */
+  state?: ConnectionStateName | null;
   action: ReactNode;
   showPanel: boolean;
   /** The description says that the connection did not load. */
@@ -132,6 +140,11 @@ export function IntegrationRowFrame({
               )}
             </ItemDescription>
           </ItemContent>
+          {state ? (
+            <ItemStatus>
+              <ConnectionState state={state} />
+            </ItemStatus>
+          ) : null}
           <ItemActions>{action}</ItemActions>
         </Item>
 
@@ -157,6 +170,7 @@ export function IntegrationRow({
   icon,
   iconMuted = false,
   action,
+  state = action === "manage" ? "connected" : null,
   openLink,
   expanded = false,
   onExpandedChange,
@@ -169,6 +183,7 @@ export function IntegrationRow({
   children,
 }: IntegrationRowProps) {
   const showPanel = Boolean(action === "manage" && children);
+  const isBroken = needsReconnecting(state);
 
   return (
     <IntegrationRowFrame
@@ -176,12 +191,13 @@ export function IntegrationRow({
       onOpenChange={onExpandedChange}
       highlighted={expanded}
       icon={icon}
-      iconMuted={iconMuted || action !== "manage"}
+      iconMuted={iconMuted || (action !== "manage" && !state)}
       name={name}
       description={description}
       loadFailed={loadFailed}
       failure={failure}
       done={done}
+      state={isLoading || loadFailed ? null : state}
       showPanel={showPanel}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
@@ -195,27 +211,39 @@ export function IntegrationRow({
             <FormattedMessage {...integrationRowMessages.open} />
             <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
           </Button>
+        ) : action === "view-only" && state && !isBroken ? (
+          <LockedLabel kind="viewOnly">
+            <FormattedMessage {...integrationRowMessages.viewOnly} />
+          </LockedLabel>
         ) : action === "view-only" ? (
           <TypographyMuted>
-            <FormattedMessage {...integrationRowMessages.adminsCanConnect} />
+            <FormattedMessage
+              {...(isBroken
+                ? integrationRowMessages.askAdminToReconnect
+                : integrationRowMessages.adminsCanConnect)}
+            />
           </TypographyMuted>
         ) : action === "connect" ? (
           <Button
             type="button"
-            variant="default"
+            variant={isBroken ? "outline" : "default"}
             size="sm"
             onClick={onConnect}
             pending={isConnecting}
             pendingLabel={<FormattedMessage {...integrationRowMessages.connecting} />}
           >
-            <FormattedMessage {...integrationRowMessages.connect} />
+            <FormattedMessage
+              {...(isBroken ? integrationRowMessages.reconnect : integrationRowMessages.connect)}
+            />
             <ArrowSquareOutIcon className="size-3.5" />
           </Button>
         ) : showPanel ? (
           <CollapsibleTrigger
             render={
               <Button type="button" variant="outline" size="sm">
-                <FormattedMessage {...integrationRowMessages.manage} />
+                <FormattedMessage
+                  {...(isBroken ? integrationRowMessages.reconnect : integrationRowMessages.manage)}
+                />
                 <CaretDownIcon
                   className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
                 />
@@ -235,6 +263,8 @@ type CollapsibleIntegrationRowProps = {
   description: string;
   icon: ReactNode;
   isConnected: boolean;
+  /** How the account is doing. Left out, a connected row says Connected. */
+  state?: ConnectionStateName | null;
   userIsAdmin: boolean;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -251,6 +281,7 @@ export function CollapsibleIntegrationRow({
   description,
   icon,
   isConnected,
+  state = isConnected ? "connected" : null,
   userIsAdmin,
   expanded,
   onExpandedChange,
@@ -261,6 +292,7 @@ export function CollapsibleIntegrationRow({
   children,
 }: CollapsibleIntegrationRowProps) {
   const showPanel = userIsAdmin || isConnected;
+  const isBroken = needsReconnecting(state);
 
   return (
     <IntegrationRowFrame
@@ -268,12 +300,13 @@ export function CollapsibleIntegrationRow({
       onOpenChange={onExpandedChange}
       highlighted={expanded}
       icon={icon}
-      iconMuted={!isConnected}
+      iconMuted={!isConnected && !state}
       name={name}
       description={description}
       loadFailed={loadFailed}
       failure={failure}
       done={done}
+      state={isLoading || loadFailed ? null : state}
       showPanel={showPanel}
       action={
         isLoading && showPanel ? (
@@ -283,11 +316,13 @@ export function CollapsibleIntegrationRow({
             render={
               <Button
                 type="button"
-                variant={userIsAdmin && !isConnected ? "default" : "outline"}
+                variant={userIsAdmin && !isConnected && !isBroken ? "default" : "outline"}
                 size="sm"
               >
                 {userIsAdmin ? (
-                  isConnected ? (
+                  isBroken ? (
+                    <FormattedMessage {...integrationRowMessages.reconnect} />
+                  ) : isConnected ? (
                     <FormattedMessage {...integrationRowMessages.manage} />
                   ) : (
                     <FormattedMessage {...integrationRowMessages.connect} />
@@ -303,7 +338,11 @@ export function CollapsibleIntegrationRow({
           />
         ) : (
           <TypographyMuted>
-            <FormattedMessage {...integrationRowMessages.adminsCanConnect} />
+            <FormattedMessage
+              {...(isBroken
+                ? integrationRowMessages.askAdminToReconnect
+                : integrationRowMessages.adminsCanConnect)}
+            />
           </TypographyMuted>
         )
       }

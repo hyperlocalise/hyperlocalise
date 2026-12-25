@@ -55,6 +55,7 @@ const meta = {
   title: "Packages/Integrations/Connecting repositories/GitLab",
   component: GitLabServerConnectionPanel,
   args: {
+    state: null,
     ...connectionActionsFixture,
     connections: [website, app],
     isLoading: false,
@@ -133,6 +134,15 @@ export const AddOwnServer: Story = {
       serverUrl: "https://git.acme.example",
       accessToken: "a-token",
     });
+  },
+};
+
+/** The test of an open row said that GitLab no longer accepts the token. */
+export const TokenRefused: Story = {
+  args: { state: "key-refused" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Key refused")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Reconnect" })).toBeVisible();
   },
 };
 

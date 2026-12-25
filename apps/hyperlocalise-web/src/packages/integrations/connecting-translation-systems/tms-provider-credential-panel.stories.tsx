@@ -20,6 +20,7 @@ const credential = {
   authMode: "oauth",
   baseUrl: null,
   oauthExpiresAt: "2026-12-31T12:00:00.000Z",
+  validationStatus: "connected",
 };
 
 const meta = {

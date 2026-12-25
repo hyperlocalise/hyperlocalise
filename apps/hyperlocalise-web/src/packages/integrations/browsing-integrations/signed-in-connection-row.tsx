@@ -113,6 +113,7 @@ export function SignedInConnectionRow({
       done={done.markAt()}
       icon={service.logo}
       iconMuted={iconMuted}
+      state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
       action={!canManage ? "view-only" : isConnected ? "manage" : "connect"}
       expanded={expanded}
       onExpandedChange={onExpandedChange}

@@ -162,6 +162,22 @@ function createIntegrationsGetHandlers({
 
 export const integrationsConnectedMswHandlers = createIntegrationsGetHandlers();
 
+const EXPIRED_PIPES = ["google-drive", "loops"];
+
+/** Google Drive and Loops stopped accepting what was saved. The rest works. */
+export const integrationsExpiredMswHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+    HttpResponse.json({
+      pipe: {
+        ...disconnectedPipe(params.provider),
+        connected: params.provider === "intercom" || params.provider === "notion",
+        needsReauthorization: EXPIRED_PIPES.includes(String(params.provider)),
+      },
+    }),
+  ),
+  ...integrationsConnectedMswHandlers,
+];
+
 export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers({
   providerCredential: null,
   providerCredentials: [],
