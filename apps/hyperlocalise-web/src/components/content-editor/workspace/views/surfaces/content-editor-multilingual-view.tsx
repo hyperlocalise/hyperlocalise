@@ -28,8 +28,8 @@ import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { getContentEditorView } from "../content-editor-view-registry";
-import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
+import { ContentEditorViewUnavailable } from "@/packages/content-editor/arranging-panels/panel-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** Every target language of each string at once; a gallery for image files. */

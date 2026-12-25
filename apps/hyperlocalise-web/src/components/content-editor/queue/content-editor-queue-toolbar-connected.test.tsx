@@ -25,7 +25,7 @@ import { createCatWorkspace } from "@/components/content-editor/workspace/conten
 
 import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
 
-import { applyContentEditorLayoutPreset } from "@/components/content-editor/workspace/store/content-editor-layout-store.fixture";
+import { applyContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
 import { ContentEditorQueueToolbarConnected } from "./content-editor-queue-toolbar-connected";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";

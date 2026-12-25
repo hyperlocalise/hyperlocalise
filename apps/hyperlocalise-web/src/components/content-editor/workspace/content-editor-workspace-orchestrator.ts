@@ -74,17 +74,17 @@ import {
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
+} from "@/packages/content-editor/arranging-panels/starting-layouts";
 import {
   contentEditorVisibleViewsEqual,
   resolveContentEditorCompactVisibleViews,
-} from "./views/content-editor-visible-views";
-import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/visible-panels";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import {
   contentEditorLayoutFamilyForFileFamily,
   selectVisibleLayoutViews,
   type ContentEditorLayoutFamily,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { ContentEditorGroupVariantsRegistry } from "@/packages/content-editor/translating-identical-strings/group-variants-registry";
@@ -100,7 +100,7 @@ import {
 import {
   ContentEditorLayoutStore,
   fixedContentEditorLayoutDeps,
-} from "./store/content-editor-layout-store";
+} from "@/packages/content-editor/arranging-panels/layout-store";
 
 export { resolveFileContext } from "./content-editor-queue-hydrator";
 

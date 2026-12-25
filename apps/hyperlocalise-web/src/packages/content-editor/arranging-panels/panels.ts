@@ -1,0 +1,237 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import {
+  EyeIcon,
+  KeyboardIcon,
+  ListBulletsIcon,
+  PencilSimpleIcon,
+  RowsIcon,
+  TagIcon,
+  TextAaIcon,
+  TranslateIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import {
+  ActivityIcon,
+  CommentIcon,
+  GlossariesIcon,
+  ProjectFilesIcon,
+  QaIcon,
+  ScreenshotsIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import type { MessageDescriptor } from "react-intl";
+
+import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
+import { contentEditorViewTitleMessages as titles } from "./panels.messages";
+
+/** Every panel the content editor can show. Details tool ids match the Details section ids. */
+export type ContentEditorViewId =
+  | "files"
+  | "strings"
+  | "segment"
+  | "grid"
+  | "multilingual"
+  | "file-preview"
+  | "qa"
+  | "comments"
+  | "glossary"
+  | "unicode"
+  | "activity"
+  | ContentEditorDetailsSectionId;
+
+/** Surfaces are where you translate and live in the centre; tools can dock anywhere. */
+export type ContentEditorViewKind = "surface" | "tool";
+
+/** The places around the centre a view can live in. */
+export type ContentEditorViewSlot = "left" | "right" | "top" | "bottom" | "center";
+
+export type ContentEditorViewAvailabilityContext = {
+  fileFamily: ContentEditorFileViewFamily;
+  /**
+   * Whether the open string's project lets its source text be edited, and you may. Unset
+   * where the caller can't tell, which keeps the Source text panel available.
+   */
+  canEditSourceText?: boolean;
+};
+
+export type ContentEditorViewDefinition = {
+  id: ContentEditorViewId;
+  title: MessageDescriptor;
+  icon: Icon;
+  kind: ContentEditorViewKind;
+  /** False shows "Not available for this file" in place of the view; the view is never removed. */
+  availableFor: (context: ContentEditorViewAvailabilityContext) => boolean;
+  singleton: boolean;
+  /** Where the view goes when it is shown and has no place yet. */
+  defaultSlot: ContentEditorViewSlot;
+};
+
+const always = () => true;
+
+/** Images and videos have no text to edit, so text-only tools don't apply to them. */
+function hasEditableText({ fileFamily }: ContentEditorViewAvailabilityContext) {
+  return fileFamily !== "image" && fileFamily !== "video";
+}
+
+export const CONTENT_EDITOR_VIEWS = [
+  {
+    id: "files",
+    title: titles.files,
+    icon: ProjectFilesIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "left",
+  },
+  {
+    id: "strings",
+    title: titles.strings,
+    icon: ListBulletsIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "left",
+  },
+  {
+    id: "segment",
+    title: titles.segment,
+    icon: PencilSimpleIcon,
+    kind: "surface",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "center",
+  },
+  {
+    id: "grid",
+    title: titles.grid,
+    icon: RowsIcon,
+    kind: "surface",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "center",
+  },
+  {
+    id: "multilingual",
+    title: titles.multilingual,
+    icon: TranslateIcon,
+    kind: "surface",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "center",
+  },
+  {
+    id: "file-preview",
+    title: titles.filePreview,
+    icon: EyeIcon,
+    kind: "surface",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "center",
+  },
+  {
+    id: "tm",
+    title: titles.tm,
+    icon: TranslationMemoriesIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "key",
+    title: titles.key,
+    icon: TagIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "visual",
+    title: titles.visual,
+    icon: ScreenshotsIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "source",
+    title: titles.source,
+    icon: TextAaIcon,
+    kind: "tool",
+    // The panel only edits the source, so it shows only where that is allowed.
+    availableFor: (context) => hasEditableText(context) && context.canEditSourceText !== false,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "qa",
+    title: titles.qa,
+    icon: QaIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "comments",
+    title: titles.comments,
+    icon: CommentIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "glossary",
+    title: titles.glossary,
+    icon: GlossariesIcon,
+    kind: "tool",
+    availableFor: hasEditableText,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "unicode",
+    title: titles.unicode,
+    icon: KeyboardIcon,
+    kind: "tool",
+    availableFor: hasEditableText,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "activity",
+    title: titles.activity,
+    icon: ActivityIcon,
+    kind: "tool",
+    availableFor: always,
+    singleton: true,
+    defaultSlot: "right",
+  },
+] as const satisfies readonly ContentEditorViewDefinition[];
+
+const VIEWS_BY_ID = new Map<ContentEditorViewId, ContentEditorViewDefinition>(
+  CONTENT_EDITOR_VIEWS.map((view) => [view.id, view]),
+);
+
+export function getContentEditorView(id: ContentEditorViewId): ContentEditorViewDefinition {
+  const view = VIEWS_BY_ID.get(id);
+  if (!view) {
+    throw new Error(`Unknown content editor view: ${id}`);
+  }
+  return view;
+}

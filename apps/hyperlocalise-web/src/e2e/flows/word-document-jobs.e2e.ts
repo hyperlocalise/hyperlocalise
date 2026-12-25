@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
 import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 

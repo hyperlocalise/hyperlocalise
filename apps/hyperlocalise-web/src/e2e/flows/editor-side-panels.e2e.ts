@@ -29,7 +29,7 @@ import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.mes
 import { contentEditorGuidelineSheetMessages } from "@/packages/content-editor/reading-guidelines/guideline-sheet.messages";
 import { contentEditorQaHistoryMessages } from "@/packages/content-editor/viewing-check-history/check-history.messages";
 import { contentEditorStyleGuideSheetMessages } from "@/packages/content-editor/reading-guidelines/style-guide-sheet.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
 

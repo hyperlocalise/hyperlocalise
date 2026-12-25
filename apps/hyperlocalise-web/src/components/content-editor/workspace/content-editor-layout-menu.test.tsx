@@ -25,7 +25,7 @@ import { ContentEditorWorkspaceContext } from "./content-editor-workspace-contex
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,

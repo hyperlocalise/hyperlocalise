@@ -949,7 +949,7 @@ export function ContentEditorDocumentEditorPane({
             onClose: () => setGlossaryEntry(null),
             onAdded: () => {
               setGlossaryEntry(null);
-              // The dialog that did it is gone, and the page doesn't list concepts.
+              // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog that did it is gone, and the page doesn't list concepts.
               toast.success(intl.formatMessage(paneMessages.conceptAdded));
             },
           })

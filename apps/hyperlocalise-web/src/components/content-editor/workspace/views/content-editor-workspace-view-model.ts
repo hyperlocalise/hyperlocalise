@@ -15,7 +15,7 @@ import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-st
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
+import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {
@@ -33,6 +33,7 @@ import {
   concordanceFailedCheckId,
   contextLookupFailedCheckId,
 } from "../controllers/content-editor-lookup-failure-checks";
+import type { ContentEditorPanelCount } from "@/packages/content-editor/arranging-panels/panel-badge";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
@@ -307,16 +308,11 @@ export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boo
 }
 
 /** A count on a panel's tab or rail icon, and how loud it is. */
-export type ContentEditorViewBadge = {
-  count: number;
-  tone: "alert" | "warning" | "success" | "count";
-};
-
 /**
  * What a panel holds for the string the Details tools follow, shown on its tab or rail
  * icon so people see it without opening the panel. Null for panels with nothing to count.
  */
-export function selectViewBadge(store: Workspace, viewId: string): ContentEditorViewBadge | null {
+export function selectViewBadge(store: Workspace, viewId: string): ContentEditorPanelCount | null {
   // Tabs can render before the workspace view syncs its inputs; there is no string yet.
   if (!store.viewInputs.inputs) {
     return null;
@@ -325,7 +321,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
   if (!segment) {
     return null;
   }
-  const badge = (count: number, tone: ContentEditorViewBadge["tone"]) =>
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
     count > 0 ? { count, tone } : null;
 
   switch (viewId) {
