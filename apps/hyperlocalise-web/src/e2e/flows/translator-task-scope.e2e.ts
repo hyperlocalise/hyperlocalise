@@ -16,7 +16,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { APIResponse, Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
@@ -248,7 +248,7 @@ function markDoneButton(scope: Page | Locator) {
 
 function reopenButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.reopenTask),
+    name: uiText(jobStatusDialogsMessages.reopenTask),
     exact: true,
   });
 }
@@ -301,7 +301,7 @@ describe("a translator in a task", () => {
         timeout: 30_000,
       });
       const auth = await captureEditorAuth(page, async () => {
-        await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
+        await page.getByText(uiText(jobActionsMessages.openEditor)).first().click();
         await skipEditorIntroduction(page);
       });
 
@@ -628,7 +628,7 @@ describe("a translator in a task", () => {
       });
       // The translator skipped the editor's introduction when they first opened it, above.
       const auth = await captureEditorAuth(page, () =>
-        page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click(),
+        page.getByText(uiText(jobActionsMessages.openEditor)).first().click(),
       );
       await saveDraft(page, editorRow(page, TASK_STRINGS[0]!.sourceText), "Mon panier");
       await vi.waitFor(async () => {

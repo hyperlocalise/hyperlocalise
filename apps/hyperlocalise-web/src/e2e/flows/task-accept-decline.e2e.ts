@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
-import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { taskAnswerMessages as messages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -154,7 +154,7 @@ describe("answering a task", () => {
       await switchTo(page, ana);
       await expectAvailable(page, project.organizationSlug, task);
       await openTask(page, project, task);
-      await jobButton(page, jobMessages.claimTask).waitFor({ state: "visible" });
+      await jobButton(page, jobActionsMessages.claimTask).waitFor({ state: "visible" });
       await jobButton(page, messages.decline).click({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, messages.decline);
       await waitForDoneOrToast(page, messages.declined);

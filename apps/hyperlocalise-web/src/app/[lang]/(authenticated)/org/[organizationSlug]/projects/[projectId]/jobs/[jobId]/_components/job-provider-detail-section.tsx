@@ -19,66 +19,62 @@ import {
 } from "@/lib/projects/job-content-editor-routing";
 import { resolveEncodedProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
+import { JobFoldedFiles } from "@/packages/jobs/viewing-jobs/job-folded-files";
 import type { ProviderBackedJobFields } from "./job-detail-types";
 import { SyncedJobSourceFilesSection } from "./tms/synced-job-source-files-section";
 import { TmsLiveJobFilesSection } from "./tms/tms-live-job-files-section";
 
 export type { ProviderBackedJobFields, ProviderSourceFile } from "./job-detail-types";
 
+/** The files of a job from a TMS, folded until someone asks for them. */
 export function JobProviderDetailSection({
   job,
   jobId,
   organizationSlug,
   projectId,
-  showProviderMetadata = true,
 }: {
   job: ProviderBackedJobFields & JobContentEditorQueueFilterContext;
   jobId: string;
   organizationSlug: string;
   projectId: string | null;
-  showProviderMetadata?: boolean;
 }) {
+  if (!projectId) {
+    return null;
+  }
+
+  const encodedJobId = resolveEncodedProviderJobId({
+    jobId,
+    projectId,
+    externalProviderKind: job.externalProviderKind,
+    externalJobId: job.externalJobId,
+    externalTaskId: job.externalTaskId,
+  });
+  const highlightLocale = job.externalTargetLocales?.[0] ?? null;
+  const queueFilter = resolveDefaultJobContentEditorQueueFilter(job);
+
   return (
-    <JobProviderDetailSectionView
-      job={job}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
-      showProviderMetadata={showProviderMetadata}
-      renderSourceFiles={({ job: providerJob, organizationSlug: orgSlug, projectId: projId }) => {
-        const encodedJobId = resolveEncodedProviderJobId({
-          jobId,
-          projectId: projId,
-          externalProviderKind: providerJob.externalProviderKind,
-          externalJobId: providerJob.externalJobId,
-          externalTaskId: providerJob.externalTaskId,
-        });
-        const queueFilter = resolveDefaultJobContentEditorQueueFilter(job);
-
-        if (encodedJobId) {
-          return (
-            <TmsLiveJobFilesSection
-              organizationSlug={orgSlug}
-              projectId={projId}
-              encodedJobId={encodedJobId}
-              highlightLocale={providerJob.externalTargetLocales?.[0] ?? null}
-              queueFilter={queueFilter}
-            />
-          );
-        }
-
-        return (
-          <SyncedJobSourceFilesSection
-            organizationSlug={orgSlug}
-            projectId={projId}
-            encodedJobId={jobId}
-            providerKind={providerJob.externalProviderKind}
-            sourceFiles={providerJob.providerSourceFiles ?? []}
-            highlightLocale={providerJob.externalTargetLocales?.[0] ?? null}
+    <JobFoldedFiles
+      renderFiles={() =>
+        encodedJobId ? (
+          <TmsLiveJobFilesSection
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            encodedJobId={encodedJobId}
+            highlightLocale={highlightLocale}
             queueFilter={queueFilter}
           />
-        );
-      }}
+        ) : (
+          <SyncedJobSourceFilesSection
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            encodedJobId={jobId}
+            providerKind={job.externalProviderKind}
+            sourceFiles={job.providerSourceFiles ?? []}
+            highlightLocale={highlightLocale}
+            queueFilter={queueFilter}
+          />
+        )
+      }
     />
   );
 }

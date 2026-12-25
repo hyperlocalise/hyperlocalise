@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -14,7 +12,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const providerLiveJobDetailViewMessages = defineMessages({
+export const jobTmsActionsMessages = defineMessages({
   openInProvider: {
     defaultMessage: "Open in {providerKind}",
     id: "QUaCchKL7u",

@@ -52,7 +52,8 @@ import {
   type JobsScope,
   type JobsStatusFilter,
 } from "./job-row";
-import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
+import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
+import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
@@ -153,7 +154,7 @@ const renderProductionJobsError: JobsErrorRenderer = ({ error, organizationSlug 
     );
   }
 
-  return <JobsPageErrorMessage error={error} />;
+  return <JobsLoadError error={error} />;
 };
 
 function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): JobRow[] {

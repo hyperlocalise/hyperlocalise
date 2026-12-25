@@ -28,6 +28,7 @@ import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-acti
 import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { contentEditorKeyTaskDialogMessages as dialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { keyTranslationJobToastMessages as toastMessages } from "@/components/content-editor/project-file/key-translation-job-toast.messages";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
@@ -190,7 +191,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
           timeout: UI_TIMEOUT_MS,
         });
         await expectFailureNotice(page, jobFailureCodeMessages.modelRequestRejected);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().waitFor();
+        await jobButton(page, jobActionsMessages.retryJob).first().waitFor();
 
         const failureCounts = { model_request_rejected: 2 };
         const job = await readJob(jobId);
@@ -316,7 +317,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
 
         await openJobPage(page, project, jobId);
         await expectFailureNotice(page, jobFailureCodeMessages.modelRateLimited);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
+        await jobButton(page, jobActionsMessages.retryJob).first().click();
         await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
 
         await vi.waitFor(async () => {

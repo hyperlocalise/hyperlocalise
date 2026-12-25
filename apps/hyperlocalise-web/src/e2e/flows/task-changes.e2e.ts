@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { jobCatPageContentMessages as jobEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/strings/_components/job-content-editor-page-content.messages";
 import { fileDeleteDialogMessages as deleteMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
@@ -355,7 +356,7 @@ describe("a person's task when something around it changes", () => {
 
       const aiJobId = (await readJob(edit.id)).afterJobId!;
       await openJobPage(page, project, aiJobId);
-      await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(aiJobId)).status).toBe("succeeded");
@@ -397,7 +398,7 @@ describe("a person's task when something around it changes", () => {
 
       const retried = await stuckChain();
       await openJobPage(page, project, retried.aiJobId);
-      await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(retried.aiJobId)).status).toBe("succeeded");
@@ -410,8 +411,8 @@ describe("a person's task when something around it changes", () => {
 
       const givenUp = await stuckChain();
       await openJobPage(page, project, givenUp.aiJobId);
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
       await waitForDone(page, jobMessages.jobMarkedAsFailed);
       expect(await readJob(givenUp.aiJobId)).toMatchObject({
         status: "failed",
@@ -611,8 +612,8 @@ describe("a person's task when something around it changes", () => {
       await markDoneAs(pia, proofread);
 
       await openTask(page, project, edit);
-      await jobButton(page, jobMessages.reopenTask).click({ timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.reopenTask);
+      await jobButton(page, jobStatusDialogsMessages.reopenTask).click({ timeout: UI_TIMEOUT_MS });
+      await confirmInDialog(page, jobStatusDialogsMessages.reopenTask);
       await expectFailure(page, uiText(jobMessages.laterStepFinished));
       expect(await readStatuses([edit.id, proofread.id])).toEqual(["succeeded", "succeeded"]);
 
@@ -754,7 +755,7 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, task);
       await page
         .getByTestId("page-job-detail")
-        .getByRole("link", { name: uiText(jobMessages.openEditor) })
+        .getByRole("link", { name: uiText(jobActionsMessages.openEditor) })
         .click({ timeout: UI_TIMEOUT_MS });
       await page
         .getByText(uiText(jobEditorMessages.sourceFileNoLongerLinked))

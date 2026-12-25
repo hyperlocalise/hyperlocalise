@@ -27,7 +27,7 @@ import { importTranslationsDialogMessages as importMessages } from "@/packages/f
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
-import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
@@ -151,7 +151,9 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       .getByText(new RegExp(`^${TASK}`))
       .first();
   const openEditor = (page: Page, locale: AppLocale) =>
-    page.getByRole("link", { name: uiText(jobMessages.openEditor, undefined, locale) }).first();
+    page
+      .getByRole("link", { name: uiText(jobActionsMessages.openEditor, undefined, locale) })
+      .first();
   return [
     {
       name: "Files",

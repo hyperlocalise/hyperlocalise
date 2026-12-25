@@ -22,6 +22,8 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { taskAudienceFieldMessages } from "@/packages/jobs/completing-jobs/task-audience-field.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
@@ -435,7 +437,7 @@ describe("a task given out automatically", () => {
       await openTask(page, project, task);
       await jobButton(page, taskAnswerMessages.accept).click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, taskAnswerMessages.accepted);
-      await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
       await waitForDoneOrToast(page, jobMessages.taskReleased);
       await expectOwner(task, ben);
       await announceChanges([task]);
@@ -542,7 +544,7 @@ describe("who a task is offered to", () => {
       await openTask(page, project, task);
       const dialog = await openDialog(
         page,
-        jobButton(page, jobMessages.editTaskAudience),
+        jobButton(page, taskAudienceFieldMessages.editTaskAudience),
         uiText(taskAudienceDialogMessages.title),
       );
       await chooseOption(

@@ -60,7 +60,7 @@ import {
 import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
-import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
+import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 
@@ -133,11 +133,11 @@ const liveSourceFiles: ProjectFileRecord[] = [
 
 function syncedProviderMain() {
   return (
-    <JobProviderDetailSectionView
+    <JobProviderDetailSection
       job={syncedJobFields}
+      jobId={syncedJob.id}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      showProviderMetadata={false}
     />
   );
 }

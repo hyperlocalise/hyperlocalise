@@ -21,7 +21,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
@@ -567,7 +567,7 @@ export async function openTaskFromMyJobs(
     timeout: UI_TIMEOUT_MS,
   });
   await page
-    .getByText(uiText(nativeJobDetailContentMessages.openEditor))
+    .getByText(uiText(jobActionsMessages.openEditor))
     .first()
     .click({ timeout: UI_TIMEOUT_MS });
 }
