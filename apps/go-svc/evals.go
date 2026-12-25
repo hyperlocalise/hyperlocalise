@@ -107,6 +107,7 @@ func evalModel(value string) (string, error) {
 type evalTestSet struct {
 	ID           string    `json:"id"`
 	ProjectID    string    `json:"projectId"`
+	ProjectName  string    `json:"projectName"`
 	Name         string    `json:"name"`
 	SourceLocale string    `json:"sourceLocale"`
 	TargetLocale string    `json:"targetLocale"`
@@ -116,24 +117,26 @@ type evalTestSet struct {
 	EstimatedCalls int `json:"estimatedCalls"`
 }
 
-func (api *evalAPI) testSets(ctx context.Context, organizationID, id string) ([]evalTestSet, error) {
+// testSets gives the newest test sets, or those with the ids.
+func (api *evalAPI) testSets(ctx context.Context, organizationID string, ids ...string) ([]evalTestSet, error) {
 	rows, err := api.pool.Query(ctx, `
-        select id::text, project_id, name, source_locale, target_locale, string_count, created_at
-        from eval_test_sets where organization_id = $1 and ($2 = '' or id = nullif($2, '')::uuid)
-        order by created_at desc, id limit $3`, organizationID, id, evalListLimit)
+        select t.id::text, t.project_id, p.name, t.name, t.source_locale, t.target_locale, t.string_count, t.created_at
+        from eval_test_sets t join projects p on p.id = t.project_id
+        where t.organization_id = $1 and ($2::text[] is null or t.id = any($2::text[]::uuid[]))
+        order by t.created_at desc, t.id limit $3`, organizationID, ids, evalListLimit)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (evalTestSet, error) {
 		var set evalTestSet
-		err := row.Scan(&set.ID, &set.ProjectID, &set.Name, &set.SourceLocale, &set.TargetLocale, &set.StringCount, &set.CreatedAt)
+		err := row.Scan(&set.ID, &set.ProjectID, &set.ProjectName, &set.Name, &set.SourceLocale, &set.TargetLocale, &set.StringCount, &set.CreatedAt)
 		set.EstimatedCalls = evals.EstimateCalls(set.StringCount)
 		return set, err
 	})
 }
 
 func (api *evalAPI) listTestSets(r *http.Request, actor workspaceActor) (any, int, error) {
-	sets, err := api.testSets(r.Context(), actor.organizationID, "")
+	sets, err := api.testSets(r.Context(), actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -212,14 +215,21 @@ func scanEvalVersion(row pgx.CollectableRow) (evalVersion, error) {
 	return version, err
 }
 
-func (api *evalAPI) listVersions(r *http.Request, actor workspaceActor) (any, int, error) {
-	rows, err := api.pool.Query(r.Context(), `
+// versions gives the newest versions, or those with the ids.
+func (api *evalAPI) versions(ctx context.Context, organizationID string, ids ...string) ([]evalVersion, error) {
+	limit := max(evalListLimit, len(ids))
+	rows, err := api.pool.Query(ctx, `
         select `+evalVersionColumns+` from eval_versions
-        where organization_id = $1 order by created_at desc, id limit $2`, actor.organizationID, evalListLimit)
+        where organization_id = $1 and ($2::text[] is null or id = any($2::text[]::uuid[]))
+        order by created_at desc, id limit $3`, organizationID, ids, limit)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	versions, err := pgx.CollectRows(rows, scanEvalVersion)
+	return pgx.CollectRows(rows, scanEvalVersion)
+}
+
+func (api *evalAPI) listVersions(r *http.Request, actor workspaceActor) (any, int, error) {
+	versions, err := api.versions(r.Context(), actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -317,12 +327,35 @@ func (api *evalAPI) run(ctx context.Context, organizationID, id string) (evalRun
 	return runs[0], nil
 }
 
+// runParts gives the versions and test sets that runs are about, however old they are, so that a page
+// can name them.
+func (api *evalAPI) runParts(ctx context.Context, organizationID string, runs []evalRun) ([]evalVersion, []evalTestSet, error) {
+	if len(runs) == 0 {
+		return []evalVersion{}, []evalTestSet{}, nil
+	}
+	versionIDs, setIDs := make([]string, 0, 2*len(runs)), make([]string, 0, len(runs))
+	for _, run := range runs {
+		versionIDs = append(versionIDs, run.BaselineVersionID, run.CandidateVersionID)
+		setIDs = append(setIDs, run.TestSetID)
+	}
+	versions, err := api.versions(ctx, organizationID, versionIDs...)
+	if err != nil {
+		return nil, nil, err
+	}
+	sets, err := api.testSets(ctx, organizationID, setIDs...)
+	return versions, sets, err
+}
+
 func (api *evalAPI) listRuns(r *http.Request, actor workspaceActor) (any, int, error) {
 	runs, err := api.runs(r.Context(), actor.organizationID, "")
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"runs": runs}, http.StatusOK, nil
+	versions, sets, err := api.runParts(r.Context(), actor.organizationID, runs)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"runs": runs, "versions": versions, "testSets": sets}, http.StatusOK, nil
 }
 
 func (api *evalAPI) createRun(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -456,7 +489,11 @@ func (api *evalAPI) getRun(r *http.Request, actor workspaceActor) (any, int, err
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"run": run, "judgeCheck": check}, http.StatusOK, nil
+	versions, sets, err := api.runParts(r.Context(), actor.organizationID, []evalRun{run})
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"run": run, "judgeCheck": check, "versions": versions, "testSets": sets}, http.StatusOK, nil
 }
 
 // cancelRun ends a run. Its next model call is refused; what was compared so far stays readable.

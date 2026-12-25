@@ -15,6 +15,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
@@ -25,6 +26,8 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { queryChange, sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 
@@ -58,6 +61,7 @@ export function ContentEditorLinkedIssuesDialog({
   const queryClient = useQueryClient();
   const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
+  const reads = useHarmoniaReads();
   const [createOpen, setCreateOpen] = useState(false);
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [linkSearch, setLinkSearch] = useState("");
@@ -127,27 +131,46 @@ export function ContentEditorLinkedIssuesDialog({
     linkedIssuesQuery.dataUpdatedAt,
   );
 
+  const saveLink = async (
+    issueId: string,
+    change: Record<string, string | null>,
+    failed: string,
+  ) => {
+    const intent = queryChange(issueId, change);
+    if (intent && reads?.canEditQueries(projectId)) {
+      // A refusal comes much later here, once the connection is back.
+      await sendQueryEdit(reads, projectId, intent, (error) => toast.error(error.message));
+      return;
+    }
+    await whenOnline();
+    try {
+      await goSvcClient.issueSheet.update(organizationSlug, projectId, issueId, change);
+    } catch (error) {
+      throw new Error(goSvcErrorMessage(error, failed), { cause: error });
+    }
+  };
+  // Without this a change made offline would wait in the page, and be lost with it.
+  const networkMode = reads ? "always" : "online";
   const done = useDoneMark();
   const unlinked = useRemovedRow(linkedIssues, issueKey, `${open}:${translationKeyId}`);
 
   const linkIssue = useMutation({
+    networkMode,
     mutationFn: async (issueId: string) => {
       if (!segment?.translationKeyId) {
         throw new Error(intl.formatMessage(messages.linkingUnavailable));
       }
-      try {
-        return await goSvcClient.issueSheet.update(organizationSlug, projectId, issueId, {
+      await saveLink(
+        issueId,
+        {
           translationKeyId: segment.translationKeyId,
           segmentId: segment.segmentId,
           sourcePath: segment.sourcePath,
           targetLocale: segment.targetLocale,
           linkKind: "content_editor_segment",
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.linkFailed)), {
-          cause: error,
-        });
-      }
+        },
+        intl.formatMessage(messages.linkFailed),
+      );
     },
     onSuccess: async (_issue, issueId) => {
       setLinkPickerOpen(false);
@@ -165,17 +188,9 @@ export function ContentEditorLinkedIssuesDialog({
   });
 
   const unlinkIssue = useMutation({
-    mutationFn: async (issueId: string) => {
-      try {
-        return await goSvcClient.issueSheet.update(organizationSlug, projectId, issueId, {
-          translationKeyId: null,
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.unlinkFailed)), {
-          cause: error,
-        });
-      }
-    },
+    networkMode,
+    mutationFn: (issueId: string) =>
+      saveLink(issueId, { translationKeyId: null }, intl.formatMessage(messages.unlinkFailed)),
     onSuccess: async (_issue, issueId) => {
       const issue = linkedIssues.find(({ id }) => id === issueId);
       if (issue) unlinked.remove(issue, intl.formatMessage(messages.unlinked), { canUndo: true });

@@ -30,7 +30,7 @@ import {
   useSyncConnections,
 } from "./content-sync-requests";
 
-/** Sets up a new repository sync of a project, then opens its page. */
+/** Sets up a new sync of a project, then opens its page. */
 export function ProjectCreateSyncDialog({
   organizationSlug,
   projectId,
@@ -50,6 +50,7 @@ export function ProjectCreateSyncDialog({
     projectId,
     syncId: null,
     gitlabConnectionId: draft?.gitlabConnectionId || null,
+    contentfulConnectionId: (draft?.provider === "contentful" && draft.connectionId) || null,
     enabled: true,
   });
 

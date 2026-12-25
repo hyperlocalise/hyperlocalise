@@ -44,7 +44,9 @@ export function contentSyncBody(draft: SyncDraft) {
       providerFolder: draft.providerFolder.trim(),
       projectFolder: draft.projectFolder.trim(),
       ...(draft.branch.trim() ? { branch: draft.branch.trim() } : {}),
-      pathTemplate: draft.pathTemplate.trim(),
+      ...(draft.provider === "contentful"
+        ? { contentTypeIds: draft.contentTypeIds }
+        : { pathTemplate: draft.pathTemplate.trim() }),
       ...(draft.importExistingTranslations
         ? {
             importExistingTranslations: true,
@@ -61,12 +63,13 @@ export function contentSyncBody(draft: SyncDraft) {
   };
 }
 
-/** Loads the repositories to choose from. */
+/** Loads the repositories and the Contentful content types to choose from. */
 export function useSyncConnections({
   organizationSlug,
   projectId,
   syncId,
   gitlabConnectionId,
+  contentfulConnectionId,
   enabled,
 }: {
   organizationSlug: string;
@@ -75,6 +78,8 @@ export function useSyncConnections({
   syncId: string | null;
   /** The chosen connection. Null asks for the saved sync's, else the default one. */
   gitlabConnectionId: string | null;
+  /** The connection whose content types to load. Null asks for the saved sync's, else the first. */
+  contentfulConnectionId: string | null;
   enabled: boolean;
 }): SyncConnectionsLoad {
   const intl = useIntl();
@@ -86,6 +91,7 @@ export function useSyncConnections({
       syncId,
       "connections",
       gitlabConnectionId,
+      contentfulConnectionId,
     ],
     enabled,
     queryFn: async () => {
@@ -94,6 +100,7 @@ export function useSyncConnections({
         query: {
           ...(syncId ? { syncId } : {}),
           ...(gitlabConnectionId ? { gitlabConnectionId } : {}),
+          ...(contentfulConnectionId ? { contentfulConnectionId } : {}),
         },
       });
       if (!response.ok) {

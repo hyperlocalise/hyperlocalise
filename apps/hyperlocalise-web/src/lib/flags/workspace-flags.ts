@@ -32,6 +32,7 @@ import {
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
+  WORKSPACE_EVALS_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
@@ -63,6 +64,13 @@ export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   defaultValue: false,
   description:
     "Conversational agent glossary search (native and Crowdin) for terminology-safe advice.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EVALS_FLAG,
+  defaultValue: false,
+  description: "Evals that compare two models or prompts on approved strings.",
   adapter: workosAdapter(),
 });
 
@@ -356,4 +364,22 @@ export async function getWorkspaceFeatureFlagEnabled(
   } catch {
     return false;
   }
+}
+
+export async function requireWorkspaceFeatureFlag(
+  workspaceFlag: Flag<boolean, WorkosFlagEntities>,
+  auth: Pick<AppAuthContext, "activeOrganization" | "user">,
+) {
+  const enabled = await workspaceFlag.run({ identify: () => createWorkosIdentify(auth) });
+
+  if (enabled) {
+    return;
+  }
+
+  const organizationSlug = auth.activeOrganization.slug;
+  if (organizationSlug) {
+    redirect(`/org/${organizationSlug}/dashboard?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`);
+  }
+
+  redirect("/auth/select-organization");
 }

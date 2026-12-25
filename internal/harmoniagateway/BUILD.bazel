@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "harmoniagateway",
     srcs = [
+        "access-pass.go",
         "conn.go",
         "drain.go",
         "gateway.go",
@@ -30,6 +31,7 @@ go_library(
 go_test(
     name = "harmoniagateway_test",
     srcs = [
+        "access-pass_test.go",
         "drain_test.go",
         "gateway_test.go",
         "scope_test.go",

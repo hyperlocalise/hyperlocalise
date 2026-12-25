@@ -36,13 +36,13 @@ export const syncPageMessages = defineMessages({
     description: "Button that opens a menu of ways to bring content into a project",
   },
   addRepository: {
-    defaultMessage: "GitHub, GitLab or Bitbucket repository",
-    id: "apPuDKngah",
-    description: "Menu item that sets up a new repository sync in a project",
+    defaultMessage: "GitHub, GitLab, Bitbucket or Contentful",
+    id: "YO+ywz1TAa",
+    description: "Menu item that sets up a new sync in a project; the names are products",
   },
   addRepositoryHint: {
-    defaultMessage: "Pull source files, send translations back",
-    id: "e2eJH1qkSf",
+    defaultMessage: "Bring in source text, send translations back",
+    id: "HOH1x+XMQg",
     description: "Hint under the menu item for a new repository sync",
   },
   addAutomation: {
@@ -52,8 +52,8 @@ export const syncPageMessages = defineMessages({
       "Menu item that starts a new automation which brings content in from another service",
   },
   addAutomationHint: {
-    defaultMessage: "Contentful, Zendesk, Notion, HubSpot and more",
-    id: "E2Em5NYGfH",
+    defaultMessage: "Zendesk, Notion, Webflow, HubSpot and more",
+    id: "FuTDNQw0RJ",
     description: "Hint under the menu item for other services; the names are products",
   },
   upload: {

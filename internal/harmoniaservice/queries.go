@@ -70,6 +70,11 @@ func (a QueryAuthorizer) access(ctx context.Context, identity harmoniagateway.Id
 // QueryStore reads a project's queries, with their column values, and their replies.
 type QueryStore struct{ Pool contenteditor.Pool }
 
+// queryVersionSQL is the version of the query i: when it or one of its column values was last
+// written, whichever is later. A value has its own time, and leaves the query's alone.
+const queryVersionSQL = `(extract(epoch from greatest(i.updated_at, (
+                select max(v.updated_at) from issue_sheet_row_values v where v.issue_id = i.id))) * 1000000)::bigint`
+
 // queryReads read each kind of row in a project: $1 organization, $2 project. Changes are looked up
 // by the id column.
 var queryReads = []struct {
@@ -88,7 +93,7 @@ var queryReads = []struct {
             coalesce(k.key, ''), coalesce(k.source_text, ''), coalesce(i.metadata #>> '{qaFinding,checkType}', ''),
             (select jsonb_object_agg(c.key, v.value) from issue_sheet_row_values v
                 join issue_sheet_columns c on c.id = v.column_id where v.issue_id = i.id),
-            i.created_at, i.updated_at, i.resolved_at
+            i.created_at, i.updated_at, i.resolved_at, ` + queryVersionSQL + `
         from issue_sheet_issues i
         left join users reporter on reporter.id = i.reporter_user_id
         left join users assignee on assignee.id = i.assignee_user_id
@@ -212,7 +217,7 @@ func scanQueryRecord(kind harmoniafeed.EntityKind, row pgx.Row) (*harmoniav1.Rec
 		&q.LinkKind, &q.LinkLabel, &q.LinkUrl, &q.ExternalRef, &q.TemplateKey,
 		&q.ReporterUserId, &reporterFirst, &reporterLast, &reporterEmail,
 		&q.AssigneeUserId, &assigneeFirst, &assigneeLast, &assigneeEmail,
-		&q.KeyName, &q.SourceText, &q.QaCheckType, &values, &createdAt, &updatedAt, &resolvedAt); err != nil {
+		&q.KeyName, &q.SourceText, &q.QaCheckType, &values, &createdAt, &updatedAt, &resolvedAt, &q.Version); err != nil {
 		return nil, err
 	}
 	var err error
@@ -223,7 +228,6 @@ func scanQueryRecord(kind harmoniafeed.EntityKind, row pgx.Row) (*harmoniav1.Rec
 	q.AssigneeName = memberName(assigneeFirst, assigneeLast, assigneeEmail)
 	q.CreatedAt, q.UpdatedAt = timestamppb.New(createdAt), timestamppb.New(updatedAt)
 	q.ResolvedAt = optionalTimestamp(resolvedAt)
-	q.Version = updatedAt.UnixMicro()
 	return &harmoniav1.Record{Entity: &harmoniav1.Record_Query{Query: q}}, nil
 }
 

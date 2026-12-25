@@ -85,6 +85,8 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 	sets, _ := c.call(http.MethodGet, "/test-sets", "", http.StatusOK)["testSets"].([]any)
 	require.Len(t, sets, 1)
 	require.Subset(t, sets[0], map[string]any{"id": setID, "stringCount": 40.0, "estimatedCalls": 160.0, "sourceLocale": "en-US"})
+	set, _ := sets[0].(map[string]any)
+	require.NotEmpty(t, set["projectName"])
 
 	today := c.create("/versions", "version", `{"name":"Today","model":"openai/gpt-6-luna"}`)
 	other := c.create("/versions", "version", `{"name":"With examples","model":"anthropic/claude-sonnet-5","basePrompt":"Be brief.","exampleCount":3}`)
@@ -136,8 +138,14 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 	require.Equal(t, 39, judged)
 	require.Positive(t, sides[true])
 	require.Positive(t, sides[false])
-	require.Subset(t, c.call(http.MethodGet, "/runs/"+runID, "", http.StatusOK)["judgeCheck"],
-		map[string]any{"status": "unchecked", "choices": 39.0, "agreement": 1.0})
+	one := c.call(http.MethodGet, "/runs/"+runID, "", http.StatusOK)
+	require.Subset(t, one["judgeCheck"], map[string]any{"status": "unchecked", "choices": 39.0, "agreement": 1.0})
+	// The page names what a run compared, also when newer versions fill the list.
+	c.create("/versions", "version", `{"name":"Newer","model":"openai/gpt-6-luna"}`)
+	for _, answer := range []map[string]any{one, c.call(http.MethodGet, "/runs", "", http.StatusOK)} {
+		require.Len(t, answer["versions"], 2)
+		require.Len(t, answer["testSets"], 1)
+	}
 
 	require.Subset(t, c.call(http.MethodPost, "/runs/"+runID+"/cancel", "", http.StatusOK)["run"], map[string]any{"status": "cancelled"})
 	c.call(http.MethodPost, "/runs/"+runID+"/cancel", "", http.StatusConflict)

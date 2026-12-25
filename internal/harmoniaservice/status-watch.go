@@ -28,8 +28,11 @@ const (
 // the projects that someone follows with what was going on a moment ago, in one query for all of
 // them. It asks nothing while nobody follows a project.
 type StatusWatcher struct {
+	// key names what a scope follows: its project here, a list in ListWatcher.
+	key      func(*harmoniav1.Scope) string
 	read     func(ctx context.Context, projects []string) (statusReading, error)
 	interval time.Duration
+	timeout  time.Duration // of a read, 0 for one that has its own limits
 	wake     chan struct{}
 
 	mu       sync.Mutex
@@ -47,7 +50,7 @@ func NewStatusWatcher(db contenteditor.DB) *StatusWatcher {
 
 func newStatusWatcher(read func(context.Context, []string) (statusReading, error), interval time.Duration) *StatusWatcher {
 	return &StatusWatcher{
-		read: read, interval: interval, wake: make(chan struct{}, 1), projects: map[string]*watchedProject{},
+		key: (*harmoniav1.Scope).GetProjectId, read: read, interval: interval, timeout: statusPollTimeout, wake: make(chan struct{}, 1), projects: map[string]*watchedProject{},
 	}
 }
 
@@ -61,6 +64,9 @@ type statusReading struct {
 	cursor string
 	// marks holds, by project, all that clients see of each status. A status that ended has none.
 	marks map[string]map[statusKey]string
+	// failed holds the projects that could not be read, when others could.
+	failed map[string]error
+	took   time.Duration // only listReader uses it
 }
 
 type watchedProject struct {
@@ -105,7 +111,7 @@ func (s *statusSubscription) Close() {
 // everything that changes after it returns is delivered: read the snapshot after it.
 func (w *StatusWatcher) Watch(ctx context.Context, scope *harmoniav1.Scope) (harmoniagateway.FeedSubscription, error) {
 	s := &statusSubscription{
-		watcher: w, projectID: scope.GetProjectId(),
+		watcher: w, projectID: w.key(scope),
 		batches: make(chan harmoniafeed.Batch, statusBuffer), ended: make(chan struct{}),
 	}
 	w.mu.Lock()
@@ -142,6 +148,18 @@ func (w *StatusWatcher) Watch(ctx context.Context, scope *harmoniav1.Scope) (har
 	return s, nil
 }
 
+// current is the last reading of what a key names. It has one from when Watch returns until the
+// last subscription to it ends.
+func (w *StatusWatcher) current(key string) (marks map[statusKey]string, cursor string, ok bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	project := w.projects[key]
+	if project == nil || !project.isReady() {
+		return nil, "", false
+	}
+	return project.marks, project.cursor, true
+}
+
 // Run polls until ctx is done, then ends every subscription with ErrClosed.
 func (w *StatusWatcher) Run(ctx context.Context) {
 	defer w.close()
@@ -171,7 +189,10 @@ func (w *StatusWatcher) poll(ctx context.Context) {
 		return
 	}
 
-	readCtx, cancel := context.WithTimeout(ctx, statusPollTimeout)
+	readCtx, cancel := ctx, context.CancelFunc(func() {})
+	if w.timeout > 0 {
+		readCtx, cancel = context.WithTimeout(ctx, w.timeout)
+	}
 	reading, err := w.read(readCtx, ids)
 	cancel()
 	if ctx.Err() != nil {
@@ -187,11 +208,7 @@ func (w *StatusWatcher) poll(ctx context.Context) {
 		// Those who follow already stay: the next good read finds what they missed. Those who are
 		// still joining go back to polling, and try again later.
 		for _, project := range watched {
-			if !project.isReady() {
-				for s := range project.subs {
-					w.endLocked(s, err)
-				}
-			}
+			w.refuseJoiningLocked(project, err)
 		}
 		return
 	}
@@ -202,6 +219,10 @@ func (w *StatusWatcher) poll(ctx context.Context) {
 	for id, project := range watched {
 		if w.projects[id] != project {
 			continue // everyone left, or left and came back, during the read
+		}
+		if err := reading.failed[id]; err != nil {
+			w.refuseJoiningLocked(project, err)
+			continue
 		}
 		marks := reading.marks[id]
 		wasReady := project.isReady()
@@ -217,6 +238,16 @@ func (w *StatusWatcher) poll(ctx context.Context) {
 		for s := range project.subs {
 			w.sendLocked(s, harmoniafeed.Batch{Cursor: reading.cursor, Changes: changes})
 		}
+	}
+}
+
+// refuseJoiningLocked ends the subscriptions that still wait for the project's first reading.
+func (w *StatusWatcher) refuseJoiningLocked(project *watchedProject, err error) {
+	if project.isReady() {
+		return
+	}
+	for s := range project.subs {
+		w.endLocked(s, err)
 	}
 }
 

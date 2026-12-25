@@ -54,7 +54,7 @@ export function GuidelineDocumentDetailContent({
     refetchInterval: ({ state }) =>
       guidelineDocumentsRefetchInterval(state.data ? [state.data] : undefined),
   });
-  const document = documentQuery.isError ? undefined : documentQuery.data;
+  const document = documentQuery.data;
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({

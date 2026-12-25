@@ -93,7 +93,7 @@ function loadState(query: { isLoading: boolean; isError: boolean }): OverviewLoa
 function progressState(
   query: UseQueryResult<Parameters<typeof summarizeOverviewProgress>[0]>,
 ): OverviewProgressState {
-  if (query.isError) return { status: "unavailable" };
+  if (query.isLoadingError) return { status: "unavailable" };
   if (!query.data) return { status: "loading" };
   const progress = summarizeOverviewProgress(query.data);
   return progress ? { status: "ready", progress } : { status: "unavailable" };

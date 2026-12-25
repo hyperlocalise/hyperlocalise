@@ -53,6 +53,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/domains/hyperlocalise-com/keywords", "Keywords"],
     ["/org/acme/glossaries", "Glossaries"],
     ["/org/acme/glossaries/glos_1", "glos_1"],
+    ["/org/acme/evals", "Evals"],
     ["/org/acme/hyperlab", "Hyperlab"],
     ["/org/acme/hyperlab/experiments", "Experiments"],
     ["/org/acme/hyperlab/audiences", "Audiences"],

@@ -37,7 +37,8 @@ function useWebhookProjects(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!response.ok) {
-        return [] as WebhookProjectOption[];
+        // An empty list would be kept as the workspace's projects, which other pages read too.
+        throw new Error(`Projects could not be loaded (${response.status})`);
       }
       return ((await response.json()).projects ?? []) as WebhookProjectOption[];
     },

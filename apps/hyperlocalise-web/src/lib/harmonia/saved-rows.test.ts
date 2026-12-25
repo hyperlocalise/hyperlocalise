@@ -19,6 +19,7 @@ import { ContentEditorSavedQueues } from "@/components/content-editor/project-fi
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import { emptyCache, pendingEdit, type Owner } from "./replica";
+import { SAVED_LISTS_DATABASE } from "./saved-lists-database";
 import {
   clearSavedRows,
   clearSavedRowsForSignOut,
@@ -78,6 +79,30 @@ describe("saved rows", () => {
     expect(await load(alice)).toBe(false);
     await new ContentEditorSavedQueues(alice).save("list", list);
     expect(await load(alice)).toBe(false);
+  });
+
+  it("drops the lists that a newer version of the app saved", async () => {
+    const open = () =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(SAVED_LISTS_DATABASE, 99);
+        request.onupgradeneeded = () => request.result.createObjectStore("later");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const keys = (db: IDBDatabase) =>
+      new Promise((resolve) => {
+        const request = db.transaction("later").objectStore("later").getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+    const db = await open();
+    const store = db.transaction("later", "readwrite").objectStore("later");
+    for (const { userId, organizationId } of [alice, bob])
+      store.put({}, [userId, organizationId, "list"]);
+    await clearSavedRows(alice);
+    expect(await keys(db)).toEqual([["alice", "org", "list"]]);
+    await clearSavedRows();
+    expect(await keys(db)).toEqual([]);
+    db.close();
   });
 
   it("drops all rows on sign-out and keeps edits that were not sent", async () => {
