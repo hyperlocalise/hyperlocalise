@@ -100,6 +100,7 @@ export class ContentEditorResults {
         return;
       }
       const description = [detail, ...reasons].filter(Boolean).join(" ") || undefined;
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The editor is closed, so there is no place left in it.
       toast.success(title, { description, action });
       return;
     }

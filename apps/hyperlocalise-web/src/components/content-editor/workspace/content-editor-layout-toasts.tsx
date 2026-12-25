@@ -40,6 +40,7 @@ export function ContentEditorLayoutToasts() {
           toast.dismiss(CONTENT_EDITOR_LAYOUT_TOAST_ID);
           return;
         }
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- A closed or moved panel has no place left to offer Undo.
         toast(formatContentEditorLayoutChange(intl, change.summary), {
           id: CONTENT_EDITOR_LAYOUT_TOAST_ID,
           action: {
@@ -52,6 +53,7 @@ export function ContentEditorLayoutToasts() {
     const disposeBlocked = reaction(
       () => layout.blockedChangeCount,
       () => {
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The panel snapped back and can be small, so it has no room to offer Unlock.
         toast(intl.formatMessage(messages.lockedToast), {
           id: CONTENT_EDITOR_LAYOUT_TOAST_ID,
           action: {

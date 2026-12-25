@@ -16,7 +16,6 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightIcon, LinkBreakIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
@@ -34,11 +33,14 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
@@ -48,6 +50,8 @@ import { issueStatusLabel } from "@/packages/queries/tracking-queries/issue-labe
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 
 import { contentEditorLinkedIssuesDialogMessages as messages } from "./content-editor-linked-issues-dialog.messages";
+
+const issueKey = (issue: { id: string }) => issue.id;
 
 export type ContentEditorLinkedIssueSegmentContext = {
   segmentId: string;
@@ -144,6 +148,9 @@ export function ContentEditorLinkedIssuesDialog({
     linkedIssuesQuery.dataUpdatedAt,
   );
 
+  const done = useDoneMark();
+  const unlinked = useRemovedRow(linkedIssues, issueKey, `${open}:${translationKeyId}`);
+
   const linkIssue = useMutation({
     mutationFn: async (issueId: string) => {
       if (!segment?.translationKeyId) {
@@ -163,11 +170,12 @@ export function ContentEditorLinkedIssuesDialog({
         });
       }
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.linked));
+    onSuccess: async (_issue, issueId) => {
       setLinkPickerOpen(false);
       setLinkSearch("");
       await invalidateLinked();
+      unlinked.clear();
+      done.show(intl.formatMessage(messages.linked), issueId);
     },
     onMutate: failure.clear,
     onError: (error) => {
@@ -189,8 +197,9 @@ export function ContentEditorLinkedIssuesDialog({
         });
       }
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.unlinked));
+    onSuccess: async (_issue, issueId) => {
+      const issue = linkedIssues.find(({ id }) => id === issueId);
+      if (issue) unlinked.remove(issue, intl.formatMessage(messages.unlinked), { canUndo: true });
       await invalidateLinked();
     },
     onMutate: failure.clear,
@@ -333,13 +342,13 @@ export function ContentEditorLinkedIssuesDialog({
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void linkedIssuesQuery.refetch()}
           />
-        ) : linkedIssues.length === 0 ? (
+        ) : unlinked.rows.length === 0 ? (
           <Text size="small" tone="subtle">
             <FormattedMessage {...messages.emptyLinked} />
           </Text>
         ) : (
           <List spacing="1.5u">
-            {linkedIssues.map((issue) => (
+            {unlinked.rows.map((issue) => (
               <ListItem key={issue.id}>
                 <Row spacing="1u" alignY="start" constrainChildren={false}>
                   <Box display="flex" paddingTop="0.5u">
@@ -349,28 +358,31 @@ export function ContentEditorLinkedIssuesDialog({
                     <Text size="small" weight="medium" dir="auto" breakBehavior="anywhere">
                       {issue.title}
                     </Text>
-                    <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" constrainChildren={false}>
-                      <Text tagName="span" size="xsmall" tone="subtle">
-                        {issueStatusLabel(intl, issue.status)}
-                      </Text>
-                      {issue.identifier ? (
+                    {/* In place of the details, so the row keeps its size. */}
+                    {unlinked.markAt(issue.id) ?? done.markAt(issue.id) ?? (
+                      <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" constrainChildren={false}>
                         <Text tagName="span" size="xsmall" tone="subtle">
-                          {issue.identifier}
+                          {issueStatusLabel(intl, issue.status)}
                         </Text>
-                      ) : null}
-                      {issue.assignee ? (
-                        <Row spacing="0.5u" width="auto" minWidth="0" constrainChildren={false}>
-                          <PersonAvatar
-                            size="xs"
-                            userId={issue.assigneeUserId}
-                            name={issue.assignee}
-                          />
-                          <Text tagName="span" size="xsmall" tone="subtle" dir="auto">
-                            {issue.assignee}
+                        {issue.identifier ? (
+                          <Text tagName="span" size="xsmall" tone="subtle">
+                            {issue.identifier}
                           </Text>
-                        </Row>
-                      ) : null}
-                    </Row>
+                        ) : null}
+                        {issue.assignee ? (
+                          <Row spacing="0.5u" width="auto" minWidth="0" constrainChildren={false}>
+                            <PersonAvatar
+                              size="xs"
+                              userId={issue.assigneeUserId}
+                              name={issue.assignee}
+                            />
+                            <Text tagName="span" size="xsmall" tone="subtle" dir="auto">
+                              {issue.assignee}
+                            </Text>
+                          </Row>
+                        ) : null}
+                      </Row>
+                    )}
                   </Box>
                   <Row spacing="0" width="auto" constrainChildren={false}>
                     <Button
@@ -381,16 +393,27 @@ export function ContentEditorLinkedIssuesDialog({
                       <ArrowRightIcon data-icon="inline-start" />
                       <FormattedMessage {...messages.openIssue} />
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      pending={unlinkIssue.isPending && unlinkIssue.variables === issue.id}
-                      disabled={unlinkIssue.isPending}
-                      onClick={() => unlinkIssue.mutate(issue.id)}
-                    >
-                      <LinkBreakIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.unlink} />
-                    </Button>
+                    {unlinked.markAt(issue.id) ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        pending={linkIssue.isPending}
+                        onClick={() => linkIssue.mutate(issue.id)}
+                      >
+                        <FormattedMessage {...doneMarkMessages.undo} />
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        pending={unlinkIssue.isPending && unlinkIssue.variables === issue.id}
+                        disabled={unlinkIssue.isPending}
+                        onClick={() => unlinkIssue.mutate(issue.id)}
+                      >
+                        <LinkBreakIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.unlink} />
+                      </Button>
+                    )}
                   </Row>
                 </Row>
               </ListItem>
@@ -409,8 +432,9 @@ export function ContentEditorLinkedIssuesDialog({
           // CAT's fixed default, independent of the project's configured default template. Still
           // swappable or removable in the dialog before creating.
           initialTemplateKey="tpl_context_request"
-          onCreated={async () => {
+          onCreated={async (issue) => {
             await invalidateLinked();
+            done.show(intl.formatMessage(doneMarkMessages.added), issue.id);
           }}
         />
       ) : null}
