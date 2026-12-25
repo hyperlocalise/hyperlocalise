@@ -34,6 +34,7 @@ import {
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
+import { isScannedPdfCliOutput, scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { fileKeysByStoredKey, hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
@@ -147,6 +148,7 @@ import {
   pdfHlSourceFilename,
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
+import { readScannedPdf } from "./steps/scanned-pdf";
 import {
   INVALID_TRANSLATION_MODEL_MESSAGE,
   MACHINE_TRANSLATION_NOT_SUPPORTED,
@@ -384,6 +386,7 @@ const SELF_EXPLAINED_FAILURES: ReadonlySet<string> = new Set<FileTranslationWork
   "excel_target_column_missing",
   "pdf_render_failed",
   "pdf_script_unsupported",
+  "scanned_pdf_unreadable",
   "provider_key_rejected",
   "translation_model_key_missing",
   "machine_translation_not_supported",
@@ -474,7 +477,8 @@ function userFacingFailureReason(
 
   if (
     isFileTranslationWorkflowError(error) &&
-    (error.code === "excel_target_column_missing" ||
+    (error.code === "scanned_pdf_unreadable" ||
+      error.code === "excel_target_column_missing" ||
       error.code === "provider_key_rejected" ||
       CREDIT_REFUSALS.has(error.code))
   ) {
@@ -911,6 +915,7 @@ async function extractEntriesStep(
   if (!result.ok) {
     return {
       ok: false as const,
+      isScannedPdf: isScannedPdfCliOutput(result.output),
       exitCode: result.exitCode,
       kind: classifyCliFailureKind(result.output),
     };
@@ -1853,12 +1858,27 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     };
 
     stage = "extract";
-    const extracted = await extractEntriesStep(
+    let extracted: Awaited<ReturnType<typeof extractEntriesStep>> = await extractEntriesStep(
       sandboxId,
       inputFilename,
       sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
       importSettings,
     );
+    if (!extracted.ok && extracted.isScannedPdf) {
+      // Usually read when the file was uploaded, so this finds the saved text.
+      const scan = await readScannedPdf({
+        organizationId,
+        projectId: claim.job.projectId,
+        storedFileId: parsedInput.sourceFileId,
+      });
+      if (!scan.ok) {
+        throw new FileTranslationWorkflowError("scanned_pdf_unreadable", `${scan.reason}.`);
+      }
+      extracted = {
+        ok: true,
+        entries: hlEntriesPayloadToStringMap(scannedPdfEntries(scan.pages)),
+      };
+    }
     if (!extracted.ok) {
       throw new FileTranslationWorkflowError(
         "source_entries_failed",

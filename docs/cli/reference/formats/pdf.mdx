@@ -7,7 +7,9 @@ description: "Translate PDF files block by block and generate a target PDF with 
 Hyperlocalise reads the native text layer of a PDF, creates one segment per text
 block, and writes approved translations back into a copy of the source file.
 
-Supported extension: `.pdf`. Scanned PDFs without selectable text fail ingest.
+Supported extension: `.pdf`. The CLI does not read
+scanned PDFs without selectable text. Upload them to a native project instead:
+see [Scanned PDFs](/platform/file-formats#scanned-pdfs).
 
 ## What is translated
 

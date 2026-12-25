@@ -419,6 +419,35 @@ func TestEditorCatPDFTranslationDownload(t *testing.T) {
 		requireEditorCatError(t, download(api, scope), http.StatusUnprocessableEntity, "pdf_script_unsupported")
 	})
 
+	t.Run("writes a scan as plain pages", func(t *testing.T) {
+		scan, err := translationfileparser.FixtureScannedPDF(1)
+		require.NoError(t, err)
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, scan, "application/pdf")
+		keyID := mustEditorCatKey(t, scope, fileID, "page-1#1", "Rental agreement")
+		mustEditorCatKey(t, scope, fileID, "page-1#2", "Signed in Sydney")
+		mustEditorCatTranslation(t, scope, keyID, "fr", "Contrat de location", "approved")
+		// The text was read for another copy of the same file, such as one on another branch.
+		copyID := "file_copy_" + scope.OrganizationID
+		_, err = api.Pool.Exec(t.Context(), `
+			insert into stored_files (id, organization_id, project_id, role, source_kind, storage_provider,
+				storage_key, storage_url, filename, content_type, byte_size, sha256)
+			select $1, f.organization_id, f.project_id, f.role, f.source_kind, f.storage_provider,
+				$1, $1, f.filename, f.content_type, f.byte_size, f.sha256
+			from stored_files f where f.organization_id = $2 limit 1`, copyID, scope.OrganizationID)
+		require.NoError(t, err)
+		_, err = api.Pool.Exec(t.Context(), `
+			insert into scanned_pdf_texts (stored_file_id, organization_id, sha256, pages)
+			select id, organization_id, sha256, '[["Rental agreement", "Signed in Sydney"]]' from stored_files where id = $1`, copyID)
+		require.NoError(t, err)
+		rec := download(api, scope)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		written := text(t, rec.Body.Bytes())
+		require.Contains(t, written, "Contrat de location")
+		require.NotContains(t, written, "Rental agreement")
+		require.Contains(t, written, "Signed in Sydney")
+	})
+
 	t.Run("needs a file with strings and content", func(t *testing.T) {
 		api, scope := editorCatTestAPI(t, "translator")
 		requireEditorCatError(t, download(api, scope), http.StatusNotFound, "source_file_not_found")

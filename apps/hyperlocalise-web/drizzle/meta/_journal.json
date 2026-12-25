@@ -2402,6 +2402,13 @@
       "when": 1798162920103,
       "tag": "0343_prune_sync_changes_oldest_first",
       "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1798164442945,
+      "tag": "0344_scanned_pdf_texts",
+      "breakpoints": true
     }
   ]
 }
