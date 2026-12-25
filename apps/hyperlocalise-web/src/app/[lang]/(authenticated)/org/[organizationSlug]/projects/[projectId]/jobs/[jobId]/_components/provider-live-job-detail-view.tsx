@@ -15,10 +15,8 @@
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -48,9 +46,9 @@ import {
   JobDetailTaskView,
   type JobDetailTaskDescriptionRenderer,
 } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
+import { JobTmsActions } from "@/packages/jobs/viewing-jobs/job-tms-actions";
 import { jobDetailTaskLayoutFromLiveJob } from "./job-detail-layout-helpers";
 import { TmsLiveJobCommentsSection } from "./tms/tms-live-job-comments-section";
-import { providerLiveJobDetailViewMessages as messages } from "./provider-live-job-detail-view.messages";
 
 function readAssigneeExternalUserIds(payload: Record<string, unknown> | null | undefined) {
   const value = payload?.assigneeExternalUserIds;
@@ -86,7 +84,6 @@ export function ProviderLiveJobDetailView({
   renderBackLink,
   renderDescriptionField,
   renderError = defaultRenderError,
-  renderExternalLink,
   renderFilesSection,
   showComments = false,
 }: {
@@ -106,7 +103,6 @@ export function ProviderLiveJobDetailView({
   renderBackLink?: JobDetailBackLinkRenderer;
   renderDescriptionField?: ProviderLiveDescriptionFieldRenderer;
   renderError?: JobDetailErrorRenderer;
-  renderExternalLink?: (props: { href: string; label: string }) => ReactNode;
   renderFilesSection?: ProviderLiveFilesSectionRenderer;
   showComments?: boolean;
 }) {
@@ -198,63 +194,23 @@ export function ProviderLiveJobDetailView({
   });
 
   const headerActions = job ? (
-    <>
-      {job.externalUrl ? (
-        renderExternalLink ? (
-          renderExternalLink({
-            href: job.externalUrl,
-            label: intl.formatMessage(messages.openInProvider, {
-              providerKind: getTmsProviderBranding(job.externalProviderKind).name,
-            }),
-          })
-        ) : (
-          <Button
-            render={
-              <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
-                <ArrowSquareOutIcon />
-                <FormattedMessage
-                  {...messages.openInProvider}
-                  values={{ providerKind: getTmsProviderBranding(job.externalProviderKind).name }}
-                />
-              </a>
+    <JobTmsActions
+      external={
+        job.externalUrl
+          ? {
+              url: job.externalUrl,
+              providerName: getTmsProviderBranding(job.externalProviderKind).name,
             }
-            size="sm"
-            variant="outline"
-          />
-        )
-      ) : null}
-      {onRefresh ? (
-        <Button
-          size="sm"
-          variant="outline"
-          pending={isRefreshing}
-          pendingLabel={<FormattedMessage {...messages.refreshing} />}
-          disabled={isDeleting}
-          onClick={onRefresh}
-        >
-          <ArrowClockwiseIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.refresh} />
-        </Button>
-      ) : null}
-      {onDelete ? (
-        <Button
-          size="sm"
-          variant="destructive"
-          pending={isDeleting}
-          pendingLabel={<FormattedMessage {...messages.deleting} />}
-          disabled={isRefreshing}
-          onClick={onDelete}
-        >
-          <FormattedMessage {...messages.deleteTask} />
-        </Button>
-      ) : null}
-      {showViewStrings && contentEditorHref ? (
-        <Button size="sm" render={<Link href={contentEditorHref} />}>
-          <ListBulletsIcon />
-          <FormattedMessage {...messages.openEditor} />
-        </Button>
-      ) : null}
-    </>
+          : undefined
+      }
+      isRefreshing={isRefreshing}
+      isDeleting={isDeleting}
+      editorLink={
+        showViewStrings && contentEditorHref ? <Link href={contentEditorHref} /> : undefined
+      }
+      onRefresh={onRefresh}
+      onDelete={onDelete}
+    />
   ) : null;
 
   return (

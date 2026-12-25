@@ -17,8 +17,12 @@ import type {
   MemorySource,
 } from "@/lib/go-svc/go-svc-client.types";
 
-import type { MemoryLibraryFilters } from "../store/translation-memories-page-store";
-import type { MemoryListRow } from "./memory-list";
+import type {
+  MemoryLibraryFilters,
+  MemoryListRow,
+} from "@/packages/memories/browsing-memories/memory-list";
+
+import type { MappedMemory } from "./memory-list-rows";
 
 /** The most languages one search can name (go-svc's `maxMemorySearchLocales`). */
 const MAX_SEARCH_LOCALES = 50;
@@ -112,11 +116,13 @@ export function storedMemoriesQuery(
  * Applies the filters to the memories read live from a TMS, by the rules go-svc has for stored ones.
  * People can only view them, and they have no drafts. The project was chosen when they were read.
  */
-export function filterLiveMemories(
-  memories: readonly MemoryListRow[],
+export function filterLiveMemories<
+  Memory extends MemoryListRow & Pick<MappedMemory, "externalMemoryId">,
+>(
+  memories: readonly Memory[],
   filters: MemoryLibraryFilters,
   searchLocales: readonly string[],
-): MemoryListRow[] {
+): Memory[] {
   if (filters.accessFilter === "edit" || filters.draftsOnly) return [];
   const words = filters.searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const named = new Set(searchLocales);
@@ -140,7 +146,7 @@ export function filterLiveMemories(
 /** Adds the memories of a TMS account to the totals, which it lists without their projects. */
 export function addLiveMemoriesToTotals(
   totals: MemoryLibraryTotals,
-  liveMemories: readonly Pick<MemoryListRow, "segmentCount">[],
+  liveMemories: readonly Pick<MappedMemory, "segmentCount">[],
 ): MemoryLibraryTotals {
   const counted = liveMemories.flatMap(({ segmentCount }) => segmentCount ?? []);
   return {

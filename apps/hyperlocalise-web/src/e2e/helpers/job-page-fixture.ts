@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 
@@ -105,7 +105,7 @@ export async function openJobPage(page: Page, project: NativeProjectFixture, job
   await openPage(page, jobPath(project, jobId), "page-job-detail");
   await page
     .getByRole("heading", { name: uiText(jobActivityViewMessages.heading), exact: true })
-    .or(page.getByRole("link", { name: uiText(nativeJobDetailContentMessages.openEditor) }))
+    .or(page.getByRole("link", { name: uiText(jobActionsMessages.openEditor) }))
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
 }
@@ -180,7 +180,7 @@ export async function expectLanguageFailure(page: Page, reason: MessageDescripto
 
 /** Opens "More job actions" and clicks one of its items. */
 export async function chooseJobAction(page: Page, message: MessageDescriptor) {
-  await jobButton(page, nativeJobDetailContentMessages.moreActions).click({
+  await jobButton(page, jobActionsMessages.moreActions).click({
     timeout: UI_TIMEOUT_MS,
   });
   await page

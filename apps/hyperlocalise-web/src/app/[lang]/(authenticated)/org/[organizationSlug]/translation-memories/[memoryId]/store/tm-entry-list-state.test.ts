@@ -26,13 +26,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { COMMON_LOCALES } from "@/lib/i18n/locales";
-
 import {
   applyTmEntryListStatePatch,
   buildTmEntryListHref,
   buildTmEntryListSearchParams,
-  buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
   clearTmEntryListFilters,
   hasTmEntryListFilters,
@@ -212,19 +209,6 @@ describe("tm-entry-list-state", () => {
     expect(tmEntryListFilterKey({ ...base, reviewStatus: "rejected" })).not.toBe(
       tmEntryListFilterKey(base),
     );
-  });
-
-  it("builds locale options from the canonical catalog and memory coverage", () => {
-    const options = buildTmEntryLocaleOptions({
-      localeCoverage: ["vi-VN", "en-us"],
-      selected: "sw-KE",
-    });
-
-    expect(options).toContain("en-US");
-    expect(options).toContain("vi-VN");
-    expect(options).toContain("sw-KE");
-    expect(options).toEqual(expect.arrayContaining([...COMMON_LOCALES]));
-    expect(options).not.toContain("ja");
   });
 
   it("persists and restores the cursor walk stack", () => {

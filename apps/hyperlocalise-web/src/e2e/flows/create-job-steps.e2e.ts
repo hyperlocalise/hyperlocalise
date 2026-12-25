@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
@@ -381,7 +381,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await openJob(page, project, review!.id);
       await page
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.claimTask),
+          name: uiText(jobActionsMessages.claimTask),
           exact: true,
         })
         .click({ timeout: 30_000 });

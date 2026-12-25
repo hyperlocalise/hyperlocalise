@@ -12,7 +12,7 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
 import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 import { teamsPageViewMessages } from "@/packages/workspace/organizing-teams/teams-page-view.messages";
@@ -42,7 +42,7 @@ describe("workspace pages", () => {
       .waitFor({ state: "visible" });
 
     await openPage(page, orgPath("/jobs"), "page-jobs");
-    await page.getByText(uiText(jobsPageViewMessages.emptyTitle)).waitFor({
+    await page.getByText(uiText(jobsSectionMessages.emptyTitle)).waitFor({
       state: "visible",
     });
 
