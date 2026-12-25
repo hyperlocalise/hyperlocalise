@@ -35,7 +35,11 @@ import { runIrisProjectAction } from "./iris-project-actions";
 const fixture = createAuthTestFixture();
 const enqueue = vi.fn(async () => ({ ids: ["run_1"] }));
 const run = (action: string, payload: Record<string, unknown>) =>
-  runIrisProjectAction(action, payload, { translationBuildQueue: { enqueue } });
+  runIrisProjectAction(action, payload, {
+    translationBuildQueue: { enqueue },
+    projectContentSyncQueue: { enqueue },
+    origin: "https://app.example",
+  });
 
 /** A native project with two locales and `locales/en.json`, and the person who asks. */
 async function seedProject() {

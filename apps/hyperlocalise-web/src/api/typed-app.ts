@@ -28,6 +28,7 @@ import { createBlogOgImageRoutes } from "./routes/blog-og-image/blog-og-image.ro
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
   createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
@@ -121,6 +122,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
         translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())

@@ -26,6 +26,12 @@ export const projectContentSyncQuerySchema = z.object({
   syncId: z.string().uuid().optional(),
 });
 
+/** Whose repositories and content types the sync form lists. */
+export const syncConnectionsQuerySchema = projectContentSyncQuerySchema.extend({
+  gitlabConnectionId: z.string().uuid().optional(),
+  contentfulConnectionId: z.string().uuid().optional(),
+});
+
 export const saveProjectContentSyncBodySchema = z.object({
   syncConfig: contentSyncConfigSchema,
   schedule: projectContentSyncScheduleSchema,
