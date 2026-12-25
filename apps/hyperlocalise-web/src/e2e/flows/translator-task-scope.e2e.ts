@@ -17,7 +17,7 @@ import type { APIResponse, Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import {
   contentEditorOutsideTaskMessages,
   contentEditorTargetEditorMessages,

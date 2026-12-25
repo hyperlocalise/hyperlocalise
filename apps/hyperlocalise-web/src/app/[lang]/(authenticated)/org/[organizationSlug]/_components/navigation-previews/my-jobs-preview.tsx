@@ -29,12 +29,12 @@ import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
-import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/tracking-jobs/job-status";
+import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import {
   buildMyJobsSections,
   type MyJobsItem,
   type SortableJob,
-} from "@/packages/tracking-jobs/my-jobs-sections";
+} from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
 import { getJobName, type JobRow } from "../../jobs/_components/job-row";

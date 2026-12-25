@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { jobActivityViewMessages } from "@/packages/following-jobs/job-activity-view.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
 import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";

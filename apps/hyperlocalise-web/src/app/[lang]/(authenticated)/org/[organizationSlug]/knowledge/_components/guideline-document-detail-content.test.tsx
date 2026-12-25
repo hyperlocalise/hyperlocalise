@@ -61,7 +61,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,
@@ -79,7 +79,7 @@ vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
   ),
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-content", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value }: { value: string }) => <div>{value}</div>,
 }));
 

@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { workspaceJobSelectionBarMessages as resultMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/workspace-job-selection-bar.messages";
-import { jobSelectionBarMessages as messages } from "@/packages/tracking-jobs/job-selection-bar.messages";
+import { jobSelectionBarMessages as messages } from "@/packages/jobs/tracking-jobs/job-selection-bar.messages";
 
 import { organizationPath } from "../constants";
 import {

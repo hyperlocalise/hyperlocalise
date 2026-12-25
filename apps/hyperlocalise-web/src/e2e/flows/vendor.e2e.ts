@@ -13,16 +13,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";

@@ -46,8 +46,8 @@ import {
   peekDocumentAutosaveDraft,
   settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/packages/editing-documents/document-autosave";
-import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
+} from "@/packages/documents/editing-documents/document-autosave";
+import { DocumentSaveStatus } from "@/packages/documents/editing-documents/document-save-status";
 import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";

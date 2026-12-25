@@ -20,13 +20,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
   type MarkdownMentions,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/mention-links";
+} from "@/packages/documents/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";

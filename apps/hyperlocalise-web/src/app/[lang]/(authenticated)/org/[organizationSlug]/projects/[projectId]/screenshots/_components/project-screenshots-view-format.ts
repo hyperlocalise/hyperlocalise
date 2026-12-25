@@ -17,7 +17,7 @@ import {
   PROJECT_SCREENSHOT_SORTS,
   PROJECT_SCREENSHOT_SOURCES,
 } from "@/lib/visual-context/project-screenshots.types";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 import {
   DEFAULT_PROJECT_SCREENSHOTS_QUERY,

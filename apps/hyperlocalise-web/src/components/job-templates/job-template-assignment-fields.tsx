@@ -21,14 +21,14 @@ import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import {
   taskAssignmentModeOptions,
   taskAutoStrategyOptions,
-} from "@/packages/completing-jobs/task-assignment-options";
-import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
+} from "@/packages/jobs/completing-jobs/task-assignment-options";
+import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
 import {
   isTaskAudienceRole,
   TaskAudienceList,
   type TaskAudienceChoices,
   type TaskAudienceEntry,
-} from "@/packages/completing-jobs/task-audience-list";
+} from "@/packages/jobs/completing-jobs/task-audience-list";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu } from "@/components/ui/property-menu";

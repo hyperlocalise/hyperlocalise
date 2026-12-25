@@ -25,7 +25,7 @@ import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resour
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
 import { memoryListMessages } from "./memory-list.messages";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
+import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListRow } from "./memory-list";
 import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";

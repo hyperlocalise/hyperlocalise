@@ -112,7 +112,7 @@ vi.mock("./project-issue-columns-settings", () => ({
   ProjectIssueColumnsSettings: () => null,
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     id,
     value,

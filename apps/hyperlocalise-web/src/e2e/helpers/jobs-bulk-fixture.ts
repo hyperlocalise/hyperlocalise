@@ -15,11 +15,11 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { jobSelectionBarMessages } from "@/packages/tracking-jobs/job-selection-bar.messages";
+import { jobSelectionBarMessages } from "@/packages/jobs/tracking-jobs/job-selection-bar.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";

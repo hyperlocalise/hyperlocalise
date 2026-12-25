@@ -35,8 +35,8 @@ import {
   compareJobsDueSoonestFirst,
   jobDueDate,
 } from "../../jobs/_components/jobs-view-helpers";
-import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
-import { isStaleJob } from "@/packages/tracking-jobs/my-jobs-sections";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { isStaleJob } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 export const OVERVIEW_ATTENTION_LIMIT = 3;
 export const OVERVIEW_ASSIGNMENT_LIMIT = 3;

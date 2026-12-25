@@ -14,7 +14,7 @@ import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { QaCheckPolicy, QaCustomCheck } from "@/lib/qa/qa-policy";
 import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 

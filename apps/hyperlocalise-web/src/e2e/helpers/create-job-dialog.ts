@@ -14,7 +14,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
-import { jobPropertiesMessages } from "@/packages/creating-jobs/job-properties.messages";
+import { jobPropertiesMessages } from "@/packages/jobs/creating-jobs/job-properties.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 
 import type { Teammate } from "./job-template-fixture";

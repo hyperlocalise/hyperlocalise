@@ -73,7 +73,7 @@ vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
 }));
 vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
 
-import { timedOutJobEvents } from "@/packages/following-jobs/job-activity.fixture";
+import { timedOutJobEvents } from "@/packages/jobs/following-jobs/job-activity.fixture";
 import { NativeJobDetailContent } from "./native-job-detail-content";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 

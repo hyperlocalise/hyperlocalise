@@ -19,8 +19,8 @@ import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
-import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/tracking-jobs/job-status";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { ProjectFileStatus } from "./project-files-tree-decoration";

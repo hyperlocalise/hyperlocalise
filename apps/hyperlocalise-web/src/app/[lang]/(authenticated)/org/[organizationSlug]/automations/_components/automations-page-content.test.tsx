@@ -25,7 +25,7 @@ import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/hando
 import {
   defaultProjectIcon,
   PROJECT_ICON_SWATCHES,
-} from "@/packages/choosing-project-icons/project-icon";
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";

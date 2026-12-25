@@ -17,7 +17,7 @@ import {
   glossaryTermTypeValues,
   glossaryTermUsageStatusValues,
 } from "@/lib/glossary/glossary";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 
 import {
   EMPTY_CONCEPT_FILTERS,

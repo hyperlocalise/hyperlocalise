@@ -95,7 +95,7 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-content", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value }: { value: string }) => <div>{value}</div>,
 }));
 

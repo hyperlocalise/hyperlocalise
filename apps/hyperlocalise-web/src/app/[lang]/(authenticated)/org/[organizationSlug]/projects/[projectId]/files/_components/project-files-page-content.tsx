@@ -73,7 +73,7 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportOptions,
-} from "@/packages/importing-translations/translation-import-options";
+} from "@/packages/projects/importing-translations/translation-import-options";
 import {
   defaultTranslationImportProtections,
   defaultTranslationImportStatus,

@@ -26,7 +26,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   JobSelectionBar,
   type JobSelectionConfirm,
-} from "@/packages/tracking-jobs/job-selection-bar";
+} from "@/packages/jobs/tracking-jobs/job-selection-bar";
 
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import { workspaceJobSelectionBarMessages as messages } from "./workspace-job-selection-bar.messages";

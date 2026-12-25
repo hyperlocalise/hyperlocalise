@@ -20,8 +20,8 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { isJobStatus } from "@/packages/tracking-jobs/job-status";
-import type { TrackedJob } from "@/packages/tracking-jobs/tracked-job";
+import { isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import type { TrackedJob } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import {
   formatJobKind,
