@@ -15,7 +15,6 @@
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
@@ -143,21 +142,14 @@ export function useProjectSpellcheckDictionary(input: {
           { cause: error },
         );
       }
-      return { word, dictionaryName: target.name };
-    },
-    onSuccess: (result) => {
-      toast.success(
-        intl.formatMessage(spellcheckDictionaryContextMessages.addSuccess, {
-          word: result.word,
-          dictionary: result.dictionaryName,
-        }),
-      );
     },
     // Also after a refusal: a word that someone else added must stop being flagged here.
-    onSettled: () =>
-      queryClient.invalidateQueries({
+    // Not waited for, so the list of checks says "Added" before the word goes from it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
-      }),
+      });
+    },
   });
 
   const addWord = useCallback(

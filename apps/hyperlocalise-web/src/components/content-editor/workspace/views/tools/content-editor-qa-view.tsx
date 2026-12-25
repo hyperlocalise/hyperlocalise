@@ -68,26 +68,26 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
       <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="1.5u" data-qa-details>
           <ContentEditorPanelLocaleNote segmentId={segment.id} />
-          {isLoading || formatChecks.length > 0 ? (
-            <ContentEditorEditorFormatChecksSection
-              formatChecks={formatChecks}
-              isLoading={isLoading}
-              explainingCheckId={store.ui.explainingGuidelineCheckId}
-              onExplain={
-                onExplainGuideline
-                  ? (check: ContentEditorFormatCheck) => {
-                      attemptOnString(segment.id, failureMessages.explain, () =>
-                        onExplainGuideline(segment.id, check),
-                      );
-                    }
-                  : undefined
-              }
-            />
-          ) : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...contentEditorSideBySidePanelMessages.noQaChecks} />
-            </Text>
-          )}
+          <ContentEditorEditorFormatChecksSection
+            formatChecks={formatChecks}
+            scope={`${segment.id}:${segment.targetLocale}`}
+            empty={
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...contentEditorSideBySidePanelMessages.noQaChecks} />
+              </Text>
+            }
+            isLoading={isLoading}
+            explainingCheckId={store.ui.explainingGuidelineCheckId}
+            onExplain={
+              onExplainGuideline
+                ? (check: ContentEditorFormatCheck) => {
+                    attemptOnString(segment.id, failureMessages.explain, () =>
+                      onExplainGuideline(segment.id, check),
+                    );
+                  }
+                : undefined
+            }
+          />
           {showQaHistory && organizationSlug && projectId ? (
             <Box paddingTop="2u">
               <Box border="top" paddingTop="1.5u">

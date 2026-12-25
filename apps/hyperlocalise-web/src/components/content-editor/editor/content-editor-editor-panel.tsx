@@ -362,6 +362,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
             >
               <ContentEditorEditorFormatChecksSection
                 formatChecks={withoutSaveFailureChecks(formatChecks)}
+                scope={`${segment.id}:${segment.targetLocale}`}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}

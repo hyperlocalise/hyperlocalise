@@ -30,9 +30,4 @@ export const spellcheckDictionaryContextMessages = defineMessages({
     id: "u3+Y7yaB+c",
     description: "Error when adding a CAT spelling token to a dictionary fails",
   },
-  addSuccess: {
-    defaultMessage: "Added {word} to {dictionary}.",
-    id: "5SC8fmjKp8",
-    description: "Toast after a spelling token is added to a dictionary",
-  },
 });

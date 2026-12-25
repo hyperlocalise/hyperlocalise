@@ -25,11 +25,11 @@ import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing
 import { dictionaryWordsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel.messages";
 import { dictionaryStatusMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-status.messages";
 import { contentEditorAddToDictionaryMessages } from "@/packages/content-editor/showing-checks/add-to-dictionary.messages";
-import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { fullName, uniqueName, waitForActivityEvents } from "../helpers/activity-log-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
@@ -1088,14 +1088,7 @@ describe("Adding a word from the editor's spelling warning", () => {
       const choice = (name: string) => popover.getByRole("radio", { name: new RegExp(name) });
       expect(await choice(first.name).isChecked()).toBe(true);
       await addWordButton(popover).click();
-      await page
-        .getByText(
-          uiText(spellcheckDictionaryContextMessages.addSuccess, {
-            word: PRODUCT,
-            dictionary: first.name,
-          }),
-        )
-        .waitFor({ state: "visible", ...UI_WAIT });
+      await waitForDone(page, doneMarkMessages.added);
       // Neither string was opened again or reloaded.
       await waitForFlaggedWords(page, ["Quuxify", CONTROL]);
       await openRow(editorRow(page, otherText));
