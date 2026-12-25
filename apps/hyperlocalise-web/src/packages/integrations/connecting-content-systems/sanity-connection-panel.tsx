@@ -21,8 +21,6 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -47,6 +45,7 @@ import {
   CollapsibleIntegrationRow,
   IntegrationRow,
 } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 import { ReconnectHint } from "@/packages/integrations/browsing-integrations/reconnect-hint";
 import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 import type { ConnectionPanelProps } from "@/packages/integrations/browsing-integrations/service-connection";
@@ -168,7 +167,6 @@ export function SanityConnectionPanel({
         name={service.name}
         description={intl.formatMessage(messages.comingSoonDescription)}
         icon={service.logo}
-        iconMuted
         action="coming-soon"
       />
     );
@@ -216,48 +214,30 @@ export function SanityConnectionPanel({
         }}
       >
         {isOAuthConnected ? (
-          <Box
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            padding="2u"
-            textSize="small"
-            display="flex"
-            flexDirection="column"
-            spacing="1u"
-          >
-            <Text weight="medium" tone="content" size="inherit">
+          <Rows spacing="0.5u">
+            <Text weight="medium" tone="content" size="small">
               <FormattedMessage {...messages.oauthConnectedTitle} />
             </Text>
-            <Text size="small" tone="subtle" lineHeight="loose">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.oauthConnectedDescription} />
             </Text>
-          </Box>
+          </Rows>
         ) : null}
 
         {isApiTokenConnected ? (
-          <Box
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            padding="2u"
-            textSize="small"
-            display="flex"
-            flexDirection="column"
-            spacing="1u"
-          >
-            <Text weight="medium" tone="content" size="inherit">
+          <Rows spacing="0.5u">
+            <Text weight="medium" tone="content" size="small">
               <FormattedMessage {...messages.apiTokenConnectedTitle} />
             </Text>
-            <Text size="small" tone="subtle" lineHeight="loose">
+            <Text size="small" tone="subtle">
               {intl.formatMessage(messages.tokenSuffix, {
                 suffix: apiKeyLast4 ?? "",
               })}
             </Text>
-            <Text size="small" tone="subtle" lineHeight="loose">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.apiTokenConnectedDescription} />
             </Text>
-          </Box>
+          </Rows>
         ) : null}
 
         {showConnectedDetails ? (
@@ -381,41 +361,40 @@ export function SanityConnectionPanel({
           </>
         ) : null}
 
-        <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
-          {canManage && isConnected ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => disconnect.start()}
-              pending={disconnect.isPending}
-              pendingLabel={<FormattedMessage {...messages.disconnecting} />}
-              disabled={saveApiToken.isPending}
-            >
-              <FormattedMessage {...messages.disconnect} />
-            </Button>
-          ) : (
-            <Box />
-          )}
-          <div className="flex flex-wrap gap-2 sm:ms-auto">
-            {showConnectedDetails ? (
-              <Button type="button" variant="outline" render={automationsLink}>
-                <FormattedMessage {...messages.openAutomations} />
-              </Button>
-            ) : null}
-            {canManage && isApiTokenMode && canUseToken ? (
+        <PanelActions
+          disconnect={
+            canManage && isConnected ? (
               <Button
-                type="submit"
-                pending={saveApiToken.isPending}
-                done={done.labelAt("save")}
-                pendingLabel={<FormattedMessage {...messages.savingApiToken} />}
-                disabled={!canSaveApiToken}
+                type="button"
+                variant="outline"
+                onClick={() => disconnect.start()}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...messages.disconnecting} />}
+                disabled={saveApiToken.isPending}
               >
-                <FloppyDiskIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.saveApiToken} />
+                <FormattedMessage {...messages.disconnect} />
               </Button>
-            ) : null}
-          </div>
-        </Row>
+            ) : null
+          }
+        >
+          {showConnectedDetails ? (
+            <Button type="button" variant="outline" render={automationsLink}>
+              <FormattedMessage {...messages.openAutomations} />
+            </Button>
+          ) : null}
+          {canManage && isApiTokenMode && canUseToken ? (
+            <Button
+              type="submit"
+              pending={saveApiToken.isPending}
+              done={done.labelAt("save")}
+              pendingLabel={<FormattedMessage {...messages.savingApiToken} />}
+              disabled={!canSaveApiToken}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.saveApiToken} />
+            </Button>
+          ) : null}
+        </PanelActions>
       </form>
     </CollapsibleIntegrationRow>
   );

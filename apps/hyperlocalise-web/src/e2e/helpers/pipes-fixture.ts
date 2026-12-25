@@ -51,20 +51,41 @@ export function hubspotRow(page: Page) {
   return integrationRow(page, HUBSPOT_PIPES_SLUG);
 }
 
-/** A provider's row on the Integrations page, with the button that connects it and the one that opens it. */
+/** A provider on the Integrations page, see `serviceRow`. */
 export function integrationRow(page: Page, provider: PipesProviderSlug) {
   const descriptors = getIntegrationCopyDescriptors(provider);
   if (!descriptors) {
     throw new Error(`${provider} is not in the integration catalog`);
   }
+  return serviceRow(page, uiText(descriptors.name));
+}
+
+/**
+ * A service on the Integrations page by its name: its row, with the button that connects it, the one
+ * that repairs it and the one that opens its settings, and the settings, which open beside the list.
+ */
+export function serviceRow(page: Page, name: string) {
   const row = page
     .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(descriptors.name), { exact: true }) });
+    .filter({ has: page.getByText(name, { exact: true }) });
+  // Open settings hide the list behind them from screen readers, but its rows still show.
+  const button = (message: Parameters<typeof uiText>[0]) =>
+    row.getByRole("button", { name: uiText(message), exact: true, includeHidden: true });
   return {
     row,
-    connect: row.getByRole("button", { name: uiText(integrationRowMessages.connect) }),
-    manage: row.getByRole("button", { name: uiText(integrationRowMessages.manage) }),
+    connect: button(integrationRowMessages.connect),
+    reconnect: button(integrationRowMessages.reconnect),
+    manage: button(integrationRowMessages.manage),
+    settings: page.getByRole("dialog", { name, exact: true }),
   };
+}
+
+/** Closes the settings of a connected service, which cover the rest of the page. */
+export async function closeServiceSettings(page: Page, name: string) {
+  const { settings, manage } = serviceRow(page, name);
+  await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
+  await page.keyboard.press("Escape");
+  await settings.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
 }
 
 /** Connects HubSpot for the signed-in person on the Integrations page, which must be open. */

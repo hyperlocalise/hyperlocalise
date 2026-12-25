@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   connectedFixture,
@@ -57,9 +57,9 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connection: notConnectedFixture },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Authorize with Sanity" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Authorize with Sanity" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
@@ -69,45 +69,45 @@ export const WithToken: Story = {
     connection: notConnectedFixture,
     methods: { canConnect: true, canSignIn: false, canUseToken: true },
   },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.type(await canvas.findByLabelText("API token"), " token ");
-    await userEvent.click(canvas.getByRole("button", { name: "Save token" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.type(await screen.findByLabelText("API token"), " token ");
+    await userEvent.click(screen.getByRole("button", { name: "Save token" }));
     await expect(args.onSaveToken).toHaveBeenCalledWith("token");
   },
 };
 
 export const Connected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Acme Studio")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Acme Studio")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
 
 export const ConnectedBySigningIn: Story = {
   args: { connection: { ...connectedFixture, apiKeyLast4: null } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Sanity authorized with OAuth")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Sanity authorized with OAuth")).toBeVisible());
   },
 };
 
 export const NoProjects: Story = {
   args: { projects: { isPending: false, data: [] } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() =>
-      expect(canvas.getByText("No projects returned for this token.")).toBeVisible(),
+      expect(screen.getByText("No projects returned for this token.")).toBeVisible(),
     );
   },
 };
 
 export const ProjectsLoading: Story = {
   args: { projects: { isPending: true } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
   },
 };
 
@@ -118,16 +118,16 @@ export const ComingSoon: Story = {
     connection: notConnectedFixture,
     methods: { canConnect: false, canSignIn: true, canUseToken: true },
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Coming soon" })).toBeDisabled();
+  play: async () => {
+    await expect(screen.getByText("Coming soon")).toBeVisible();
   },
 };
 
 export const ReadOnly: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await waitFor(() => expect(canvas.getByText("Acme Studio")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    await waitFor(() => expect(screen.getByText("Acme Studio")).toBeVisible());
   },
 };
 

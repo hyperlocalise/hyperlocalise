@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -29,6 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 
 import { getSlackAgentViewModel, type SlackAgentState } from "./slack-agent-view-model";
 import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
@@ -99,7 +99,6 @@ export function SlackIntegrationRow({
             : intl.formatMessage(slackIntegrationRowMessages.disconnectedDescription)
       }
       icon={logo}
-      iconMuted={!viewModel.enabled}
       state={viewModel.connected ? (viewModel.enabled ? "connected" : "off") : null}
       action={action}
       loadFailed={isError}
@@ -115,67 +114,53 @@ export function SlackIntegrationRow({
         <Skeleton shape="control" height={16} />
       ) : (
         <Rows spacing="2u">
-          <Box padding="1.5u" background="canvas" border="standard" borderRadius="standard">
-            <Columns spacing="1.5u" alignY="center" collapseBelow="small">
-              <Column width="fluid">
-                <Rows spacing="0.5u">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    {isError
-                      ? intl.formatMessage(slackIntegrationRowMessages.settingsUnavailable)
-                      : viewModel.statusTitle}
+          <Columns spacing="1.5u" alignY="center" collapseBelow="small">
+            <Column width="fluid">
+              <Rows spacing="0.5u">
+                <TypographyP size="small" weight="medium" tone="content">
+                  {isError
+                    ? intl.formatMessage(slackIntegrationRowMessages.settingsUnavailable)
+                    : viewModel.statusTitle}
+                </TypographyP>
+                {slackAgent?.teamId ? (
+                  <TypographyP size="xsmall" tone="subtle">
+                    {intl.formatMessage(slackIntegrationRowMessages.workspaceId, {
+                      teamId: slackAgent.teamId,
+                    })}
                   </TypographyP>
-                  {slackAgent?.teamId ? (
-                    <TypographyP size="xsmall" tone="subtle">
-                      {intl.formatMessage(slackIntegrationRowMessages.workspaceId, {
-                        teamId: slackAgent.teamId,
-                      })}
-                    </TypographyP>
-                  ) : null}
-                </Rows>
-              </Column>
-              <Column width="content">
-                <Row spacing="1u" alignY="center" width="auto">
-                  {done.markAt("switch")}
-                  <Switch
-                    checked={viewModel.enabled}
-                    onCheckedChange={changeEnabled.start}
-                    aria-label={intl.formatMessage(
-                      slackIntegrationRowMessages.enableSlackAgentAriaLabel,
-                    )}
-                    disabled={
-                      viewModel.toggleDisabled ||
-                      isError ||
-                      changeEnabled.isPending ||
-                      connect.isPending ||
-                      !canManage
-                    }
-                  />
-                </Row>
-              </Column>
-            </Columns>
-          </Box>
-          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+                ) : null}
+              </Rows>
+            </Column>
+            <Column width="content">
+              <Row spacing="1u" alignY="center" width="auto">
+                {done.markAt("switch")}
+                <Switch
+                  checked={viewModel.enabled}
+                  onCheckedChange={changeEnabled.start}
+                  aria-label={intl.formatMessage(
+                    slackIntegrationRowMessages.enableSlackAgentAriaLabel,
+                  )}
+                  disabled={
+                    viewModel.toggleDisabled ||
+                    isError ||
+                    changeEnabled.isPending ||
+                    connect.isPending ||
+                    !canManage
+                  }
+                />
+              </Row>
+            </Column>
+          </Columns>
+          <PanelActions>
             <Button
-              size="sm"
+              variant={viewModel.connected ? "outline" : "default"}
               onClick={() => connect.start()}
               pending={connect.isPending}
               pendingLabel={intl.formatMessage(slackIntegrationRowMessages.openingSlack)}
             >
               {viewModel.primaryActionLabel}
             </Button>
-            {viewModel.connected ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => changeEnabled.start(false)}
-                pending={changeEnabled.isPending}
-                pendingLabel={intl.formatMessage(slackIntegrationRowMessages.updating)}
-                disabled={!viewModel.enabled}
-              >
-                {intl.formatMessage(slackIntegrationRowMessages.disable)}
-              </Button>
-            ) : null}
-          </Row>
+          </PanelActions>
         </Rows>
       )}
     </IntegrationRow>

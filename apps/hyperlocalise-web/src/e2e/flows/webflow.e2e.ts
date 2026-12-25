@@ -24,7 +24,6 @@ import { connectionDisconnectDialogMessages as disconnectMessages } from "@/pack
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
-import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { webflowConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/webflow-connection-panel.messages";
 import { webflowPushUiMessages as pushMessages } from "@/lib/webflow/webflow-push-ui.messages";
 
@@ -54,7 +53,7 @@ import {
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
   collectionId,
@@ -128,17 +127,17 @@ describe("Webflow", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = page
-        .getByTestId("integration-row")
-        .filter({ has: page.getByText("Webflow", { exact: true }) });
-      await row.getByRole("button", { name: uiText(rowMessages.connect) }).click();
-      const token = row.getByLabel(uiText(panelMessages.siteTokenLabel));
-      const test = row.getByRole("button", { name: uiText(panelMessages.testDiscover) });
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
+      const { connect, settings } = serviceRow(page, "Webflow");
+      await connect.click();
+      const token = settings.getByLabel(uiText(panelMessages.siteTokenLabel));
+      const test = settings.getByRole("button", { name: uiText(panelMessages.testDiscover) });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveConnection) });
 
       await token.fill(wrongToken);
       await test.click();
-      await row.getByText(uiText(panelMessages.tokenRejected)).waitFor({ timeout: UI_TIMEOUT_MS });
+      await settings
+        .getByText(uiText(panelMessages.tokenRejected))
+        .waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await save.count()).toBe(0);
       const refused = await requestAs({ identity: owner }, "POST", "/webflow-connections", {
         ...connectionPayload(site),
@@ -150,7 +149,7 @@ describe("Webflow", () => {
       // Every collection is ticked at first. Authors stay out.
       await token.fill(site.token);
       await test.click();
-      await row.getByRole("checkbox", { name: "Authors" }).click({ timeout: UI_TIMEOUT_MS });
+      await settings.getByRole("checkbox", { name: "Authors" }).click({ timeout: UI_TIMEOUT_MS });
       await save.click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toMatchObject([
@@ -543,11 +542,9 @@ describe("Webflow", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = page
-        .getByTestId("integration-row")
-        .filter({ has: page.getByText("Webflow", { exact: true }) });
-      await row.getByRole("button", { name: uiText(rowMessages.manage) }).click();
-      await row.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
+      const { manage, settings } = serviceRow(page, "Webflow");
+      await manage.click();
+      await settings.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
       await page
         .getByRole("alertdialog")
         .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Webflow" }) })

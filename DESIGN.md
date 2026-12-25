@@ -309,6 +309,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
   <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
 
+- **The list of services shows what the workspace uses first, and the rest by category under it. What needs attention is on top. Services in use share one frame; the ones people can add are plain rows with a quiet Connect button, and services that aren't ready yet come last, with no button. A service's settings open in a sheet beside the list, never inside its row, and end with [`PanelActions`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/panel-actions.tsx): Disconnect at the start, Save at the end.**
+  Logos keep their own colors, because people look for the logo before the name. A service stays where it is while its settings are open and moves to its new place when they close.
+  Why: about 30 blue Connect buttons hid the few services that a workspace works with, and settings that opened inside a card pushed the rest of the list away.
+  Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
+  <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
+
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**

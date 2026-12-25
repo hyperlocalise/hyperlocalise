@@ -35,6 +35,7 @@ import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/primitives/cn";
 import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 
 import {
   getGithubConnectErrorMessage,
@@ -224,9 +225,6 @@ export function GitHubIntegrationRow({
         : null;
 
   const connected = Boolean(installation);
-  const hasEnabledRepositories =
-    (installation?.enabledRepositoryCount ??
-      repositories.filter((repository) => repository.enabled).length) > 0;
 
   const description = useMemo(() => {
     if (!installation) {
@@ -251,8 +249,7 @@ export function GitHubIntegrationRow({
       syncs={syncs}
       name={intl.formatMessage(githubIntegrationRowMessages.name)}
       description={description}
-      icon={<SimpleBrandIcon icon={siGithub} colored={hasEnabledRepositories} />}
-      iconMuted={!hasEnabledRepositories}
+      icon={<SimpleBrandIcon icon={siGithub} colored />}
       state={connected ? "connected" : null}
       action={!canManage ? "view-only" : connected ? "manage" : "connect"}
       failure={failure.notice}
@@ -310,19 +307,10 @@ export function GitHubIntegrationRow({
                 {intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
               </TooltipContent>
             </Tooltip>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => disconnect.start()}
-              pending={disconnect.isPending}
-              pendingLabel={<FormattedMessage {...githubIntegrationRowMessages.disconnecting} />}
-            >
-              <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
-            </Button>
           </Row>
 
           <Rows spacing="1.5u">
-            <Row spacing="1u" collapseBelow="medium">
+            <Row spacing="1u" collapseBelow="small">
               <Box minWidth="0" flexSize="grow">
                 <SearchField
                   value={query}
@@ -363,7 +351,7 @@ export function GitHubIntegrationRow({
               </Button>
             </Row>
             <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted-faint text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <div className="grid grid-cols-[48px_minmax(0,1fr)_112px_160px] max-sm:grid-cols-[48px_minmax(0,1fr)_136px] max-sm:[&>:nth-child(3)]:hidden border-b border-border bg-muted-faint text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 <Box paddingX="2u" paddingY="1.5u">
                   <VisuallyHidden>
                     <FormattedMessage {...githubIntegrationRowMessages.enabledColumnSrOnly} />
@@ -390,7 +378,7 @@ export function GitHubIntegrationRow({
                     <label
                       key={repository.githubRepositoryId}
                       className={cn(
-                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_120px_260px] items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent-muted",
+                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_112px_160px] max-sm:grid-cols-[48px_minmax(0,1fr)_136px] max-sm:[&>:nth-child(3)]:hidden items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent-muted",
                         checked && "bg-muted/30",
                       )}
                     >
@@ -507,6 +495,18 @@ export function GitHubIntegrationRow({
               )}
             </Box>
           </Rows>
+          <PanelActions
+            disconnect={
+              <Button
+                variant="outline"
+                onClick={() => disconnect.start()}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...githubIntegrationRowMessages.disconnecting} />}
+              >
+                <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
+              </Button>
+            }
+          />
         </Rows>
       ) : null}
     </IntegrationRow>

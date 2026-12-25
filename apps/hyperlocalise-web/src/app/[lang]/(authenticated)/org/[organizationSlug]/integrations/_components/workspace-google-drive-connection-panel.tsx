@@ -35,7 +35,7 @@ export function WorkspaceGoogleDriveConnectionPanel(props: ServiceConnectionPane
     provider: GOOGLE_DRIVE_PIPES_SLUG,
     disconnectFailed: intl.formatMessage(messages.disconnectFailed),
   });
-  const service = useConnectedService(GOOGLE_DRIVE_PIPES_SLUG, panel.connection.isConnected);
+  const service = useConnectedService(GOOGLE_DRIVE_PIPES_SLUG);
   const signIn = useSignInWindow(GOOGLE_DRIVE_PIPES_SLUG, async () => {
     await refresh();
     panel.onExpandedChange(true);

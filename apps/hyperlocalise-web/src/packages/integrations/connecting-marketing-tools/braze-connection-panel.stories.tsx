@@ -47,17 +47,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await waitFor(() =>
       expect(
-        canvas.getByText(
+        screen.getByText(
           "Paste a Braze REST API key and choose the REST cluster for that instance.",
         ),
       ).toBeVisible(),
     );
-    await userEvent.type(canvas.getByLabelText("API key"), "new-key");
-    await userEvent.click(canvas.getByRole("button", { name: /^REST cluster/ }));
+    await userEvent.type(screen.getByLabelText("API key"), "new-key");
+    await userEvent.click(screen.getByRole("button", { name: /^REST cluster/ }));
     await userEvent.type(
       await screen.findByRole("combobox", { name: "Search or paste a REST endpoint" }),
       "https://rest.fra-01.braze.eu/",
@@ -70,39 +70,39 @@ export const NotConnected: Story = {
     await userEvent.click(
       await screen.findByRole("option", { name: "EU-01 · https://rest.fra-01.braze.eu" }),
     );
-    await expect(await canvas.findByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
+    await expect(await screen.findByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
       "EU-01 · https://rest.fra-01.braze.eu",
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onSave).toHaveBeenCalledWith({ apiKey: "new-key", restEndpoint: "fra-01" });
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture, savedEndpoint: "iad-03" },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Token ending in wxyz")).toBeVisible());
-    await expect(canvas.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Token ending in wxyz")).toBeVisible());
+    await expect(screen.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
       "US-03 · https://rest.iad-03.braze.com",
     );
   },
 };
 
 export const NoMatchingCluster: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /^REST cluster/ }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^REST cluster/ }));
     await userEvent.type(
       await screen.findByRole("combobox", { name: "Search or paste a REST endpoint" }),
       "https://dashboard.braze.com",
     );
-    await expect(await screen.findByText("No REST cluster matches.")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("No REST cluster matches.")).toBeVisible());
   },
 };
 
 const missingPermission =
-  "This API key is missing Braze permissions: canvas.list. Add them in Settings → APIs and Identifiers, then save again.";
+  "This API key is missing Braze permissions: screen.list. Add them in Settings → APIs and Identifiers, then save again.";
 
 export const MissingPermission: Story = {
   args: {
@@ -112,28 +112,28 @@ export const MissingPermission: Story = {
       throw new Error(missingPermission);
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.type(await canvas.findByLabelText("API key"), "limited-key");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(missingPermission);
-    await expect(canvas.getByLabelText("API key")).toHaveValue("limited-key");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.type(await screen.findByLabelText("API key"), "limited-key");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(missingPermission);
+    await expect(screen.getByLabelText("API key")).toHaveValue("limited-key");
   },
 };
 
 export const ReadOnly: Story = {
   args: { connection: connectedFixture, savedEndpoint: "iad-03", canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await expect(await canvas.findByText("View only.")).toBeInTheDocument();
-    await expect(canvas.queryByLabelText("API key")).toBeNull();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    await expect(await screen.findByText("View only.")).toBeInTheDocument();
+    await expect(screen.queryByLabelText("API key")).toBeNull();
   },
 };
 
 export const ReadOnlyNotConnected: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Admins can connect")).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("Admins can connect")).toBeVisible();
   },
 };
 

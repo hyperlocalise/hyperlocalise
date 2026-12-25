@@ -130,7 +130,7 @@ describe("WorkspaceFigmaConnectionPanel", () => {
       }),
     );
     expect(
-      await within(screen.getByTestId("integration-row")).findByText("Added"),
+      await within(screen.getByRole("dialog", { name: "Figma" })).findByText("Added"),
     ).toBeInTheDocument();
   });
 

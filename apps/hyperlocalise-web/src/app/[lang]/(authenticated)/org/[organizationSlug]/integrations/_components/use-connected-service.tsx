@@ -20,10 +20,9 @@ import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 
-/** The name, description and logo of a product. Its logo is pale until it is connected. */
+/** The name, description and logo of a product. */
 export function useConnectedService(
   slug: Parameters<typeof resolveWorkspaceIntegrationSummary>[1],
-  isConnected: boolean,
 ): ConnectedService {
   const intl = useIntl();
   return useMemo(() => {
@@ -32,10 +31,10 @@ export function useConnectedService(
       name: summary?.name ?? slug,
       detail: summary?.detail ?? "",
       logo: summary?.logoSrc ? (
-        <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />
+        <IntegrationLogo src={summary.logoSrc} />
       ) : summary?.icon ? (
-        <SimpleBrandIcon icon={summary.icon} colored={isConnected} />
+        <SimpleBrandIcon icon={summary.icon} colored />
       ) : null,
     };
-  }, [intl, slug, isConnected]);
+  }, [intl, slug]);
 }

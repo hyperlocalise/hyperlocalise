@@ -154,12 +154,12 @@ describe("Sanity", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, SANITY_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, SANITY_PIPES_SLUG);
       await connect.click();
-      await row.getByRole("combobox").first().click();
+      await settings.getByRole("combobox").first().click();
       await page.getByRole("option", { name: uiText(panelMessages.apiTokenMethodOption) }).click();
-      const input = row.getByTestId("sanity-api-token-input");
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
+      const input = settings.getByTestId("sanity-api-token-input");
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
       const refusal = failureNotice(page, "Sanity refused this API token.");
 
       await input.fill(wrongToken);
@@ -173,7 +173,9 @@ describe("Sanity", () => {
       await vi.waitFor(async () => {
         expect(await readSanityProjects(owner)).toEqual([SANITY_PROJECT.id]);
       }, SAVED);
-      await row.getByText(SANITY_PROJECT.name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      await settings
+        .getByText(SANITY_PROJECT.name, { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
 
       const replaced = await saveSanityToken({ identity: owner }, wrongToken);
       expect(replaced.status, JSON.stringify(replaced.body)).toBe(400);
@@ -604,9 +606,9 @@ describe("Sanity", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, manage } = integrationRow(page, SANITY_PIPES_SLUG);
+      const { settings, manage } = integrationRow(page, SANITY_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await vi.waitFor(async () => {

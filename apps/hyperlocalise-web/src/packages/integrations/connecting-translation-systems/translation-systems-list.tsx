@@ -13,21 +13,20 @@
 "use client";
 
 import { useState, type ReactElement, type ReactNode } from "react";
-import { CaretDownIcon, LinkBreakIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { LockedLabel } from "@/components/ui/locked";
+import { SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyMuted } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
-import { cn } from "@/lib/primitives/cn";
 import { IntegrationRowFrame } from "@/packages/integrations/browsing-integrations/integration-row";
 import {
   needsReconnecting,
@@ -218,9 +217,7 @@ function TranslationSystemRow({
     <IntegrationRowFrame
       open={showPanel && expanded}
       onOpenChange={onExpandedChange}
-      highlighted={expanded}
       icon={system.logo}
-      iconMuted={!isConnected || isComingSoon}
       name={system.name}
       description={system.detail}
       nameExtra={
@@ -232,6 +229,8 @@ function TranslationSystemRow({
       }
       state={state}
       showPanel={showPanel}
+      isLoading={isLoading && !isIncluded}
+      comingSoon={isComingSoon}
       done={done}
       action={
         isLoading && !isIncluded && canManage ? (
@@ -241,9 +240,9 @@ function TranslationSystemRow({
             {intl.formatMessage(translationSystemsListMessages.viewProjects)}
           </Button>
         ) : isComingSoon ? (
-          <Button type="button" variant="outline" size="sm" disabled>
+          <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
-          </Button>
+          </TypographyMuted>
         ) : isBlockedByActiveProvider && canManage ? (
           <Button
             type="button"
@@ -254,9 +253,9 @@ function TranslationSystemRow({
             <FormattedMessage {...integrationRowMessages.connect} />
           </Button>
         ) : canManage && showPanel ? (
-          <CollapsibleTrigger
+          <SheetTrigger
             render={
-              <Button type="button" variant={isConnected ? "outline" : "default"} size="sm">
+              <Button type="button" variant="outline" size="sm">
                 {isBroken ? (
                   <FormattedMessage {...integrationRowMessages.reconnect} />
                 ) : isConnected ? (
@@ -264,9 +263,6 @@ function TranslationSystemRow({
                 ) : (
                   <FormattedMessage {...integrationRowMessages.connect} />
                 )}
-                <CaretDownIcon
-                  className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
-                />
               </Button>
             }
           />

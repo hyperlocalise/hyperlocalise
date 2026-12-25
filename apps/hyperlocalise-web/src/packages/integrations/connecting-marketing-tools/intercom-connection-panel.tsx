@@ -16,7 +16,6 @@ import type { ReactElement } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
@@ -53,35 +52,29 @@ export function IntercomConnectionPanel({
     <SignedInConnectionRow
       {...props}
       messages={messages}
-      iconMuted={!isConnected}
       action={
-        <Button variant="outline" size="sm" render={automationsLink}>
+        <Button variant="outline" render={automationsLink}>
           <FormattedMessage {...messages.openAutomations} />
         </Button>
       }
     >
-      <Box padding="1.5u" background="canvas" border="standard" borderRadius="standard">
-        <Rows spacing="1u">
-          {apiKeyLast4 ? (
-            <TypographyP size="xsmall" tone="subtle">
-              <FormattedMessage {...messages.tokenSuffix} values={{ suffix: apiKeyLast4 }} />
-            </TypographyP>
-          ) : null}
+      <Rows spacing="1u">
+        {apiKeyLast4 ? (
           <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.connectedDescription} />
+            <FormattedMessage {...messages.tokenSuffix} values={{ suffix: apiKeyLast4 }} />
           </TypographyP>
-          {isConnected && details.isPending ? <Skeleton height={4} width={32} /> : null}
-          {details.data?.region ? (
-            <TypographyP size="xsmall" tone="subtle">
-              <FormattedMessage
-                {...messages.regionLabel}
-                values={{ region: details.data.region }}
-              />
-            </TypographyP>
-          ) : null}
-          <HelpCenterList {...details} />
-        </Rows>
-      </Box>
+        ) : null}
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.connectedDescription} />
+        </TypographyP>
+        {isConnected && details.isPending ? <Skeleton height={4} width={32} /> : null}
+        {details.data?.region ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.regionLabel} values={{ region: details.data.region }} />
+          </TypographyP>
+        ) : null}
+        <HelpCenterList {...details} />
+      </Rows>
     </SignedInConnectionRow>
   );
 }

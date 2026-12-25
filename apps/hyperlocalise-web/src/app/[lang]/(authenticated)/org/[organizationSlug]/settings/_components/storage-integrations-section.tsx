@@ -17,11 +17,10 @@ import { CloudIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { IntegrationRowFrame } from "@/packages/integrations/browsing-integrations/integration-row";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
@@ -66,9 +65,8 @@ export function StorageIntegrationsSection({
     <>
       <IntegrationRowFrame
         open={false}
-        highlighted={false}
         showPanel={false}
-        icon={<IntegrationLogo src={brandLogomarkSrc} />}
+        icon={<BrandLogomark alt="" width={20} height={20} />}
         name={intl.formatMessage(messages.hostedName)}
         description={intl.formatMessage(messages.hostedDetail)}
         action={
@@ -86,10 +84,9 @@ export function StorageIntegrationsSection({
           <IntegrationRowFrame
             key={provider}
             open={false}
-            highlighted={false}
             showPanel={false}
+            isLoading={listQuery.isLoading || loading}
             icon={<Icon aria-hidden className="size-5" />}
-            iconMuted={count === 0}
             name={intl.formatMessage(name)}
             description={intl.formatMessage(detail)}
             nameExtra={
@@ -106,7 +103,7 @@ export function StorageIntegrationsSection({
               ) : (
                 <Button
                   size="sm"
-                  variant={isConnect ? "default" : "outline"}
+                  variant="outline"
                   render={
                     <Link
                       href={storageSettingsPath(

@@ -153,7 +153,7 @@ describe("WorkspaceSanityConnectionPanel", () => {
     };
 
     renderPanel();
-    expect(await screen.findByRole("button", { name: "Coming soon" })).toBeDisabled();
+    expect(await screen.findByText("Coming soon")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
   });
 
@@ -211,9 +211,7 @@ describe("WorkspaceSanityConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.sanityPut).toHaveBeenCalledWith("acme", "sk-sanity-test-token");
     });
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
   });
 
   it.each([

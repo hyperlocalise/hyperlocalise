@@ -23,7 +23,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { db, schema } from "@/lib/database/client";
@@ -64,7 +63,7 @@ import {
   syncedPath,
 } from "../helpers/gitlab-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { openFilesPage, readSourceFiles } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
@@ -303,13 +302,9 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await seedTranslations(project, "fr-FR", { signOut: approved("Se déconnecter") });
 
     await openIntegrations(page, identity);
-    const row = page
-      .getByTestId("integration-row")
-      .filter({ has: page.getByText(uiText(connectionMessages.name), { exact: true }) });
-    await row
-      .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
-      .click({ timeout: UI_TIMEOUT });
-    await row
+    const { manage, settings } = serviceRow(page, uiText(connectionMessages.name));
+    await manage.click({ timeout: UI_TIMEOUT });
+    await settings
       .getByRole("button", { name: uiText(connectionMessages.disconnect) })
       .click({ timeout: UI_TIMEOUT });
     const question = page.getByRole("alertdialog");

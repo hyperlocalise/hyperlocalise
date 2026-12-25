@@ -13,16 +13,12 @@
 "use client";
 
 import type { ReactElement, ReactNode } from "react";
-import {
-  ArrowRightIcon,
-  ArrowSquareOutIcon,
-  CaretDownIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { createPortal } from "react-dom";
+import { ArrowRightIcon, ArrowSquareOutIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   Item,
   ItemActions,
@@ -33,13 +29,22 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedIcon, LockedLabel, LockedNote } from "@/components/ui/locked";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, Title, TypographyMuted } from "@/components/ui/typography";
+import { Text, TypographyMuted } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   ConnectionState,
@@ -48,6 +53,7 @@ import {
   type ConnectionStateName,
 } from "./connection-state";
 import { integrationRowMessages } from "./integration-row.messages";
+import { useIntegrationPlace } from "./placing-integrations/integrations-list";
 
 export type IntegrationRowAction = "connect" | "manage" | "coming-soon" | "view-only" | "open";
 
@@ -55,7 +61,6 @@ type IntegrationRowProps = {
   name: string;
   description: string;
   icon?: ReactNode;
-  iconMuted?: boolean;
   action: IntegrationRowAction;
   /** How the account is doing. Left out, a row to manage is connected and any other has no state. */
   state?: ConnectionStateName | null;
@@ -75,19 +80,23 @@ type IntegrationRowProps = {
   children?: ReactNode;
 };
 
+/**
+ * A product and what people can do with it. Its settings open in a sheet, so the list stays where
+ * it is. On the Integrations page the row shows under "In use" once it is connected.
+ */
 export function IntegrationRowFrame({
   open,
   onOpenChange,
-  highlighted,
   icon,
-  iconMuted = false,
   name,
   description,
   nameExtra,
-  state,
+  state = null,
   syncs,
   action,
   showPanel,
+  isLoading = false,
+  comingSoon = false,
   loadFailed = false,
   failure,
   done,
@@ -95,9 +104,7 @@ export function IntegrationRowFrame({
 }: {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
-  highlighted: boolean;
   icon?: ReactNode;
-  iconMuted?: boolean;
   name: string;
   description: string;
   nameExtra?: ReactNode;
@@ -107,6 +114,9 @@ export function IntegrationRowFrame({
   syncs?: AccountSyncs | null;
   action: ReactNode;
   showPanel: boolean;
+  /** Nobody knows yet if it is connected. */
+  isLoading?: boolean;
+  comingSoon?: boolean;
   /** The description says that the connection did not load. */
   loadFailed?: boolean;
   /** The `notice` of `useFailureNotice`. Shown under the panel's buttons, or under a closed row. */
@@ -115,21 +125,37 @@ export function IntegrationRowFrame({
   done?: ReactNode;
   children?: ReactNode;
 }) {
-  return (
-    <Collapsible open={open} onOpenChange={onOpenChange}>
-      <Rows spacing="1u" data-testid="integration-row">
-        <Item variant={highlighted ? "muted" : "outline"}>
-          <ItemMedia variant="image">
-            <Box
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              width="full"
-              height="full"
-              background={iconMuted ? "muted" : "canvas"}
-            >
+  const needsAttention =
+    needsReconnecting(state) || Boolean(syncs && syncs.stopped + syncs.needLook > 0);
+  const isOpen = showPanel && open;
+  const { place, slot } = useIntegrationPlace({
+    name,
+    description,
+    state,
+    needsAttention,
+    isLoading,
+    comingSoon,
+    isOpen,
+  });
+  const stateLabel = state ? <ConnectionState state={state} syncs={syncs} /> : null;
+  const rowDescription = loadFailed ? (
+    <Text tagName="span" size="inherit" tone="critical">
+      <WarningCircleIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
+      {description}
+    </Text>
+  ) : (
+    description
+  );
+  const isWide = place === "alone" || place === "in-use";
+
+  const row = (
+    <Box role="group" aria-label={name} data-testid="integration-row">
+      {isWide ? (
+        <Item variant={place === "alone" ? "outline" : "default"}>
+          <ItemMedia>
+            <IconTile tone="outline" size="lg">
               {icon}
-            </Box>
+            </IconTile>
           </ItemMedia>
           <ItemContent>
             {/* On a phone the mark goes under a longer name instead of squeezing it. */}
@@ -140,38 +166,76 @@ export function IntegrationRowFrame({
               </ItemTitle>
               {done}
             </Row>
-            <ItemDescription>
-              {loadFailed ? (
-                <Text tagName="span" size="inherit" tone="critical">
-                  <WarningCircleIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
-                  {description}
-                </Text>
-              ) : (
-                description
-              )}
-            </ItemDescription>
+            <ItemDescription size="xsmall">{rowDescription}</ItemDescription>
           </ItemContent>
-          {state ? (
-            <ItemStatus>
-              <ConnectionState state={state} syncs={syncs} />
-            </ItemStatus>
-          ) : null}
+          {stateLabel ? <ItemStatus>{stateLabel}</ItemStatus> : null}
           <ItemActions>{action}</ItemActions>
         </Item>
-
-        {showPanel ? (
-          <CollapsibleContent>
-            <Box background="muted" border="standard" borderRadius="large" padding="2u">
-              <Rows spacing="2u">
-                {children}
-                {failure}
+      ) : (
+        <Box border="top" paddingY="1.5u">
+          <Row spacing="1.5u" alignY="start">
+            <IconTile tone="outline" size="lg">
+              {icon}
+            </IconTile>
+            <Column width="fluid">
+              <Rows spacing="0.25u">
+                <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  <Text tagName="span" size="small" weight="medium">
+                    {name}
+                  </Text>
+                  {nameExtra}
+                  {done}
+                </Row>
+                <Text size="xsmall" tone="subtle" wrapStyle="pretty">
+                  {rowDescription}
+                </Text>
               </Rows>
-            </Box>
-          </CollapsibleContent>
-        ) : null}
-        {showPanel && open ? null : failure}
-      </Rows>
-    </Collapsible>
+            </Column>
+            {comingSoon ? null : action}
+          </Row>
+        </Box>
+      )}
+      {isOpen || !failure ? null : (
+        <Box paddingX={isWide ? "1.5u" : "0"} paddingBottom="1.5u">
+          {failure}
+        </Box>
+      )}
+    </Box>
+  );
+
+  return (
+    <Sheet open={isOpen} onOpenChange={onOpenChange}>
+      {place === "category" || place === "alone" ? row : slot ? createPortal(row, slot) : null}
+      {showPanel ? (
+        <SheetContent size="2xl" data-testid="integration-settings">
+          <SheetHeader>
+            <Row spacing="1.5u" alignY="start">
+              <IconTile tone="outline" size="lg">
+                {icon}
+              </IconTile>
+              <Column width="fluid">
+                {/* On a phone the state goes under the description. */}
+                <Row spacing="1.5u" wrap="wrap" constrainChildren={false}>
+                  <Column width="fluid" minWidth="14rem">
+                    <Rows spacing="0.5u">
+                      <SheetTitle>{name}</SheetTitle>
+                      <SheetDescription>{rowDescription}</SheetDescription>
+                    </Rows>
+                  </Column>
+                  {stateLabel}
+                </Row>
+              </Column>
+            </Row>
+          </SheetHeader>
+          <SheetBody>
+            <Rows spacing="3u">
+              {children}
+              {failure}
+            </Rows>
+          </SheetBody>
+        </SheetContent>
+      ) : null}
+    </Sheet>
   );
 }
 
@@ -179,7 +243,6 @@ export function IntegrationRow({
   name,
   description,
   icon,
-  iconMuted = false,
   action,
   state = action === "manage" ? "connected" : null,
   syncs,
@@ -201,9 +264,7 @@ export function IntegrationRow({
     <IntegrationRowFrame
       open={expanded}
       onOpenChange={onExpandedChange}
-      highlighted={expanded}
       icon={icon}
-      iconMuted={iconMuted || (action !== "manage" && !state)}
       name={name}
       description={description}
       loadFailed={loadFailed}
@@ -212,13 +273,15 @@ export function IntegrationRow({
       state={isLoading || loadFailed ? null : state}
       syncs={syncs}
       showPanel={showPanel}
+      isLoading={isLoading}
+      comingSoon={action === "coming-soon"}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
           <Skeleton height={8} width={23} aria-hidden />
         ) : action === "coming-soon" ? (
-          <Button type="button" variant="outline" size="sm" disabled>
+          <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
-          </Button>
+          </TypographyMuted>
         ) : action === "open" && openLink ? (
           <Button variant="outline" size="sm" render={openLink}>
             <FormattedMessage {...integrationRowMessages.open} />
@@ -239,7 +302,7 @@ export function IntegrationRow({
         ) : action === "connect" ? (
           <Button
             type="button"
-            variant={isBroken ? "outline" : "default"}
+            variant="outline"
             size="sm"
             onClick={onConnect}
             pending={isConnecting}
@@ -251,14 +314,11 @@ export function IntegrationRow({
             <ArrowSquareOutIcon className="size-3.5" />
           </Button>
         ) : showPanel ? (
-          <CollapsibleTrigger
+          <SheetTrigger
             render={
               <Button type="button" variant="outline" size="sm">
                 <FormattedMessage
                   {...(isBroken ? integrationRowMessages.reconnect : integrationRowMessages.manage)}
-                />
-                <CaretDownIcon
-                  className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
                 />
               </Button>
             }
@@ -314,9 +374,7 @@ export function CollapsibleIntegrationRow({
     <IntegrationRowFrame
       open={showPanel && expanded}
       onOpenChange={onExpandedChange}
-      highlighted={expanded}
       icon={icon}
-      iconMuted={!isConnected && !state}
       name={name}
       description={description}
       loadFailed={loadFailed}
@@ -325,17 +383,14 @@ export function CollapsibleIntegrationRow({
       state={isLoading || loadFailed ? null : state}
       syncs={syncs}
       showPanel={showPanel}
+      isLoading={isLoading}
       action={
         isLoading && showPanel ? (
           <Skeleton height={8} width={23} aria-hidden />
         ) : showPanel ? (
-          <CollapsibleTrigger
+          <SheetTrigger
             render={
-              <Button
-                type="button"
-                variant={userIsAdmin && !isConnected && !isBroken ? "default" : "outline"}
-                size="sm"
-              >
+              <Button type="button" variant="outline" size="sm">
                 {userIsAdmin ? (
                   isBroken ? (
                     <FormattedMessage {...integrationRowMessages.reconnect} />
@@ -350,9 +405,6 @@ export function CollapsibleIntegrationRow({
                     <FormattedMessage {...integrationRowMessages.viewOnly} />
                   </>
                 )}
-                <CaretDownIcon
-                  className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
-                />
               </Button>
             }
           />
@@ -374,21 +426,5 @@ export function CollapsibleIntegrationRow({
       )}
       <ViewOnlyFields when={!userIsAdmin}>{children}</ViewOnlyFields>
     </IntegrationRowFrame>
-  );
-}
-
-export function IntegrationCategoryLabel({ children }: { children: ReactNode }) {
-  return (
-    <Title tagName="h2" typographyRole="section-title">
-      {children}
-    </Title>
-  );
-}
-
-export function IntegrationCategoryCard({ children }: { children: ReactNode }) {
-  return (
-    <Box border="standard" borderRadius="standard" background="surface">
-      {children}
-    </Box>
   );
 }

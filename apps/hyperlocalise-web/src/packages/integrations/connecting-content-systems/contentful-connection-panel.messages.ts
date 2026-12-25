@@ -54,8 +54,8 @@ export const contentfulConnectionPanelMessages = defineMessages({
   },
   tokenBadge: {
     defaultMessage: "Token …{suffix}",
-    id: "7+phzkP936",
-    description: "Badge showing the masked suffix of a stored Contentful token",
+    id: "6y/m+KK55x",
+    description: "Line showing the masked suffix of a stored Contentful token",
   },
   displayNameLabel: {
     defaultMessage: "Display name",
@@ -119,19 +119,9 @@ export const contentfulConnectionPanelMessages = defineMessages({
     description: "Explains how Contentful webhooks are used",
   },
   registrationLabel: {
-    defaultMessage: "Registration:",
-    id: "8vYRLImWYG",
-    description: "Label prefix for webhook registration status",
-  },
-  registrationStatus: {
-    defaultMessage: "Registration: {status}",
-    id: "3nF563bLtD",
-    description: "Webhook registration status line with localized status value",
-  },
-  spaceEnvironmentBadge: {
-    defaultMessage: "{spaceId}/{environmentId}",
-    id: "lPmc7tHCkL",
-    description: "Badge showing Contentful space and environment IDs",
+    defaultMessage: "Registration",
+    id: "3M/hi/+USt",
+    description: "Label for whether Contentful knows our webhook",
   },
   registrationRegistered: {
     defaultMessage: "Registered in Contentful",
@@ -148,25 +138,25 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "304a0qYa4S",
     description: "Webhook registration status before registration completes",
   },
-  webhookUrl: {
-    defaultMessage: "URL: {url}",
-    id: "y+0ftMWpAa",
-    description: "Contentful webhook callback URL display",
+  webhookUrlLabel: {
+    defaultMessage: "URL",
+    id: "z3qrqw7J/1",
+    description: "Label for the address of the Contentful webhook",
   },
   webhookUrlUnset: {
     defaultMessage: "Set HYPERLOCALISE_PUBLIC_APP_URL",
     id: "OS+T5iqT3s",
     description: "Placeholder when webhook URL env var is not configured",
   },
-  contentfulWebhookId: {
-    defaultMessage: "Contentful webhook ID: {webhookId}",
-    id: "cOeHLAqsSE",
-    description: "Displays the provider-assigned Contentful webhook ID",
+  webhookIdLabel: {
+    defaultMessage: "Contentful webhook ID",
+    id: "fIFp/WG2TC",
+    description: "Label for the ID that Contentful gave the webhook",
   },
-  webhookSecret: {
-    defaultMessage: "Secret: {secret}",
-    id: "hj7GTNbnw4",
-    description: "Displays the Contentful webhook signing secret",
+  webhookSecretLabel: {
+    defaultMessage: "Secret",
+    id: "RfQAG5jVkR",
+    description: "Label for the signing secret of the Contentful webhook",
   },
   webhookSecretHint: {
     defaultMessage:
@@ -175,14 +165,14 @@ export const contentfulConnectionPanelMessages = defineMessages({
     description:
       "Note under the Contentful webhook secret, which only shows right after the first save",
   },
-  lastDeliveryAt: {
-    defaultMessage: "Last delivery: {timestamp}",
-    id: "5KdZWVlAAs",
-    description: "Shows when the Contentful webhook last delivered an event",
+  lastDeliveryLabel: {
+    defaultMessage: "Last delivery",
+    id: "enNLPiQEaH",
+    description: "Label for when the Contentful webhook last delivered an event",
   },
-  lastDeliveryNone: {
-    defaultMessage: "Last delivery: No deliveries yet",
-    id: "T7ocGbiped",
+  noDeliveries: {
+    defaultMessage: "No deliveries yet",
+    id: "p/gGi4eHEy",
     description: "Shown when the Contentful webhook has not delivered events",
   },
   saving: {

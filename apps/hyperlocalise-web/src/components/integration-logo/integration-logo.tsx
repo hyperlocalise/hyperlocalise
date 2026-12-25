@@ -32,6 +32,8 @@ export function IntegrationLogo({ src, muted = false, className }: IntegrationLo
       className={cn(
         "size-5 object-contain",
         (src.includes("braze-logo.svg") || src.includes("iterable-logo.png")) && "dark:invert",
+        // Turns the black part white and keeps the green.
+        src.includes("phrase-mark.png") && "dark:hue-rotate-180 dark:invert",
         muted && "opacity-75",
         className,
       )}
