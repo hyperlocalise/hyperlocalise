@@ -132,8 +132,8 @@ describe("translation memory import steps", () => {
       expect(report.filename).toBe("campaign-changes.csv");
       const rows = report.body.toString("utf8");
       expect(rows).toContain("Abmelden");
-      expect(rows).toContain("source_exists");
-      expect(rows).toContain("locale_skipped");
+      expect(rows).toContain("The memory already has a different translation of this source.");
+      expect(rows).toContain("You chose to skip this language.");
 
       // Back to the languages: the earlier choice is still there. Now German goes to Austria.
       await button(page, messages.back).click();

@@ -31,7 +31,7 @@ import { maxCatFilteredExportSegments } from "@/lib/projects/content-editor/cont
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { exportBilingualFile, importBilingualFile, toast } from "../helpers/bilingual-files";
+import { exportBilingualFile, importBilingualFile } from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -499,13 +499,12 @@ describe("an offline review of the editor's list", () => {
 
       const [exported] = await Promise.all([
         exportBilingualFile(page, "CSV", { timeout: LARGE_TRANSFER_TIMEOUT_MS }),
-        toast(
-          page,
-          uiPattern(projectFileCatApiMessages.filteredExportTruncated, {
-            count: maxCatFilteredExportSegments,
-          }),
-        )
-          .first()
+        page
+          .getByText(
+            uiText(projectFileCatApiMessages.filteredExportTruncated, {
+              count: maxCatFilteredExportSegments,
+            }),
+          )
           .waitFor({ state: "visible", timeout: LARGE_TRANSFER_TIMEOUT_MS }),
       ]);
       // The file has the first strings of the list, and only the last one is missing.

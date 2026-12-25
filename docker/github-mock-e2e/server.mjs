@@ -449,6 +449,8 @@ async function runGitIn(repository, args, { input = "", env = {} } = {}) {
   const run = promisify(execFile)("git", [`--git-dir=${gitDirectory(repository)}`, ...args], {
     env: { ...process.env, ...env },
   });
+  // Git can finish before it reads its input. Its exit code says whether it worked.
+  run.child.stdin.on("error", () => {});
   run.child.stdin.end(input);
   const { stdout } = await run;
   return stdout.trim();
