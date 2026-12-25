@@ -13,7 +13,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { baselineVersion, evalModels, testSet } from "./comparing-versions.fixture";
+import {
+  baselineVersion,
+  candidateVersion,
+  evalModels,
+  testSet,
+} from "./comparing-versions.fixture";
 import { NewEvalDialog } from "./new-eval-dialog";
 
 const meta = {
@@ -50,10 +55,8 @@ export const FirstEval: Story = {
     // Its only language is chosen with it.
     await userEvent.click(screen.getByRole("button", { name: /^Project/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
-    await userEvent.type(
-      screen.getAllByRole("textbox", { name: "Instructions" })[1]!,
-      "Keep it short",
-    );
+    // Both models get the one prompt.
+    await userEvent.type(screen.getByRole("textbox", { name: "Instructions" }), "Keep it short");
     await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
     await waitFor(() =>
       expect(args.onStart).toHaveBeenCalledWith({
@@ -66,10 +69,10 @@ export const FirstEval: Story = {
         },
         baseline: {
           id: null,
-          name: "GPT-6 Luna",
+          name: "GPT-6 Luna, with instructions",
           model: "openai/gpt-6-luna",
           basePrompt: null,
-          instructions: "",
+          instructions: "Keep it short",
           exampleCount: 0,
         },
         candidate: {
@@ -81,6 +84,42 @@ export const FirstEval: Story = {
           exampleCount: 0,
         },
       }),
+    );
+  },
+};
+
+export const ComparePrompts: Story = {
+  args: { versions: [baselineVersion, candidateVersion] },
+  play: async ({ userEvent, args }) => {
+    await userEvent.click(await screen.findByRole("radio", { name: "Prompts" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
+    await expect(await screen.findByText(/Both prompts are the same/)).toBeInTheDocument();
+
+    // An earlier prompt fills in the fields.
+    await userEvent.click(screen.getAllByRole("combobox", { name: "Prompt" })[1]!);
+    await userEvent.click(await screen.findByRole("option", { name: /Claude Sonnet 4.6/ }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("textbox", { name: "Instructions" })[1]).toHaveValue(
+        "Address the reader informally.",
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
+    await waitFor(() =>
+      expect(args.onStart).toHaveBeenCalledWith(
+        expect.objectContaining({
+          baseline: { id: baselineVersion.id },
+          candidate: {
+            id: null,
+            name: "GPT-6 Luna, 3 examples, with instructions",
+            model: "openai/gpt-6-luna",
+            basePrompt: null,
+            instructions: "Address the reader informally.",
+            exampleCount: 3,
+          },
+        }),
+      ),
     );
   },
 };
@@ -99,11 +138,11 @@ export const WithEarlierEvals: Story = {
   },
 };
 
-export const SameVersion: Story = {
+export const SameModel: Story = {
   args: { startModels: { baseline: "openai/gpt-6-luna", candidate: "openai/gpt-6-luna" } },
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("button", { name: "Start eval" }));
-    await expect(await screen.findByText(/Both versions are the same/)).toBeInTheDocument();
+    await expect(await screen.findByText("Choose two different models.")).toBeInTheDocument();
   },
 };
 
