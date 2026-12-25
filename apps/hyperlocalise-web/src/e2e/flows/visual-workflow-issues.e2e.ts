@@ -69,7 +69,10 @@ describe("a workflow step that creates an issue", () => {
         { id: randomUUID(), key: "LOC", name: "Localization" },
         { id: randomUUID(), key: "WEB", name: "Website" },
       ];
-      const id = await seedWorkflow(project, workflowDefinition("Report late files", [WEBHOOK], []));
+      const id = await seedWorkflow(
+        project,
+        workflowDefinition("Report late files", [WEBHOOK], []),
+      );
       await openWorkflowEditor(page, project.organizationSlug, id);
       await addStep(page, addingStepsMessages.nodeCreateIssue, "trigger");
       await chooseSetting(
@@ -164,7 +167,10 @@ describe("a workflow step that creates an issue", () => {
               onError: "branch",
             },
           },
-          recordStep("filed", { key: "{{ nodes.issue.identifier }}", url: "{{ nodes.issue.url }}" }),
+          recordStep("filed", {
+            key: "{{ nodes.issue.identifier }}",
+            url: "{{ nodes.issue.url }}",
+          }),
           recordStep("refused", { reason: "{{ nodes.issue.error.message }}" }),
         ],
         [
