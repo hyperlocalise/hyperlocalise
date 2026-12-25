@@ -34,6 +34,7 @@ import {
 } from "@/packages/workflows/setting-up-steps/step-data-panel";
 import type { SourceUploadFields } from "@/packages/workflows/choosing-source-files/source-upload-fields";
 import type { StepChannelField } from "@/packages/workflows/setting-up-steps/step-channel-field";
+import type { StepIssueDestinationField } from "@/packages/workflows/setting-up-steps/step-issue-destination-field";
 import type { TestDataPanel } from "@/packages/workflows/testing-steps/test-data-panel";
 import { DecideFields } from "@/packages/workflows/setting-up-steps/decide-fields";
 import {
@@ -143,6 +144,7 @@ import type {
   VisualCatalogType,
   VisualComparisonOperand,
   VisualComparisonOperator,
+  VisualIssuePriority,
   VisualJobChangedJobKind,
   VisualKeyValuePair,
   VisualNodeConfig,
@@ -156,7 +158,12 @@ import type {
   VisualWorkflowValidationIssue,
   WorkflowValueType,
 } from "@/lib/visual-workflows/schema/types";
-import { JOB_CHANGED_JOB_KINDS, VISUAL_TMS_PROVIDERS } from "@/lib/visual-workflows/schema/types";
+import {
+  JOB_CHANGED_JOB_KINDS,
+  VISUAL_ISSUE_PRIORITIES,
+  VISUAL_ISSUE_TRACKERS,
+  VISUAL_TMS_PROVIDERS,
+} from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 
 import {
@@ -237,6 +244,7 @@ import {
 const ANY_PROJECT_VALUE = "__any_project__";
 const UNASSIGNED_VALUE = "__unassigned__";
 const KEEP_ASSIGNEE_VALUE = "__keep_assignee__";
+const DEFAULT_ISSUE_PRIORITY_VALUE = "__default_priority__";
 const ONLY_ENABLED_REPOSITORY_VALUE = "__only_enabled_repository__";
 // Content sync runs for GitHub and GitLab only; other providers fail at run time.
 type StepSyncProvider = "github" | "gitlab" | "bitbucket";
@@ -270,6 +278,9 @@ export type ConnectedStepFields = {
   /** Picks a saved credential. Without it a step offers none. */
   credentialField?: (field: { value?: string; onChange: (id: string) => void }) => ReactNode;
   channelField: (field: Omit<ComponentProps<typeof StepChannelField>, "channels">) => ReactNode;
+  issueDestinationField: (
+    field: Omit<ComponentProps<typeof StepIssueDestinationField>, "destinations" | "onConnect">,
+  ) => ReactNode;
   workWhatLine: (
     line: Pick<
       ComponentProps<typeof WorkWhatLine>,
@@ -2865,6 +2876,75 @@ export function StepSettings({
               idPrefix="vw-email"
               send={config.send}
               onChange={(send) => onChangeConfig({ ...config, send })}
+            />
+          </>
+        ) : null}
+        {config.kind === "action.create_issue" ? (
+          <>
+            <SelectField
+              id="vw-issue-tracker"
+              label={intl.formatMessage(settingUpStepsMessages.issueTracker)}
+              description={intl.formatMessage(messages.issueTrackerHint)}
+              placeholder={intl.formatMessage(messages.issueTrackerPlaceholder)}
+              value={config.tracker}
+              invalid={invalidFields.has("tracker")}
+              items={[
+                { value: "linear", label: intl.formatMessage(messages.issueTrackerLinear) },
+                { value: "jira", label: intl.formatMessage(messages.issueTrackerJira) },
+              ]}
+              onValueChange={(value) => {
+                const tracker = VISUAL_ISSUE_TRACKERS.find((entry) => entry === value);
+                if (!tracker || tracker === config.tracker) return;
+                // A Linear team is no Jira project, so the place is chosen again.
+                onChangeConfig({ ...config, tracker, destination: "" });
+              }}
+            />
+            {config.tracker ? (
+              <Fragment key={`${node.id}-${config.tracker}`}>
+                {connectedFields.issueDestinationField({
+                  id: "vw-issue-destination",
+                  tracker: config.tracker,
+                  value: config.destination,
+                  ...connectedInputProps("destination"),
+                  onChange: (value) => onChangeConfig({ ...config, destination: value }),
+                })}
+              </Fragment>
+            ) : null}
+            <TextField
+              id="vw-issue-title"
+              label={intl.formatMessage(settingUpStepsMessages.issueTitle)}
+              value={config.title}
+              {...connectedInputProps("title")}
+              onChange={(value) => onChangeConfig({ ...config, title: value })}
+            />
+            <WorkflowMessageField
+              id="vw-issue-description"
+              label={intl.formatMessage(settingUpStepsMessages.issueDescription)}
+              value={config.description}
+              nodes={nodes}
+              {...connectedInputProps("description")}
+              onChange={(value) => onChangeConfig({ ...config, description: value })}
+            />
+            <SelectField
+              id="vw-issue-priority"
+              label={intl.formatMessage(settingUpStepsMessages.issuePriority)}
+              value={config.priority || DEFAULT_ISSUE_PRIORITY_VALUE}
+              items={[
+                {
+                  value: DEFAULT_ISSUE_PRIORITY_VALUE,
+                  label: intl.formatMessage(messages.issuePriorityDefault),
+                },
+                ...VISUAL_ISSUE_PRIORITIES.map((priority) => ({
+                  value: priority,
+                  label: intl.formatMessage(ISSUE_PRIORITY_LABELS[priority]),
+                })),
+              ]}
+              onValueChange={(value) =>
+                onChangeConfig({
+                  ...config,
+                  priority: VISUAL_ISSUE_PRIORITIES.find((entry) => entry === value) ?? "",
+                })
+              }
             />
           </>
         ) : null}
@@ -6888,6 +6968,12 @@ function TextAreaField({
   );
 }
 
+const ISSUE_PRIORITY_LABELS: Record<VisualIssuePriority, MessageDescriptor> = {
+  urgent: messages.issuePriorityUrgent,
+  high: messages.issuePriorityHigh,
+  medium: messages.issuePriorityMedium,
+  low: messages.issuePriorityLow,
+};
 const JOB_CHANGE_EVENT_LABELS: Record<JobChangeEventType, MessageDescriptor> = {
   "job.created": messages.jobChangedEventCreated,
   "job.status_changed": messages.jobChangedEventStatusChanged,
