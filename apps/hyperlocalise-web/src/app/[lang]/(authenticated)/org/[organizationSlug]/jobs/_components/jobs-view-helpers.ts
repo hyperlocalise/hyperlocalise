@@ -20,7 +20,7 @@ import {
   type JobContentEditorTarget,
 } from "@/lib/projects/job-content-editor-routing";
 import { resolveJobProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { compareDueSoonestFirst } from "@/packages/tracking-jobs/job-order";
+import { compareDueSoonestFirst } from "@/packages/jobs/tracking-jobs/job-order";
 
 export type JobsViewMode = "row" | "kanban";
 

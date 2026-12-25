@@ -18,11 +18,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 import { useDoneMark } from "@/components/ui/done-mark";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/mention-links";
+} from "@/packages/documents/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";

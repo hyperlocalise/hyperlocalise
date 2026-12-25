@@ -55,8 +55,8 @@ import {
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { Language, LanguageList } from "@/components/ui/language";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
-import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jobs/job-status";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 

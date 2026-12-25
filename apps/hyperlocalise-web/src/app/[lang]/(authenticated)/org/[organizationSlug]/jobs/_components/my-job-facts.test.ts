@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { groupRelatedJobs } from "@/packages/tracking-jobs/my-jobs-sections";
+import { groupRelatedJobs } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 import type { JobRow } from "./job-row";
 import { myJobFacts, stripDefaultTitleTimestamp } from "./my-job-facts";

@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";

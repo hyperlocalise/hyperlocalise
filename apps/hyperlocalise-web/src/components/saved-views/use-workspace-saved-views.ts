@@ -20,8 +20,8 @@ import { useOptionalAppShellSession } from "@/components/app-shell/store/app-she
 import type { SavedViewRecord, SavedViewUpdateBody } from "@/lib/go-svc/go-svc-saved-view-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { NewSavedView, SavedViewFormat } from "@/packages/saving-views/saved-view";
-import { useSavedViews } from "@/packages/saving-views/use-saved-views";
+import type { NewSavedView, SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
+import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
 
 import { savedViewsMessages as messages } from "./saved-views.messages";
 

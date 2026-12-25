@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,

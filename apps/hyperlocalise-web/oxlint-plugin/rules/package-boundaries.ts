@@ -28,19 +28,33 @@ const FOUNDATION = [
   /^src\/components\/unicorn-icon\//,
   /^src\/hooks\/use-(is-mac|mobile|range-selection)$/,
   /^src\/lib\/primitives\//,
-  // Names of languages and how long ago something was, which the design system uses too.
+  // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
-  /^src\/lib\/time-zone\/format-timestamp$/,
+  /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */
 const APP_LIBRARIES = /^(next|@tanstack\/react-query|hono)(\/|$)/;
 
-/** Splits a path in src/packages into the package's name and the path inside it. */
+/** Names that say nothing about what is inside. */
+const VAGUE_AREAS = new Set([
+  "common",
+  "components",
+  "features",
+  "helpers",
+  "misc",
+  "shared",
+  "utils",
+]);
+
+/**
+ * Splits a path in src/packages into its area, such as `jobs`, the package's name with the area in
+ * front, such as `jobs/tracking-jobs`, and the path inside the package.
+ */
 function packagePath(path: string) {
   if (!path.startsWith(PACKAGES)) return null;
-  const [name = "", ...inside] = path.slice(PACKAGES.length).split("/");
-  return { name, inside };
+  const [area = "", feature = "", ...inside] = path.slice(PACKAGES.length).split("/");
+  return { area, feature, name: `${area}/${feature}`, inside };
 }
 
 export default defineRule({
@@ -96,9 +110,16 @@ export default defineRule({
     return {
       Program(node) {
         // A file straight in src/packages belongs to no package.
-        if (!own || own.inside.length === 0) return;
+        if (!own || !own.feature) return;
+        if (own.inside.length === 0 || FEATURE_NAME.test(own.area) || VAGUE_AREAS.has(own.area)) {
+          context.report({
+            node,
+            message: `Put a package in the folder of its area, named after what it is about, such as ${PACKAGES}jobs/tracking-jobs.`,
+          });
+          return;
+        }
         const folders = own.inside.slice(0, -1);
-        const badName = [own.name, ...folders.filter((name) => name !== "store")].find(
+        const badName = [own.feature, ...folders.filter((name) => name !== "store")].find(
           (name) => !FEATURE_NAME.test(name),
         );
         if (badName) {

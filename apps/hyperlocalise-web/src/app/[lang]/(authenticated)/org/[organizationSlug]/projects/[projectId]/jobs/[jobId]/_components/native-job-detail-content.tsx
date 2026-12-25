@@ -36,8 +36,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
-import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
+import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
+import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
@@ -55,7 +55,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { TaskReport } from "@/components/reports/task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
@@ -75,21 +75,21 @@ import {
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
-import { isJobStatusActive } from "@/packages/following-jobs/job-activity";
+import { isJobStatusActive } from "@/packages/jobs/following-jobs/job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import type { JobStatusAction } from "@/packages/completing-jobs/job-status-control";
+import type { JobStatusAction } from "@/packages/jobs/completing-jobs/job-status-control";
 import {
   AGENT_JOB_PANEL_PROPERTY_IDS,
   JobAgentStatusPanel,
   jobStatusIcon,
-} from "@/packages/following-jobs/job-agent-status-panel";
-import { jobActivityViewMessages } from "@/packages/following-jobs/job-activity-view.messages";
-import { jobAgentStatusPanelMessages } from "@/packages/following-jobs/job-agent-status-panel.messages";
+} from "@/packages/jobs/following-jobs/job-agent-status-panel";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "@/packages/jobs/following-jobs/job-agent-status-panel.messages";
 import {
   JOB_PANEL_PROPERTY_IDS,
   JobPropertiesGroup,
   type JobPanelField,
-} from "@/packages/completing-jobs/job-properties-group";
+} from "@/packages/jobs/completing-jobs/job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
@@ -107,9 +107,9 @@ import {
   type JobStatusMove,
   type MarkDoneBlock,
   type UntranslatedLinkRenderer,
-} from "@/packages/completing-jobs/job-status-dialogs";
-import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
-import { JobFailureNotice } from "@/packages/following-jobs/job-failure-notice";
+} from "@/packages/jobs/completing-jobs/job-status-dialogs";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
 import { JobComesAfterField } from "./job-comes-after-field";
@@ -128,15 +128,15 @@ import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { isClosedJobStatus, type JobStatus } from "@/packages/tracking-jobs/job-status";
-import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
+import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobReferenceFiles } from "./job-reference-files";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
-import type { TaskAnswerState } from "@/packages/completing-jobs/task-answer-actions";
+import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
 import { workspaceJobLink } from "./workspace-job-link";
 import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
-import { taskAnswerMessages } from "@/packages/completing-jobs/task-answer.messages";
+import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import { readJobModel } from "./job-model";

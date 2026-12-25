@@ -16,9 +16,9 @@ import { useMemo, type ComponentProps } from "react";
 
 import { useAssignableIssueMembersQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 
-import { latestWorkItem, type JobActivity } from "@/packages/following-jobs/job-activity";
-import { JobFailureNotice } from "@/packages/following-jobs/job-failure-notice";
-import { JobActivityView } from "@/packages/following-jobs/job-activity-view";
+import { latestWorkItem, type JobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 import { isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
 import { isNativeFileTranslationJob } from "./native-job-detail-helpers";
 import type { ActivityJob } from "./use-job-activity";

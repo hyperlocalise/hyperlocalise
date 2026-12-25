@@ -26,7 +26,7 @@ import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { jobStatusMessages } from "@/packages/tracking-jobs/job-status.messages";
+import { jobStatusMessages } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";

@@ -26,7 +26,7 @@ import {
   contentEditorImportDialogMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { translationImportOptionsMessages } from "@/packages/projects/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 

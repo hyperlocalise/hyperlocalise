@@ -12,8 +12,8 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { JobStatusFilter } from "@/packages/tracking-jobs/job-status";
-import type { MyJobsTab } from "@/packages/tracking-jobs/my-jobs-sections";
+import type { JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 import {
   clearJobsListFilters,
   parseJobsListSearchParams,

@@ -18,12 +18,12 @@ import {
   type GuidelineRetrievalTrace,
 } from "@/lib/job-events/guideline-context-events";
 
-import { buildJobActivity } from "@/packages/following-jobs/job-activity";
+import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
 import {
   jobEventsFixture,
   JOB_ACTIVITY_FIXTURE_START,
-} from "@/packages/following-jobs/job-activity.fixture";
-import { JobActivityView } from "@/packages/following-jobs/job-activity-view";
+} from "@/packages/jobs/following-jobs/job-activity.fixture";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 
 const NOW = JOB_ACTIVITY_FIXTURE_START + 5 * 60 * 1000;
 const CREATED_AT = new Date(JOB_ACTIVITY_FIXTURE_START - 60 * 1000).toISOString();

@@ -17,7 +17,7 @@ import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";

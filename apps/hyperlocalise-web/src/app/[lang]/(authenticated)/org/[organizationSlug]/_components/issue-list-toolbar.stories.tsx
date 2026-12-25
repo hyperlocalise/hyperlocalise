@@ -17,12 +17,12 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
-import type { SavedView } from "@/packages/saving-views/saved-view";
+import type { SavedView } from "@/packages/workspace/saving-views/saved-view";
 import {
   savedViewFixture,
   useMemorySavedViewsSource,
-} from "@/packages/saving-views/saved-views.fixture";
-import { useSavedViews } from "@/packages/saving-views/use-saved-views";
+} from "@/packages/workspace/saving-views/saved-views.fixture";
+import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
 
 import { IssueListToolbar } from "./issue-list-toolbar";
 import { issueListViewFormat, type IssueListUrlState } from "./issue-list-url-state";

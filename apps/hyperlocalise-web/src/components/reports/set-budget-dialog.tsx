@@ -27,8 +27,8 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
-import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { ReportLoadFailed } from "./report-section";

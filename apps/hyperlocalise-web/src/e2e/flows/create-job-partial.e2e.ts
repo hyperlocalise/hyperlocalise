@@ -13,13 +13,13 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobFileTreeMessages } from "@/packages/creating-jobs/job-file-tree.messages";
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
-import { jobPropertiesMessages } from "@/packages/creating-jobs/job-properties.messages";
+import { jobPropertiesMessages } from "@/packages/jobs/creating-jobs/job-properties.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

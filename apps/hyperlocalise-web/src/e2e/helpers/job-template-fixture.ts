@@ -20,8 +20,8 @@ import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { jobTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
-import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
-import { taskAudienceListMessages } from "@/packages/completing-jobs/task-audience-list.messages";
+import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
+import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";

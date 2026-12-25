@@ -39,8 +39,8 @@ import {
   WorkspaceProviderDialog,
   type KeyProvider,
 } from "@/components/model-picker/workspace-provider-dialog";
-import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
-import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
+import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import {

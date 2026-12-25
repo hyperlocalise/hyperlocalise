@@ -47,19 +47,19 @@ import {
 } from "./job-detail-layout-helpers";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { JobDueDateInput } from "./job-due-date-input";
-import { buildJobActivity } from "@/packages/following-jobs/job-activity";
-import { JobActivityView } from "@/packages/following-jobs/job-activity-view";
+import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 import {
   JobAgentStatusPanel,
   AGENT_JOB_PANEL_PROPERTY_IDS,
-} from "@/packages/following-jobs/job-agent-status-panel";
+} from "@/packages/jobs/following-jobs/job-agent-status-panel";
 import {
   timedOutJobEvents,
   JOB_ACTIVITY_FIXTURE_START,
-} from "@/packages/following-jobs/job-activity.fixture";
+} from "@/packages/jobs/following-jobs/job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobFailureNotice } from "@/packages/following-jobs/job-failure-notice";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 import { JobSourceFilesPanel } from "./tms/job-source-files-panel";

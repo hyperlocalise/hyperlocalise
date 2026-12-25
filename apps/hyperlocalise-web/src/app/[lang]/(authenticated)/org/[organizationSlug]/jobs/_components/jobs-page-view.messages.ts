@@ -16,11 +16,11 @@ import type { MessageDescriptor } from "react-intl";
 import { defineMessages } from "react-intl";
 
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import type { JobStatus } from "@/packages/tracking-jobs/job-status";
+import type { JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import {
   getJobStatusMessage,
   jobStatusMessages,
-} from "@/packages/tracking-jobs/job-status.messages";
+} from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
   loadErrorTitle: {

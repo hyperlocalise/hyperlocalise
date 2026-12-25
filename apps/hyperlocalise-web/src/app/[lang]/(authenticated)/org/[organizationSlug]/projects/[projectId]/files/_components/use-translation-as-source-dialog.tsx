@@ -39,8 +39,8 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import {
   resolveProjectIcon,
   type ProjectIcon,
-} from "@/packages/choosing-project-icons/project-icon";
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
 import {
   fetchTranslationAsSourceSends,

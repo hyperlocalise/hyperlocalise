@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {

@@ -16,8 +16,8 @@ import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-s
 import { Box } from "@/components/ui/layout/box";
 import { useViewToolbarExtension } from "@/components/ui/view-toolbar-connected";
 import type { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
-import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
-import { savedViewsExtension } from "@/packages/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { savedViewsExtension } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import {
   contentEditorQueueViewFormat,

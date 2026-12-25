@@ -17,8 +17,8 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
-import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import type { TaskAutoStrategy } from "@/lib/projects/jobs/auto-assign-task";

@@ -23,7 +23,7 @@ import {
   isJobStatusActive,
   shouldPollJobEvents,
   type JobActivity,
-} from "@/packages/following-jobs/job-activity";
+} from "@/packages/jobs/following-jobs/job-activity";
 import type { JobDetailRecord } from "./job-detail-types";
 
 export const JOB_ACTIVITY_POLL_INTERVAL_MS = 3000;

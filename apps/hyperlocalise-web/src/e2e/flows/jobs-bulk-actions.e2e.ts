@@ -14,7 +14,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
-import { jobsBulkActionBarMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
+import { workspaceJobSelectionBarMessages as resultMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/workspace-job-selection-bar.messages";
+import { jobSelectionBarMessages as messages } from "@/packages/jobs/tracking-jobs/job-selection-bar.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -120,7 +121,7 @@ describe("bulk actions on the jobs list", () => {
       await page.getByPlaceholder(uiText(messages.searchMembers)).fill(translator.identity.email);
       await page.getByRole("option").filter({ hasText: translator.identity.email }).click();
 
-      await waitForBulkResult(page, uiText(messages.updated, { count: 3 }));
+      await waitForBulkResult(page, uiText(resultMessages.updated, { count: 3 }));
       await vi.waitFor(async () => {
         const owners = (await readTasks([...ticked, untouched])).map((task) => task.ownerUserId);
         expect(owners).toEqual([translator.userId, translator.userId, translator.userId, null]);
@@ -142,7 +143,7 @@ describe("bulk actions on the jobs list", () => {
       await tickTasks(page, ticked);
       await bulkButton(page, "assign").click();
       await page.getByRole("option", { name: uiText(messages.unassign), exact: true }).click();
-      await waitForBulkResult(page, uiText(messages.updated, { count: 3 }));
+      await waitForBulkResult(page, uiText(resultMessages.updated, { count: 3 }));
       await vi.waitFor(async () => {
         const owners = (await readTasks(ticked)).map((task) => task.ownerUserId);
         expect(owners).toEqual([null, null, null]);
@@ -162,7 +163,7 @@ describe("bulk actions on the jobs list", () => {
       await openJobsList(page, fixture.organizationSlug);
       await tickTasks(page, ticked);
       await setDueDay(page, DUE_DAY);
-      await waitForBulkResult(page, uiText(messages.updated, { count: 2 }));
+      await waitForBulkResult(page, uiText(resultMessages.updated, { count: 2 }));
       await vi.waitFor(async () => {
         const dueAts = (await readTasks([...ticked, untouched])).map(
           (task) => task.dueAt?.toISOString() ?? null,
@@ -200,7 +201,7 @@ describe("bulk actions on the jobs list", () => {
       await dialog
         .getByRole("button", { name: uiText(messages.confirmCancel, { count: 1 }) })
         .click();
-      await waitForBulkResult(page, uiText(messages.cancelled, { count: 1 }));
+      await waitForBulkResult(page, uiText(resultMessages.cancelled, { count: 1 }));
       await vi.waitFor(async () => {
         expect(await statuses(alone)).toEqual(["cancelled", "queued"]);
       }, SAVED);
@@ -212,12 +213,14 @@ describe("bulk actions on the jobs list", () => {
       await dialog
         .getByRole("button", { name: uiText(messages.confirmCancel, { count: 2 }) })
         .click();
-      await waitForBulkResult(page, uiText(messages.cancelledWithLater, { count: 3 }));
+      await waitForBulkResult(page, uiText(resultMessages.cancelledWithLater, { count: 3 }));
       await vi.waitFor(async () => {
         expect(await statuses(together)).toEqual(["cancelled", "cancelled", "cancelled"]);
       }, SAVED);
       await bulkBar(page).waitFor({ state: "hidden" });
-      expect(await page.getByText(uiText(messages.cancelSkipped, { count: 1 })).count()).toBe(0);
+      expect(await page.getByText(uiText(resultMessages.cancelSkipped, { count: 1 })).count()).toBe(
+        0,
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -237,7 +240,7 @@ describe("bulk actions on the jobs list", () => {
         .getByRole("button", { name: uiText(messages.confirmDelete, { count: 2 }) })
         .click();
 
-      await waitForBulkResult(page, uiText(messages.deleted, { count: 2 }));
+      await waitForBulkResult(page, uiText(resultMessages.deleted, { count: 2 }));
       await vi.waitFor(async () => {
         expect((await readTasks([...ticked, kept])).map((task) => task.id)).toEqual([kept.id]);
       }, SAVED);
@@ -301,8 +304,8 @@ describe("bulk actions on the jobs list", () => {
       await tickTasks(page, [open, finished]);
       await setDueDay(page, DUE_DAY);
 
-      await waitForBulkResult(page, uiText(messages.updated, { count: 1 }));
-      await waitForBulkResult(page, uiText(messages.cancelSkipped, { count: 1 }));
+      await waitForBulkResult(page, uiText(resultMessages.updated, { count: 1 }));
+      await waitForBulkResult(page, uiText(resultMessages.cancelSkipped, { count: 1 }));
       await vi.waitFor(async () => {
         const dueAts = (await readTasks([open, finished])).map(
           (task) => task.dueAt?.toISOString() ?? null,
@@ -334,8 +337,8 @@ describe("bulk actions on the jobs list", () => {
       expect(deleted.status).toBe(200);
       await setDueDay(page, DUE_DAY);
 
-      await waitForBulkResult(page, uiText(messages.updated, { count: 1 }));
-      await waitForBulkResult(page, uiText(messages.notFoundSkipped, { count: 1 }));
+      await waitForBulkResult(page, uiText(resultMessages.updated, { count: 1 }));
+      await waitForBulkResult(page, uiText(resultMessages.notFoundSkipped, { count: 1 }));
       await vi.waitFor(async () => {
         const stored = await readTasks([kept, gone]);
         expect(stored.map((task) => [task.id, task.dueAt?.toISOString() ?? null])).toEqual([

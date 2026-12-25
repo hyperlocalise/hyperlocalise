@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
-import { PromptInputProvider } from "@/packages/chatting-with-ai/prompt-input";
+import { PromptInputProvider } from "@/packages/ai/chatting-with-ai/prompt-input";
 
 import { repositoriesFixture } from "./inbox.fixture";
 import { ReplyComposerView } from "./reply-composer";

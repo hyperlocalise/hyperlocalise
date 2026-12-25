@@ -19,7 +19,7 @@ import { observer } from "mobx-react-lite";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { PromptInputProvider } from "@/packages/chatting-with-ai/prompt-input";
+import { PromptInputProvider } from "@/packages/ai/chatting-with-ai/prompt-input";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { InboxPageStore } from "../store/inbox-page-store";

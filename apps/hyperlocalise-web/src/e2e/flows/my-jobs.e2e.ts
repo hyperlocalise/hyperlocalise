@@ -17,7 +17,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsMessages as messages } from "@/packages/tracking-jobs/my-jobs.messages";
+import { myJobsMessages as messages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 
 import { waitForDone } from "../helpers/done-mark";

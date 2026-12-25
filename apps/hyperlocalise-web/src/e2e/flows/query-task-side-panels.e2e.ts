@@ -30,7 +30,7 @@ import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { db, schema } from "@/lib/database/client";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";

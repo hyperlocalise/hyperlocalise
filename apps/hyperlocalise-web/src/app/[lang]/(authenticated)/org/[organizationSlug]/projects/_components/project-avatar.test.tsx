@@ -16,7 +16,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { defaultProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import { defaultProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { ProjectAvatar } from "./project-avatar";
 

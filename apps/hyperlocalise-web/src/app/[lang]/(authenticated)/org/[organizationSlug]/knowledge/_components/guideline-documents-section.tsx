@@ -41,7 +41,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
+import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {

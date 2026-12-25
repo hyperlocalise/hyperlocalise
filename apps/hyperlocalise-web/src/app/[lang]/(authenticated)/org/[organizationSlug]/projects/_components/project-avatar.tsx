@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
-import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 
 import type { ProjectListRow } from "./project-list";

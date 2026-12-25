@@ -18,7 +18,7 @@ import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/reac
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
 import {
   ContentEditorSourceTextEditor,

@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
