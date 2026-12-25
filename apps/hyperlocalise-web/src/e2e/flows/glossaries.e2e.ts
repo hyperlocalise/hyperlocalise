@@ -57,7 +57,7 @@ import {
   waitForPathId,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { languageNameText, languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const libraryMessages = glossariesPageViewMessages;
 const detailMessages = glossaryDetailPageContentMessages;
@@ -292,9 +292,8 @@ describe("glossary creation, rename and deletion", () => {
       expect(await nameField(page).inputValue()).toBe(name);
       await glossary.getByText(description, { exact: true }).waitFor({ state: "visible" });
       await glossary
-        .getByText(
-          uiText(glossaryConceptStatusTableMessages.subtitleSourceLocale, { language: "de-DE" }),
-        )
+        .getByText(uiPattern(glossaryConceptStatusTableMessages.subtitleSourceLocale))
+        .filter({ hasText: languageNameText("de-DE") })
         .waitFor({ state: "visible" });
       await glossary
         .getByText(uiText(detailMessages.targetLanguageCount, { count: 0 }))

@@ -38,7 +38,7 @@ import {
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
-import { uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** The table's page size. */
@@ -297,7 +297,7 @@ describe("glossary search, filters and pagination", () => {
       const fixture = await openSearchFixture(page);
       const before = await storedTerms(fixture);
       const germanHeader = conceptTable(page).getByRole("columnheader", {
-        name: GERMAN,
+        name: languageNameText(GERMAN),
         exact: true,
       });
       const missing = conceptRow(page, MISSING_GERMAN).getByText(

@@ -14,6 +14,7 @@
  * What a glossary's settings change: which of two glossaries wins in a project, how new terms
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
+import { changedTextMessages } from "@/components/ui/changed-text.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
@@ -521,9 +522,10 @@ describe("glossary settings, priority and restore", () => {
       await changed.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await changed.count()).toBe(1);
       expect(await changed.getByRole("rowheader").innerText()).toContain(languageName(FRENCH));
+      // Screen readers hear which text went and which one came.
       expect(await changed.getByRole("cell").allInnerTexts()).toEqual([
-        "tableau de bord",
-        "panneau",
+        `${uiText(changedTextMessages.removed)}\ntableau de bord`,
+        `${uiText(changedTextMessages.added)}\npanneau`,
       ]);
       await page.keyboard.press("Escape");
       await compare.waitFor({ state: "hidden" });

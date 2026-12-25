@@ -120,7 +120,11 @@ describe("find glossary terms", () => {
       await waitForTerm(page, "invoice");
 
       await button(page, uiText(messages.ignoreTerm, { term: "refund" })).click();
-      await waitForTerm(page, "refund", "detached");
+      // An ignored term keeps its row, with a way back, until the list is opened again.
+      await button(page, uiText(messages.undoIgnoreTerm, { term: "refund" })).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       await checkbox(page, "payment schedule").click();
       await checkbox(page, "invoice").click();
       await button(page, uiText(messages.addSelected)).click();

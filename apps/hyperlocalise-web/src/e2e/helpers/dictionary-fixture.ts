@@ -43,9 +43,10 @@ export async function seedDictionary(
     words: readonly SeededDictionaryWord[];
     projects?: readonly NativeProjectFixture[];
     sharedLocales?: string[];
+    name?: string;
   },
 ) {
-  const name = `Dictionary ${randomUUID().slice(0, 8)}`;
+  const name = input.name ?? `Dictionary ${randomUUID().slice(0, 8)}`;
   const [dictionary] = await db
     .insert(schema.spellcheckDictionaries)
     .values({ organizationId, name, sharedLocales: input.sharedLocales ?? [] })
