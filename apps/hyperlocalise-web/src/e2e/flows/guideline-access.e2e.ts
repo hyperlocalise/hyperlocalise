@@ -31,6 +31,8 @@ import { featureTeaserMessages } from "@/components/feature-teaser/feature-tease
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import {
   dismissUpdateAnnouncer,
@@ -335,7 +337,7 @@ describe("Guideline access", () => {
           exact: true,
         })
         .click();
-      await projectLink.waitFor({ state: "detached", ...UI_WAIT });
+      await waitForDone(page, doneMarkMessages.removed);
       expect(await assignedProjectIds(uploaded.id)).toEqual([]);
 
       await openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines");

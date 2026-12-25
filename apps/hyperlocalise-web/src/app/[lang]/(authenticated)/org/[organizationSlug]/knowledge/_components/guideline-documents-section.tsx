@@ -12,14 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { ProjectsIcon } from "@/components/ui/app-icons";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
-import { useId, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { GuidelineSourceSummary } from "@/components/guideline-source/guideline-source";
@@ -30,7 +38,7 @@ import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/wor
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
-import { Switch } from "@/components/ui/switch";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import {
   guidelineDocumentLocales,
@@ -43,12 +51,14 @@ import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-t
 import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
+import { GuidelineAlwaysApplySwitch } from "./guideline-always-apply-switch";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {
   GUIDELINE_INGEST_ENQUEUE_FAILED,
   guidelineDocumentDisplayStatus,
   guidelineDocumentsQueryKey,
   guidelineDocumentsRefetchInterval,
+  takeAddedGuidelines,
 } from "./guideline-documents";
 import { guidelineDocumentsSectionMessages as messages } from "./guideline-documents-section.messages";
 import {
@@ -58,6 +68,8 @@ import {
 import { filterProjectVisibleGuidelineDocuments } from "./guideline-project-visible-documents";
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 import { GuidelinesEmptyState } from "./guidelines-empty-state";
+
+const guidelineKey = (document: GuidelineDocument) => document.id;
 
 type GuidelineLinkedProject = { projectId: string; projectName: string };
 
@@ -133,9 +145,13 @@ function GuidelineDocumentActions({
   document,
   linkedProjects,
   showProjectUnassign,
+  alwaysApplyMark,
   onEdit,
   onStart,
   onFailure,
+  onAlwaysApplySaved,
+  onUnassigned,
+  onDeleted,
 }: {
   client: GoSvcClient;
   organizationSlug: string;
@@ -148,9 +164,13 @@ function GuidelineDocumentActions({
   onStart: () => void;
   /** Shows what failed under the row. */
   onFailure: (title: string, error: Error) => void;
+  /** "Saved", in place of the switch's label. */
+  alwaysApplyMark: ReactNode;
+  onAlwaysApplySaved: () => void;
+  onUnassigned: () => void;
+  onDeleted: () => void;
 }) {
   const intl = useIntl();
-  const switchId = useId();
   const queryClient = useQueryClient();
   const queryKey = guidelineDocumentsQueryKey(organizationSlug, projectId);
 
@@ -158,11 +178,18 @@ function GuidelineDocumentActions({
     onMutate: onStart,
     mutationFn: (mandatory: boolean) =>
       client.guidelines.updateDocument(organizationSlug, document.id, { mandatory }, projectId),
-    onError: (error) => onFailure(intl.formatMessage(messages.updateFailed), error),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey });
+      onAlwaysApplySaved();
+    },
+    onError: (error) => {
+      onFailure(intl.formatMessage(messages.updateFailed), error);
+      void queryClient.invalidateQueries({ queryKey });
+    },
   });
   const remove = useMutation({
     mutationFn: () => client.guidelines.deleteDocument(organizationSlug, document.id, projectId),
+    onSuccess: onDeleted,
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
   const unassignFromProject = useMutation({
@@ -173,6 +200,7 @@ function GuidelineDocumentActions({
       }
       await client.guidelines.detachDocumentProject(organizationSlug, document.id, projectId);
     },
+    onSuccess: onUnassigned,
     onError: (error) => onFailure(intl.formatMessage(messages.unassignFailed), error),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });
@@ -203,16 +231,14 @@ function GuidelineDocumentActions({
 
   return (
     <Row spacing="0.5u" alignX="end" alignY="center" wrap="wrap">
-      <label htmlFor={switchId} className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Switch
-          id={switchId}
-          size="sm"
-          checked={mandatory}
-          disabled={updateMandatory.isPending || document.status === "failed"}
-          onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-        />
-        <FormattedMessage {...messages.alwaysApply} />
-      </label>
+      <GuidelineAlwaysApplySwitch
+        label={intl.formatMessage(messages.alwaysApply)}
+        size="xsmall"
+        checked={mandatory}
+        disabled={updateMandatory.isPending || document.status === "failed"}
+        mark={alwaysApplyMark}
+        onCheckedChange={(checked) => updateMandatory.mutate(checked)}
+      />
       <Button
         type="button"
         variant="ghost"
@@ -276,11 +302,13 @@ function ProjectGuidelineAssign({
   projectId,
   enabled,
   placement,
+  onAssigned,
 }: {
   organizationSlug: string;
   projectId: string;
   enabled: boolean;
   placement: "footer" | "inline";
+  onAssigned: (documentId: string) => void;
 }) {
   if (!enabled) {
     return null;
@@ -290,6 +318,7 @@ function ProjectGuidelineAssign({
       organizationSlug={organizationSlug}
       projectId={projectId}
       placement={placement}
+      onAssigned={onAssigned}
     />
   );
 }
@@ -311,6 +340,7 @@ export function GuidelineDocumentsSection({
 }) {
   const { client, loading } = useGoSvcClient();
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [listView, setListView] = useState("all");
   const [editingDocument, setEditingDocument] = useState<GuidelineDocument | null>(null);
@@ -397,8 +427,6 @@ export function GuidelineDocumentsSection({
     assignableToProjectCount > 0,
   );
 
-  const showFirstRun =
-    isSuccess && projectId == null && visibleDocuments.length === 0 && createGuidelineHref;
   const searchText = search.trim().toLocaleLowerCase(intl.locale);
   const items = visibleDocuments.filter(
     (document) =>
@@ -407,6 +435,59 @@ export function GuidelineDocumentsSection({
         value.toLocaleLowerCase(intl.locale).includes(searchText),
       ),
   );
+  const done = useDoneMark();
+  /** The removed row that can come back, unlike a deleted one. */
+  const [unassignedId, setUnassignedId] = useState<string | null>(null);
+  const removed = useRemovedRow(items, guidelineKey, `${listView}:${searchText}`);
+
+  // People come here from the page where they added a guideline.
+  const isFresh = isSuccess && !query.isFetching && !assignmentsQuery.isFetching;
+  useEffect(() => {
+    if (!isFresh) return;
+    const added = takeAddedGuidelines(queryClient, organizationSlug);
+    if (added.length === 0) return;
+    if (added.some((id) => items.some((document) => document.id === id))) {
+      done.show(intl.formatMessage(doneMarkMessages.added), added);
+    } else {
+      toast.success(intl.formatMessage(messages.addedOutOfView));
+    }
+  }, [done, intl, isFresh, items, organizationSlug, queryClient]);
+
+  const showAssigned = (documentId: string) => {
+    if (removed.markAt(documentId)) removed.clear();
+    done.show(intl.formatMessage(doneMarkMessages.added), documentId);
+  };
+  const assignAgain = useMutation({
+    onMutate: failure.clear,
+    mutationFn: async (documentId: string) => {
+      if (projectId) {
+        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
+      }
+    },
+    onSuccess: async (_data, documentId) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
+        }),
+      ]);
+      removed.clear();
+      done.show(intl.formatMessage(doneMarkMessages.restored), documentId);
+    },
+    onError: (error, documentId) => {
+      setFailedDocumentId(documentId);
+      failure.show(intl.formatMessage(messages.restoreFailed), goSvcErrorMessage(error, ""));
+    },
+  });
+
+  const showFirstRun =
+    isSuccess &&
+    !removed.hasRemoved &&
+    projectId == null &&
+    visibleDocuments.length === 0 &&
+    createGuidelineHref;
   const title = intl.formatMessage(messages.title);
   const columns: GroupedTableColumn<GuidelineDocument>[] = [
     {
@@ -418,14 +499,22 @@ export function GuidelineDocumentsSection({
         const href = projectId
           ? buildProjectPath(organizationSlug, projectId, path)
           : buildOrganizationPath(organizationSlug, path);
+        const mark = removed.markAt(document.id) ?? done.markAt(document.id);
         return (
           <ResourceIdentity
             id={document.id}
             kind="guideline"
-            name={<Link href={href}>{document.title}</Link>}
-            description={document.source ? undefined : document.filename}
+            name={
+              removed.markAt(document.id) ? (
+                document.title
+              ) : (
+                <Link href={href}>{document.title}</Link>
+              )
+            }
+            description={mark || document.source ? undefined : document.filename}
           >
-            {document.source ? <GuidelineSourceSummary source={document.source} /> : null}
+            {/* In place of the file, because the column has no room beside the name. */}
+            {mark ?? (document.source ? <GuidelineSourceSummary source={document.source} /> : null)}
             {document.status === "failed" ? (
               <p className="text-xs font-normal whitespace-normal text-destructive">
                 <FormattedMessage {...errorMessage(document.errorCode)} />
@@ -490,6 +579,29 @@ export function GuidelineDocumentsSection({
       align: "end",
       overflow: "wrap",
       cell: (document) => {
+        const isUnassigned = unassignedId === document.id;
+        if (removed.markAt(document.id)) {
+          return isUnassigned ? (
+            <Row spacing="0.5u" alignX="end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                // It takes the place of the button that was just pressed.
+                autoFocus
+                pending={assignAgain.isPending}
+                aria-label={intl.formatMessage(messages.undoUnassign, { title: document.title })}
+                onClick={() => assignAgain.mutate(document.id)}
+              >
+                <ArrowCounterClockwiseIcon />
+                <FormattedMessage {...doneMarkMessages.undo} />
+              </Button>
+            </Row>
+          ) : (
+            // No empty-value dash in a row that is gone.
+            <></>
+          );
+        }
         const showProjectUnassign = Boolean(
           canAssignGuideline &&
           projectId &&
@@ -505,7 +617,21 @@ export function GuidelineDocumentsSection({
             document={document}
             linkedProjects={linkedProjectsFor(document)}
             showProjectUnassign={showProjectUnassign}
+            alwaysApplyMark={done.markAt(`${document.id}:always-apply`)}
             onEdit={setEditingDocument}
+            onAlwaysApplySaved={() =>
+              done.show(intl.formatMessage(doneMarkMessages.saved), `${document.id}:always-apply`)
+            }
+            onUnassigned={() => {
+              setUnassignedId(document.id);
+              removed.remove(document, intl.formatMessage(doneMarkMessages.removed), {
+                canUndo: true,
+              });
+            }}
+            onDeleted={() => {
+              setUnassignedId(null);
+              removed.remove(document, intl.formatMessage(doneMarkMessages.deleted));
+            }}
             onStart={failure.clear}
             onFailure={(title, error) => {
               setFailedDocumentId(document.id);
@@ -554,6 +680,9 @@ export function GuidelineDocumentsSection({
           ariaLabel={title}
           columns={columns}
           getRowId={(document) => document.id}
+          isNewRow={(document) =>
+            done.labelAt(document.id) === intl.formatMessage(doneMarkMessages.added)
+          }
           rowFailure={(document) => (document.id === failedDocumentId ? failure.notice : null)}
           showGroupHeaders={false}
           groups={[
@@ -561,7 +690,7 @@ export function GuidelineDocumentsSection({
               id: "guidelines",
               title,
               count: visibleDocuments.length,
-              items: isSuccess ? items : [],
+              items: isSuccess ? removed.rows : [],
               query: {
                 isLoading,
                 isError,
@@ -600,6 +729,7 @@ export function GuidelineDocumentsSection({
                     projectId={projectId}
                     enabled
                     placement="inline"
+                    onAssigned={showAssigned}
                   />
                 ) : null,
             },
@@ -615,14 +745,18 @@ export function GuidelineDocumentsSection({
           organizationSlug={organizationSlug}
           projectId={projectId}
           document={editingDocument}
+          onSaved={(documentId) => {
+            if (documentId) done.show(intl.formatMessage(doneMarkMessages.saved), documentId);
+          }}
         />
       ) : null}
-      {projectId && isSuccess && visibleDocuments.length > 0 ? (
+      {projectId && isSuccess && (visibleDocuments.length > 0 || removed.hasRemoved) ? (
         <ProjectGuidelineAssign
           organizationSlug={organizationSlug}
           projectId={projectId}
           enabled={canAssignGuideline ?? false}
           placement="footer"
+          onAssigned={showAssigned}
         />
       ) : null}
     </Rows>

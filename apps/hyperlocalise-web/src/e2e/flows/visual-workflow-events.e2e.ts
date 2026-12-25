@@ -19,10 +19,10 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
@@ -128,7 +128,7 @@ describe("visual workflows that wait for something", () => {
       const id = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateAiTranslateTitle,
+        workflowTemplateCardsMessages.workflowTemplateAiTranslateTitle,
       );
 
       // The Slack steps have no channel, so the workflow cannot be published, here or by the API.

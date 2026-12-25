@@ -28,6 +28,8 @@ import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[la
 import { contentEditorGoogleDrivePushButtonMessages as pushMessages } from "@/components/content-editor/page/content-editor-google-drive-push-button.messages";
 import { db, schema } from "@/lib/database/client";
 import { GOOGLE_EXPORT_MIME } from "@/lib/google-drive/constants";
+import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
+import { runStatusBadgeMessages } from "@/packages/automations/following-runs/run-status-badge.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -237,7 +239,7 @@ describe("Google Drive files", () => {
         page,
         project,
         automationId,
-        uiText(formMessages.runStatusSucceeded),
+        uiText(runStatusBadgeMessages.runStatusSucceeded),
       );
       await details.getByText("photos.zip", { exact: true }).first().waitFor(UI_WAIT);
       await details.getByText("huge.json", { exact: true }).first().waitFor(UI_WAIT);
@@ -381,7 +383,7 @@ describe("Google Drive files", () => {
         page,
         project,
         automation.id,
-        uiText(formMessages.runStatusFailed),
+        uiText(runStatusBadgeMessages.runStatusFailed),
       );
       await details
         .getByText("Reconnect Google Drive in Integrations, then try again.")
@@ -547,7 +549,7 @@ async function openRunDetails(
   await openAutomation(page, project.organizationSlug, automationId);
   const row = await openRunHistoryRow(page, {
     status,
-    trigger: uiText(formMessages.triggerSourceGoogleDrive),
+    trigger: uiText(runHistoryMessages.triggerSourceGoogleDrive),
   });
   await row.click();
   return page.locator("dd");

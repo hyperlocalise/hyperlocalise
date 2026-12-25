@@ -14,7 +14,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { githubAutoReviewCardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/github-auto-review-card.messages";
+import { githubAutoReviewRowMessages } from "@/packages/automations/tracking-automations/github-auto-review-row.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -49,7 +49,7 @@ export async function setAutoReview(
   identity: EmulatorIdentity,
   input: { enabled: boolean; repository?: GithubRepository; additionalPrompt?: string },
 ) {
-  const messages = githubAutoReviewCardMessages;
+  const messages = githubAutoReviewRowMessages;
   await openPage(
     page,
     organizationPath(identity.organizationSlug, "/automations"),

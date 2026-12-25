@@ -286,27 +286,6 @@ export const automationAssistantMessages = defineMessages({
     id: "sgGvzPrbqO",
     description: "A still-needed step: only delivery skills are attached",
   },
-  undoTitle: {
-    defaultMessage: "Undo the assistant's changes?",
-    id: "jgb7zlDoDb",
-    description: "Title of the dialog shown before undoing a turn of the assistant",
-  },
-  undoDescription: {
-    defaultMessage:
-      "This takes back everything the assistant changed in that turn, including anything you edited since. Redo brings it back.",
-    id: "7YJ3F1AQei",
-    description: "Body of the dialog shown before undoing a turn of the assistant",
-  },
-  undoConfirm: {
-    defaultMessage: "Undo",
-    id: "qS4rFZJx4J",
-    description: "Confirm button of the dialog shown before undoing a turn of the assistant",
-  },
-  undoCancel: {
-    defaultMessage: "Keep",
-    id: "KQXF59dqej",
-    description: "Cancel button of the dialog shown before undoing a turn of the assistant",
-  },
   toolLineNodeAdded: {
     defaultMessage: "Added the {node} step",
     id: "F7MPcZxBJI",

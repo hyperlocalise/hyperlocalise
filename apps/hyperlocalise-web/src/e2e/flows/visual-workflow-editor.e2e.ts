@@ -22,8 +22,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
-import { automationsCreatePageViewMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { workflowPastSyncPickerMessages as pastMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-past-sync-picker.messages";
@@ -31,6 +30,8 @@ import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authe
 import { unsavedChangesLeaveGuardMessages as leaveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
+import { assistantUndoStepsMessages } from "@/packages/automations/editing-automations/assistant-undo-steps.messages";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -217,10 +218,13 @@ describe("building a visual workflow", () => {
     async () => {
       const { page, project } = await provisionProject();
       await openNewAutomation(page, project.organizationSlug);
-      const id = await createWorkflowFrom(page, createMessages.workflowTemplateAiTranslateTitle);
+      const id = await createWorkflowFrom(
+        page,
+        workflowTemplateCardsMessages.workflowTemplateAiTranslateTitle,
+      );
       const template = await readWorkflow(id);
       expect(template).toMatchObject({
-        name: uiText(createMessages.workflowTemplateAiTranslateTitle),
+        name: uiText(workflowTemplateCardsMessages.workflowTemplateAiTranslateTitle),
         status: "draft",
       });
 
@@ -528,8 +532,8 @@ describe("building a visual workflow", () => {
 
       await undoButton(page).click();
       await page
-        .getByRole("alertdialog", { name: uiText(assistantMessages.undoTitle) })
-        .getByRole("button", { name: uiText(assistantMessages.undoConfirm), exact: true })
+        .getByRole("alertdialog", { name: uiText(assistantUndoStepsMessages.undoTitle) })
+        .getByRole("button", { name: uiText(assistantUndoStepsMessages.undoConfirm), exact: true })
         .click();
       await stepCard(page, "tell_shop").waitFor({ state: "detached" });
       expect(await workflowNameBox(page).inputValue()).toBe(untouched.name);

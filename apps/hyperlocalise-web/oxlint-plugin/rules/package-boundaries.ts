@@ -33,6 +33,7 @@ const FOUNDATION = [
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(action|bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
+  /^src\/lib\/markdown\/strip-markdown$/,
   // Which locales there are, and their names.
   /^src\/lib\/i18n\/locales$/,
   // What counts as a dictionary word, by the same rules as go-svc.

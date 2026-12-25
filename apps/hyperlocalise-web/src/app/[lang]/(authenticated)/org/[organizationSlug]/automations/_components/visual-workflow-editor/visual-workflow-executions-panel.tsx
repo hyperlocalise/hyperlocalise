@@ -29,7 +29,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowRunDetails } from "./workflow-run-details";
 
-import { AutomationRunStatusBadge } from "../automation-run-status-badge";
+import { AutomationRunStatusBadge } from "@/packages/automations/following-runs/run-status-badge";
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
