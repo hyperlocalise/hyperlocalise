@@ -57,6 +57,9 @@ import type { SelectionResultState } from "@/components/ui/selection-result";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
+import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+
 import { jobSelectionBarMessages as messages } from "./job-selection-bar.messages";
 
 /** What the bar asks the app to do to the selected jobs. */
@@ -81,7 +84,13 @@ export type SelectedJob = {
 };
 
 /** Someone a job can be given to. */
-export type JobSelectionPerson = { id: string; name: string; email: string };
+export type JobSelectionPerson = {
+  id: string;
+  name: string;
+  email: string;
+  /** When they are away or have time, now or soon. */
+  availability?: readonly AvailabilityPeriod[];
+};
 
 /**
  * The bar shown under the jobs list while jobs are selected: assign them, set their due date or
@@ -238,6 +247,7 @@ export function JobSelectionBar({
                               {member.email}
                             </Text>
                           ) : null}
+                          <AvailabilityBadge periods={member.availability} />
                         </Text>
                       </CommandItem>
                     )}

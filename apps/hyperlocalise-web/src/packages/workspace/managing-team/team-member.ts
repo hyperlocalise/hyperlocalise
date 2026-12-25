@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
+
 import { myTeamMessages as messages } from "./my-team.messages";
 
 /** The roles a team's manager can give someone. */
@@ -27,6 +29,8 @@ export type TeamMember = {
   isInvited: boolean;
   isCurrentUser: boolean;
   canRemove: boolean;
+  /** When they are away or have time, now or soon. */
+  availability?: readonly AvailabilityPeriod[];
 };
 
 export type Team = { name: string; members: readonly TeamMember[] };
