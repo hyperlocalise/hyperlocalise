@@ -20,12 +20,12 @@ import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { TaskAudienceChoices } from "@/packages/completing-jobs/task-audience-list";
+import type { TaskAudienceChoices } from "@/packages/jobs/completing-jobs/task-audience-list";
 import {
   TaskAudienceDialog,
   type TaskAudience,
-} from "@/packages/completing-jobs/task-audience-dialog";
-import { taskAudienceDialogMessages as messages } from "@/packages/completing-jobs/task-audience-dialog.messages";
+} from "@/packages/jobs/completing-jobs/task-audience-dialog";
+import { taskAudienceDialogMessages as messages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
 
 /**
  * A manager changes who a task is for: one person, the first of some people and teams to claim

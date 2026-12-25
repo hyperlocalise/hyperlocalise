@@ -54,7 +54,7 @@ import {
 } from "@/components/content-editor/presence/content-editor-presence-blocks";
 import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
-import { DocumentEditor } from "@/packages/editing-documents/document-editor";
+import { DocumentEditor } from "@/packages/documents/editing-documents/document-editor";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
@@ -62,19 +62,19 @@ import {
 import {
   DocumentEditorAssistantPanel,
   type DocumentAssistantFocus,
-} from "@/packages/editing-documents/document-assistant-panel";
-import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
-import { glossaryEntryFromTargetSelection } from "@/packages/editing-documents/document-glossary";
+} from "@/packages/documents/editing-documents/document-assistant-panel";
+import type { DocumentAssistantServices } from "@/packages/documents/editing-documents/document-assistant.types";
+import { glossaryEntryFromTargetSelection } from "@/packages/documents/editing-documents/document-glossary";
 import {
   forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
   settleDocumentAutosave,
   useDocumentAutosave,
-} from "@/packages/editing-documents/document-autosave";
+} from "@/packages/documents/editing-documents/document-autosave";
 import {
   alignDocumentBlocks,
   documentBlocksFromJson,
-} from "@/packages/editing-documents/document-blocks";
+} from "@/packages/documents/editing-documents/document-blocks";
 import {
   createDocumentMarkdownManager,
   isLossyDocumentRoundTrip,
@@ -82,22 +82,22 @@ import {
   isMdxFilename,
   isPlainTextFilename,
   serializeDocumentBlock,
-} from "@/packages/editing-documents/document-syntax";
-import { getDocumentSuggestions } from "@/packages/editing-documents/document-suggestions";
-import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
+} from "@/packages/documents/editing-documents/document-syntax";
+import { getDocumentSuggestions } from "@/packages/documents/editing-documents/document-suggestions";
+import { DocumentSaveStatus } from "@/packages/documents/editing-documents/document-save-status";
 import {
   documentBlockRange,
   documentBlocksFromNode,
   planDocumentTranslation,
   untranslatedDocumentBlocks,
   type DocumentTranslateScope,
-} from "@/packages/editing-documents/document-translation-plan";
-import { DocumentSuggestionBar } from "@/packages/editing-documents/document-suggestion-bar";
-import { DocumentTranslateDialog } from "@/packages/editing-documents/document-translate-dialog";
-import { useDocumentTranslation } from "@/packages/editing-documents/use-document-translation";
+} from "@/packages/documents/editing-documents/document-translation-plan";
+import { DocumentSuggestionBar } from "@/packages/documents/editing-documents/document-suggestion-bar";
+import { DocumentTranslateDialog } from "@/packages/documents/editing-documents/document-translate-dialog";
+import { useDocumentTranslation } from "@/packages/documents/editing-documents/use-document-translation";
 import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
-import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
-import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
+import { documentEditorMessages as messages } from "@/packages/documents/editing-documents/document-editor.messages";
+import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

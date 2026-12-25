@@ -15,8 +15,8 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
-import type { MyJobsIntent } from "@/packages/tracking-jobs/my-jobs-sections";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
+import type { MyJobsIntent } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 

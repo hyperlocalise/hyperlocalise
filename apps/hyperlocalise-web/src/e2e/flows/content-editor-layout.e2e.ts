@@ -32,7 +32,7 @@ import { contentEditorWorkspaceCompassMessages } from "@/components/content-edit
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 

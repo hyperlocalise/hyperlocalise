@@ -61,7 +61,7 @@ vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess },
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,

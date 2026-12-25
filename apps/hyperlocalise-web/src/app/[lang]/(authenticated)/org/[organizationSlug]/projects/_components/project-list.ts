@@ -12,7 +12,10 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import { parseProjectIcon, type ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import {
+  parseProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { projectListMessages } from "./project-list.messages";

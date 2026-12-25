@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { MarkdownImages } from "@/packages/editing-markdown/markdown-editor.types";
+import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 
 /** Stores images added to a markdown editor in the organization's files. */
 export function organizationImages({

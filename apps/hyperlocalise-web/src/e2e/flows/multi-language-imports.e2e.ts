@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { translationImportOptionsMessages } from "@/packages/importing-translations/translation-import-options.messages";
+import { translationImportOptionsMessages } from "@/packages/projects/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";

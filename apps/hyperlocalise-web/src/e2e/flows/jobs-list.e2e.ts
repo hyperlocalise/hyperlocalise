@@ -17,11 +17,11 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { jobToolbarMessages } from "@/packages/tracking-jobs/job-toolbar.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
-import { jobBoardMessages } from "@/packages/tracking-jobs/job-board.messages";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {

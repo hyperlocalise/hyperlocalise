@@ -12,7 +12,7 @@
  */
 import Link from "next/link";
 
-import type { JobLinkRenderer } from "@/packages/following-jobs/job-activity-view";
+import type { JobLinkRenderer } from "@/packages/jobs/following-jobs/job-activity-view";
 
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 

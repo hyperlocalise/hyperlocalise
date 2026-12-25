@@ -58,7 +58,7 @@ import {
   resolveIssueSheetColumnIcon,
 } from "@/components/issue-column-icon/issue-column-icon";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
-import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
+import { AGENT_MENTION_HREF } from "@/packages/documents/editing-markdown/mention-links";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueCustomColumnField } from "./issue-custom-column-field";

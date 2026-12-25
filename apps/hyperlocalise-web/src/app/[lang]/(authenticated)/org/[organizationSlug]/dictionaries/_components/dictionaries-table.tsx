@@ -28,7 +28,7 @@ import {
   type GroupedTableQuery,
 } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
+import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionaryStatusBadge } from "./dictionary-status";
 import { dictionariesTableMessages } from "./dictionaries-table.messages";

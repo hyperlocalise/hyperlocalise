@@ -15,9 +15,9 @@ import type { ReactNode } from "react";
 import {
   PROJECT_ICON_TILE_CLASS,
   projectIconSwatchStyle,
-} from "@/packages/choosing-project-icons/project-icon-tile";
+} from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { cn } from "@/lib/primitives/cn";
-import { defaultProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import { defaultProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 
 /** What an automation icon's colour stands for, the same on every automations screen. */
 export const AUTOMATION_ICON_TONES = {

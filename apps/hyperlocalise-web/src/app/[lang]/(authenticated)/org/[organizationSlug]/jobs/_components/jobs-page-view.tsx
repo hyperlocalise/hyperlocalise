@@ -34,13 +34,13 @@ import {
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
-import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
-import { JobBoard } from "@/packages/tracking-jobs/job-board";
-import { JobList, type JobListSelection } from "@/packages/tracking-jobs/job-list";
-import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
-import { JobToolbar } from "@/packages/tracking-jobs/job-toolbar";
+import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
+import { JobBoard } from "@/packages/jobs/tracking-jobs/job-board";
+import { JobList, type JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
+import { JobToolbar } from "@/packages/jobs/tracking-jobs/job-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
-import type { SavedViews } from "@/packages/saving-views/saved-views-store";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import type { JobsPageStore } from "./jobs-page-store";
 import {
   buildJobDetailHref,
@@ -612,7 +612,7 @@ export const JobsPageView = observer(function JobsPageView({
       title={nativeJobsTitle}
       selectionBar={
         nativeSelection && pageStore ? (
-          <JobsBulkActionBar
+          <WorkspaceJobSelectionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
             jobs={visibleNativeJobs}

@@ -37,8 +37,8 @@ import {
 } from "./job-detail-shared";
 import { JobDetailSkeleton } from "./job-detail-skeleton";
 import { buildJobsListHref } from "./job-detail-types";
-import { jobPropertiesGroupMessages } from "@/packages/completing-jobs/job-properties-group.messages";
-import { JobInspectorHost } from "@/packages/following-jobs/job-inspector-host";
+import { jobPropertiesGroupMessages } from "@/packages/jobs/completing-jobs/job-properties-group.messages";
+import { JobInspectorHost } from "@/packages/jobs/following-jobs/job-inspector-host";
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
 
 export type JobDetailViewMetric = {

@@ -12,7 +12,7 @@
  */
 import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import type { SortableJob } from "@/packages/tracking-jobs/my-jobs-sections";
+import type { SortableJob } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import { jobDueDate } from "./jobs-view-helpers";

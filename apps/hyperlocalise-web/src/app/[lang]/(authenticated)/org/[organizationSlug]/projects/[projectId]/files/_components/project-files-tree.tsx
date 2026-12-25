@@ -43,8 +43,8 @@ import {
   ProjectFileTreeContextMenu,
   type ProjectFileTreeActionsConfig,
 } from "./project-file-tree-context-menu";
-import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/tracking-jobs/job-status";
-import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
 import { projectFilesTreeIcons } from "./project-files-tree-icons";
 import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";

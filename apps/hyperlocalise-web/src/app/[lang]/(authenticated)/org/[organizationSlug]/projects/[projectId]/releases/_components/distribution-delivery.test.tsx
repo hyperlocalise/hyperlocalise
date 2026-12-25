@@ -329,18 +329,47 @@ describe("LanguageMapping", () => {
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
-  it("shows what an app gets before a rule is removed", async () => {
+  /** What the server answers once es-419, which is live, is removed. */
+  const withoutRule: OtaDelivery = {
+    ...deliveryFixture,
+    next: { ...deliveryFixture.next, languageMapping: { ain: "ja-JP", wo: "fr-FR" } },
+    mappings: deliveryFixture.mappings.filter(({ alias }) => alias !== "es-419"),
+    removedMappings: [{ alias: "es-419", target: "es-ES" }],
+  };
+
+  it("removes a rule at once, says what apps get next, and takes it back", async () => {
     const user = showMapping();
-    mocks.deleteMapping.mockResolvedValue(ok({ delivery: deliveryFixture }));
+    mocks.deleteMapping.mockResolvedValue(ok({ delivery: withoutRule }));
     await user.click(await screen.findByRole("button", { name: "Remove mapping for es-419" }));
-    const dialog = within(await screen.findByRole("dialog"));
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    expect(mocks.deleteMapping).toHaveBeenCalledWith({
+      param: { ...scope, distributionId: "dist_1", alias: "es-419" },
+    });
+    expect(screen.getAllByRole("rowheader", { name: /es-419/ })).toHaveLength(1);
     // es-419 still reaches Spanish through its base language.
-    expect(dialog.getAllByText(/es-ES/)).toHaveLength(2);
-    await user.click(dialog.getByRole("button", { name: "Remove mapping" }));
-    await waitFor(() =>
-      expect(mocks.deleteMapping).toHaveBeenCalledWith({
-        param: { ...scope, distributionId: "dist_1", alias: "es-419" },
-      }),
+    expect(screen.getByText(/^After the next release, .* get Spanish/)).toBeInTheDocument();
+
+    mocks.saveMapping.mockResolvedValue(ok({ delivery: deliveryFixture }));
+    await user.click(screen.getByRole("button", { name: "Undo removing the mapping for es-419" }));
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(mocks.saveMapping).toHaveBeenLastCalledWith({
+      param: { ...scope, distributionId: "dist_1" },
+      json: { alias: "es-419", target: "es-ES" },
+    });
+  });
+
+  it("still offers Undo when people come back before the next release", async () => {
+    const user = showMapping(withoutRule);
+    mocks.saveMapping.mockResolvedValue(refused(500, "internal_error", "Try later."));
+    await user.click(
+      await screen.findByRole("button", { name: "Undo removing the mapping for es-419" }),
     );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try later.");
+  });
+
+  it("offers no Undo for a rule whose language left the distribution", async () => {
+    showMapping({ ...withoutRule, removedMappings: [{ alias: "pt-PT", target: "pt-BR" }] });
+    expect(await screen.findByText("Live until next release")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
   });
 });

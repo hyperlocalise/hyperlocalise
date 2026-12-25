@@ -22,8 +22,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   TaskAnswerActions,
   type TaskAnswerState,
-} from "@/packages/completing-jobs/task-answer-actions";
-import { taskAnswerMessages as messages } from "@/packages/completing-jobs/task-answer.messages";
+} from "@/packages/jobs/completing-jobs/task-answer-actions";
+import { taskAnswerMessages as messages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 
 /** Accept, Decline and Give back, saved to the task. */
 export function WorkspaceTaskAnswerActions({

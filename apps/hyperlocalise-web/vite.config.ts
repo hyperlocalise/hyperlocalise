@@ -262,7 +262,7 @@ export default defineConfig({
       {
         files: [
           // Icons people pick for themselves, saved by name.
-          "src/packages/choosing-project-icons/**",
+          "src/packages/projects/choosing-project-icons/**",
           "src/components/issue-column-icon/**",
           // Pages with their own look.
           "**/(marketing)/**",
@@ -295,7 +295,7 @@ export default defineConfig({
         files: [
           "**/*.{stories,test,browser,fixture}.{ts,tsx}",
           // Passages of a Markdown document, whose syntax has a look of its own.
-          "src/packages/editing-documents/**",
+          "src/packages/documents/editing-documents/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",

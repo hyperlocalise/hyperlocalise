@@ -26,7 +26,7 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { Title } from "@/components/ui/typography";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
-import { UrgentBadge } from "@/packages/tracking-jobs/urgent-badge";
+import { UrgentBadge } from "@/packages/jobs/tracking-jobs/urgent-badge";
 
 import type { JobFile } from "./job-detail-types";
 import { JobUrgentField } from "./job-urgent-field";

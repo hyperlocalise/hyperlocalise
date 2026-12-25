@@ -21,8 +21,8 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
-import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
-import { saveViewDraft } from "@/packages/saving-views/saved-views-store";
+import type { SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
+import { saveViewDraft } from "@/packages/workspace/saving-views/saved-views-store";
 
 import { useWorkspaceSavedViews } from "./use-workspace-saved-views";
 

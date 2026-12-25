@@ -21,7 +21,10 @@ import {
   type IssueListView,
   type IssuePriority,
 } from "@/lib/projects/issue-sheet/issue-list-constants";
-import { savedViewSearchParams, type SavedViewFormat } from "@/packages/saving-views/saved-view";
+import {
+  savedViewSearchParams,
+  type SavedViewFormat,
+} from "@/packages/workspace/saving-views/saved-view";
 import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
 
 export const ISSUE_STATUS_FILTERS = ["open", "in_progress", "resolved", "wont_fix"] as const;

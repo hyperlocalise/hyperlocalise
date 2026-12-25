@@ -13,7 +13,7 @@
 import type { IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import { jobFailureCodeMessage } from "@/packages/following-jobs/job-failure-code";
+import { jobFailureCodeMessage } from "@/packages/jobs/following-jobs/job-failure-code";
 import { mainFailureCause, sumFailureCounts } from "@/lib/job-events/failure-cause";
 import {
   formatJobFailureReason,

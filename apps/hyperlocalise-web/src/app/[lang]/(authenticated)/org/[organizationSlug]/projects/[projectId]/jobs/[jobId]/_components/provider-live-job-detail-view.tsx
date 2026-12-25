@@ -31,7 +31,7 @@ import {
   encodeProviderProjectId,
   parseProviderJobId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 

@@ -356,7 +356,7 @@ export const ContentEditor: Story = {
  * People save the filters they use often as a view. **New view** opens a form for its name, icon and
  * color, and becomes **Save view** while filters are on that no view holds. A view that was opened and
  * then changed gets a dot and an Update button. After a few, the rest are in a menu. In a feature,
- * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/saving-views` do all this.
+ * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/workspace/saving-views` do all this.
  */
 export const SavedViews: Story = {
   render: () => {

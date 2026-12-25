@@ -14,8 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { FAILURE_CAUSES } from "./failure-cause";
 
-import { jobFailureCodeMessage } from "@/packages/following-jobs/job-failure-code";
-import { jobFailureCodeMessages } from "@/packages/following-jobs/job-failure-code.messages";
+import { jobFailureCodeMessage } from "@/packages/jobs/following-jobs/job-failure-code";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 
 describe("jobFailureCodeMessage", () => {
   it("maps workflow failure codes to plain-language reasons", () => {

@@ -22,8 +22,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
 import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { documentEditorMessages as editorMessages } from "@/packages/editing-documents/document-editor.messages";
-import { markdownSelectionAiMessages as aiMessages } from "@/packages/rewriting-with-ai/rewriting-with-ai.messages";
+import { documentEditorMessages as editorMessages } from "@/packages/documents/editing-documents/document-editor.messages";
+import { markdownSelectionAiMessages as aiMessages } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
