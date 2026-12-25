@@ -52,8 +52,8 @@ export const ChooseAndType: Story = {
     await userEvent.type(search, "en-us");
     await screen.findByText("No matches");
     await userEvent.clear(search);
-    await userEvent.type(search, "sw-ke");
-    await userEvent.click(await screen.findByRole("option", { name: "Add sw-KE" }));
-    await expect(field).toHaveAccessibleName("Target locales: French (France), Swahili (Kenya)");
+    await userEvent.type(search, "sw-ug");
+    await userEvent.click(await screen.findByRole("option", { name: "Add sw-UG" }));
+    await expect(field).toHaveAccessibleName("Target locales: French (France), Swahili (Uganda)");
   },
 };

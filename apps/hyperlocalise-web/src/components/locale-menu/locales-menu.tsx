@@ -44,8 +44,8 @@ export function LocalesMenu({
   /** Says what to do while none is chosen, such as "Add target locales". */
   placeholder: string;
   value: readonly string[];
-  /** Not offered, as nothing is translated into its own locale. */
-  sourceLocale: string;
+  /** Not offered, as nothing is translated into its own locale. Left out where it is a choice too. */
+  sourceLocale?: string;
   /** The only ones to choose from. Any locale, also a typed code, when left out. */
   locales?: readonly string[];
   onValueChange: (locales: string[]) => void;
@@ -56,7 +56,7 @@ export function LocalesMenu({
   disabled?: boolean;
 }) {
   const intl = useIntl();
-  const isSource = (locale: string) => locale.toLowerCase() === sourceLocale.toLowerCase();
+  const isSource = (locale: string) => locale.toLowerCase() === sourceLocale?.toLowerCase();
   const isChosen = (locale: string) =>
     value.some((chosen) => chosen.toLowerCase() === locale.toLowerCase());
   const codes = [
@@ -81,7 +81,7 @@ export function LocalesMenu({
     .toSorted((a, b) => a.label.localeCompare(b.label, intl.locale));
 
   function otherLocale(query: string): PropertyMenuOption | null {
-    const locale = typedLocale(query, [...codes, sourceLocale]);
+    const locale = typedLocale(query, sourceLocale ? [...codes, sourceLocale] : codes);
     if (!locale) return null;
     return {
       value: `other:${locale}`,

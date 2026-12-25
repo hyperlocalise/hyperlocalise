@@ -45,6 +45,7 @@ import {
   RELEASE_TIMEOUT_MS,
   type ReleasesFixture,
 } from "../helpers/releases-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 150_000;
@@ -121,11 +122,10 @@ async function submitRule(page: Page, rule: { edits?: string; alias?: string; ta
     uiText(edits ? messages.editTitle : messages.addTitle),
   );
   if (alias) {
-    await dialog.getByLabel(uiText(messages.aliasLabel), { exact: true }).fill(alias);
+    await dialog.getByRole("textbox", { name: uiText(messages.aliasLabel) }).fill(alias);
   }
   if (target) {
-    await dialog.getByRole("combobox", { name: uiText(messages.targetLabel) }).click();
-    await page.getByRole("option", { name: target }).click();
+    await chooseProperty(dialog, uiText(messages.targetLabel), target);
   }
   await dialog.getByRole("button", { name: uiText(messages.save), exact: true }).click();
   return dialog;

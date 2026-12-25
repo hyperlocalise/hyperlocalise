@@ -351,6 +351,7 @@ export function OptionInput({
   | "autoCapitalize"
   | "autoCorrect"
   | "onBlur"
+  | "onKeyDown"
 > & {
   /** Names it for screen readers, most often as the row does. */
   label: string;
