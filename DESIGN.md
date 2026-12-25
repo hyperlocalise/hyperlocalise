@@ -122,7 +122,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **Something that waits for an answer, such as a query, is a card with its status icon, its number and its status as a colored circle and a plain word ("Waiting for an answer", "Answered"). It never looks like a comment.**
   Why: a comment can be skipped, and a query can't.
-  Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
+  Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
 - **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
@@ -390,7 +390,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
-  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
+  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
 
 - **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** `toastBulkResult` is only on older screens; don't add it to new ones.

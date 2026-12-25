@@ -16,13 +16,13 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorVisualContextPanel } from "./content-editor-visual-context-panel";
+import { ContentEditorVisualContextPanel } from "./visual-context-panel";
 
 describe("ContentEditorVisualContextPanel", () => {
   it("hides when the panel is not requested", () => {
-    const { container } = renderWithContentEditorProviders(
+    const { container } = renderWithIntl(
       <ContentEditorVisualContextPanel
         showPanel={false}
         visualContext={{
@@ -47,7 +47,7 @@ describe("ContentEditorVisualContextPanel", () => {
     const user = userEvent.setup();
     const onUpload = vi.fn().mockResolvedValue(undefined);
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorVisualContextPanel
         showPanel
         canUpload
@@ -81,7 +81,7 @@ describe("ContentEditorVisualContextPanel", () => {
   });
 
   it("links a Figma-synced screenshot back to its frame", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorVisualContextPanel
         showPanel
         visualContext={{
@@ -108,9 +108,7 @@ describe("ContentEditorVisualContextPanel", () => {
   it("rejects unsupported screenshot types", () => {
     const onUpload = vi.fn();
 
-    renderWithContentEditorProviders(
-      <ContentEditorVisualContextPanel showPanel canUpload onUpload={onUpload} />,
-    );
+    renderWithIntl(<ContentEditorVisualContextPanel showPanel canUpload onUpload={onUpload} />);
 
     const input = document.querySelector('input[type="file"]');
     expect(input).toBeInstanceOf(HTMLInputElement);
@@ -122,9 +120,7 @@ describe("ContentEditorVisualContextPanel", () => {
   });
 
   it("uses a one-line Add screenshot row as the empty upload state", () => {
-    renderWithContentEditorProviders(
-      <ContentEditorVisualContextPanel showPanel canUpload onUpload={vi.fn()} />,
-    );
+    renderWithIntl(<ContentEditorVisualContextPanel showPanel canUpload onUpload={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "Add screenshot" })).toBeInTheDocument();
     expect(
@@ -137,9 +133,7 @@ describe("ContentEditorVisualContextPanel", () => {
 
   it("uploads a screenshot dropped on the Add screenshot row", () => {
     const onUpload = vi.fn();
-    renderWithContentEditorProviders(
-      <ContentEditorVisualContextPanel showPanel canUpload onUpload={onUpload} />,
-    );
+    renderWithIntl(<ContentEditorVisualContextPanel showPanel canUpload onUpload={onUpload} />);
 
     const file = new File(["png"], "screen.png", { type: "image/png" });
     fireEvent.drop(screen.getByRole("button", { name: "Add screenshot" }), {

@@ -12,9 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ArrowSquareOutIcon, ImagesIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
-import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
@@ -31,7 +30,7 @@ import type {
 } from "@/packages/strings/describing-strings/visual-context";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
-import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorVisualContextPanelMessages } from "./visual-context-panel.messages";
 
 const VISUAL_CONTEXT_UPLOAD_ACCEPT = "image/png,image/jpeg,image/webp";
 const VISUAL_CONTEXT_UPLOAD_MAX_MB = VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES / (1024 * 1024);
@@ -77,28 +76,39 @@ function VisualContextScreenshotPreview({
   );
 }
 
+/** Renders the app's link to where a screenshot's strings are tagged. */
+export type ScreenshotTagsLinkRenderer = (props: {
+  screenshotId: string;
+  className: string;
+  children: ReactNode;
+}) => ReactNode;
+
 function VisualContextScreenshotCard({
   screenshot,
-  editTagsHref,
+  renderEditTagsLink,
 }: {
   screenshot: ContentEditorVisualContextScreenshot;
-  editTagsHref?: string;
+  renderEditTagsLink?: ScreenshotTagsLinkRenderer;
 }) {
   const intl = useIntl();
   const alt =
     screenshot.name ??
     intl.formatMessage(contentEditorVisualContextPanelMessages.screenshotAltFallback);
   const editTagsLink = (className: string) =>
-    editTagsHref ? (
-      <Link href={editTagsHref} className={className}>
-        <PencilSimpleIcon className="size-3.5" />
-        <FormattedMessage {...contentEditorVisualContextPanelMessages.editTags} />
-      </Link>
-    ) : null;
+    renderEditTagsLink?.({
+      screenshotId: screenshot.id,
+      className,
+      children: (
+        <>
+          <PencilSimpleIcon className="size-3.5" />
+          <FormattedMessage {...contentEditorVisualContextPanelMessages.editTags} />
+        </>
+      ),
+    });
 
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-background">
-      {screenshot.name || screenshot.figmaUrl || editTagsHref ? (
+      {screenshot.name || screenshot.figmaUrl || renderEditTagsLink ? (
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
           <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             {screenshot.name}
@@ -236,7 +246,7 @@ export function ContentEditorVisualContextPanel({
   canUpload = false,
   isUploading = false,
   onUpload,
-  editTagsHref,
+  renderEditTagsLink,
   bare = false,
 }: {
   visualContext?: ContentEditorVisualContext;
@@ -249,7 +259,7 @@ export function ContentEditorVisualContextPanel({
    * Link to a screenshot's edit mode on the project Screenshots page. Pass it only to
    * people who may upload; linguists keep a read-only view here.
    */
-  editTagsHref?: (screenshotId: string) => string;
+  renderEditTagsLink?: ScreenshotTagsLinkRenderer;
   /** Renders only the body, for a caller that draws the section around it. */
   bare?: boolean;
 }) {
@@ -281,7 +291,7 @@ export function ContentEditorVisualContextPanel({
             <VisualContextScreenshotCard
               key={screenshot.id}
               screenshot={screenshot}
-              editTagsHref={editTagsHref?.(screenshot.id)}
+              renderEditTagsLink={renderEditTagsLink}
             />
           ))}
         </Rows>

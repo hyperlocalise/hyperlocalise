@@ -16,7 +16,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { IntlProvider } from "react-intl";
 
 import {
   ContentEditorKeyDetails,
@@ -25,18 +25,18 @@ import {
   type ContentEditorKeyDetailsEditing,
   describeDesignUrl,
   parseTagInput,
-} from "./content-editor-key-details";
+} from "./key-details";
 
 function renderDetails(
   props: { tags: string[]; designUrl?: string },
   editing: ContentEditorKeyDetailsEditing | null,
 ) {
   return render(
-    <ContentEditorTestProviders>
+    <IntlProvider locale="en">
       <ContentEditorKeyDetailsEditingContext.Provider value={editing}>
         <ContentEditorKeyDetails segmentId="key-1" {...props} />
       </ContentEditorKeyDetailsEditingContext.Provider>
-    </ContentEditorTestProviders>,
+    </IntlProvider>,
   );
 }
 
@@ -216,11 +216,11 @@ describe("ContentEditorKeyDetails tag filter", () => {
     const user = userEvent.setup();
     const filterByTag = vi.fn();
     render(
-      <ContentEditorTestProviders>
+      <IntlProvider locale="en">
         <ContentEditorKeyTagFilterContext.Provider value={filterByTag}>
           <ContentEditorKeyDetails segmentId="key-1" tags={["release-7"]} />
         </ContentEditorKeyTagFilterContext.Provider>
-      </ContentEditorTestProviders>,
+      </IntlProvider>,
     );
 
     await user.click(screen.getByRole("button", { name: "Show strings tagged release-7" }));

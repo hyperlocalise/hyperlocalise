@@ -22,8 +22,8 @@ import { expect } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectRepositoriesPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-repositories-panel.messages";
-import { contentEditorKeyContextEditorMessages as noteMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorKeyContextEditorMessages as noteMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { findContextButtonMessages } from "../../packages/content-editor/describing-keys/find-context-button.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
@@ -104,7 +104,7 @@ export async function openKeyDetails(page: Page, sourceText: string) {
 
 /** Presses Find context for the open string. */
 export async function pressFindContext(page: Page) {
-  await keyDetailsButton(page, contentEditorEditorPanelMessages.findContext).click({
+  await keyDetailsButton(page, findContextButtonMessages.findContext).click({
     timeout: UI_TIMEOUT_MS,
   });
 }

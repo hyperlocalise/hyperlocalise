@@ -15,7 +15,6 @@
 import { QueriesIcon } from "@/components/ui/app-icons";
 import { useId, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
@@ -31,83 +30,74 @@ import { StatusPanelTitle } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { useAction } from "@/hooks/use-action";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import type {
-  CatSegmentQuestion,
-  CatSegmentQuestionsResponse,
-} from "@/lib/go-svc/go-svc-cat-questions.types";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 
-import { useDetailsHeadingTag } from "./content-editor-details-sections";
-import {
-  useContentEditorStringQuestions,
-  type ContentEditorStringQuestions,
-} from "./content-editor-string-questions-context";
-import { contentEditorStringQuestionsMessages as messages } from "./content-editor-string-questions.messages";
+import { useDetailsHeadingTag } from "./details-sections";
+import { contentEditorStringQuestionsMessages as messages } from "./string-questions.messages";
 
 /** Bytes, as go-svc counts them (segmentQuestionMaxBytes); this many characters always fit. */
 const QUESTION_MAX_LENGTH = 4000;
 
-const questionsKey = (questions: ContentEditorStringQuestions, segmentId: string) => [
-  "content-editor-string-questions",
-  ...questions.scope,
-  segmentId,
-];
+export type StringQuestionAnswer = {
+  id: string;
+  author: string | null;
+  fromAgent: boolean;
+  /** Markdown, as written in the query's comments. */
+  text: string;
+  createdAt: string;
+};
 
-/** What this person asked about the string, the answers, and a way to ask. */
-export function ContentEditorStringQuestionsSection({ segmentId }: { segmentId?: string }) {
-  const questions = useContentEditorStringQuestions();
-  if (!questions || !segmentId) {
-    return null;
-  }
-  // A half-written question is about the string it was started on.
-  return <StringQuestions key={segmentId} questions={questions} segmentId={segmentId} />;
-}
+export type StringQuestion = {
+  id: string;
+  /** The query's own number, such as `WEB-12`, which the team knows it by. */
+  identifier: string;
+  text: string;
+  status: string;
+  createdAt: string;
+  /** Oldest first. */
+  answers: StringQuestionAnswer[];
+};
 
-function StringQuestions({
+/**
+ * What this person asked about the string, the answers, and a way to ask. Give it the string's id
+ * as `key`: a half-written question is about the string it was started on.
+ */
+export function ContentEditorStringQuestionsSection({
   questions,
-  segmentId,
+  canAsk,
+  isLoading = false,
+  isLoadFailed = false,
+  onReload,
+  onAsk,
 }: {
-  questions: ContentEditorStringQuestions;
-  segmentId: string;
+  /** Newest first. */
+  questions: readonly StringQuestion[];
+  canAsk: boolean;
+  isLoading?: boolean;
+  isLoadFailed?: boolean;
+  onReload: () => void;
+  /** Rejects when the question could not be sent. */
+  onAsk: (text: string) => Promise<unknown>;
 }) {
   const headingTag = useDetailsHeadingTag();
-  const queryClient = useQueryClient();
-  const queryKey = questionsKey(questions, segmentId);
   const [isAsking, setIsAsking] = useState(false);
-  // The team answers while the translator works on, so coming back to the string looks again.
-  const query = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => questions.load(segmentId, signal),
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
-    retry: (count, error) => !isUnavailable(error) && count < 2,
+  const [isAskFailed, setIsAskFailed] = useState(false);
+  const isLoaded = !isLoading && !isLoadFailed;
+  const ask = useAction({
+    onStart: () => setIsAskFailed(false),
+    run: onAsk,
+    onDone: () => setIsAsking(false),
+    onFail: () => setIsAskFailed(true),
   });
-  const ask = useMutation({
-    mutationFn: (text: string) => questions.ask(segmentId, text),
-    onSuccess: async (question) => {
-      // A load that started before the question was saved must not take it away again.
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<CatSegmentQuestionsResponse>(queryKey, (current) => ({
-        canAsk: true,
-        questions: [question, ...(current?.questions ?? [])],
-      }));
-      setIsAsking(false);
-    },
-  });
-
-  const asked = query.data?.questions ?? [];
-  if (isUnavailable(query.error) || (query.data && !query.data.canAsk && asked.length === 0)) {
-    return null;
-  }
 
   return (
     <Rows spacing="1u">
       <StatusPanelTitle tagName={headingTag} strong>
         <FormattedMessage {...messages.title} />
       </StatusPanelTitle>
-      {query.isPending ? (
+      {isLoading ? (
         <Box role="status">
           <VisuallyHidden>
             <FormattedMessage {...messages.loading} />
@@ -115,37 +105,37 @@ function StringQuestions({
           <Skeleton height={4} width="60%" />
         </Box>
       ) : null}
-      {query.isError && !query.data ? (
+      {isLoadFailed ? (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text size="small" tone="critical" role="alert">
             <FormattedMessage {...messages.loadFailed} />
           </Text>
-          <Button variant="outline" size="xs" onClick={() => void query.refetch()}>
+          <Button variant="outline" size="xs" onClick={onReload}>
             <FormattedMessage {...messages.tryAgain} />
           </Button>
         </Row>
       ) : null}
-      {asked.length > 0 ? (
+      {questions.length > 0 ? (
         <List spacing="1u">
-          {asked.map((question) => (
+          {questions.map((question) => (
             <Question key={question.id} question={question} />
           ))}
         </List>
       ) : null}
-      {query.data && asked.length === 0 && !isAsking ? (
+      {isLoaded && questions.length === 0 && !isAsking ? (
         <Text size="small" lineHeight="relaxed" tone="subtle">
           <FormattedMessage {...messages.hint} />
         </Text>
       ) : null}
-      {query.data?.canAsk ? (
+      {isLoaded && canAsk ? (
         isAsking ? (
           <QuestionForm
             isPending={ask.isPending}
-            isFailed={ask.isError}
-            onSend={(text) => ask.mutate(text)}
-            onChange={() => ask.reset()}
+            isFailed={isAskFailed}
+            onSend={(text) => ask.start(text)}
+            onChange={() => setIsAskFailed(false)}
             onCancel={() => {
-              ask.reset();
+              setIsAskFailed(false);
               setIsAsking(false);
             }}
           />
@@ -162,12 +152,7 @@ function StringQuestions({
   );
 }
 
-/** The string has no questions of its own, such as an image, or the service is older than this. */
-function isUnavailable(error: unknown) {
-  return error instanceof GoSvcClientError && error.status === 404;
-}
-
-function questionStatus(question: CatSegmentQuestion): {
+function questionStatus(question: StringQuestion): {
   kind: StatusKind;
   message: (typeof messages)[keyof typeof messages];
 } {
@@ -187,7 +172,7 @@ function questionStatus(question: CatSegmentQuestion): {
  * One query as a card with the icon and number Queries shows it with, and its answers under it.
  * An answer starts with what it says and ends with who said it, so it doesn't read as a comment.
  */
-function Question({ question }: { question: CatSegmentQuestion }) {
+function Question({ question }: { question: StringQuestion }) {
   const status = questionStatus(question);
   return (
     <ListItem>

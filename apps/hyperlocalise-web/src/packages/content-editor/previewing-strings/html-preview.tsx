@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorVisualContextPreviewLoader } from "./preview-loaders";
 import { isErr } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import type { HtmlPreviewBundle } from "@/lib/visual-context/html-preview-bundle";
@@ -62,7 +62,7 @@ import {
   type HtmlPreviewTextMode,
 } from "@/lib/visual-context/html-preview-text";
 
-import { contentEditorHtmlPreviewMessages as messages } from "./content-editor-html-preview.messages";
+import { contentEditorHtmlPreviewMessages as messages } from "./html-preview.messages";
 
 /** Wait for a pause in typing before laying the page out twice. */
 const LAYOUT_CHECK_DELAY_MS = 200;

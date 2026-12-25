@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ContentEditorVisualContextVideoLoader } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorVisualContextVideoLoader } from "./preview-loaders";
 import { cn } from "@/lib/primitives/cn";
 import { isErr } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
@@ -47,7 +47,7 @@ import {
 } from "@/lib/visual-context/video-captions";
 import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
 
-import { contentEditorVideoPreviewMessages as messages } from "./content-editor-video-preview.messages";
+import { contentEditorVideoPreviewMessages as messages } from "./video-preview.messages";
 
 const NO_CUES: ProjectCaptureVideoCue[] = [];
 

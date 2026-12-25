@@ -19,11 +19,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContentEditorSegmentMaxLengthEditor } from "@/packages/content-editor/changing-strings/length-limit";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorKeyContextEditor } from "@/components/content-editor/intelligence/content-editor-key-context-editor";
+import { ContentEditorKeyContextEditor } from "@/packages/content-editor/describing-keys/key-context-editor";
 import {
   ContentEditorKeyDetails,
   ContentEditorKeyDetailsEditingContext,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),

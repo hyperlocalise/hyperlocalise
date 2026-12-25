@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import Link from "next/link";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
 import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
@@ -44,28 +45,26 @@ import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-
 import type {
   ContentEditorVisualContextPreviewLoader,
   ContentEditorVisualContextVideoLoader,
-} from "@/components/content-editor/shared/dependencies";
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
 import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorVisualContextPanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorVisualContextPanelMessages } from "@/packages/content-editor/previewing-strings/visual-context-panel.messages";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import type {
   ContentEditorContentKind,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import type { ContentEditorDetailsSectionId } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 
 import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
   useDetailsHeadingTag,
-} from "./content-editor-details-sections";
-import { ContentEditorAgentContext } from "./content-editor-agent-context";
-import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
+} from "@/packages/content-editor/describing-keys/details-sections";
+import { ContentEditorAgentContext } from "@/packages/content-editor/describing-keys/agent-context";
+import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
 import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
 import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
@@ -74,22 +73,22 @@ import {
   ContentEditorKeyDetails,
   hasKeyPlaces,
   useContentEditorKeyDetailsVisible,
-} from "./content-editor-key-details";
-import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
-import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
-import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
+} from "@/packages/content-editor/describing-keys/key-details";
+import { contentEditorKeyDetailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
+import { ContentEditorKeyContextEditor } from "@/packages/content-editor/describing-keys/key-context-editor";
+import { ContentEditorWorkspaceStringQuestions } from "./content-editor-workspace-string-questions";
 import { ExpandableContent } from "@/components/ui/expandable-content";
-import { splitAgentContext } from "./split-agent-context";
+import { splitAgentContext } from "@/packages/content-editor/describing-keys/split-agent-context";
 import { ContentEditorWorkspaceEditTmSegment } from "./content-editor-workspace-edit-tm-segment";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
-} from "./content-editor-html-preview";
-import { ContentEditorVideoPreview } from "./content-editor-video-preview";
+} from "@/packages/content-editor/previewing-strings/html-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/previewing-strings/video-preview";
 import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
-} from "./content-editor-visual-context-panel";
+} from "@/packages/content-editor/previewing-strings/visual-context-panel";
 
 /** What people have asked the team about a string, and how to ask. */
 export type ContentEditorStringQueries = {
@@ -463,7 +462,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
           {limitRow}
         </Rows>
 
-        <ContentEditorStringQuestionsSection segmentId={props.segmentId} />
+        <ContentEditorWorkspaceStringQuestions segmentId={props.segmentId} />
 
         {showCodeContext ? (
           <ContentEditorAgentContext
@@ -630,10 +629,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               canUpload={visualCanUpload}
               isUploading={isUploadingVisualContext}
               onUpload={onUploadVisualContext}
-              editTagsHref={
+              renderEditTagsLink={
                 canUploadVisualContext && organizationSlug && projectId
-                  ? (screenshotId) =>
-                      `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
+                  ? ({ screenshotId, ...link }) => (
+                      <Link
+                        href={`${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`}
+                        {...link}
+                      />
+                    )
                   : undefined
               }
             />

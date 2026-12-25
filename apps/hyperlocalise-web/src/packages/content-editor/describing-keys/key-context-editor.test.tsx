@@ -16,16 +16,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { IntlProvider } from "react-intl";
 
-import {
-  ContentEditorKeyContextEditor,
-  KEY_CONTEXT_MAX_LENGTH,
-} from "./content-editor-key-context-editor";
+import { ContentEditorKeyContextEditor, KEY_CONTEXT_MAX_LENGTH } from "./key-context-editor";
 import {
   ContentEditorKeyDetailsEditingContext,
   type ContentEditorKeyDetailsEditing,
-} from "./content-editor-key-details";
+} from "./key-details";
 
 function editing(overrides: Partial<ContentEditorKeyDetailsEditing> = {}) {
   return {
@@ -40,13 +37,13 @@ function editing(overrides: Partial<ContentEditorKeyDetailsEditing> = {}) {
 
 function renderEditor(context: string | undefined, value: ContentEditorKeyDetailsEditing | null) {
   return render(
-    <ContentEditorTestProviders>
+    <IntlProvider locale="en">
       <ContentEditorKeyDetailsEditingContext.Provider value={value}>
         <ContentEditorKeyContextEditor segmentId="key-1" context={context} title="Context">
           <p>{context ?? "No note"}</p>
         </ContentEditorKeyContextEditor>
       </ContentEditorKeyDetailsEditingContext.Provider>
-    </ContentEditorTestProviders>,
+    </IntlProvider>,
   );
 }
 

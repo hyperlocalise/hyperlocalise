@@ -19,7 +19,7 @@ import {
   ContentEditorKeyDetailsEditingContext,
   ContentEditorKeyTagFilterContext,
   type ContentEditorKeyDetailsEditing,
-} from "./content-editor-key-details";
+} from "./key-details";
 
 const FIGMA_URL = "https://www.figma.com/design/AbC123/Checkout-v3?node-id=12-34";
 const SAVE_DELAY_MS = 600;
