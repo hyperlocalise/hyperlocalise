@@ -442,7 +442,7 @@ export function FormDialogTextFrame({
   return (
     <div className="flex h-full min-w-0 flex-col rounded-lg border border-border transition-colors focus-within:border-ring">
       {/* A value has 8px of its own, so its icon lines up with the text below. */}
-      <div className="flex min-w-0 px-1 pt-1.5">{heading}</div>
+      <div className="flex min-h-8.5 min-w-0 items-center px-1 pt-1.5">{heading}</div>
       {help ? <p className="px-3 text-xs text-pretty text-muted-foreground">{help}</p> : null}
       <Field density="compact">
         <FieldLabel visuallyHidden>{label}</FieldLabel>
