@@ -63,9 +63,9 @@ export type MappedGlossary = GlossaryListRow & {
 const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   native: brandLogomarkSrc,
   crowdin: "/images/tms/crowdin.png",
-  smartling: "/images/tms/smartling.png",
-  phrase: "/images/tms/phrase.png",
-  lokalise: "/images/tms/lokalise.webp",
+  smartling: "/images/tms/smartling-mark.svg",
+  phrase: "/images/tms/phrase-mark.png",
+  lokalise: "/images/tms/lokalise-mark.svg",
 };
 
 export function providerLogoSource(kind: string | null | undefined) {
