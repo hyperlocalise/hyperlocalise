@@ -134,9 +134,10 @@ important documents against the scan, because AI can misread a poor one.
 **Download translations** returns plain pages of the same size, with the text
 in reading order. The layout, pictures and stamps of the scan are not rebuilt.
 A page on which no text was found keeps its picture. Text without a ready
-translation stays in the source language.
+translation stays in the source language. If no bundled font has its script, the
+scanned page follows the plain one.
 
-- A scan can have up to 200 pages.
+- A scan can have up to 200 pages and 25 MB.
 - Reading a scan needs AI features in your plan, and uses AI credit. It is
   refused where [Use AI is off](/platform/workspace/turn-off-ai).
 - In a PDF where only some pages have selectable text, the scanned pages are

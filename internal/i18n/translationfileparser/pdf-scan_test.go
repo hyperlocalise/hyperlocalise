@@ -157,6 +157,18 @@ func TestScanTranslationReportsAnUnsupportedScript(t *testing.T) {
 	}
 }
 
+func TestScanKeepsThePictureOfTextItCannotWrite(t *testing.T) {
+	read := PDFScanEntries([][]string{{"عقد إيجار", "توقيع"}, {"مرحبا"}, {"Page 3"}})
+	out, _, err := MarshalPDFWithScanText(buildScannedPDF(t, letterPages(3)...), map[string]string{"page-1#1": "Rental agreement", "page-2#1": "مرحبا"}, read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Page 1 has its translation and then its picture, and page 2 only its picture.
+	if got := pdfPageTexts(t, out); !slices.Equal(got, []string{"Rental agreement", "", "", "Page 3"}) {
+		t.Fatalf("pages = %q", got)
+	}
+}
+
 func TestScanTextIsNotWrittenIntoAPDFWithText(t *testing.T) {
 	template, err := FixtureSingleBlockPDF()
 	if err != nil {

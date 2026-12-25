@@ -17,15 +17,14 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   read: vi.fn(),
   pages: vi.fn(),
+  content: vi.fn(),
 }));
 vi.mock("@/lib/projects/files/scanned-pdf-text", () => ({
   loadScannedPdfText: mocks.load,
   saveScannedPdfText: mocks.save,
 }));
 vi.mock("@/lib/agents/scanned-pdf-text", () => ({ readScannedPdfPages: mocks.read }));
-vi.mock("@/lib/file-storage/records", () => ({
-  getStoredFileContent: async () => ({ content: Buffer.from("scan") }),
-}));
+vi.mock("@/lib/file-storage/records", () => ({ getStoredFileContent: mocks.content }));
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({ pdf: { pages: mocks.pages } }),
 }));
@@ -50,6 +49,7 @@ function scanOf(totalPages: number) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.load.mockResolvedValue(null);
+  mocks.content.mockResolvedValue({ content: Buffer.from("scan") });
   mocks.save.mockImplementation(async ({ pages }: { pages: string[][] }) => pages);
   mocks.read.mockImplementation(
     async ({ firstPage, pageCount }: { firstPage: number; pageCount: number }) =>
@@ -107,6 +107,16 @@ describe("readScannedPdf", () => {
       reason: expect.stringContaining("a scan of 201 pages, and scans can have up to 200"),
     });
     expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("refuses a scan that is too large to cut into pages", async () => {
+    mocks.content.mockResolvedValue({ content: Buffer.alloc(25 * 1024 * 1024 + 1) });
+
+    await expect(readScannedPdf(scan)).resolves.toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("up to 25 MB"),
+    });
+    expect(mocks.pages).not.toHaveBeenCalled();
   });
 
   it("does not save a scan without any text", async () => {

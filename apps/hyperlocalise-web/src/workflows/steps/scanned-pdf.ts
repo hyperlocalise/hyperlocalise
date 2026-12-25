@@ -15,6 +15,8 @@ const PAGES_PER_READ = 5;
 /** Model calls at a time for one scan. */
 const PARALLEL_READS = 4;
 export const MAX_SCANNED_PDF_PAGES = 200;
+/** What go-svc takes, as large as an upload. Files from Google Drive can be larger. */
+const MAX_SCANNED_PDF_BYTES = 25 * 1024 * 1024;
 
 export type ScannedPdfTextResult =
   | { ok: true; pages: string[][] }
@@ -113,6 +115,12 @@ export async function readScannedPdfPagesStep(input: {
     organizationId: input.organizationId,
     fileId: input.storedFileId,
   });
+  if (content.byteLength > MAX_SCANNED_PDF_BYTES) {
+    return {
+      ok: false,
+      reason: "this PDF is a scan, and scans can have up to 25 MB. Split it into smaller files",
+    };
+  }
   const part = await createGoSvcServerClient().pdf.pages({
     content,
     first: input.firstPage,

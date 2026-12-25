@@ -1248,6 +1248,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   const sourceIsPdf = isPdfTranslationFileFormat(
     parsedInput.fileFormat as SupportedTranslationFileFormat,
   );
+  /** The text read from the source, when it is a scanned PDF. */
+  let scanText: Record<string, string> | undefined;
   if (sourceIsOffice && !isSandboxFileTranslationFormat(parsedInput.fileFormat)) {
     await failTranslationJobStep({
       jobId: claim.job.id,
@@ -1708,6 +1710,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               sandboxId,
               valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
               template: sourceContent,
+              scanText,
               targetLocale,
             });
             if (!rendered.ok) {
@@ -1874,10 +1877,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       if (!scan.ok) {
         throw new FileTranslationWorkflowError("scanned_pdf_unreadable", `${scan.reason}.`);
       }
-      extracted = {
-        ok: true,
-        entries: hlEntriesPayloadToStringMap(scannedPdfEntries(scan.pages)),
-      };
+      scanText = hlEntriesPayloadToStringMap(scannedPdfEntries(scan.pages));
+      extracted = { ok: true, entries: scanText };
     }
     if (!extracted.ok) {
       throw new FileTranslationWorkflowError(

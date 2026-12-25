@@ -100,7 +100,8 @@ func pdfHasText(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCount 
 // they cannot be replaced in place: each page with text becomes plain pages of the same size that
 // hold its blocks in reading order. A page without text stays as it is.
 //
-// sources has the text read from the scan. It stands in for blocks without a translation.
+// sources has the text read from the scan. It stands in for blocks without a translation. When no
+// font can write such a block, the page's picture follows its plain page, so the text is not lost.
 func marshalPDFScan(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCount int, values, sources map[string]string) ([]byte, error) {
 	written := map[string]string{}
 	for _, texts := range []map[string]string{sources, values} {
@@ -115,15 +116,22 @@ func marshalPDFScan(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCo
 		return savePDF(instance, doc)
 	}
 	pages := make([][]string, pageCount)
+	keepPicture := make([]bool, pageCount)
 	for _, key := range slices.SortedFunc(maps.Keys(written), func(a, b string) int {
 		_, blockA, _ := parsePDFEntryKey(a)
 		_, blockB, _ := parsePDFEntryKey(b)
 		return cmp.Compare(blockA, blockB)
 	}) {
-		if err := validatePDFTargetScript(pdfOneLine(written[key])); err != nil {
-			return nil, err
-		}
 		page, _, _ := parsePDFEntryKey(key)
+		if err := validatePDFTargetScript(pdfOneLine(written[key])); err != nil {
+			value := strings.TrimSpace(values[key])
+			if value != "" && value != strings.TrimSpace(sources[key]) {
+				return nil, err
+			}
+			keepPicture[page-1] = true
+			delete(written, key)
+			continue
+		}
 		pages[page-1] = append(pages[page-1], written[key])
 	}
 
@@ -140,19 +148,20 @@ func marshalPDFScan(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCo
 	defer writer.fonts.close()
 
 	for page, blocks := range pages {
-		if len(blocks) == 0 {
+		if len(blocks) > 0 {
+			size, err := instance.FPDF_GetPageSizeByIndex(&requests.FPDF_GetPageSizeByIndex{Document: doc, Index: page})
+			if err != nil {
+				return nil, ErrPDFMalformed
+			}
+			if err := writer.writePages(size.Width, size.Height, blocks); err != nil {
+				return nil, err
+			}
+		}
+		if len(blocks) == 0 || keepPicture[page] {
 			if err := importPDFPage(instance, doc, page, out, writer.pageCount); err != nil {
 				return nil, err
 			}
 			writer.pageCount++
-			continue
-		}
-		size, err := instance.FPDF_GetPageSizeByIndex(&requests.FPDF_GetPageSizeByIndex{Document: doc, Index: page})
-		if err != nil {
-			return nil, ErrPDFMalformed
-		}
-		if err := writer.writePages(size.Width, size.Height, blocks); err != nil {
-			return nil, err
 		}
 	}
 	return savePDF(instance, out)
