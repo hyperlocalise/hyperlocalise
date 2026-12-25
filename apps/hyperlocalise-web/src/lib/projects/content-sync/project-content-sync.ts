@@ -10,7 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, isNotNull, lt, lte, ne, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  max,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import {
   contentSyncFingerprintFromConfig,
@@ -468,6 +481,33 @@ export async function listProjectContentSyncRuns(input: {
     )
     .orderBy(desc(schema.projectContentSyncRuns.createdAt))
     .limit(input.limit);
+}
+
+/** When each sync last brought content in. A sync that never did is left out. */
+export async function lastSyncedTimes(input: {
+  organizationId: string;
+  syncIds: string[];
+}): Promise<Map<string, Date>> {
+  if (input.syncIds.length === 0) {
+    return new Map();
+  }
+  const runs = schema.projectContentSyncRuns;
+  const rows = await db
+    .select({ syncId: runs.syncId, lastSyncedAt: max(runs.completedAt) })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.organizationId, input.organizationId),
+        inArray(runs.syncId, input.syncIds),
+        eq(runs.status, "succeeded"),
+      ),
+    )
+    .groupBy(runs.syncId);
+  return new Map(
+    rows.flatMap(({ syncId, lastSyncedAt }) =>
+      lastSyncedAt ? [[syncId, lastSyncedAt] as const] : [],
+    ),
+  );
 }
 
 async function failStaleContentSyncRuns(input: {

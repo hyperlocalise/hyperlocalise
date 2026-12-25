@@ -143,6 +143,7 @@ const runs = [
     pullRequestUrl: null,
     errorCode: "content_sync_connection_required",
     errorMessage: "Enable this repository in Integrations before syncing.",
+    cause: "could_not_connect",
     startedAt: "2026-11-03T23:00:00.000Z",
     completedAt: "2026-11-03T23:01:00.000Z",
   },
@@ -196,6 +197,7 @@ function renderPanel(
     contentful?: unknown;
     services?: Record<string, unknown>;
     runs?: unknown[];
+    lastSyncedAt?: string;
   } = {},
 ) {
   api.get.mockResolvedValue(
@@ -203,6 +205,7 @@ function renderPanel(
       contentSync: {
         sync: input.sync === undefined ? savedSync : input.sync,
         runs: input.runs ?? (input.sync === null ? [] : runs),
+        lastSyncedAt: input.lastSyncedAt ?? null,
       },
     }),
   );
@@ -279,6 +282,32 @@ describe("ProjectContentSyncPage", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Started by hand")).toBeInTheDocument();
+  });
+
+  it("says in the header why the last run stopped and when content last came in", async () => {
+    renderPanel({ runs: [runs[1]], lastSyncedAt: "2026-01-04T00:31:00.000Z" });
+
+    expect(await screen.findByText("Couldn't connect")).toBeInTheDocument();
+    expect(screen.getByText(/^Last synced/)).toHaveTextContent("Last synced Jan 4");
+    // The run itself says that it failed, and its reason is under it.
+    expect(screen.getByText("Couldn't sync")).toBeInTheDocument();
+  });
+
+  it("counts what the last run left out", async () => {
+    renderPanel({
+      runs: [{ ...runs[0], pulled: { uploaded: 3, skipped: 1, failed: 2, unmatched: 0 } }],
+      lastSyncedAt: "2026-01-04T00:31:00.000Z",
+    });
+
+    expect(await screen.findByText("2 files skipped")).toBeInTheDocument();
+    expect(screen.getByText("Partly synced")).toBeInTheDocument();
+  });
+
+  it("says that a sync without runs hasn't synced yet", async () => {
+    renderPanel({ runs: [] });
+
+    expect(await screen.findByText("Not synced yet")).toBeInTheDocument();
+    expect(screen.getByText("Starts at the next run")).toBeInTheDocument();
   });
 
   it("saves edited settings and blocks Sync now until they are saved", async () => {

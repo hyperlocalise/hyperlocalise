@@ -240,7 +240,9 @@ describe("project content sync routes", () => {
 
     const empty = await routeFor().$get({ query: {}, param }, { headers });
     expect(empty.status).toBe(200);
-    expect(await empty.json()).toEqual({ contentSync: { sync: null, runs: [] } });
+    expect(await empty.json()).toEqual({
+      contentSync: { sync: null, runs: [], lastSyncedAt: null },
+    });
 
     const connections = await routeFor().connections.$get({ param, query: {} }, { headers });
     expect(await connections.json()).toEqual({
@@ -1842,6 +1844,7 @@ describe("project content sync routes", () => {
         status: "succeeded",
         summary: { pulled: { uploaded: 1, failed: 2 } },
         completedAt: new Date("2026-01-03T00:00:00Z"),
+        createdAt: new Date("2026-01-03T00:00:00Z"),
       });
       await addFile(workspace, { path: "github/acme/web/en.json", surfaces: ["content_sync"] });
 
@@ -1857,11 +1860,43 @@ describe("project content sync routes", () => {
           fileCount: 1,
           trigger: "manual",
           status: "needs_look",
-          lastRunAt: "2026-01-03T00:00:00.000Z",
+          cause: null,
+          filesSkipped: 2,
+          lastSyncedAt: "2026-01-03T00:00:00.000Z",
         }),
       ]);
       // Files a sync brings in are counted on the sync, not a second time.
       expect(files).toEqual([]);
+
+      // A run that fails keeps the time of the one that worked.
+      await db.insert(schema.projectContentSyncRuns).values({
+        syncId: sync!.id,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        status: "failed",
+        errorCode: "content_sync_folder_invalid",
+        errorMessage: "The provider folder was not found in this repository.",
+        completedAt: new Date("2026-01-05T00:00:00Z"),
+        createdAt: new Date("2026-01-05T00:00:00Z"),
+      });
+      const afterFailure = await readSources(admin, project.id);
+      expect(afterFailure.sources).toEqual([
+        expect.objectContaining({
+          status: "failed",
+          cause: "folder_not_found",
+          filesSkipped: 0,
+          lastSyncedAt: "2026-01-03T00:00:00.000Z",
+        }),
+      ]);
+      const single = await routeFor().$get(
+        { param: paramFor(admin, project.id), query: {} },
+        { headers: await projectFixture.authHeadersFor(admin) },
+      );
+      const body = await single.json();
+      expect("contentSync" in body && body.contentSync.lastSyncedAt).toBe(
+        "2026-01-03T00:00:00.000Z",
+      );
     });
 
     it("lists GitHub repositories and automations, and only managers see them", async () => {
@@ -1890,8 +1925,16 @@ describe("project content sync routes", () => {
         {
           ...job,
           idempotencyKey: randomUUID(),
+          status: "succeeded",
+          createdAt: new Date("2025-12-30T00:00:00Z"),
+          completedAt: new Date("2025-12-30T00:01:00Z"),
+        },
+        {
+          ...job,
+          idempotencyKey: randomUUID(),
           status: "failed",
           createdAt: new Date("2026-01-01T00:00:00Z"),
+          completedAt: new Date("2026-01-01T00:01:00Z"),
         },
         // A push to another branch.
         {
@@ -1905,6 +1948,13 @@ describe("project content sync routes", () => {
         name: "Help center",
         triggerConfig: { mode: "scheduled", schedule: { cadence: "daily" } },
         toolConfig: { zendesk: { enabled: true } },
+      });
+      await db.insert(schema.workspaceAutomationRuns).values({
+        automationId: zendesk.id,
+        organizationId: organization.id,
+        triggerSource: "scheduled",
+        status: "succeeded",
+        completedAt: new Date("2026-01-04T00:00:00Z"),
       });
       await addAutomation(workspace, {
         name: "Translate new files",
@@ -1962,6 +2012,7 @@ describe("project content sync routes", () => {
             trigger: "push",
             branch: "main",
             status: "failed",
+            lastSyncedAt: "2025-12-30T00:01:00.000Z",
           }),
           expect.objectContaining({
             setUpIn: "automation",
@@ -1971,7 +2022,8 @@ describe("project content sync routes", () => {
             newContent: "ai",
             projectFolder: "help",
             fileCount: 1,
-            status: "never",
+            status: "synced",
+            lastSyncedAt: "2026-01-04T00:00:00.000Z",
           }),
           expect.objectContaining({ service: "notion", name: "Notes", status: "paused" }),
         ]),

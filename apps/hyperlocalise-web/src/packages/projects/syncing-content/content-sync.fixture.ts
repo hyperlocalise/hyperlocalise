@@ -42,6 +42,7 @@ const run: SyncRun = {
   pullRequestUrl: "https://gitlab.com/acme/app/-/merge_requests/7",
   errorCode: null,
   errorMessage: null,
+  cause: null,
   startedAt: "2026-11-04T00:30:00.000Z",
 };
 
@@ -75,6 +76,7 @@ export const contentSync = {
     },
     run,
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** A workspace with GitLab and GitHub, and no Bitbucket. */
@@ -239,6 +241,7 @@ export const contentfulSync = {
       pullRequestUrl: null,
     },
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** A saved Notion sync that a colleague set up, with a run for each kind of result. */
@@ -302,6 +305,7 @@ export const notionSync = {
       errorMessage: "Connect the account again in Integrations, then try again.",
     },
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** Runs with every kind of result. */

@@ -54,6 +54,15 @@ export type SourceStatus =
   | "skipped"
   | "paused";
 
+/** Why a sync stopped, where the reason is short enough to stand in place of its status. */
+export type SyncCause =
+  | "sign_in_expired"
+  | "could_not_connect"
+  | "folder_not_found"
+  | "branch_not_found"
+  | "repository_not_found"
+  | "file_not_found";
+
 /** Something people set up to bring content in, or to send translations back. */
 export type ContentSource = {
   id: string;
@@ -78,7 +87,12 @@ export type ContentSource = {
   nextRunAt: string | null;
   newContent: NewContentHandling;
   status: SourceStatus;
-  lastRunAt: string | null;
+  /** Why the last run stopped, where that is known. */
+  cause: SyncCause | null;
+  /** How many files the last run couldn't bring in, where that is known. */
+  filesSkipped: number | null;
+  /** When it last worked, which a failed run doesn't change. */
+  lastSyncedAt: string | null;
 };
 
 /** Who or what added files without a sync that is listed. */
