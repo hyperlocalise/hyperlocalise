@@ -24,8 +24,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
 import { Box } from "@/components/ui/layout/box";
 
-import { DefaultJobTemplateSelect } from "../../../_components/default-job-template-select";
-import { defaultJobTemplateSelectMessages } from "../../../_components/default-job-template-select.messages";
+import { DefaultJobTemplateSelect } from "@/packages/projects/editing-projects/default-job-template-select";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { translationProjectQueryKey } from "../../_components/project-page-shell";
 import { projectDefaultJobTemplateSettingsMessages as messages } from "./project-default-job-template-settings.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";

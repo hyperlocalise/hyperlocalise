@@ -15,7 +15,7 @@ import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import {
   awaitingReviewStrings,

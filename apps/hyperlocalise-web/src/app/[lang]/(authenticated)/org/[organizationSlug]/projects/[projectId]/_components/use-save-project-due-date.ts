@@ -18,7 +18,7 @@ import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { projectDueDateMessages as messages } from "../../_components/project-due-date.messages";
+import { projectDueDateMessages as messages } from "@/packages/projects/tracking-projects/project-due-date.messages";
 import { nativeProjectsQueryKey } from "../../_components/projects-page-queries";
 import { translationProjectQueryKey } from "./project-page-shell";
 
