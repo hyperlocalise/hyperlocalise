@@ -172,7 +172,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 
-import { RunHistoryTable } from "./workspace-automation-run-history";
+import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
 import type { ContentfulConnectionOption } from "./workspace-automation-contentful-trigger";
 import {
   AutomationAssistantLayout,
@@ -185,7 +185,7 @@ import {
   AUTOMATION_ICON_GLYPH_TONES,
   AutomationIconTile,
   type AutomationIconTone,
-} from "./automation-icon-tile";
+} from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
 import {

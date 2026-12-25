@@ -25,8 +25,8 @@ import {
   listAutomationShortcuts,
   type AutomationShortcutId,
   type AutomationShortcutSurface,
-} from "./automation-shortcut-keys";
-import { automationShortcutsMessages as messages } from "./automation-shortcuts.messages";
+} from "@/packages/automations/editing-automations/automation-shortcut-keys";
+import { automationShortcutsMessages as messages } from "@/packages/automations/editing-automations/automation-shortcuts.messages";
 
 function ignoreWhenModal(): boolean {
   return hasOpenShortcutModal();

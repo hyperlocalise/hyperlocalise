@@ -28,6 +28,7 @@ const FOUNDATION = [
   /^src\/components\/unicorn-icon\//,
   /^src\/hooks\/use-(is-mac|mobile|range-selection)$/,
   /^src\/lib\/primitives\//,
+  /^src\/lib\/markdown\/strip-markdown$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,

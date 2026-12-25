@@ -51,7 +51,10 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 
-import { ShortcutHintAnchor, VisualWorkflowCanvasShortcutHints } from "../automation-shortcut-hint";
+import {
+  ShortcutHintAnchor,
+  VisualWorkflowCanvasShortcutHints,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { VisualWorkflowCompactNode } from "./nodes/visual-workflow-compact-node";
 import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./nodes/visual-workflow-node-summary.messages";
 import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";

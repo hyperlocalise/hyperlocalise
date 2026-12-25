@@ -145,7 +145,7 @@ import {
 import { VisualWorkflowUnfinishedTestNotice } from "./visual-workflow-unfinished-test-notice";
 import type { AutomationAssistantApi } from "../automation-assistant-api";
 import { AutomationAssistantSidePanel } from "../automation-assistant-panel";
-import { useAssistantUndoSteps } from "../automation-assistant-undo-steps";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
 import { AutomationAssistantVisualWorkflowProvider } from "../automation-assistant-visual-workflow-provider";
 import { useAutomationPowerShortcuts } from "../use-automation-power-shortcuts";
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
