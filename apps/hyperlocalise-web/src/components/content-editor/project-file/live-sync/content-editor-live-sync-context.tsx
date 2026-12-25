@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import { ContentEditorLiveEditingContext } from "@/packages/content-editor/working-together/live-editing";
 
@@ -37,13 +37,3 @@ export function ContentEditorLiveSyncProvider({
 
 /** The open editor's live reads, or null where it reads over REST alone. */
 export const useContentEditorLiveSync = () => useContext(ContentEditorLiveSyncContext);
-
-/** Keeps these languages of the open list live while the component that shows them is mounted. */
-export function useContentEditorLiveLocales(targetLocales: readonly string[]) {
-  const liveSync = useContentEditorLiveSync();
-  const key = targetLocales.join("\0");
-  useEffect(() => {
-    liveSync?.showLocales(key ? key.split("\0") : []);
-  }, [liveSync, key]);
-  useEffect(() => () => liveSync?.showLocales([]), [liveSync]);
-}

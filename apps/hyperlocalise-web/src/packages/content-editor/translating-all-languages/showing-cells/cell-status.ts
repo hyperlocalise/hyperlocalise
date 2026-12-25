@@ -16,7 +16,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { IntlShape } from "react-intl";
 
 import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
-import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import { multilingualMessages as messages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
 import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 
 export type CellHighlight = "all" | "missing" | "needs_review" | "variants";

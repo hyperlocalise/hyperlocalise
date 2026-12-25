@@ -14,7 +14,7 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
-import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
+import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,45 +23,49 @@ import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
+import { translatingMediaMessages } from "./media.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 
-function isVideoMode(segment: ContentEditorSegment) {
-  return segment.contentKind === "video_file" || segment.contentKind === "video_url";
+function isImageMode(segment: ContentEditorSegment) {
+  return segment.contentKind === "image_file" || segment.contentKind === "image_url";
 }
 
-export const ContentEditorEditorVideoSourceSection = observer(
-  function ContentEditorEditorVideoSourceSection({
+export const ContentEditorEditorImageSourceSection = observer(
+  function ContentEditorEditorImageSourceSection({
     segment,
     showKey = true,
     canEdit,
     isBusy,
-    onTreatAsVideo,
+    onTreatAsImage,
     onRegenerate,
   }: {
     segment: ContentEditorSegment;
     showKey?: boolean;
     canEdit: boolean;
     isBusy?: boolean;
-    onTreatAsVideo?: (treatAsVideo: boolean) => void;
+    onTreatAsImage?: (treatAsImage: boolean) => void;
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
     const showTreatToggle = Boolean(
-      onTreatAsVideo &&
-      segment.contentKind !== "video_file" &&
-      (segment.contentKind === "video_url" || segment.looksLikeVideoUrl),
+      onTreatAsImage &&
+      segment.contentKind !== "image_file" &&
+      (segment.contentKind === "image_url" || segment.looksLikeImageUrl),
     );
-    const treatAsVideo = segment.contentKind === "video_url";
+    const treatAsImage = segment.contentKind === "image_url";
     const previewSrc =
-      segment.contentKind === "video_file"
+      segment.contentKind === "image_file"
         ? segment.sourceAssetUrl
-        : treatAsVideo
+        : treatAsImage
           ? (segment.sourceAssetUrl ?? segment.sourceText)
           : null;
 
@@ -73,16 +77,17 @@ export const ContentEditorEditorVideoSourceSection = observer(
           ) : null}
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
-              {...contentEditorEditorPanelMessages.sourceHeading}
+              {...textHeadingsMessages.sourceHeading}
               values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
             />
           </Title>
         </Rows>
 
-        {isVideoMode(segment) || treatAsVideo ? (
-          <ContentEditorVideoPreview
+        {isImageMode(segment) || treatAsImage ? (
+          <ContentEditorImagePreview
             src={previewSrc}
-            emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.videoSourceEmpty)}
+            alt={intl.formatMessage(translatingMediaMessages.imageSourceAlt)}
+            emptyLabel={intl.formatMessage(translatingMediaMessages.imageSourceEmpty)}
           />
         ) : (
           <p className="break-all text-pretty text-base leading-relaxed text-foreground lg:text-lg">
@@ -97,27 +102,27 @@ export const ContentEditorEditorVideoSourceSection = observer(
                 render={
                   <Button
                     type="button"
-                    variant={treatAsVideo ? "secondary" : "outline"}
+                    variant={treatAsImage ? "secondary" : "outline"}
                     size="xs"
                     disabled={!canEdit || isBusy}
-                    onClick={() => onTreatAsVideo?.(!treatAsVideo)}
+                    onClick={() => onTreatAsImage?.(!treatAsImage)}
                   />
                 }
               >
-                <VideoIcon className="size-3" aria-hidden />
+                <ImageIcon className="size-3" aria-hidden />
                 <FormattedMessage
-                  {...(treatAsVideo
-                    ? contentEditorEditorPanelMessages.treatAsText
-                    : contentEditorEditorPanelMessages.treatAsVideo)}
+                  {...(treatAsImage
+                    ? translatingMediaMessages.treatAsText
+                    : translatingMediaMessages.treatAsImage)}
                 />
               </TooltipTrigger>
               <TooltipContent>
-                {intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
+                {intl.formatMessage(translatingMediaMessages.treatAsImageTitle)}
               </TooltipContent>
             </Tooltip>
           ) : null}
 
-          {isVideoMode(segment) && onRegenerate ? (
+          {isImageMode(segment) && onRegenerate ? (
             <Button
               type="button"
               variant="outline"
@@ -127,7 +132,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-              <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
+              <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
         </Row>
@@ -136,11 +141,12 @@ export const ContentEditorEditorVideoSourceSection = observer(
   },
 );
 
-export const ContentEditorEditorVideoTargetSection = observer(
-  function ContentEditorEditorVideoTargetSection({
+export const ContentEditorEditorImageTargetSection = observer(
+  function ContentEditorEditorImageTargetSection({
     segment,
     canEdit,
     isBusy,
+    isGenerating,
     isLoading,
     onUpload,
     onRegenerate,
@@ -148,6 +154,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
     segment: ContentEditorSegment;
     canEdit: boolean;
     isBusy?: boolean;
+    isGenerating?: boolean;
     isLoading?: boolean;
     onUpload?: (file: File) => void;
     onRegenerate?: () => void;
@@ -155,20 +162,38 @@ export const ContentEditorEditorVideoTargetSection = observer(
     const intl = useIntl();
     const previewSrc =
       segment.targetAssetUrl ??
-      (segment.contentKind === "video_url" && /^https?:\/\//i.test(segment.targetText)
+      (segment.contentKind === "image_url" && /^https?:\/\//i.test(segment.targetText)
         ? segment.targetText
         : null);
+    const generationReveal = useImageGenerationReveal({
+      generating: Boolean(isGenerating),
+      src: previewSrc,
+    });
+    const sourceSize = useImageNaturalSize(
+      generationReveal.showLoader
+        ? (segment.sourceAssetUrl ?? (isImageMode(segment) ? segment.sourceText : null))
+        : null,
+    );
 
     return (
       <Rows tagName="section" spacing="1.5u">
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
-            {...contentEditorEditorPanelMessages.targetHeading}
+            {...textHeadingsMessages.targetHeading}
             values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
 
-        {isLoading ? (
+        {generationReveal.showLoader ? (
+          <ImageGenerationLoadingCard
+            width={sourceSize?.width}
+            height={sourceSize?.height}
+            maxHeight="20rem"
+            revealSrc={generationReveal.revealSrc}
+            revealAlt={intl.formatMessage(translatingMediaMessages.imageTargetAlt)}
+            onRevealComplete={generationReveal.onRevealComplete}
+          />
+        ) : isLoading ? (
           <Box
             display="flex"
             minHeight="section"
@@ -181,9 +206,10 @@ export const ContentEditorEditorVideoTargetSection = observer(
             <Spinner size="lg" />
           </Box>
         ) : (
-          <ContentEditorVideoPreview
+          <ContentEditorImagePreview
             src={previewSrc}
-            emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.videoTargetEmpty)}
+            alt={intl.formatMessage(translatingMediaMessages.imageTargetAlt)}
+            emptyLabel={intl.formatMessage(translatingMediaMessages.imageTargetEmpty)}
           />
         )}
 
@@ -198,7 +224,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-              <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
+              <FormattedMessage {...translatingMediaMessages.regenerateImage} />
             </Button>
           ) : null}
 
@@ -209,10 +235,10 @@ export const ContentEditorEditorVideoTargetSection = observer(
               }`}
             >
               <UploadSimpleIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.uploadVideo} />
+              <FormattedMessage {...translatingMediaMessages.uploadImage} />
               <input
                 type="file"
-                accept="video/mp4,.mp4"
+                accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
                 disabled={!canEdit || isBusy}
                 onChange={(event) => {

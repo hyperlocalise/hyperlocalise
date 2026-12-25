@@ -12,12 +12,10 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ApiResponseError } from "@/lib/api-error";
-import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
-
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
-import { ContentEditorImageGenerationController } from "./content-editor-image-generation-controller";
-import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
+import { ContentEditorImageGenerationController } from "./image-generation-controller";
+import { ContentEditorImageGenerationStore } from "./image-generation-store";
 
 function deferred() {
   let resolve!: () => void;
@@ -29,11 +27,28 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-const hero = { ...contentEditorSegmentsFixture[0], id: "hero" };
+const hero: ContentEditorSegment = {
+  id: "hero",
+  key: "hero.png",
+  index: 1,
+  sourceText: "",
+  targetText: "",
+  sourceLocale: "en",
+  targetLocale: "fr",
+  status: "pending",
+};
+
+class OutOfCredit extends Error {}
 
 function setup() {
   const store = new ContentEditorImageGenerationStore();
-  return { store, controller: new ContentEditorImageGenerationController(store) };
+  return {
+    store,
+    controller: new ContentEditorImageGenerationController(
+      store,
+      (error) => error instanceof OutOfCredit,
+    ),
+  };
 }
 
 describe("ContentEditorImageGenerationController", () => {
@@ -67,9 +82,7 @@ describe("ContentEditorImageGenerationController", () => {
 
   it("remembers when a generation was refused for used-up AI credit", async () => {
     const { store, controller } = setup();
-    await controller.generate(hero, "fr", () =>
-      Promise.reject(new ApiResponseError("used up", { code: "ai_credit_exhausted", status: 402 })),
-    );
+    await controller.generate(hero, "fr", () => Promise.reject(new OutOfCredit("used up")));
     await controller.generate(hero, "de", () => Promise.reject(new Error("unavailable")));
 
     expect(store.get("hero", "fr")).toMatchObject({ status: "failed", aiCreditExhausted: true });

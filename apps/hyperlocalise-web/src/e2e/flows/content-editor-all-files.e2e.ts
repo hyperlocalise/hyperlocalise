@@ -21,10 +21,8 @@ import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
-import {
-  contentEditorQueuePanelMessages as queueMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
@@ -203,10 +201,9 @@ describe("the editor on every file of a project", () => {
       expect(listed(firstPage)).toEqual(everyString.slice(0, PAGE_SIZE));
       expect(firstPage.pagination?.totalCount).toBe(total);
       await page
-        .getByText(
-          uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position: 1, total }),
-          { exact: true },
-        )
+        .getByText(uiText(sideBySideMessages.segmentPosition, { position: 1, total }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const nextRequest = await scrollUntilNextPage(page);

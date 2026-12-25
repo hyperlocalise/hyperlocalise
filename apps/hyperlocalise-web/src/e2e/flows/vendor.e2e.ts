@@ -17,7 +17,7 @@ import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
@@ -221,7 +221,7 @@ describe("a person in a vendor team", () => {
       .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
       .click();
     await page
-      .getByRole("menuitem", { name: uiText(contentEditorEditorPanelMessages.draftAction) })
+      .getByRole("menuitem", { name: uiText(translationActionsMessages.draftAction) })
       .click();
     await waitFor(async () => {
       const saved = await db

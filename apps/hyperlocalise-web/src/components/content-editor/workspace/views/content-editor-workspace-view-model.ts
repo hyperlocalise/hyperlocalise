@@ -34,7 +34,7 @@ import {
   contextLookupFailedCheckId,
 } from "../controllers/content-editor-lookup-failure-checks";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
 import type {

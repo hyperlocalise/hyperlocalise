@@ -32,9 +32,10 @@ import { contentEditorShortcutsDialogMessages } from "../../packages/content-edi
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { noStringsReasonMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
@@ -390,10 +391,9 @@ describe("a translator's everyday loop in the content editor", () => {
         ]);
         await openContentEditor(page, project, file.sourcePath);
         const counter = (position: number, total: number) =>
-          page.getByText(
-            uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position, total }),
-            { exact: true },
-          );
+          page.getByText(uiText(sideBySideMessages.segmentPosition, { position, total }), {
+            exact: true,
+          });
         await counter(1, QUEUE.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await editorRow(page, REMOVE)
           .filter({ hasText: "Retirer du panier" })
@@ -442,7 +442,7 @@ describe("a translator's everyday loop in the content editor", () => {
         expect(await page.locator("[data-segment-row]").count()).toBe(1);
         await page
           .getByText(
-            uiText(contentEditorSideBySidePanelMessages.segmentPosition, {
+            uiText(sideBySideMessages.segmentPosition, {
               position: 1,
               total: 1,
             }),
@@ -957,7 +957,7 @@ describe("a translator's everyday loop in the content editor", () => {
           await page.keyboard.type("   ");
           // Decided: the editor refuses blank text. Save draft stays off and Mod+S sends nothing.
           const saveButton = segmentEditor(page).getByRole("button", {
-            name: uiText(contentEditorEditorPanelMessages.saveAsDraft),
+            name: uiText(translationActionsMessages.saveAsDraft),
           });
           await vi.waitFor(async () => expect(await saveButton.isDisabled()).toBe(true), SAVED);
           await page.keyboard.press("ControlOrMeta+KeyS");

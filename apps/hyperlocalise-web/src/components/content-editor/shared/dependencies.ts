@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
   ContentEditorVisualContextPreviewLoader,

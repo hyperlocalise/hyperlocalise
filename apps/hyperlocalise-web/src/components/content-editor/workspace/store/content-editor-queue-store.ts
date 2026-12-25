@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import { compareShallow, computed, makeAutoObservable, observableShallow, untracked } from "mobx";
 
 import type {
@@ -21,8 +22,6 @@ import {
   writeCatQueueSelectionModePreference,
 } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
 import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
-
-export type ContentEditorRowSelectGesture = "toggle" | "range";
 
 export class ContentEditorQueueStore {
   selectedSegmentId = "";

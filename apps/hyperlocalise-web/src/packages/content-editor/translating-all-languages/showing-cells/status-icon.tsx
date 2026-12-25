@@ -17,7 +17,7 @@ import { type Icon, PencilSimpleIcon, FloppyDiskIcon } from "@phosphor-icons/rea
 
 import { cn } from "@/lib/primitives/cn";
 
-import type { CellStatus } from "./content-editor-multilingual-cell-status";
+import type { CellStatus } from "./cell-status";
 
 /** Each status has its own shape, so it can be told apart without the color. */
 const STATUS_ICONS: Record<CellStatus, { icon: Icon; className: string } | null> = {

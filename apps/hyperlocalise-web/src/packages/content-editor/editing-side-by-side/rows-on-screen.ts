@@ -88,3 +88,6 @@ export function sameSegmentIdList(left: readonly string[], right: readonly strin
     left.length === right.length && left.every((segmentId, index) => segmentId === right[index])
   );
 }
+
+/** How a click with a key held selects rows: one row, or a range. */
+export type ContentEditorRowSelectGesture = "toggle" | "range";

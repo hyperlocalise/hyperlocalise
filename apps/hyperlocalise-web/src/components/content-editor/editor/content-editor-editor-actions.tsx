@@ -15,7 +15,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { Row } from "@/components/ui/layout/row";
 
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
@@ -72,7 +72,7 @@ export function ContentEditorEditorActions({
           disabled={!canTriggerSaveDraft}
         >
           <FloppyDiskIcon className="size-4" data-icon="inline-start" />
-          <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
+          <FormattedMessage {...translationActionsMessages.saveAsDraft} />
           <ContentEditorShortcutHint shortcut="saveDraft" />
         </Button>
       ) : null}

@@ -24,10 +24,8 @@ import { createMemoryDialogMessages } from "@/packages/memories/browsing-memorie
 import { translationMemoriesPageContentMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-content.messages";
 import { translationMemoriesPageViewMessages as listMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 import { translationMemoriesTableMessages } from "@/packages/memories/browsing-memories/listing-memories/translation-memories-table.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -492,7 +490,7 @@ describe("setting up a translation memory", () => {
       await targetBox(row).click();
       await page.keyboard.press("Alt+Digit1");
       await vi.waitFor(async () => expect(await targetText(row)).toBe(world.targetText), SHOWN);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       const translated = { [STRING_KEY]: { text: world.targetText, status: "draft" } };
       await vi.waitFor(
         async () => expect(await readTranslations(projectA.projectId)).toEqual(translated),

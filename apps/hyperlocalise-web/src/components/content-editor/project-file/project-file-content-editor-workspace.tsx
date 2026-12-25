@@ -152,7 +152,7 @@ import type {
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,

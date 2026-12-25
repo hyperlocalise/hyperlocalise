@@ -13,16 +13,11 @@
  * Version 2.0 or later.
  */
 import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
-import { MiddleCutText } from "@/components/ui/middle-cut-text";
-import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Column } from "@/components/ui/layout/column";
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
@@ -36,7 +31,6 @@ import {
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
-import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 import type {
@@ -52,174 +46,26 @@ import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Language } from "@/components/ui/language";
 
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
 import {
-  SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
-  sideBySideMatchAreaClassName,
-} from "@/packages/content-editor/editing-side-by-side/columns";
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+  ContentEditorSideBySideColumnHeader,
+  ContentEditorSideBySideToolbar,
+} from "@/packages/content-editor/editing-side-by-side/side-by-side-header";
+import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
-function LocaleTag({ locale }: { locale?: string }) {
-  if (!locale) {
-    return null;
-  }
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
-  return (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      <Language locale={locale} show="code" />
-    </span>
-  );
-}
-
-function SideBySideColumnHeader({
-  sourceLocale,
-  targetLocale,
-  showSelection = false,
-  compact = false,
-  showSegmentNumbers = false,
-  showTmMatch = false,
-}: {
-  sourceLocale?: string;
-  targetLocale?: string;
-  showSelection?: boolean;
-  compact?: boolean;
-  showSegmentNumbers?: boolean;
-  showTmMatch?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        sideBySideGridClassName({
-          compact,
-          selection: showSelection,
-          index: showSegmentNumbers,
-          match: showTmMatch,
-        }),
-        "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
-      )}
-    >
-      {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
-      {showSegmentNumbers ? (
-        <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
-          <Text tagName="span" size="inherit" aria-hidden="true">
-            #
-          </Text>
-          <VisuallyHidden>
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
-          </VisuallyHidden>
-        </p>
-      ) : null}
-      {/* Compact's status column is a dot wide: its name stays for screen readers. */}
-      <p
-        className={cn(
-          SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-          compact ? "sr-only" : "hidden @3xl:block",
-        )}
-      >
-        <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
-      </p>
-      {showTmMatch ? (
-        <p className={cn(sideBySideMatchAreaClassName(compact), "justify-center")}>
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.matchColumn} />
-        </p>
-      ) : null}
-      <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
-        </Text>
-        <LocaleTag locale={sourceLocale} />
-      </p>
-      <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.translationColumn} />
-        </Text>
-        <LocaleTag locale={targetLocale} />
-      </p>
-    </div>
-  );
-}
-
-function SideBySideFileToolbar({
-  filename,
-  totalCount,
-  position,
-  onPrevious,
-  onNext,
-}: {
-  filename?: string;
-  totalCount: number | null;
-  position: number;
-  onPrevious?: () => void;
-  onNext?: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Box
-      display="flex"
-      flexSize="fixed"
-      alignY="center"
-      spacing="1u"
-      border="bottom"
-      paddingX="2u"
-      paddingY="1u"
-    >
-      {filename ? (
-        <>
-          <FileKindIcon path={filename} />
-          <Text tagName="div" minWidth="0" size="small" weight="medium">
-            <MiddleCutText>{filename}</MiddleCutText>
-          </Text>
-        </>
-      ) : null}
-      {totalCount !== null ? (
-        <Badge variant="outline" font="mono" numeric="tabular">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.stringCount}
-            values={{ count: totalCount }}
-          />
-        </Badge>
-      ) : null}
-      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-        <ContentEditorRowSizeMenu />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-compact"
-          disabled={!onPrevious}
-          onClick={onPrevious}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
-        >
-          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
-        </Button>
-        <Column width="3.5rem" alignY="center">
-          <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
-            <FormattedMessage
-              {...contentEditorSideBySidePanelMessages.segmentPosition}
-              values={{ position, total: totalCount ?? "…" }}
-            />
-          </Text>
-        </Column>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-compact"
-          disabled={!onNext}
-          onClick={onNext}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
-        >
-          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
-        </Button>
-      </Box>
-    </Box>
-  );
-}
+/** One row that fails says so in its place, and the others stay. */
+const renderRow = (props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) => (
+  <ContentEditorSectionErrorBoundary
+    section="sideBySide.row"
+    className="mx-4 my-2"
+    resetKeys={[props.segment.id, props.segment.targetText]}
+  >
+    <ContentEditorWorkspaceSideBySideRow {...props} />
+  </ContentEditorSectionErrorBoundary>
+);
 
 export const ContentEditorSideBySidePanelSkeleton = observer(
   function ContentEditorSideBySidePanelSkeleton() {
@@ -236,7 +82,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
         >
           <Skeleton shape="tile" height={7} width={32} />
         </Box>
-        <SideBySideColumnHeader
+        <ContentEditorSideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}
           targetLocale={fileContext.targetLocale}
           compact={ui.density === "compact"}
@@ -423,7 +269,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   const showTmMatch = showTmMatchColumn ?? store.ui.showTmMatchColumn;
   const editor = (
     <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <SideBySideFileToolbar
+      <ContentEditorSideBySideToolbar
+        rowSizeMenu={<ContentEditorRowSizeMenu />}
         filename={fileContext.filename || fileContext.sourcePath}
         totalCount={totalSegments}
         position={segmentPosition}
@@ -432,7 +279,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
       />
       <ContentEditorDensityPrompt />
       <ContentEditorWorkspaceNewStringsNotice />
-      <SideBySideColumnHeader
+      <ContentEditorSideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
         showSelection={showSelection && Boolean(onToggleSegmentChecked)}
@@ -511,6 +358,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>
         )}

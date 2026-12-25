@@ -14,7 +14,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { ContentEditorSourceReviewContext } from "@/packages/strings/describing-strings/source-review";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -23,17 +23,17 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 
-import { ContentEditorSideBySideRow } from "./content-editor-side-by-side-row";
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
 function renderRow(
-  overrides: Partial<Parameters<typeof ContentEditorSideBySideRow>[0]> = {},
+  overrides: Partial<ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>> = {},
   wrap: (row: ReactNode) => ReactNode = (row) => row,
 ) {
   const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
   const workspace = createCatWorkspace(state);
   const segment = state.segments!.find((item) => item.id === "seg-02")!;
 
-  const props: Parameters<typeof ContentEditorSideBySideRow>[0] = {
+  const props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow> = {
     segment,
     isFocused: true,
     isHovered: false,
@@ -52,21 +52,25 @@ function renderRow(
     workspace,
     ...renderWithContentEditorProviders(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        {wrap(<ContentEditorSideBySideRow {...props} />)}
+        {wrap(<ContentEditorWorkspaceSideBySideRow {...props} />)}
       </ContentEditorWorkspaceContext.Provider>,
     ),
   };
 }
 
 /** A row that opens when it asks to, as the list does. */
-function OpeningRow(props: Parameters<typeof ContentEditorSideBySideRow>[0]) {
+function OpeningRow(props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setIsOpen(true)}>
         Next string
       </button>
-      <ContentEditorSideBySideRow {...props} isFocused={isOpen} onFocus={() => setIsOpen(true)} />
+      <ContentEditorWorkspaceSideBySideRow
+        {...props}
+        isFocused={isOpen}
+        onFocus={() => setIsOpen(true)}
+      />
     </>
   );
 }
@@ -1542,7 +1546,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     rerender(
       <ContentEditorWorkspaceContext.Provider value={workspace}>
-        <ContentEditorSideBySideRow {...props} isFocused />
+        <ContentEditorWorkspaceSideBySideRow {...props} isFocused />
       </ContentEditorWorkspaceContext.Provider>,
     );
 
