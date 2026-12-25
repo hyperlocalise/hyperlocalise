@@ -37,10 +37,10 @@ export const WORKSPACE_SETUP_SCENES = {
 } as const;
 
 /**
- * Steps a new workspace's creator goes through: workspace, project, glossary and memory,
- * team. The setup store drops steps the person can't do, so it can end up shorter.
+ * Steps a new workspace's creator goes through: workspace, project, content, glossary
+ * and memory, team. The setup store drops steps the person can't do, so it can end up shorter.
  */
-export const WORKSPACE_SETUP_STEP_COUNT = 4;
+export const WORKSPACE_SETUP_STEP_COUNT = 5;
 
 const GRAIN_TEXTURE = "/images/scenes/grain.webp";
 
@@ -54,9 +54,10 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   const intl = useIntl();
   return (
     <Row spacing="1.5u" alignY="center" width="auto">
-      <Row
-        spacing="1u"
-        width="auto"
+      {/* On phones the text beside the bars says it, because five bars leave the logo no room. */}
+      {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- hidden on phones only */}
+      <div
+        className="flex items-center gap-2 max-sm:hidden"
         role="progressbar"
         aria-valuemin={1}
         aria-valuemax={total}
@@ -72,7 +73,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
             )}
           />
         ))}
-      </Row>
+      </div>
       <Text size="small" tone="subtle">
         <FormattedMessage
           {...(optional ? messages.stepOfOptional : messages.stepOf)}

@@ -16,13 +16,25 @@ import type { IntlShape } from "react-intl";
 
 import { hasCapability } from "@/api/auth/policy";
 import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
+import {
+  contentSyncBody,
+  contentSyncRoute,
+  readContentSyncError,
+} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/sync/_components/content-sync-requests";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import {
   memoryImportFormatFromFilename,
   normalizeMemoryImportUploadBytes,
 } from "@/lib/memory/decode-import-file";
+import {
+  inspectBilingualFile,
+  readFileSourceLocale,
+} from "@/lib/projects/files/bilingual-file-inspection";
+import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
+import { sourcePathForFile } from "@/packages/files/uploading-files/picked-files";
+import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 
 import type { WorkspaceSetupApi } from "../controllers/workspace-setup-controller";
 import { fileExtension, knowledgeNameFromFilename } from "../store/workspace-setup-store";
@@ -194,6 +206,63 @@ export function createWorkspaceSetupApi({
         sourceLocale: project.sourceLocale ?? input.sourceLocale,
         targetLocales: project.targetLocales,
       };
+    },
+
+    async inspectSourceFile(file) {
+      const [summary, sourceLocale] = await Promise.all([
+        inspectBilingualFile(file).catch(() => null),
+        readFileSourceLocale(file).catch(() => null),
+      ]);
+      return {
+        sourceLocale,
+        hasTranslations: Boolean(summary?.targets.some((target) => target.translatedUnits > 0)),
+      };
+    },
+
+    async uploadSourceFile({ file, project, batchId }) {
+      const failure = intl.formatMessage(messages.uploadFailed);
+      await withGoSvcMessage(async () => {
+        const uploadId = await uploadProjectFile(client, {
+          organizationSlug,
+          projectId: project.id,
+          purpose: "project_source",
+          file,
+          fallbackMessage: failure,
+        });
+        await client.project.uploadFile(organizationSlug, project.id, {
+          uploadId,
+          sourcePath: sourcePathForFile(file),
+          branch: null,
+          keepApproved: false,
+          deleteMissingKeys: false,
+          workflowRunId: batchId,
+          uploadSurface: "files_page",
+        });
+      }, failure);
+    },
+
+    async createSync({ draft, project }) {
+      const response = await contentSyncRoute().$post({
+        param: { organizationSlug, projectId: project.id },
+        json: contentSyncBody(draft),
+      });
+      if (!response.ok) {
+        const fallback = intl.formatMessage(syncMessages.addError);
+        throw new Error(await readContentSyncError(response, fallback, intl));
+      }
+      const { sync } = await response.json();
+      return { id: sync.id };
+    },
+
+    async startSync({ syncId, project }) {
+      const response = await contentSyncRoute().runs.$post({
+        param: { organizationSlug, projectId: project.id },
+        query: { syncId },
+      });
+      if (!response.ok) {
+        const fallback = intl.formatMessage(syncMessages.syncStartError);
+        throw new Error(await readContentSyncError(response, fallback, intl));
+      }
     },
 
     async importKnowledge({ kind, file, project }) {

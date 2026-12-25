@@ -115,6 +115,11 @@ async function createProject(page: Page, projectName: string) {
     uiText(commonLocaleDisplayNameMessages.ja_JP),
   );
   await page.getByRole("button", { name: uiText(workspaceSetupMessages.createProject) }).click();
+  await waitForStep(page, uiText(workspaceSetupMessages.contentTitle, { project: projectName }));
+}
+
+async function skipContent(page: Page) {
+  await page.getByRole("button", { name: uiText(workspaceSetupMessages.continue) }).click();
   await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
 }
 
@@ -199,7 +204,7 @@ describe("onboarding", () => {
   });
 
   // @journey people.setup
-  it("creates a workspace and sets it up: project, glossary, memory and an invite", async () => {
+  it("creates a workspace and sets it up: project, file, glossary, memory and an invite", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
     const projectName = `E2E Website ${stamp}`;
@@ -207,6 +212,16 @@ describe("onboarding", () => {
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Workspace ${stamp}`);
     await createProject(page, projectName);
+
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+      name: "app.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ "nav.home": "Home", "nav.settings": "Settings" })),
+    });
+    await page
+      .getByRole("button", { name: uiText(workspaceSetupMessages.uploadAndContinue) })
+      .click();
+    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
 
     await page
       .locator('input[type="file"][accept*=".tbx"]')
@@ -230,6 +245,9 @@ describe("onboarding", () => {
       .click();
     await waitForStep(page, uiText(workspaceSetupMessages.doneTitle));
 
+    await page
+      .getByText(uiText(workspaceSetupMessages.activityFiles, { count: 1 }))
+      .waitFor({ state: "visible" });
     await page
       .getByText(uiText(workspaceSetupMessages.activityGlossary))
       .waitFor({ state: "visible" });
@@ -370,7 +388,10 @@ describe("onboarding", () => {
       uiText(workspaceSetupMessages.addLocaleCode, { code: "pt-AO" }),
     );
     await create.click();
-    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
+    await waitForStep(
+      page,
+      uiText(workspaceSetupMessages.contentTitle, { project: `E2E Project ${stamp}` }),
+    );
     const [project] = await projectsIn(identity);
     expect(project?.targetLocales).toEqual(["pt-AO"]);
   }, 180_000);
@@ -382,6 +403,7 @@ describe("onboarding", () => {
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Glossary Errors ${stamp}`);
     await createProject(page, `E2E Glossary Project ${stamp}`);
+    await skipContent(page);
     const glossaryInput = page.locator('input[type="file"][accept*=".tbx"]');
 
     await glossaryInput.setInputFiles({
@@ -427,6 +449,7 @@ describe("onboarding", () => {
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Invite Errors ${stamp}`);
     await createProject(page, `E2E Invite Project ${stamp}`);
+    await skipContent(page);
     await page.getByRole("button", { name: uiText(workspaceSetupMessages.continue) }).click();
     await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
