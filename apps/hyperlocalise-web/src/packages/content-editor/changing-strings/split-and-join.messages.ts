@@ -57,11 +57,6 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     id: "fgVYYqL0jf",
     description: "Button that splits the segment at the chosen point",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "xNKRIxpZNr",
-    description: "Button that closes a split or join dialog without changing anything",
-  },
   splitDone: {
     defaultMessage: "Segment split",
     id: "VZwDTB9/+l",
@@ -81,5 +76,15 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     defaultMessage: "Couldn't join the segments",
     id: "0cM7H6h+zh",
     description: "Under a segment that was not joined with the next one. The reason follows",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "GBgjlY02Yf",
+    description: "Button that closes the split dialog when the segment can't be split",
+  },
+  splitPosition: {
+    defaultMessage: "Place {current, number} of {total, number}",
+    id: "X+btmic9Mm",
+    description: "Below the text in the split dialog: which of the possible places is chosen",
   },
 });

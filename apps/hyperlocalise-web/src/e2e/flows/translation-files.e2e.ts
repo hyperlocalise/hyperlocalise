@@ -612,8 +612,11 @@ describe("editing a spreadsheet export", () => {
       name: uiText(contentEditorExportDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
-    // The format buttons show the file extension, which has no message.
-    await dialog.getByRole("radio", { name: "XLSX", exact: true }).click();
+    await dialog
+      .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+      .click();
+    // An option starts with the format's name, which has no message.
+    await page.getByRole("option", { name: /^XLSX\b/ }).click();
     const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
     await dialog
       .getByRole("button", {

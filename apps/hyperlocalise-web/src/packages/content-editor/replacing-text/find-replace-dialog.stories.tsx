@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { InvalidFindPatternError, type ContentEditorReplacePreview } from "./find-replace";
 import { ContentEditorFindReplaceDialog } from "./find-replace-dialog";
@@ -71,7 +71,8 @@ export const Empty: Story = {};
 export const WithMatches: Story = {
   play: async () => {
     await userEvent.type(await screen.findByRole("textbox", { name: "Find" }), "Acme{Enter}");
-    await expect(await screen.findByText(/app\.title/)).toBeVisible();
+    const key = await screen.findByText(/app\.title/);
+    await waitFor(() => expect(key).toBeVisible());
   },
 };
 
@@ -86,6 +87,55 @@ export const InvalidPattern: Story = {
   },
   play: async () => {
     await userEvent.type(await screen.findByRole("textbox", { name: "Find" }), "(Acme{Enter}");
-    await expect(await screen.findByRole("alert")).toBeVisible();
+    const problem = await screen.findByText("The regular expression is not valid.");
+    await waitFor(() => expect(problem).toBeVisible());
+  },
+};
+
+const LONG_PATH =
+  "apps/customer-facing-billing-and-payments/src/locales/northwind-industries-holdings/checkout.en-US.json";
+
+/** Long keys and texts wrap, and each reason to leave strings alone has its count. */
+export const ManyMatches: Story = {
+  args: {
+    handlers: {
+      ...meta.args.handlers,
+      preview: async () => ({
+        ...PREVIEW,
+        matches: [
+          {
+            externalStringId: "long",
+            key: "checkout.payment.reconciliation.failed_with_reference_and_contact_details",
+            sourcePath: LONG_PATH,
+            sourceText:
+              "Your payment to Acme couldn't be reconciled with invoice {invoice}. Contact billing@northwind-industries-holdings.example.com.",
+            targetText:
+              "Ihre Zahlung an Acme konnte der Rechnung {invoice} nicht zugeordnet werden. Schreiben Sie an billing@northwind-industries-holdings.example.com.",
+            replacedText:
+              "Ihre Zahlung an Nova konnte der Rechnung {invoice} nicht zugeordnet werden. Schreiben Sie an billing@northwind-industries-holdings.example.com.",
+            matchCount: 1,
+          },
+          ...PREVIEW.matches,
+        ],
+        stringCount: 1284,
+        replaceableCount: 1102,
+        skipped: { locked: 96, hidden: 1, approved: 61, qa: 12, sourceReview: 12 },
+        truncated: true,
+      }),
+    },
+  },
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Find" }), "Acme{Enter}");
+    const key = await screen.findByText(/checkout\.payment/);
+    await waitFor(() => expect(key).toBeVisible());
+  },
+};
+
+export const AskBeforeReplaceAll: Story = {
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Find" }), "Acme{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Replace all (1)" }));
+    const question = await screen.findByRole("alertdialog", { name: "Replace in 1 string?" });
+    await waitFor(() => expect(question).toBeVisible());
   },
 };

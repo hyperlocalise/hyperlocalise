@@ -14,40 +14,41 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useState } from "react";
+import {
+  EyeSlashIcon,
+  FilesIcon,
+  FileTextIcon,
+  FunnelSimpleIcon,
+  LockSimpleIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleIcon,
+  TextTIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { DoneIcon, NeedsReviewIcon, QaIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { OptionCheckbox, OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { ResultList } from "@/components/ui/result-list";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Language } from "@/components/ui/language";
 import type {
   ContentEditorFindIn,
   ContentEditorReplaceMatch,
   ContentEditorReplacePreview,
+  ContentEditorReplaceSkipped,
   ContentEditorReplaceSkipReason,
 } from "./find-replace";
 
@@ -76,6 +77,27 @@ const SKIP_LABELS: Record<ContentEditorReplaceSkipReason, MessageDescriptor> = {
   sourceReview: messages.skipReasonSourceReview,
 };
 
+const SKIP_REASONS = ["locked", "hidden", "approved", "sourceReview", "qa"] as const;
+
+const SKIP_ICONS: Record<ContentEditorReplaceSkipReason, ReactNode> = {
+  locked: <LockSimpleIcon aria-hidden />,
+  hidden: <EyeSlashIcon aria-hidden />,
+  approved: <DoneIcon aria-hidden className="text-success" />,
+  sourceReview: <NeedsReviewIcon aria-hidden className="text-warning" />,
+  qa: <QaIcon aria-hidden className="text-destructive" />,
+};
+
+const FIND_IN_ICONS: Record<ContentEditorFindIn, ReactNode> = {
+  target: <TranslateIcon aria-hidden className="size-3.5" />,
+  source: <TextTIcon aria-hidden className="size-3.5" />,
+};
+
+const SCOPE_ICONS: Record<ContentEditorFindReplaceScope, ReactNode> = {
+  file: <FileTextIcon aria-hidden className="size-3.5" />,
+  allFiles: <FilesIcon aria-hidden className="size-3.5" />,
+  filtered: <FunnelSimpleIcon aria-hidden className="size-3.5" />,
+};
+
 const FIND_IN_OPTIONS: readonly ContentEditorFindIn[] = ["target", "source"];
 
 type Busy = "find" | "replace" | null;
@@ -92,7 +114,6 @@ export function ContentEditorFindReplaceDialog({
   handlers: ContentEditorFindReplaceHandlers;
 }) {
   const intl = useIntl();
-  const fieldId = useId();
   const [input, setInput] = useState<ContentEditorFindReplaceInput>(() => ({
     ...defaultContentEditorFindReplaceInput,
     scope: handlers.scopes[0] ?? "filtered",
@@ -103,14 +124,16 @@ export function ContentEditorFindReplaceDialog({
   const [index, setIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<MessageDescriptor | null>(null);
+  const [invalidPattern, setInvalidPattern] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setPreview(null);
       setPreviewInput(null);
       setConfirming(false);
-      setError(null);
+      setFailure(null);
+      setInvalidPattern(false);
       setIndex(0);
     }
   }, [open]);
@@ -123,15 +146,18 @@ export function ContentEditorFindReplaceDialog({
     setPreview(null);
     setPreviewInput(null);
     setConfirming(false);
-    setError(null);
+    clearProblems();
     setIndex(0);
   };
 
-  const errorMessage = (caught: unknown, fallback: MessageDescriptor) => {
-    if (caught instanceof InvalidFindPatternError) {
-      return intl.formatMessage(messages.invalidPattern);
-    }
-    return intl.formatMessage(fallback);
+  const clearProblems = () => {
+    setFailure(null);
+    setInvalidPattern(false);
+  };
+
+  const showProblem = (caught: unknown, fallback: MessageDescriptor) => {
+    if (caught instanceof InvalidFindPatternError) setInvalidPattern(true);
+    else setFailure(fallback);
   };
 
   const runFind = async (findInput: ContentEditorFindReplaceInput) => {
@@ -139,7 +165,7 @@ export function ContentEditorFindReplaceDialog({
       return;
     }
     setBusy("find");
-    setError(null);
+    clearProblems();
     setConfirming(false);
     try {
       const result = await handlers.preview(findInput);
@@ -149,7 +175,7 @@ export function ContentEditorFindReplaceDialog({
     } catch (caught) {
       setPreview(null);
       setPreviewInput(null);
-      setError(errorMessage(caught, messages.findFailed));
+      showProblem(caught, messages.findFailed);
     } finally {
       setBusy(null);
     }
@@ -184,7 +210,7 @@ export function ContentEditorFindReplaceDialog({
       return null;
     }
     setBusy("replace");
-    setError(null);
+    clearProblems();
     try {
       const result = await handlers.apply(previewInput, ids);
       announceReplace(
@@ -194,7 +220,7 @@ export function ContentEditorFindReplaceDialog({
       );
       return result;
     } catch (caught) {
-      setError(errorMessage(caught, messages.replaceFailed));
+      showProblem(caught, messages.replaceFailed);
       return null;
     } finally {
       setBusy(null);
@@ -249,304 +275,278 @@ export function ContentEditorFindReplaceDialog({
         : null
     : null;
 
+  const skippedCount = preview?.canReplace ? countContentEditorReplaceSkipped(preview.skipped) : 0;
+  const canReplaceAll = replaceableIds.length > 0;
+  const find = () => void runFind({ ...input, scope });
+  /** Enter only looks again, because a replace changes many strings. */
+  const findOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.metaKey || event.ctrlKey || isComposing(event)) return;
+    event.preventDefault();
+    find();
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...messages.description}
-              values={{ locale: <Language locale={locale} show="code" /> }}
-            />
-          </DialogDescription>
-        </DialogHeader>
-
-        <form
-          className="grid gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void runFind({ ...input, scope });
-          }}
-        >
-          <Box display="grid" spacing="1u">
-            <Label htmlFor={`${fieldId}-find`}>
-              <FormattedMessage {...messages.findLabel} />
-            </Label>
-            <Input
-              id={`${fieldId}-find`}
-              value={input.find}
-              autoFocus
-              maxLength={256}
-              onChange={(event) => update({ find: event.target.value })}
-            />
-          </Box>
-          <Box display="grid" spacing="1u">
-            <Label htmlFor={`${fieldId}-replace`}>
-              <FormattedMessage {...messages.replaceLabel} />
-            </Label>
-            <Input
-              id={`${fieldId}-replace`}
-              value={input.replace}
-              maxLength={1024}
-              disabled={input.findIn === "source"}
-              onChange={(event) => update({ replace: event.target.value })}
-            />
-          </Box>
-
-          <Row spacing="2u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-            <Box display="grid" spacing="1u">
-              <Text tagName="span" size="small" weight="medium" id={`${fieldId}-in`}>
-                <FormattedMessage {...messages.findInLabel} />
-              </Text>
-              <ToggleGroup<ContentEditorFindIn>
-                size="sm"
-                value={[input.findIn]}
-                aria-labelledby={`${fieldId}-in`}
-                onValueChange={(value) => {
-                  const next = value[0];
-                  if (next) {
-                    update({ findIn: next });
-                  }
-                }}
-              >
-                {FIND_IN_OPTIONS.map((value) => (
-                  <ToggleGroupItem key={value} value={value}>
-                    <FormattedMessage
-                      {...(value === "target" ? messages.findInTarget : messages.findInSource)}
-                    />
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </Box>
-            <div className="grid min-w-48 gap-1.5">
-              <Label htmlFor={`${fieldId}-scope`}>
-                <FormattedMessage {...messages.scopeLabel} />
-              </Label>
-              <Select
-                value={scope}
-                onValueChange={(value) => {
-                  if (typeof value === "string" && scopes.includes(value as never)) {
-                    update({ scope: value as ContentEditorFindReplaceScope });
-                  }
-                }}
-              >
-                <SelectTrigger id={`${fieldId}-scope`} width="full">
-                  <SelectValue>{intl.formatMessage(SCOPE_LABELS[scope])}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {scopes.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      <FormattedMessage {...SCOPE_LABELS[value]} />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </Row>
-
-          <Row spacing="2u" wrap="wrap" constrainChildren={false} width="auto">
-            {(
-              [
-                ["matchCase", messages.matchCase],
-                ["wholeWord", messages.wholeWord],
-                ["regex", messages.regex],
-              ] as const
-            ).map(([option, label]) => (
-              <Label key={option} weight="regular">
-                <Checkbox
-                  checked={input[option]}
-                  onCheckedChange={(checked) => update({ [option]: checked === true })}
-                />
-                <FormattedMessage {...label} />
-              </Label>
-            ))}
-          </Row>
-
-          <Box>
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              pending={busy === "find"}
-              pendingLabel={<FormattedMessage {...messages.finding} />}
-              disabled={!input.find || busy !== null}
-            >
-              <MagnifyingGlassIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.find} />
-            </Button>
-          </Box>
-        </form>
-
-        {error ? (
-          <Text role="alert" size="small" tone="critical">
-            {error}
-          </Text>
-        ) : null}
-
-        {preview ? (
-          <Box display="grid" spacing="1u" aria-live="polite">
-            {preview.stringCount === 0 ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.noMatches} />
-              </Text>
-            ) : (
-              <>
-                <Text size="small">
-                  <FormattedMessage
-                    {...messages.summary}
-                    values={{ stringCount: preview.stringCount }}
-                  />{" "}
-                  {preview.canReplace ? (
-                    <FormattedMessage
-                      {...messages.replaceableSummary}
-                      values={{ count: preview.replaceableCount }}
-                    />
-                  ) : null}
-                </Text>
-                {preview.canReplace && countContentEditorReplaceSkipped(preview.skipped) > 0 ? (
-                  <Text size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...messages.skippedSummary}
-                      values={{ count: countContentEditorReplaceSkipped(preview.skipped) }}
-                    />
-                  </Text>
-                ) : null}
-                {preview.truncated ? (
-                  <Text size="xsmall" tone="subtle">
-                    <FormattedMessage {...messages.truncated} />
-                  </Text>
-                ) : null}
-              </>
-            )}
-            {replaceDisabledReason ? (
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...replaceDisabledReason} />
-              </Text>
-            ) : null}
-
-            {current ? (
-              <Box
-                display="grid"
-                spacing="1u"
-                borderRadius="medium"
-                border="standard"
-                padding="1.5u"
-                data-testid="find-replace-current"
-              >
-                <Row
-                  spacing="1u"
-                  alignX="spaceBetween"
-                  alignY="center"
-                  textSize="xsmall"
-                  textTone="subtle"
-                  width="auto"
-                >
-                  <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
-                    {current.sourcePath} · {current.key}
-                  </Text>
-                  <Box tagName="span" flexSize="fixed">
-                    <FormattedMessage
-                      {...messages.matchPosition}
-                      values={{ current: index + 1, total: matches.length }}
-                    />
-                  </Box>
-                </Row>
-                <Text size="small" tone="subtle">
-                  <MessageText text={current.sourceText} />
-                </Text>
-                {previewInput?.findIn === "target" && current.replacedText !== undefined ? (
-                  <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
-                    <RevisionDiffText
-                      before={current.targetText}
-                      after={current.replacedText}
-                      locale={locale}
-                    />
-                  </Text>
-                ) : current.targetText ? (
-                  <Text size="small">
-                    <MessageText text={current.targetText} />
-                  </Text>
-                ) : null}
-                {current.skip ? (
-                  <Box>
-                    <Badge variant="secondary">
-                      <FormattedMessage {...SKIP_LABELS[current.skip]} />
-                    </Badge>
-                  </Box>
-                ) : null}
-              </Box>
-            ) : null}
-          </Box>
-        ) : null}
-
-        {confirming ? (
-          <Text size="small" weight="medium" role="status">
-            <FormattedMessage
-              {...messages.confirmReplaceAll}
-              values={{ count: replaceableIds.length }}
-            />
-          </Text>
-        ) : null}
-
-        <DialogFooter wrap>
-          {confirming ? (
-            <>
-              <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-              <Button
-                type="button"
-                pending={busy === "replace"}
-                disabled={busy !== null}
-                onClick={() => void replaceAll()}
-              >
-                <FormattedMessage {...messages.confirm} />
-              </Button>
-            </>
+    <>
+      <FormDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={<FormattedMessage {...messages.title} />}
+        description={
+          <FormattedMessage
+            {...messages.description}
+            values={{ locale: <Language locale={locale} /> }}
+          />
+        }
+        showDescription
+        failure={
+          failure ? (
+            <FailureNotice title={intl.formatMessage(failure)} onDismiss={() => setFailure(null)} />
+          ) : null
+        }
+        warning={preview?.truncated ? <FormattedMessage {...messages.truncated} /> : null}
+        note={
+          preview?.stringCount === 0 ? (
+            <FormattedMessage {...messages.noMatches} />
+          ) : replaceDisabledReason ? (
+            <FormattedMessage {...replaceDisabledReason} />
+          ) : null
+        }
+        submitIcon={canReplaceAll ? undefined : <MagnifyingGlassIcon data-icon="inline-start" />}
+        submitLabel={
+          canReplaceAll ? (
+            <FormattedMessage {...messages.replaceAll} values={{ count: replaceableIds.length }} />
           ) : (
-            <>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                <FormattedMessage {...messages.close} />
-              </Button>
-              {preview && current ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy !== null || index >= matches.length - 1}
-                    onClick={() => setIndex((value) => Math.min(value + 1, matches.length - 1))}
-                  >
-                    <FormattedMessage {...messages.skip} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy !== null || !canReplaceCurrent}
-                    onClick={() => void replaceCurrent()}
-                  >
-                    <FormattedMessage {...messages.replace} />
-                  </Button>
-                </>
-              ) : null}
-              {preview?.canReplace ? (
-                <Button
-                  type="button"
-                  disabled={busy !== null || replaceableIds.length === 0}
-                  onClick={() => setConfirming(true)}
+            <FormattedMessage {...messages.find} />
+          )
+        }
+        submitDisabled={!input.find}
+        pending={busy !== null}
+        onSubmit={() => {
+          if (canReplaceAll) setConfirming(true);
+          else find();
+        }}
+      >
+        <OptionRow
+          label={<FormattedMessage {...messages.findLabel} />}
+          error={invalidPattern ? <FormattedMessage {...messages.invalidPattern} /> : null}
+        >
+          <OptionInput
+            autoFocus
+            width="full"
+            label={intl.formatMessage(messages.findLabel)}
+            icon={<MagnifyingGlassIcon />}
+            value={input.find}
+            maxLength={256}
+            onKeyDown={findOnEnter}
+            onValueChange={(value) => update({ find: value })}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...messages.replaceLabel} />}>
+          <OptionInput
+            width="full"
+            label={intl.formatMessage(messages.replaceLabel)}
+            icon={<PencilSimpleIcon />}
+            value={input.replace}
+            maxLength={1024}
+            disabled={input.findIn === "source"}
+            onKeyDown={findOnEnter}
+            onValueChange={(value) => update({ replace: value })}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...messages.findInLabel} />}>
+          <OptionSelect
+            label={intl.formatMessage(messages.findInLabel)}
+            value={input.findIn}
+            onValueChange={(findIn) => update({ findIn })}
+            options={FIND_IN_OPTIONS.map((value) => ({
+              value,
+              label: intl.formatMessage(
+                value === "target" ? messages.findInTarget : messages.findInSource,
+              ),
+              icon: FIND_IN_ICONS[value],
+            }))}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...messages.scopeLabel} />}>
+          <OptionSelect
+            label={intl.formatMessage(messages.scopeLabel)}
+            value={scope}
+            onValueChange={(value) => update({ scope: value })}
+            options={scopes.map((value) => ({
+              value,
+              label: intl.formatMessage(SCOPE_LABELS[value]),
+              icon: SCOPE_ICONS[value],
+            }))}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...messages.optionsLabel} />}>
+          {(["matchCase", "wholeWord", "regex"] as const).map((option) => (
+            <OptionCheckbox
+              key={option}
+              checked={input[option]}
+              onCheckedChange={(checked) => update({ [option]: checked })}
+            >
+              <FormattedMessage {...messages[option]} />
+            </OptionCheckbox>
+          ))}
+        </OptionRow>
+
+        <Box aria-live="polite">
+          {preview && preview.stringCount > 0 ? (
+            <Rows spacing="1.5u">
+              <ResultList
+                lines={[
+                  {
+                    id: "found",
+                    status: canReplaceAll ? "done" : "stopped",
+                    text: (
+                      <>
+                        <FormattedMessage
+                          {...messages.summary}
+                          values={{ stringCount: preview.stringCount }}
+                        />{" "}
+                        {preview.canReplace ? (
+                          <FormattedMessage
+                            {...messages.replaceableSummary}
+                            values={{ count: preview.replaceableCount }}
+                          />
+                        ) : null}
+                      </>
+                    ),
+                  },
+                  ...(skippedCount > 0
+                    ? [
+                        {
+                          id: "skipped",
+                          status: "stopped" as const,
+                          text: (
+                            <FormattedMessage
+                              {...messages.leftAlone}
+                              values={{ count: skippedCount }}
+                            />
+                          ),
+                          detail: <SkippedReasons skipped={preview.skipped} />,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+              {current ? (
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  padding="1.5u"
+                  data-testid="find-replace-current"
                 >
-                  <FormattedMessage
-                    {...messages.replaceAll}
-                    values={{ count: replaceableIds.length }}
-                  />
-                </Button>
+                  <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                    <Text size="xsmall" tone="subtle">
+                      <FormattedMessage
+                        {...messages.matchPosition}
+                        values={{ current: index + 1, total: matches.length }}
+                      />
+                    </Text>
+                    <Row spacing="0.5u" width="auto">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy !== null || index >= matches.length - 1}
+                        onClick={() => setIndex((value) => Math.min(value + 1, matches.length - 1))}
+                      >
+                        <FormattedMessage {...messages.skip} />
+                      </Button>
+                      {preview.canReplace ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy !== null || !canReplaceCurrent}
+                          onClick={() => void replaceCurrent()}
+                        >
+                          <FormattedMessage {...messages.replace} />
+                        </Button>
+                      ) : null}
+                    </Row>
+                  </Row>
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                    minWidth="0"
+                  >
+                    <FileKindIcon path={current.sourcePath} size="small" />
+                    <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
+                      {current.sourcePath} · {current.key}
+                    </Text>
+                  </Row>
+                  <Text size="small" tone="subtle" breakBehavior="anywhere">
+                    <MessageText text={current.sourceText} />
+                  </Text>
+                  {previewInput?.findIn === "target" && current.replacedText !== undefined ? (
+                    <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
+                      <RevisionDiffText
+                        before={current.targetText}
+                        after={current.replacedText}
+                        locale={locale}
+                      />
+                    </Text>
+                  ) : current.targetText ? (
+                    <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
+                      <MessageText text={current.targetText} />
+                    </Text>
+                  ) : null}
+                  {current.skip ? (
+                    <Box>
+                      <Badge variant="secondary">
+                        {SKIP_ICONS[current.skip]}
+                        <FormattedMessage {...SKIP_LABELS[current.skip]} />
+                      </Badge>
+                    </Box>
+                  ) : null}
+                </Box>
               ) : null}
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </Rows>
+          ) : null}
+        </Box>
+      </FormDialog>
+      <ConfirmDialog
+        open={open && confirming}
+        onOpenChange={setConfirming}
+        title={
+          <FormattedMessage
+            {...messages.confirmReplaceAllTitle}
+            values={{ count: replaceableIds.length }}
+          />
+        }
+        description={<FormattedMessage {...messages.confirmReplaceAllDescription} />}
+        confirmLabel={<FormattedMessage {...messages.confirm} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        pending={busy === "replace"}
+        onConfirm={() => void replaceAll()}
+      />
+    </>
+  );
+}
+
+/** How many strings are left alone for each reason, such as "Locked: 3". */
+function SkippedReasons({ skipped }: { skipped: ContentEditorReplaceSkipped }) {
+  return (
+    <Row tagName="span" spacing="1.5u" wrap="wrap" width="auto" constrainChildren={false}>
+      {SKIP_REASONS.filter((reason) => skipped[reason] > 0).map((reason) => (
+        <Row key={reason} tagName="span" spacing="0.5u" alignY="center" width="auto">
+          {SKIP_ICONS[reason]}
+          <FormattedMessage
+            {...messages.skipReasonCount}
+            values={{
+              reason: <FormattedMessage {...SKIP_LABELS[reason]} />,
+              count: skipped[reason],
+            }}
+          />
+        </Row>
+      ))}
+    </Row>
   );
 }
