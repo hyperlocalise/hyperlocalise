@@ -119,7 +119,7 @@ export type SyncDraft = {
   pathTemplate: string;
   /** GitLab only: the workspace connection to run with; empty means the default one. */
   gitlabConnectionId: string;
-  /** GitHub and Bitbucket only: run whenever the branch is pushed to. */
+  /** Run whenever the branch is pushed to. */
   syncOnPush: boolean;
   importExistingTranslations: boolean;
   approveExistingTranslations: boolean;

@@ -580,6 +580,9 @@ describe("ProjectContentSyncPage", () => {
       );
 
       await user.clear(branch);
+      await user.click(
+        screen.getByRole("checkbox", { name: "Run each time someone pushes to the branch" }),
+      );
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
@@ -595,6 +598,7 @@ describe("ProjectContentSyncPage", () => {
             providerFolder: "locales",
             projectFolder: "gitlab/acme/app",
             pathTemplate: "{{locale}}.json",
+            syncOnPush: true,
           },
         },
       });
