@@ -28,8 +28,8 @@ import { automationUndoMessages as undoMessages } from "@/packages/automations/e
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
-import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-allowed-tools.messages";
-import { mcpServerConnectionPanelMessages as mcpMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-connection-panel.messages";
+import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
+import { mcpServerConnectionPanelMessages as mcpMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-connection-panel.messages";
 import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/components/automation/automation-time-zone-select.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { getWorkspaceAutomationSkill } from "@/lib/agents/workspace-automation-skills";

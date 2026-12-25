@@ -12,11 +12,12 @@
  */
 "use client";
 
-import { hubspotConnectionPanelMessages as messages } from "./hubspot-connection-panel.messages";
 import {
   SignedInConnectionRow,
   type SignedInConnectionProps,
-} from "./signing-in/signed-in-connection-row";
+} from "@/packages/integrations/browsing-integrations/signed-in-connection-row";
+
+import { hubspotConnectionPanelMessages as messages } from "./hubspot-connection-panel.messages";
 
 /** Connects HubSpot by signing in to it. */
 export function HubspotConnectionPanel(props: SignedInConnectionProps) {

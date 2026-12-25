@@ -18,7 +18,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { bitbucketConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/bitbucket-connection-panel.messages";
+import { bitbucketConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 
 import {

@@ -1,4 +1,10 @@
 {
+  "src/packages/integrations/automating-repositories/repository-automation-settings-panel.tsx": 2,
+  "src/packages/integrations/browsing-integrations/integrations-overview.tsx": 1,
   "src/packages/integrations/connecting-content-systems/sanity-connection-panel.tsx": 1,
-  "src/packages/integrations/connecting-marketing-tools/braze-connection-panel.tsx": 2
+  "src/packages/integrations/connecting-google-drive/google-drive-folder-tree.tsx": 1,
+  "src/packages/integrations/connecting-marketing-tools/braze-connection-panel.tsx": 2,
+  "src/packages/integrations/connecting-repositories/github-integration-row.tsx": 2,
+  "src/packages/integrations/connecting-repositories/gitlab-server-connection-panel.tsx": 1,
+  "src/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.tsx": 1
 }

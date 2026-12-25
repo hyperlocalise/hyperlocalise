@@ -20,12 +20,12 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-
-import { intercomConnectionPanelMessages as messages } from "./intercom-connection-panel.messages";
 import {
   SignedInConnectionRow,
   type SignedInConnectionProps,
-} from "./signing-in/signed-in-connection-row";
+} from "@/packages/integrations/browsing-integrations/signed-in-connection-row";
+
+import { intercomConnectionPanelMessages as messages } from "./intercom-connection-panel.messages";
 
 /** The Help Centers of the connected workspace, or why they are not there. */
 export type IntercomHelpCenters = {
