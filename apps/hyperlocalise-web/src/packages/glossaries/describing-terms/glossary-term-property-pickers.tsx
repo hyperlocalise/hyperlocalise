@@ -308,10 +308,13 @@ export function PartOfSpeechPicker({
   value,
   onValueChange,
   disabled = false,
+  showName = false,
 }: {
   value: string;
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  /** Says what it is while it is empty, where no column heading does. */
+  showName?: boolean;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -354,7 +357,7 @@ export function PartOfSpeechPicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            —
+            {showName ? intl.formatMessage(messages.partOfSpeechLabel) : "—"}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -396,10 +399,13 @@ export function GenderPicker({
   value,
   onValueChange,
   disabled = false,
+  showName = false,
 }: {
   value: string;
   onValueChange: (value: string | null) => void;
   disabled?: boolean;
+  /** Says what it is while it is empty, where no column heading does. */
+  showName?: boolean;
 }) {
   const intl = useIntl();
 
@@ -419,7 +425,7 @@ export function GenderPicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            —
+            {showName ? intl.formatMessage(messages.genderLabel) : "—"}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -439,10 +445,13 @@ export function TermTypePicker({
   value,
   onValueChange,
   disabled = false,
+  showName = false,
 }: {
   value: string;
   onValueChange: (value: string | null) => void;
   disabled?: boolean;
+  /** Says what it is while it is empty, where no column heading does. */
+  showName?: boolean;
 }) {
   const intl = useIntl();
 
@@ -462,7 +471,7 @@ export function TermTypePicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            —
+            {showName ? intl.formatMessage(messages.typeLabel) : "—"}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -547,16 +556,19 @@ export function GlossaryTermMetadataFields({
         aria-label={intl.formatMessage(messages.statusLabel)}
       />
       <GenderPicker
+        showName
         value={value.gender ?? ""}
         onValueChange={(gender) => onChange({ ...value, gender })}
         disabled={disabled}
       />
       <TermTypePicker
+        showName
         value={value.termType ?? ""}
         onValueChange={(termType) => onChange({ ...value, termType })}
         disabled={disabled}
       />
       <PartOfSpeechPicker
+        showName
         value={value.partOfSpeech}
         onValueChange={(partOfSpeech) => onChange({ ...value, partOfSpeech })}
         disabled={disabled}

@@ -14,6 +14,7 @@
  * Contentful: connect a space, and translate its entries when an editor publishes them. The
  * translations go back as a draft. Contentful is docker/contentful-mock-e2e, at its real address.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -22,8 +23,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { contentfulConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/contentful-connection-panel.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { contentfulConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { integrationsPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { getLocaleLabel } from "@/lib/i18n/locales";

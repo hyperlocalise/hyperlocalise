@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -26,19 +27,24 @@ import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSl
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { hasCapability } from "@/api/auth/policy";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
-import type { InviteMemberInput } from "./invite-member-dialog";
-import { membersPageContentMessages } from "./members-page-content.messages";
+import type { InviteMemberInput } from "@/packages/workspace/managing-members/invite-member-dialog";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
 import { MemberProjectAccessSheet } from "./member-project-access-sheet";
-import { memberPlace, MembersPageView } from "./members-page-view";
+import {
+  memberPlace,
+  MembersPageView,
+} from "@/packages/workspace/managing-members/members-page-view";
 import {
   resolveMembersPageState,
   type MembersListMember,
   type MembersListResponse,
-} from "./members-settings-view-model";
+} from "@/packages/workspace/managing-members/members";
 
 const membersQueryKey = (organizationSlug: string) => ["workspace-members", organizationSlug];
 const teamsQueryKey = (organizationSlug: string) => ["workspace-teams", organizationSlug];
@@ -205,7 +211,15 @@ export function MembersPageContent({
   return (
     <>
       <MembersPageView
-        organizationSlug={organizationSlug}
+        navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
+        permissionsLink={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
+        // Reports decides what the viewer may see: someone without finance access sees only their own work.
+        contributionsLink={(userId) => (
+          <Link
+            href={`/org/${organizationSlug}/reports?${new URLSearchParams({ tab: "contributors", person: userId })}`}
+          />
+        )}
+        seesEveryTeam={(role) => hasCapability(role, "teams:write")}
         members={removed.rows}
         done={done}
         removedMarkAt={removed.markAt}

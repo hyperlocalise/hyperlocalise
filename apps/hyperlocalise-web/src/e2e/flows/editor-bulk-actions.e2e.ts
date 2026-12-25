@@ -14,10 +14,12 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { projectFileCatWorkspaceMessages as messages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { stringCheckboxMessages } from "../../packages/content-editor/changing-strings/string-checkbox.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -157,14 +159,14 @@ async function shiftClickRow(page: Page, sourceText: string) {
 }
 
 async function searchFor(page: Page, text: string) {
-  await page.getByLabel(uiText(queueMessages.searchAria)).fill(text);
+  await page.getByLabel(uiText(stringsToolbarMessages.searchAria)).fill(text);
 }
 
 async function showHidden(page: Page, hidden: boolean) {
   await filterQueue(
     page,
     contentEditorAdvancedFilterMessages.visibility,
-    uiText(hidden ? queueMessages.filterHidden : queueMessages.filterNotHidden),
+    uiText(hidden ? filterNameMessages.filterHidden : filterNameMessages.filterNotHidden),
   );
 }
 
@@ -198,7 +200,7 @@ describe("bulk actions in the editor", () => {
 
       // The list jumped to its end, so it has not drawn most of these rows yet.
       await bulkBar(page)
-        .getByRole("button", { name: uiText(queueMessages.bulkApprove), exact: true })
+        .getByRole("button", { name: uiText(bulkActionMessages.bulkApprove), exact: true })
         .click();
       await expectToast(
         page,
@@ -265,7 +267,7 @@ describe("bulk actions in the editor", () => {
       await expectProgress(4);
 
       await tickRows(page, ["Your cart", "Need help?", "Shipping"]);
-      await chooseBulkAction(page, queueMessages.bulkHide);
+      await chooseBulkAction(page, bulkActionMessages.bulkHide);
       await expectToast(page, uiText(messages.stringsHidden, { count: 2 }));
       await expectHidden(projectId, "cart", "help", "shipping");
       await expectProgress(2);
@@ -282,7 +284,7 @@ describe("bulk actions in the editor", () => {
       await showHidden(page, true);
       await expectQueueRows(page, ["Your cart", "Need help?", "Shipping"]);
       await tickRows(page, ["Your cart", "Need help?"]);
-      await chooseBulkAction(page, queueMessages.bulkUnhide);
+      await chooseBulkAction(page, bulkActionMessages.bulkUnhide);
       await expectToast(page, uiText(messages.stringsUnhidden, { count: 2 }));
       await expectHidden(projectId, "shipping");
       await expectProgress(4);
@@ -302,22 +304,22 @@ describe("bulk actions in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
 
       await tickRows(page, ["Your cart", "Pay now"]);
-      await chooseBulkAction(page, queueMessages.bulkLock);
+      await chooseBulkAction(page, bulkActionMessages.bulkLock);
       await expectToast(page, uiText(messages.stringsLocked, { count: 2 }));
       await expectLocks(projectId, inFrench("cart", "pay"));
 
       await tickRows(page, ["Pay now", "Cancel order"]);
-      await chooseBulkAction(page, queueMessages.bulkLock);
+      await chooseBulkAction(page, bulkActionMessages.bulkLock);
       await expectToast(page, uiText(messages.stringsLocked, { count: 1 }));
       await expectLocks(projectId, inFrench("cart", "pay", "cancel"));
 
       await tickRows(page, ["Your cart", "Pay now", "Need help?"]);
-      await chooseBulkAction(page, queueMessages.bulkUnlock);
+      await chooseBulkAction(page, bulkActionMessages.bulkUnlock);
       await expectToast(page, uiText(messages.stringsUnlocked, { count: 2 }));
       await expectLocks(projectId, inFrench("cancel"));
 
       await tickRows(page, ["Need help?", "Shipping"]);
-      await chooseBulkAction(page, queueMessages.bulkUnlock);
+      await chooseBulkAction(page, bulkActionMessages.bulkUnlock);
       await expectToast(page, uiText(messages.stringsUnlocked, { count: 0 }));
       await expectLocks(projectId, inFrench("cancel"));
     },
@@ -394,7 +396,7 @@ describe("bulk actions in the editor", () => {
       await tickKeys("cart", "pay");
       await bulkBar(page)
         .getByRole("button", {
-          name: uiText(queueMessages.bulkApproveInLanguage, { language }),
+          name: uiText(bulkActionMessages.bulkApproveInLanguage, { language }),
           exact: true,
         })
         .click();
@@ -411,7 +413,7 @@ describe("bulk actions in the editor", () => {
       expect(await readTranslations(projectId, GERMAN)).toEqual(german);
 
       await tickKeys("cart", "cancel");
-      await chooseBulkAction(page, queueMessages.bulkLockInLanguage, { language });
+      await chooseBulkAction(page, bulkActionMessages.bulkLockInLanguage, { language });
       await expectToast(page, uiText(messages.stringsLocked, { count: 2 }));
       await expectLocks(projectId, inFrench("cart", "cancel"));
 
@@ -445,7 +447,7 @@ describe("bulk actions in the editor", () => {
       await searchFor(page, "Cancel order");
       await expectQueueRows(page, ["Cancel order"]);
       await expectTicked(page, 1);
-      await chooseBulkAction(page, queueMessages.bulkLock);
+      await chooseBulkAction(page, bulkActionMessages.bulkLock);
       await expectToast(page, uiText(messages.stringsLocked, { count: 1 }));
       await expectLocks(projectId, inFrench("cancel"));
 
@@ -459,7 +461,7 @@ describe("bulk actions in the editor", () => {
       await showHidden(page, false);
       await expectTicked(page, 0);
       await tickRows(page, ["Shipping"]);
-      await chooseBulkAction(page, queueMessages.bulkHide);
+      await chooseBulkAction(page, bulkActionMessages.bulkHide);
       await expectToast(page, uiText(messages.stringsHidden, { count: 1 }));
       await expectHidden(projectId, "shipping");
     },
@@ -512,7 +514,7 @@ describe("bulk actions in the editor", () => {
       await tickAll(total);
       await page.route(isHide, failSecondBatch);
       try {
-        await chooseBulkAction(page, queueMessages.bulkHide);
+        await chooseBulkAction(page, bulkActionMessages.bulkHide);
         await expectFailure(
           page,
           uiText(messages.bulkChangePartlySaved, { completed: HIDE_BATCH, total }),
@@ -530,7 +532,7 @@ describe("bulk actions in the editor", () => {
       await vi.waitFor(
         async () =>
           expect(
-            await last.getByText(uiText(queueMessages.filterHidden), { exact: true }).count(),
+            await last.getByText(uiText(filterNameMessages.filterHidden), { exact: true }).count(),
           ).toBe(0),
         SAVED,
       );
@@ -545,7 +547,7 @@ describe("bulk actions in the editor", () => {
 
       // The rest can be hidden once the server answers again.
       await tickAll(total - HIDE_BATCH);
-      await chooseBulkAction(page, queueMessages.bulkHide);
+      await chooseBulkAction(page, bulkActionMessages.bulkHide);
       await expectToast(page, uiText(messages.stringsHidden, { count: total - HIDE_BATCH }));
       await expectHidden(projectId, ...everyKey);
     },
@@ -570,15 +572,15 @@ describe("bulk actions in the editor", () => {
 
       await tickRows(page, ["Your cart", "Pay now"]);
       const approve = bulkBar(page).getByRole("button", {
-        name: uiText(queueMessages.bulkApprove),
+        name: uiText(bulkActionMessages.bulkApprove),
         exact: true,
       });
       expect(await approve.count()).toBe(approves ? 1 : 0);
       await bulkBar(page)
         .getByRole("button", { name: uiText(contentEditorBulkBarMessages.more), exact: true })
         .click();
-      const item = (message: keyof typeof queueMessages) =>
-        page.getByRole("menuitem", { name: uiText(queueMessages[message]), exact: true });
+      const item = (message: keyof typeof bulkActionMessages) =>
+        page.getByRole("menuitem", { name: uiText(bulkActionMessages[message]), exact: true });
       await item("bulkClearSelection").waitFor({ timeout: UI_TIMEOUT_MS });
       for (const action of ["bulkHide", "bulkUnhide", "bulkLock", "bulkUnlock"] as const) {
         expect(await item(action).count(), action).toBe(0);

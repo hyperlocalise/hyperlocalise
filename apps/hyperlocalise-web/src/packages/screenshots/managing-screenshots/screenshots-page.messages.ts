@@ -373,6 +373,16 @@ export const screenshotsPageMessages = defineMessages({
     id: "QzZT57Ajva",
     description: "Title of the rename screenshot dialog",
   },
+  renameDescription: {
+    defaultMessage: "Give this screenshot a name that people can find.",
+    id: "/IK/37tVj4",
+    description: "Read out by screen readers when the rename screenshot dialog opens",
+  },
+  renameRequired: {
+    defaultMessage: "Enter a name.",
+    id: "GDSDUZBb4g",
+    description: "Error when a screenshot is renamed to nothing",
+  },
   renameLabel: {
     defaultMessage: "Name",
     id: "ZcyYy+S0Zt",
@@ -510,10 +520,21 @@ export const screenshotsPageMessages = defineMessages({
     id: "HSMDgAXlpd",
     description: "Summary of the match-after-upload scope",
   },
+  afterUpload: {
+    defaultMessage: "After upload",
+    id: "shXscHI/M8",
+    description: "Label of what happens once screenshots are uploaded",
+  },
+  matchScope: {
+    defaultMessage: "Look for",
+    id: "NCsnB5Wssi",
+    description: "Label of which strings are looked for on screenshots after an upload",
+  },
   changeScope: {
-    defaultMessage: "Change",
-    id: "1gNoUAFPdG",
-    description: "Button that opens the match-after-upload scope dialog",
+    defaultMessage: "Change which strings to look for:",
+    id: "4/KcpAVxix",
+    description:
+      "Names the button that opens the match-after-upload scope dialog, before what is chosen",
   },
   openEditMode: {
     defaultMessage: "Open {name} to tag strings",

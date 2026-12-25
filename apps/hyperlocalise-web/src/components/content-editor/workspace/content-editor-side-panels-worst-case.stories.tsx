@@ -14,11 +14,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, fn, within } from "storybook/test";
 
-import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
-} from "@/components/content-editor/editor/content-editor-editor-comments-section.fixture";
+} from "@/packages/content-editor/commenting-on-strings/comments.fixture";
 import { ContentEditorFormatChecks } from "@/packages/content-editor/showing-checks/format-checks";
 import {
   matchedGlossaryConceptFixture,

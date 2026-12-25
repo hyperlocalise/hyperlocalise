@@ -13,7 +13,7 @@
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
-import { RolePermissionsPageView } from "../../_components/role-permissions-page-view";
+import { WorkspaceRolePermissions } from "../../_components/workspace-role-permissions";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "membersPermissions");
@@ -35,5 +35,5 @@ async function RolePermissionsPageLoader({
   const { organizationSlug } = await params;
   await requireAppAuthContext({ organizationSlug });
 
-  return <RolePermissionsPageView organizationSlug={organizationSlug} />;
+  return <WorkspaceRolePermissions organizationSlug={organizationSlug} />;
 }

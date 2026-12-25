@@ -22,9 +22,10 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { projectFileCatApiMessages } from "@/components/content-editor/project-file/project-file-content-editor-api.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 import { maxCatFilteredExportSegments } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
@@ -120,7 +121,7 @@ async function importReview(
     mimeType: REVIEW_FILE_TYPES[format],
     content,
   });
-  const result = toast(
+  const result = selectionResult(
     page,
     uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
   ).first();
@@ -158,7 +159,7 @@ describe("an offline review of the editor's list", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Thank you").waitFor({ state: "detached" });
       const before = await readTranslations(project.projectId);

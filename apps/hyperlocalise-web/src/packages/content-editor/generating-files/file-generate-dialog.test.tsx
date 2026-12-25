@@ -41,7 +41,7 @@ describe("ContentEditorFileGenerateDialog", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByLabelText(/Instructions for the model/i)).toHaveAttribute(
+    expect(screen.getByRole("textbox", { name: "Instructions" })).toHaveAttribute(
       "placeholder",
       expect.stringContaining(snippet),
     );

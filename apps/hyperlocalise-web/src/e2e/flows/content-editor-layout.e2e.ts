@@ -17,9 +17,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
+import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
@@ -1578,7 +1578,8 @@ describe("content editor layout", () => {
           .getByRole("button", { name: uiPattern(multilingualMessages.open) })
           .first();
         await cell.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-        const cellLabel = (await cell.getAttribute("aria-label"))!;
+        // The translation follows the label in the cell, but not in the name of the box.
+        const cellLabel = (await cell.locator("[data-slot=visually-hidden]").innerText()).trim();
         await cell.click();
         await expectTranslationBoxUncovered(
           page,

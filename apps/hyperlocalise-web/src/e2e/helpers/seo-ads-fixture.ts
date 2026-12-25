@@ -11,14 +11,15 @@
  * Version 2.0 or later.
  */
 /** Ahrefs, Semrush and Zernio, as their mocks play them, and their rows on the Integrations page. */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { semrushConnectionPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.messages";
-import { zernioConnectionPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/zernio-connection-panel.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";
+import { zernioConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/zernio-connection-panel.messages";
 
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";

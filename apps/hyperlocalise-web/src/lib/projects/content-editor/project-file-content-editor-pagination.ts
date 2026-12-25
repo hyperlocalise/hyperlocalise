@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectFileContentEditorQuery } from "@/api/routes/project/project.schema";
 import type {
-  ProjectFileContentEditorQuery,
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   defaultProjectFileContentEditorPageLimit,
   legacyProviderContentEditorSegmentLimit,

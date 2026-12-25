@@ -15,6 +15,7 @@ import { createContext, useContext } from "react";
 import { toast } from "sonner";
 
 import type { FailureNoticeAction } from "@/components/ui/failure-notice";
+import { ContentEditorResults } from "@/packages/content-editor/showing-results/results";
 
 export type ContentEditorFailure = {
   /** What was not done, starting with "Couldn't". */
@@ -40,6 +41,8 @@ export const failureReason = (error: unknown) =>
 export class ContentEditorFailures {
   private readonly strings = observable.map<string, ContentEditorFailure>({}, { deep: false });
   page: ContentEditorFailure | null = null;
+  /** What worked, with `useContentEditorResults`. */
+  readonly results = new ContentEditorResults();
   /** How many notices on screen can show each string's failure, and the page's. */
   private readonly places = new Map<string, number>();
 
@@ -49,6 +52,7 @@ export class ContentEditorFailures {
       {
         places: false,
         strings: false,
+        results: false,
         page: observableRef,
         onString: false,
         hasPlace: false,
@@ -107,6 +111,7 @@ export class ContentEditorFailures {
   reset() {
     this.strings.clear();
     this.page = null;
+    this.results.clear();
   }
 }
 

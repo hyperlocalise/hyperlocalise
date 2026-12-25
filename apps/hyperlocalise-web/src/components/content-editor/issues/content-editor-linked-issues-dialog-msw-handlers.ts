@@ -125,6 +125,14 @@ export const contentEditorLinkedIssuesMswHandlers = [
   emptyTemplateConfigHandler,
 ];
 
+/** The lists load, and linking a query is refused. */
+export const contentEditorLinkedIssuesLinkFailsMswHandlers = [
+  http.patch(`${issueSheetBasePath}/:issueId`, () =>
+    HttpResponse.json({ message: "The query was deleted." }, { status: 404 }),
+  ),
+  ...contentEditorLinkedIssuesMswHandlers,
+];
+
 export const contentEditorLinkedIssuesEmptyMswHandlers = [
   http.get(`${issueSheetBasePath}/assignable-members`, () =>
     HttpResponse.json(contentEditorLinkedIssuesAssignableMembersFixture),

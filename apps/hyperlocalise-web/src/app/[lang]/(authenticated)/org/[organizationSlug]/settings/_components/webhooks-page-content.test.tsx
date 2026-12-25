@@ -21,7 +21,10 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
-import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+import {
+  webhookDeliveriesFixture,
+  webhookEndpointsFixture,
+} from "@/packages/workspace/sending-webhooks/webhooks.fixture";
 
 const mocks = vi.hoisted(() => ({
   session: { loading: false },

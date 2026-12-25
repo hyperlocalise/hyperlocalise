@@ -12,7 +12,7 @@
  */
 import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { saveMultilingualDraft } from "@/components/content-editor/multilingual/store/save-multilingual-draft";
+import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 

@@ -66,6 +66,8 @@
 // - text recognition finds the lines of the same MockText chunk, from top to bottom. A line that
 //   ends with "@ 10,20,30,5" is found there: left, top, width and height in percent of the image.
 //   MOCK_AI_FAIL in the text makes the image one that cannot be read
+// - a scanned PDF's pages hold their text in comments of their drawing, "% MockText: Total due", one
+//   for each block. MOCK_AI_FAIL in one makes the read fail
 // - the email agent is asked what an email wants: to translate when it says "translate", else to
 //   "check" when it says "check", or something unknown. Its target language is the locale or the
 //   language in REQUEST_LOCALES that the email names, and MOCK_AI_UNSURE in it makes the answer unsure
@@ -108,7 +110,7 @@
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { crc32 } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 
 import { decodeCbor, encodeCbor } from "./cbor.mjs";
 import { LLMock } from "./dist/index.js";
@@ -152,6 +154,7 @@ const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 /** The keyword of the PNG chunk that holds an image's text: `pngWithText` in the e2e helpers. */
 const IMAGE_TEXT_KEYWORD = "MockText";
 const IMAGE_TEXT_PREFIX = "Text in the image:\n";
+const SCAN_TEXT_PREFIX = "Text in the scan:\n";
 /** Stands in for a source image that is not a PNG. */
 const ONE_PIXEL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -732,8 +735,25 @@ function detectText({ Document: document }) {
 }
 
 /**
- * aimock leaves images out of what it passes to `reply`. So a message that is only an image goes to
- * it as the text in that image. Any other request stays as it is.
+ * The text blocks of each page of a scanned PDF: `pdfFile` in the web app's e2e helpers writes them.
+ * go-svc cuts the pages out with PDFium, which compresses each page's drawing and keeps its comments.
+ */
+function pagesOfScan(pdf) {
+  const file = pdf.toString("latin1");
+  return [...file.matchAll(/\/Contents (\d+) 0 R/g)].map(([, id]) => {
+    const object = file.indexOf(`\n${id} 0 obj`);
+    const start = file.indexOf("stream", object) + "stream".length;
+    const from = start + (file[start] === "\r" ? 2 : 1);
+    const length = Number(/\/Length (\d+)/.exec(file.slice(object, start))[1]);
+    const drawing = inflateSync(pdf.subarray(from, from + length)).toString("latin1");
+    return [...drawing.matchAll(/^% MockText: (.+)$/gm)].map(([, block]) => block);
+  });
+}
+
+/**
+ * aimock leaves images and files out of what it passes to `reply`. So a message that is only an image
+ * goes to it as the text in that image, and one with a scanned PDF as the text of its pages. Any
+ * other request stays as it is.
  */
 function withImagesRead(body) {
   let request;
@@ -748,6 +768,14 @@ function withImagesRead(body) {
     if (message.content?.length === 1 && part.type === "input_image") {
       const image = Buffer.from(String(part.image_url).replace(/^data:[^,]*,/, ""), "base64");
       message.content = [{ type: "input_text", text: `${IMAGE_TEXT_PREFIX}${textInImage(image)}` }];
+      changed = true;
+    }
+    const scan = message.content?.find?.(({ type }) => type === "input_file");
+    if (scan && /^This PDF has \d+ pages\.$/.test(part.text)) {
+      const pages = pagesOfScan(Buffer.from(scan.file_data.replace(/^data:[^,]*,/, ""), "base64"));
+      message.content = [
+        { type: "input_text", text: `${SCAN_TEXT_PREFIX}${JSON.stringify(pages)}` },
+      ];
       changed = true;
     }
   }
@@ -1238,6 +1266,11 @@ function reply(request) {
   }
   if (prompt.startsWith(IMAGE_TEXT_PREFIX)) {
     return readImage(prompt.slice(IMAGE_TEXT_PREFIX.length));
+  }
+  // The pages of a scanned PDF: `readScannedPdfPages` in the web app.
+  if (prompt.startsWith(SCAN_TEXT_PREFIX)) {
+    const pages = JSON.parse(prompt.slice(SCAN_TEXT_PREFIX.length));
+    return json({ pages: pages.map((blocks, index) => ({ page: index + 1, blocks })) });
   }
   if (/^You are a professional \S+ to \S+ translation reviewer\.\n/.test(prompt)) {
     return explainQuality(prompt);

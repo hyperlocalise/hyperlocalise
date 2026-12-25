@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -114,6 +114,39 @@ export const AddToDictionary: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Add to dictionary" }));
     await expect(await screen.findByRole("radio", { name: /Product names/ })).toBeChecked();
+  },
+};
+
+function PanelExample() {
+  const [checks, setChecks] = useState(CHECKS);
+  return (
+    <SpellcheckDictionaryProvider
+      value={{
+        ...DICTIONARY,
+        addWord: async () => {
+          setChecks(CHECKS.filter((check) => check.category !== "spelling"));
+        },
+      }}
+    >
+      <ContentEditorEditorFormatChecksSection
+        formatChecks={checks}
+        isLoading={false}
+        onExplain={fn()}
+      />
+    </SpellcheckDictionaryProvider>
+  );
+}
+
+/** The word is no longer flagged, and its place in the list says why. */
+export const WordAdded: Story = {
+  render: () => <PanelExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Add to dictionary" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add word" }));
+    await waitFor(() => expect(canvas.getByText("Added")).toBeVisible());
+    await expect(canvas.getByText("“Arbeitsbereihc” is in Product names now.")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Add to dictionary" })).toBeNull();
   },
 };
 

@@ -37,7 +37,11 @@ import {
   useSlackChannelOptions,
   type SlackChannelOption,
 } from "./slack-channel-options";
-import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
+import {
+  PortMark,
+  WorkflowBoundField,
+  type BoundPort,
+} from "@/packages/workflows/using-earlier-steps/bound-field";
 
 /** Channels shown at once; the search narrows a longer list. */
 const CHANNEL_LIST_LIMIT = 100;

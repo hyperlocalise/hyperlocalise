@@ -21,7 +21,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { CdnDestinationsPageContent } from "./cdn-destinations-page-content";
-import { cdnDestinationsFixture } from "./cdn-destinations-page-content.fixture";
+import { cdnDestinationsFixture } from "@/packages/workspace/connecting-storage/destinations.fixture";
 
 const mocks = vi.hoisted(() => ({
   session: { loading: false },

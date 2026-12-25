@@ -30,7 +30,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { ApiKeyPermission } from "@/lib/go-svc/go-svc-client.types";
+import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
@@ -40,12 +41,16 @@ import { WorkspaceRevokeHyperlabKeyDialog } from "../../hyperlab/_components/hyp
 import { useHyperlabKeysQuery } from "../../hyperlab/_components/hyperlab-keys";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
-import { type AccessTokenSummary } from "./access-token-lifecycle";
+import type { ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 import { AllApiKeysTable } from "./all-api-keys-table";
-import { CreateApiKeyDialog, EditApiKeyDialog, RevokeApiKeyDialog } from "./api-key-dialogs";
-import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
-import { SettingsAccessTokenTable } from "./settings-access-token-table";
-import { SettingsPageBody } from "./settings-page-chrome";
+import {
+  CreateApiKeyDialog,
+  EditApiKeyDialog,
+  RevokeApiKeyDialog,
+} from "@/packages/workspace/managing-api-keys/api-key-dialogs";
+import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
+import { ApiKeysTable } from "@/packages/workspace/managing-api-keys/api-keys-table";
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
 
 const apiKeysQueryKey = (organizationSlug: string) => ["api-keys", organizationSlug];
 
@@ -56,7 +61,7 @@ function parseApiKeyView(value: string | null | undefined): ApiKeyView {
   return API_KEY_VIEWS.find((view) => view === value) ?? "all";
 }
 
-const tokenKey = (token: AccessTokenSummary) => token.id;
+const tokenKey = (token: ApiKey) => token.id;
 
 export function ApiKeySettingsPageContent({
   organizationSlug,
@@ -76,9 +81,9 @@ export function ApiKeySettingsPageContent({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingKey, setEditingKey] = useState<AccessTokenSummary | null>(null);
+  const [editingKey, setEditingKey] = useState<ApiKey | null>(null);
   const [createdKey, setCreatedKey] = useState<{ name: string; key: string } | null>(null);
-  const [revokingKey, setRevokingKey] = useState<AccessTokenSummary | null>(null);
+  const [revokingKey, setRevokingKey] = useState<ApiKey | null>(null);
 
   const apiKeysQuery = useQuery({
     queryKey: apiKeysQueryKey(organizationSlug),
@@ -255,7 +260,7 @@ export function ApiKeySettingsPageContent({
               </Rows>
             ) : (
               <>
-                <SettingsAccessTokenTable
+                <ApiKeysTable
                   tokens={shownKeys}
                   done={done}
                   revokedMarkAt={revoked.markAt}
@@ -301,12 +306,17 @@ export function ApiKeySettingsPageContent({
 
       {isCreateOpen ? (
         <CreateApiKeyDialog
-          organizationSlug={organizationSlug}
           available={available}
           onClose={() => setIsCreateOpen(false)}
-          onCreated={(created) => {
+          onCreate={async ({ name, permissions }) => {
+            const { apiKey } = await withGoSvcErrorReason(
+              goSvcClient.apiKey.create(organizationSlug, {
+                name,
+                permissions: permissions as ApiKeyPermission[],
+              }),
+            );
             setIsCreateOpen(false);
-            setCreatedKey(created);
+            setCreatedKey({ name, key: apiKey.key });
             void refreshKeys();
           }}
         />
@@ -326,11 +336,17 @@ export function ApiKeySettingsPageContent({
       {editingKey ? (
         <EditApiKeyDialog
           key={editingKey.id}
-          organizationSlug={organizationSlug}
           apiKey={editingKey}
           available={available}
           onClose={() => setEditingKey(null)}
-          onSaved={async () => {
+          onSave={async (permissions) => {
+            await withGoSvcErrorReason(
+              goSvcClient.apiKey.update(
+                organizationSlug,
+                editingKey.id,
+                permissions as ApiKeyPermission[],
+              ),
+            );
             setEditingKey(null);
             await refreshKeys();
             done.show(intl.formatMessage(doneMarkMessages.saved), editingKey.id);
@@ -340,10 +356,10 @@ export function ApiKeySettingsPageContent({
       {revokingKey ? (
         <RevokeApiKeyDialog
           key={revokingKey.id}
-          organizationSlug={organizationSlug}
           apiKey={revokingKey}
           onClose={() => setRevokingKey(null)}
-          onRevoked={() => {
+          onRevoke={async () => {
+            await withGoSvcErrorReason(goSvcClient.apiKey.revoke(organizationSlug, revokingKey.id));
             const apiKey = activeKeys.find(({ id }) => id === revokingKey.id);
             if (apiKey) {
               revoked.remove(apiKey, intl.formatMessage(apiKeysPageContentMessages.revoked));

@@ -35,8 +35,8 @@ vi.mock("@/lib/visual-workflows/preview/playground-run", () => ({
   runPlaygroundWorkflow: mocks.runPlaygroundWorkflow,
 }));
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
     testNotice,

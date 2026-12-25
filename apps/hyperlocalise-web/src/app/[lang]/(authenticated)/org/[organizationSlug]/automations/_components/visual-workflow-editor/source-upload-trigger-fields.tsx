@@ -56,7 +56,7 @@ import {
   type SourceUploadProjectFiles,
 } from "./source-upload-project-files";
 
-import { sourceUploadTriggerFieldsMessages as messages } from "./source-upload-trigger-fields.messages";
+import { sourceUploadFieldsMessages as messages } from "@/packages/workflows/setting-up-steps/source-upload-fields.messages";
 
 const EXAMPLES: Record<SourcePathMatchSyntax, readonly string[]> = {
   glob: ["**/*.json", "locales/en/**", "*.{md,mdx}", "docs/**/*.md"],

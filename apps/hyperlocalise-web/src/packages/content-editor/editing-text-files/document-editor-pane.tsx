@@ -103,7 +103,6 @@ import { documentEditorMessages as messages } from "@/packages/documents/editing
 import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -154,6 +153,7 @@ export type DocumentGlossaryEntry = {
   sourceTerm: string;
   targetTerm: string;
   onAdded: () => void;
+  onClose: () => void;
 };
 
 export function ContentEditorDocumentEditorPane({
@@ -942,29 +942,18 @@ export function ContentEditorDocumentEditorPane({
           </aside>
         </>
       ) : null}
-      {assistant?.glossary && glossaryEntry && renderAddToGlossary ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setGlossaryEntry(null);
-          }}
-        >
-          <DialogContent size="lg">
-            <DialogHeader>
-              <DialogTitle>{intl.formatMessage(messages.addToGlossary)}</DialogTitle>
-            </DialogHeader>
-            {renderAddToGlossary({
-              glossary: assistant.glossary,
-              ...glossaryEntry,
-              onAdded: () => {
-                setGlossaryEntry(null);
-                // The dialog that did it is gone, and the page doesn't list concepts.
-                toast.success(intl.formatMessage(paneMessages.conceptAdded));
-              },
-            })}
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      {assistant?.glossary && glossaryEntry && renderAddToGlossary
+        ? renderAddToGlossary({
+            glossary: assistant.glossary,
+            ...glossaryEntry,
+            onClose: () => setGlossaryEntry(null),
+            onAdded: () => {
+              setGlossaryEntry(null);
+              // The dialog that did it is gone, and the page doesn't list concepts.
+              toast.success(intl.formatMessage(paneMessages.conceptAdded));
+            },
+          })
+        : null}
       <DocumentTranslateDialog
         open={translateOpen}
         onOpenChange={setTranslateOpen}

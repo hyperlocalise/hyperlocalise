@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { preferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
+import { preferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/app-preferences-form.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";

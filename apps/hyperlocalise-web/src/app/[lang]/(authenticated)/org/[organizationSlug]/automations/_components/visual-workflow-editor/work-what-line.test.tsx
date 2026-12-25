@@ -25,7 +25,7 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 
 import { TaskClaimAccessNote, TaskOpensAfterField, TaskSplitField } from "./task-division-fields";
-import { DEFAULT_WORK_SCOPE } from "./work-what";
+import { DEFAULT_WORK_SCOPE } from "@/packages/workflows/choosing-work/work-scope";
 import { fakeWorkWhatSources, workStepEdge, workStepNode } from "./work-what.fixture";
 import { WorkWhatConvertButton, WorkWhatLine } from "./work-what-line";
 import type { WorkWhatSources } from "./work-what-sources";

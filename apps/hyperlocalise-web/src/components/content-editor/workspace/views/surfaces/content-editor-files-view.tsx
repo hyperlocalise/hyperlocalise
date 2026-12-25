@@ -14,11 +14,11 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { ContentEditorFilesSidebar } from "@/packages/content-editor/opening-files/files-sidebar";
 import {
   hasHiddenContentEditorFiles,
   resolveVisibleContentEditorFiles,
-} from "@/components/content-editor/files/content-editor-visible-files";
+} from "@/packages/content-editor/opening-files/visible-files";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";

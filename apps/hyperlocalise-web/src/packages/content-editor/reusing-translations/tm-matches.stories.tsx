@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
@@ -105,6 +105,106 @@ export const EditEntry: Story = {
     await userEvent.click(canvas.getByRole("button"));
     const translation = await screen.findByDisplayValue(matches[0]!.targetText);
     await waitFor(() => expect(translation).toBeVisible());
+  },
+};
+
+const editDialogArgs = {
+  match: { ...matches[0]!, canDelete: true },
+  segmentRef: matches[0]!.segmentRef!,
+  onOpenChange: fn(),
+} satisfies ContentEditorEditTmSegmentDialogProps;
+
+const LONG_SOURCE =
+  "Your payment of {amount} to Bartholomew Fitzgerald-Montgomery couldn't be reconciled with invoice {invoice}. Check the reference and try again, or contact billing@northwind-industries-holdings.example.com.";
+
+/** The entry has no text in the language that is open, so people choose which one to change. */
+export const EditEntryLanguage: Story = {
+  render: () => (
+    <ContentEditorEditTmSegmentDialog
+      {...editDialogArgs}
+      requests={{
+        ...tmSegments,
+        targetLocale: () => "ja",
+        load: async () => ({
+          source: { id: "en", locale: "en-US", text: LONG_SOURCE, isSource: true },
+          records: [
+            {
+              id: "ar",
+              locale: "ar",
+              text: "تعذّرت مطابقة دفعتك مع الفاتورة. تحقّق من المرجع وحاول مرة أخرى.",
+              isSource: false,
+            },
+            {
+              id: "de",
+              locale: "de",
+              text: "Ihre Zahlung passt zu keiner Rechnung.",
+              isSource: false,
+            },
+          ],
+        }),
+      }}
+    />
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await expect(within(dialog).getByRole("textbox", { name: "German" })).toHaveValue(
+      "Ihre Zahlung passt zu keiner Rechnung.",
+    );
+  },
+};
+
+/** What was typed stays, and the reason shows above the buttons. */
+export const EditEntryNotSaved: Story = {
+  render: () => (
+    <ContentEditorEditTmSegmentDialog
+      {...editDialogArgs}
+      requests={{
+        ...tmSegments,
+        save: async () => {
+          throw new Error("Someone else changed this entry. Open it again to see their text.");
+        },
+      }}
+    />
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    const source = await within(dialog).findByRole("textbox", { name: "English" });
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    await userEvent.clear(source);
+    await userEvent.click(save);
+    await expect(await within(dialog).findByText("Source text is required")).toBeInTheDocument();
+    await userEvent.type(source, "Reviews today");
+    await userEvent.click(save);
+    await expect(await within(dialog).findByText(/Someone else changed/)).toBeInTheDocument();
+    await expect(source).toHaveValue("Reviews today");
+  },
+};
+
+export const EditEntryNotLoaded: Story = {
+  render: () => {
+    let tries = 0;
+    return (
+      <ContentEditorEditTmSegmentDialog
+        {...editDialogArgs}
+        requests={{
+          ...tmSegments,
+          load: async (ref) => {
+            tries += 1;
+            if (tries === 1) throw new Error("The memory is being updated.");
+            return tmSegments.load(ref);
+          },
+        }}
+      />
+    );
+  },
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /try again/i }));
+    await expect(
+      await within(dialog).findByDisplayValue(matches[0]!.targetText),
+    ).toBeInTheDocument();
   },
 };
 

@@ -18,11 +18,9 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
-import { resolveVisibleContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
+import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
+import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { ContentEditorActivityLogButton } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
 import {
   getCatShortcutAriaKeys,

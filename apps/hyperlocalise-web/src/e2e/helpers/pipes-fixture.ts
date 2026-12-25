@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import type { Locator, Page } from "playwright";
 
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
 import { getIntegrationCopyDescriptors } from "@/lib/integrations/integration-catalog.copy";

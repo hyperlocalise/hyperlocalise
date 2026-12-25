@@ -17,7 +17,7 @@ import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
@@ -100,7 +100,7 @@ describe("Must fix QA checks", () => {
         name: uiText(rowChecksMessages.formatCheckFail, { count: 1 }),
       })
       .waitFor();
-    await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+    await chooseStringAction(page, row, translationActionsMessages.draftAction);
     await page
       .getByText(uiPattern(projectFileCatWorkspaceMessages.qaMustFixSave))
       .first()

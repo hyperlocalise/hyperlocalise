@@ -17,7 +17,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { groupingOptionMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { copyNotesMessages } from "../../packages/content-editor/translating-identical-strings/copy-notes.messages";
+import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
@@ -161,7 +163,10 @@ async function typeWording(page: Page, wording: Locator, text: string) {
 }
 
 function wordingButton(wording: Locator, label: "saveDraft" | "applyToAll") {
-  return wording.getByRole("button", { name: uiText(groupMessages[label]), exact: true });
+  return wording.getByRole("button", {
+    name: uiText(differentTranslationsMessages[label]),
+    exact: true,
+  });
 }
 
 /** The character meter of an open row, for a text of this length against this limit. */
@@ -233,7 +238,9 @@ describe("merged rows", () => {
       await waitForMergedRow(page, 2);
       expect(await page.locator("[data-segment-row]").count()).toBe(2 + nearlyTheSame.length);
       // The excluded copy has a translation and the others have none. It is not a copy here.
-      expect(await row.getByText(uiText(groupMessages.differentTranslations)).count()).toBe(0);
+      expect(
+        await row.getByText(uiText(differentTranslationsMessages.differentTranslations)).count(),
+      ).toBe(0);
 
       await saveDraft(page, row, "Enregistrer");
       const saved = { text: "Enregistrer", status: "draft" };
@@ -369,7 +376,7 @@ describe("merged rows", () => {
       await chooseDisplayOption(
         page,
         viewToolbarMessages.groupingLabel,
-        uiText(groupMessages.projectDefault),
+        uiText(groupingOptionMessages.projectDefault),
       );
       await waitForMergedRow(page, 2);
       await reopen();
@@ -396,11 +403,13 @@ describe("merged rows", () => {
       await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeIdenticalStrings(page, 4);
       await row
-        .getByText(uiText(groupMessages.differentTranslations), { exact: true })
+        .getByText(uiText(differentTranslationsMessages.differentTranslations), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The editor opens the first row, which is this one.
       await row
-        .getByText(uiText(groupMessages.variantsHeading, { count: 3 }), { exact: true })
+        .getByText(uiText(differentTranslationsMessages.variantsHeading, { count: 3 }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const shared = wordingOf(row, "header.join");
@@ -449,17 +458,19 @@ describe("merged rows", () => {
       const row = await mergeIdenticalStrings(page, 3);
       await openPanel(page, "key");
       await page
-        .getByText(uiText(groupMessages.copiesWithDifferentNotes, { count: 3 }), { exact: true })
+        .getByText(uiText(copyNotesMessages.copiesWithDifferentNotes, { count: 3 }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const copies = page.getByRole("list", {
-        name: uiText(groupMessages.copiesAria),
+        name: uiText(copyNotesMessages.copiesAria),
         exact: true,
       });
       for (const [note, key] of [
         ["Opens the garage door", "door.open"],
         ["The store is open now", "store.open"],
-        [uiText(groupMessages.noContextNote), "file.open"],
+        [uiText(copyNotesMessages.noContextNote), "file.open"],
       ] as const) {
         const withNote = copies.getByRole("listitem").filter({ hasText: note });
         expect(await withNote.getByRole("listitem").count(), note).toBe(1);

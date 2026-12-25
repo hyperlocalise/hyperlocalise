@@ -12,12 +12,12 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
+import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 
 import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
 import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
 import type { ContentEditorViewId } from "../views/content-editor-view-registry";
-import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
+import { sameSegmentIdList } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   readCatFileViewSourcePaneVisible,
@@ -37,9 +37,9 @@ import {
   writeContentEditorSegmentNumbers,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
-  type ContentEditorChangesBaseline,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,

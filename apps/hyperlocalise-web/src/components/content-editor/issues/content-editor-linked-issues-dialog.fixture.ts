@@ -37,17 +37,25 @@ export type ContentEditorLinkedIssueListItemFixture = {
   title: string;
   status: string;
   translationKeyId: string | null;
+  identifier: string;
+  key?: string;
+  assignee?: string;
+  assigneeUserId?: string;
 };
 
 export const contentEditorLinkedIssuesListFixture: ContentEditorLinkedIssueListItemFixture[] = [
   {
     id: "issue_linked_001",
+    identifier: "WEB-1284",
+    assignee: "Aleksandra Wiśniewska-Kowalczyk",
+    assigneeUserId: "user_aleksandra",
     title: "Context needed: home.cta.save",
     status: "open",
     translationKeyId: contentEditorLinkedIssuesTranslationKeyId,
   },
   {
     id: "issue_linked_002",
+    identifier: "WEB-7",
     title: "Source wording feels ambiguous",
     status: "in_progress",
     translationKeyId: contentEditorLinkedIssuesTranslationKeyId,
@@ -58,12 +66,15 @@ export const contentEditorLinkableIssuesFixture: ContentEditorLinkedIssueListIte
   ...contentEditorLinkedIssuesListFixture,
   {
     id: "issue_unlinked_001",
+    identifier: "WEB-8",
+    key: "checkout.pay.button",
     title: "Checkout pay button too long",
     status: "open",
-    translationKeyId: null,
+    translationKeyId: "22222222-2222-4222-8222-222222222222",
   },
   {
     id: "issue_unlinked_002",
+    identifier: "WEB-9",
     title: "Hero headline length check",
     status: "resolved",
     translationKeyId: null,

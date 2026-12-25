@@ -22,7 +22,7 @@ import { ContentEditorFileViewPanel } from "@/components/content-editor/file-vie
 import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { isParseBackDocumentPath } from "@/components/content-editor/project-file/content-editor-document-parse-back";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import {

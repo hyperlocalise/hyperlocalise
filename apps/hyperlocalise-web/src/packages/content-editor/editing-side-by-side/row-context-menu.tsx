@@ -1,0 +1,387 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import {
+  CheckIcon,
+  ClockCounterClockwiseIcon,
+  CopyIcon,
+  EraserIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  LinkIcon,
+  LockSimpleOpenIcon,
+  LockSimpleIcon,
+  TagIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
+import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import { observer } from "mobx-react-lite";
+import {
+  createContext,
+  useContext,
+  type MouseEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+import { useIntl } from "react-intl";
+
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
+import { contentEditorSegmentActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuContextTrigger,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  type DropdownMenuController,
+} from "@/components/ui/dropdown-menu";
+
+import { contentEditorRowContextMenuMessages as messages } from "./row-context-menu.messages";
+
+/** What a right-click can do to the ticked strings. Absent actions are not offered. */
+export type ContentEditorRowMenuSelectionActions = {
+  /** Read inside an observer, so the menu follows the ticked set. */
+  getCheckedSegmentIds: () => ReadonlySet<string>;
+  checkForRowMenu: (segmentId: string) => void;
+  /** Called when the menu closes; undoes a tick the menu made outside Select mode. */
+  releaseRowMenu: () => void;
+  clearChecked: () => void;
+  approve?: () => void;
+  hide?: () => void;
+  unhide?: () => void;
+  lock?: () => void;
+  unlock?: () => void;
+  approveSource?: () => void;
+  editLabels?: () => void;
+  createTask?: () => void;
+};
+
+const RowMenuSelectionContext = createContext<ContentEditorRowMenuSelectionActions | null>(null);
+
+export const ContentEditorRowMenuProvider = RowMenuSelectionContext.Provider;
+
+export function useContentEditorRowMenuSelection() {
+  return useContext(RowMenuSelectionContext);
+}
+
+/** Edits of the one string the menu was opened on. */
+export type ContentEditorRowMenuStringActions = {
+  findSegment: (segmentId: string) => ContentEditorSegment | undefined;
+  /** Every form of a plural row that keeps one string per form; undefined for other rows. */
+  pluralFormsOf?: (segmentId: string) => readonly ContentEditorSegment[] | undefined;
+  focus: (segmentId: string) => void;
+  approve?: (segmentId: string) => void;
+  targetChange?: (segmentId: string, value: string) => void;
+  addToIssueSheet?: (segmentId: string) => void;
+  /** The string's link, known once it is the open row. */
+  shareUrlFor: (segmentId: string) => string | null;
+};
+
+const EDITABLE_TARGET_SELECTOR =
+  'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+
+/**
+ * Leaves the browser's own menu where it is more useful than ours: in a text field, where
+ * it offers spelling fixes and paste, and over text the person has selected, to copy it.
+ */
+function wantsNativeMenu(event: SyntheticEvent) {
+  const target = event.target;
+  if (target instanceof Element && target.closest(EDITABLE_TARGET_SELECTOR)) return true;
+  const selection = target instanceof Node ? target.ownerDocument?.getSelection() : null;
+  return Boolean(
+    selection &&
+    !selection.isCollapsed &&
+    event.currentTarget instanceof Node &&
+    event.currentTarget.contains(selection.anchorNode),
+  );
+}
+
+/** One row's right-click area. Opening it ticks the row unless it is already ticked. */
+export function ContentEditorRowMenuArea({
+  controller,
+  segmentId,
+  onOpen,
+  children,
+}: {
+  controller: DropdownMenuController<string>;
+  segmentId: string;
+  onOpen: (segmentId: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <DropdownMenuContextTrigger
+      controller={controller}
+      payload={segmentId}
+      onContextMenuCapture={(event: MouseEvent<HTMLDivElement>) => {
+        if (wantsNativeMenu(event)) event.stopPropagation();
+      }}
+      onContextMenu={() => onOpen(segmentId)}
+    >
+      {children}
+    </DropdownMenuContextTrigger>
+  );
+}
+
+function RowMenuItem({
+  icon,
+  label,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  onSelect: () => void;
+}) {
+  return (
+    <DropdownMenuItem label={label} onSelect={onSelect}>
+      {icon}
+      {label}
+    </DropdownMenuItem>
+  );
+}
+
+/** The one menu every row opens: one string's edits, or the ticked strings' bulk actions. */
+export const ContentEditorRowContextMenu = observer(function ContentEditorRowContextMenu({
+  controller,
+  selection,
+  row,
+}: {
+  controller: DropdownMenuController<string>;
+  selection: ContentEditorRowMenuSelectionActions;
+  row: ContentEditorRowMenuStringActions;
+}) {
+  const intl = useIntl();
+  const count = Math.max(selection.getCheckedSegmentIds().size, 1);
+
+  return (
+    <DropdownMenu
+      controller={controller}
+      onOpenChange={(open) => {
+        // Shift+F10 opens without a pointer event, so tick the row here too.
+        const segmentId = controller.getPayload();
+        if (open && segmentId) selection.checkForRowMenu(segmentId);
+        if (!open) selection.releaseRowMenu();
+      }}
+    >
+      <DropdownMenuContent<string>
+        aria-label={intl.formatMessage(messages.menuLabel, { count })}
+        collisionPadding={8}
+        // The row it opened on has no focus of its own; returning focus to whatever had it
+        // before would open that row again.
+        finalFocus="none"
+      >
+        {(state) =>
+          state.payload ? (
+            <RowMenuItems segmentId={state.payload} selection={selection} row={row} />
+          ) : null
+        }
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+});
+
+const RowMenuItems = observer(function RowMenuItems({
+  segmentId,
+  selection,
+  row,
+}: {
+  segmentId: string;
+  selection: ContentEditorRowMenuSelectionActions;
+  row: ContentEditorRowMenuStringActions;
+}) {
+  const intl = useIntl();
+  const openActivity = useSegmentActivityOpener();
+  const checked = selection.getCheckedSegmentIds();
+  const count = Math.max(checked.size, 1);
+  const single = count === 1;
+  const segment = row.findSegment(segmentId);
+  const selected = single
+    ? segment
+      ? [segment]
+      : []
+    : [...checked].flatMap((id) => row.findSegment(id) ?? []);
+  // Approve covers every form of a plural row, as the row's own Approve button does.
+  const approvable = (single && row.pluralFormsOf?.(segmentId)) || selected;
+  const anyHidden = selected.some((item) => item.isHidden);
+  const anyVisible = selected.some((item) => !item.isHidden);
+  const anyLocked = selected.some((item) => item.isLocked);
+  const anyUnlocked = selected.some((item) => !item.isLocked);
+  const anyToApprove = approvable.some(
+    (item) => item.status !== "reviewed" && !isContentEditorSegmentReadOnly(item),
+  );
+  const label = (descriptor: (typeof messages)[keyof typeof messages]) =>
+    intl.formatMessage(descriptor, { count });
+
+  const approve = single && row.approve ? () => row.approve?.(segmentId) : selection.approve;
+  const shareUrl = single ? row.shareUrlFor(segmentId) : null;
+  const canEditText =
+    single && segment && row.targetChange && !isContentEditorSegmentReadOnly(segment)
+      ? row.targetChange
+      : undefined;
+
+  const copyLink = useCopyStringLink();
+
+  const reviewItems = [
+    selection.approveSource && selected.some((item) => item.sourceReviewPending) ? (
+      <RowMenuItem
+        key="approve-source"
+        icon={<CheckIcon aria-hidden />}
+        label={intl.formatMessage(contentEditorSourceReviewMessages.approve)}
+        onSelect={selection.approveSource}
+      />
+    ) : null,
+    approve && anyToApprove ? (
+      <RowMenuItem
+        key="approve"
+        icon={<CheckIcon aria-hidden />}
+        label={label(messages.approve)}
+        onSelect={approve}
+      />
+    ) : null,
+    selection.hide && anyVisible ? (
+      <RowMenuItem
+        key="hide"
+        icon={<EyeSlashIcon aria-hidden />}
+        label={label(messages.hide)}
+        onSelect={selection.hide}
+      />
+    ) : null,
+    selection.unhide && anyHidden ? (
+      <RowMenuItem
+        key="unhide"
+        icon={<EyeIcon aria-hidden />}
+        label={label(messages.unhide)}
+        onSelect={selection.unhide}
+      />
+    ) : null,
+    selection.lock && anyUnlocked ? (
+      <RowMenuItem
+        key="lock"
+        icon={<LockSimpleIcon aria-hidden />}
+        label={label(messages.lock)}
+        onSelect={selection.lock}
+      />
+    ) : null,
+    selection.unlock && anyLocked ? (
+      <RowMenuItem
+        key="unlock"
+        icon={<LockSimpleOpenIcon aria-hidden />}
+        label={label(messages.unlock)}
+        onSelect={selection.unlock}
+      />
+    ) : null,
+  ].filter(Boolean);
+
+  const stringItems =
+    single && segment
+      ? [
+          canEditText ? (
+            <RowMenuItem
+              key="copy-source"
+              icon={<CopyIcon aria-hidden />}
+              label={intl.formatMessage(stringTextActionsMessages.copySource)}
+              onSelect={() => canEditText(segmentId, segment.sourceText)}
+            />
+          ) : null,
+          canEditText && segment.targetText.length > 0 ? (
+            <RowMenuItem
+              key="clear"
+              icon={<EraserIcon aria-hidden />}
+              label={intl.formatMessage(stringTextActionsMessages.clearTarget)}
+              onSelect={() => canEditText(segmentId, "")}
+            />
+          ) : null,
+          shareUrl ? (
+            <RowMenuItem
+              key="link"
+              icon={<LinkIcon aria-hidden />}
+              label={intl.formatMessage(contentEditorSegmentActionsMessages.copyLink)}
+              onSelect={() => void copyLink(segmentId, shareUrl)}
+            />
+          ) : null,
+          row.addToIssueSheet ? (
+            <RowMenuItem
+              key="issue"
+              icon={<QueriesIcon aria-hidden />}
+              label={intl.formatMessage(stringTextActionsMessages.addToIssueSheet)}
+              onSelect={() => row.addToIssueSheet?.(segmentId)}
+            />
+          ) : null,
+          openActivity ? (
+            <RowMenuItem
+              key="activity"
+              icon={<ClockCounterClockwiseIcon aria-hidden />}
+              label={intl.formatMessage(contentEditorSegmentActionsMessages.activity)}
+              onSelect={() =>
+                openActivity({
+                  segmentId,
+                  sourcePath: segment.sourcePath,
+                  targetLocale: segment.targetLocale,
+                  label: segment.key,
+                })
+              }
+            />
+          ) : null,
+        ].filter(Boolean)
+      : [];
+
+  const organiseItems = [
+    selection.editLabels ? (
+      <RowMenuItem
+        key="labels"
+        icon={<TagIcon aria-hidden />}
+        label={intl.formatMessage(messages.labels)}
+        onSelect={selection.editLabels}
+      />
+    ) : null,
+    selection.createTask ? (
+      <RowMenuItem
+        key="task"
+        icon={<JobsIcon aria-hidden />}
+        label={intl.formatMessage(messages.createTask)}
+        onSelect={selection.createTask}
+      />
+    ) : null,
+    single ? null : (
+      <RowMenuItem
+        key="clear-selection"
+        icon={<XIcon aria-hidden />}
+        label={intl.formatMessage(messages.clearSelection)}
+        onSelect={selection.clearChecked}
+      />
+    ),
+  ].filter(Boolean);
+
+  const groups = [
+    { id: "review", items: reviewItems },
+    { id: "string", items: stringItems },
+    { id: "organise", items: organiseItems },
+  ].filter((group) => group.items.length > 0);
+
+  return (
+    <>
+      {groups.map((group, index) => (
+        <DropdownMenuGroup key={group.id}>
+          {index > 0 ? <DropdownMenuSeparator /> : null}
+          {group.items}
+        </DropdownMenuGroup>
+      ))}
+    </>
+  );
+});

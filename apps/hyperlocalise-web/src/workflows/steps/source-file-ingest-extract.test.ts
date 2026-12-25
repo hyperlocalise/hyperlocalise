@@ -63,6 +63,25 @@ describe("extractSourceIngestEntriesStep", () => {
   });
 });
 
+describe("extractSourceIngestEntriesStep for a PDF", () => {
+  it("reports a scan, and still fails for a damaged file", async () => {
+    const failWith = (reason: string) =>
+      extractSandboxEntriesMock.mockResolvedValue({
+        ok: false,
+        exitCode: 1,
+        output: `Error: translation file parser: parse "scan.pdf": ${reason}`,
+      });
+    failWith("pdf has no readable text layer");
+    await expect(extractSourceIngestEntriesStep("sandbox", "scan.pdf")).resolves.toBe(
+      "scanned_pdf",
+    );
+    failWith("malformed pdf");
+    await expect(extractSourceIngestEntriesStep("sandbox", "scan.pdf")).rejects.toThrow(
+      "malformed pdf",
+    );
+  });
+});
+
 describe("extractSourceIngestEntriesStep for a file that is not UTF-8", () => {
   const extract = () =>
     extractSourceIngestEntriesStep("sandbox", "prices.csv", { unreadableText: true });

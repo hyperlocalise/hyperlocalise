@@ -18,7 +18,7 @@ import { observer } from "mobx-react-lite";
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
+import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";

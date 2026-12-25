@@ -13,7 +13,7 @@
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { sql, type SQL } from "drizzle-orm";
 
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { schema } from "@/lib/database/client";
 import {
   ANY_QUEUE_FILTER_QUALIFIER,

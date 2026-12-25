@@ -283,7 +283,7 @@ export const AddToTeamGlossary: Story = {
     await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
     await expect(canvas.getByText("Shared with Product.")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Product team terms",
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();
@@ -291,7 +291,7 @@ export const AddToTeamGlossary: Story = {
       "Preferred",
     );
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
     await expect(await body.findByRole("option", { name: "Create new" })).toBeInTheDocument();
     await expect(
       body.queryByRole("option", { name: "Marketing team terms" }),
@@ -320,7 +320,7 @@ export const AddToSingleTeamGlossary: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Add concept" }));
     await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
     await expect(canvas.getByText("Shared with Product.")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Product team terms",
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();
@@ -399,7 +399,7 @@ export const AddToTeamGlossaryEmpty: Story = {
     await expect(canvas.getByText("No matching terms for Product.")).toBeInTheDocument();
     await expect(canvas.getByText("Attach a team glossary to this project.")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Add concept" }));
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Select team glossary",
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeDisabled();

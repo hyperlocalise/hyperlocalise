@@ -17,7 +17,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { webhooksPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
+import { webhooksPageContentMessages as messages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   WEBHOOK_AUTO_DISABLE_AFTER_FAILURES,

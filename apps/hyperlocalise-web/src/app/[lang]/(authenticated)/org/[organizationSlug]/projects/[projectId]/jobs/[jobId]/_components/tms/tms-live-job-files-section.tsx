@@ -21,7 +21,7 @@ import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live
 
 import { tmsLiveFileToProjectFileRecord } from "./job-source-file-mappers";
 import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { tmsLiveJobFilesSectionMessages as messages } from "./tms-live-job-files-section.messages";
 
 function tmsLiveJobFilesQueryKey(organizationSlug: string, encodedJobId: string) {

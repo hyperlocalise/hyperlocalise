@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
@@ -34,7 +34,7 @@ import {
   contextLookupFailedCheckId,
 } from "../controllers/content-editor-lookup-failure-checks";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
 import type {

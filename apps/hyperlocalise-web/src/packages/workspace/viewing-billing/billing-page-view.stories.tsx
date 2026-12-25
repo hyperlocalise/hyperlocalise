@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn } from "storybook/test";
+
+import { AiCreditByFeatureCard } from "./ai-credit-by-feature-card";
+import { BillingNoticeView, BillingPageView } from "./billing-page-view";
+
+const DAY = 24 * 60 * 60 * 1000;
+const start = Date.UTC(2026, 11, 1);
+
+const meta = {
+  title: "Packages/Workspace/Viewing billing/Billing page",
+  component: BillingPageView,
+  parameters: { layout: "padded" },
+  args: {
+    plan: {
+      id: "team",
+      name: "Team",
+      isActive: true,
+      isScheduledForCancel: false,
+      renewalLabel: "Dec 31, 2026",
+      cycleStart: start,
+      cycleEnd: start + 30 * DAY,
+      aiCredit: {
+        usage: 50.99,
+        granted: 60,
+        remaining: 9.01,
+        unlimited: false,
+        percent: 85,
+        tone: "warning",
+        resetAt: start + 30 * DAY,
+      },
+      limits: [
+        {
+          id: "seats",
+          label: "Seats",
+          usage: 7,
+          granted: 10,
+          unlimited: false,
+          isUsageUnknown: false,
+        },
+        {
+          id: "projects",
+          label: "Projects",
+          usage: 41,
+          granted: 0,
+          unlimited: true,
+          isUsageUnknown: false,
+        },
+        {
+          id: "automations",
+          label: "Automations",
+          usage: 0,
+          granted: 25,
+          unlimited: false,
+          isUsageUnknown: true,
+        },
+      ],
+      invoices: [
+        { id: "in_1", createdAt: start, total: 249, currency: "usd", status: "open" },
+        {
+          id: "in_2",
+          createdAt: start - 30 * DAY,
+          total: 249,
+          currency: "usd",
+          status: "paid",
+          hostedInvoiceUrl: "https://billing.example.com/in_2",
+        },
+      ],
+    },
+    offers: [
+      { id: "team", name: "Team", description: "For localization teams" },
+      { id: "business", name: "Business", description: null },
+    ],
+    canManageBilling: true,
+    aiCreditByFeature: (
+      <AiCreditByFeatureCard
+        rows={[{ key: "translation", label: "Translation", charge: 41.2 }]}
+        total={50.99}
+        isLoading={false}
+        isUnavailable={false}
+        renderReportLink={(props) => <a {...props} href="#report" />}
+      />
+    ),
+    usageSectionId: "plan-usage",
+    plansSectionId: "available-plans",
+    onViewPlans: fn(),
+    onOpenPortal: fn(async () => {}),
+    onSelectPlan: fn(async () => {}),
+    onCancelPlan: fn(async () => {}),
+    onRestorePlan: fn(async () => {}),
+  },
+} satisfies Meta<typeof BillingPageView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Select" }));
+    await expect(args.onSelectPlan).toHaveBeenCalledWith("business");
+  },
+};
+
+/** The reason shows on the plan that people chose. */
+export const PlanNotStarted: Story = {
+  args: {
+    onSelectPlan: fn(async () => {
+      throw new Error("The card was declined.");
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Select" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("The card was declined.");
+  },
+};
+
+export const ReadOnly: Story = { args: { canManageBilling: false } };
+
+export const NotLoaded: Story = {
+  render: () => (
+    <BillingNoticeView
+      title="Couldn't load billing"
+      description="Billing is not available right now."
+      onRetry={fn()}
+    />
+  ),
+};

@@ -12,14 +12,11 @@
  */
 import {
   isSaveFailureCheck,
+  withoutSaveFailureChecks,
   type ContentEditorFormatCheck,
   type ContentEditorSegmentIntelligence,
   type ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
-
-export function withoutSaveFailureChecks(checks: ContentEditorFormatCheck[]) {
-  return checks.filter((check) => !isSaveFailureCheck(check));
-}
 
 export function hasSaveFailureCheck(checks: ContentEditorFormatCheck[]) {
   return checks.some(isSaveFailureCheck);

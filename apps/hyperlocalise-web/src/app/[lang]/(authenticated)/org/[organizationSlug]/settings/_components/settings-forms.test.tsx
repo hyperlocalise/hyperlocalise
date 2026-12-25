@@ -40,7 +40,7 @@ vi.mock("@/components/locale-toggle/locale-dialog", () => ({
   LocaleDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog" /> : null),
 }));
 
-import { NotificationPreferencesForm } from "./notification-preferences-form";
+import { NotificationPreferencesForm } from "@/packages/workspace/setting-preferences/notification-preferences-form";
 import { PreferencesForm } from "./preferences-form";
 
 describe("Settings forms", () => {
@@ -54,7 +54,7 @@ describe("Settings forms", () => {
     expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Language and time" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("switch", { name: /one line per segment/i }));
     expect(mocks.update).toHaveBeenCalledWith({ editorOneLine: true });
