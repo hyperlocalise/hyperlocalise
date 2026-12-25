@@ -37,7 +37,7 @@ import { visualWorkflowNodeTitleMessage } from "./visual-workflow-editor/visual-
 import { visualWorkflowSettingLabelMessage } from "./visual-workflow-editor/visual-workflow-setting-labels";
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages } from "./workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 
 const ROW_CLASS = "flex items-center gap-1.5 text-xs text-muted-foreground";
 
@@ -49,15 +49,15 @@ function clockHour(hour: number | undefined): string {
 function describeTrigger(intl: IntlShape, trigger: WorkspaceAutomationTriggerSummary): string {
   switch (trigger.mode) {
     case "manual":
-      return intl.formatMessage(workspaceAutomationTriggerMessages.manual);
+      return intl.formatMessage(choosingTriggersMessages.manual);
     case "contentful":
-      return intl.formatMessage(workspaceAutomationTriggerMessages.contentful);
+      return intl.formatMessage(choosingTriggersMessages.contentful);
     case "source_upload":
-      return intl.formatMessage(workspaceAutomationTriggerMessages.sourceUpload);
+      return intl.formatMessage(choosingTriggersMessages.sourceUpload);
     case "web_chat":
-      return intl.formatMessage(workspaceAutomationTriggerMessages.webChat);
+      return intl.formatMessage(choosingTriggersMessages.webChat);
     case "google_drive":
-      return intl.formatMessage(workspaceAutomationTriggerMessages.googleDrive);
+      return intl.formatMessage(choosingTriggersMessages.googleDrive);
     case "scheduled": {
       if (trigger.cadence === "hourly") {
         return intl.formatMessage(workspaceAutomationFormMessages.scheduledTriggerHourly);
@@ -84,10 +84,10 @@ function describeTrigger(intl: IntlShape, trigger: WorkspaceAutomationTriggerSum
       const pullRequest = trigger.events.includes("pull_request");
       const event = intl.formatMessage(
         push && pullRequest
-          ? workspaceAutomationTriggerMessages.githubPushOrPullRequest
+          ? choosingTriggersMessages.githubPushOrPullRequest
           : pullRequest
-            ? workspaceAutomationTriggerMessages.githubPullRequest
-            : workspaceAutomationTriggerMessages.githubPush,
+            ? choosingTriggersMessages.githubPullRequest
+            : choosingTriggersMessages.githubPush,
       );
       return trigger.branches.length > 0
         ? intl.formatMessage(messages.toolLineTriggerBranches, {

@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { automationListMessages } from "@/packages/automations/tracking-automations/automation-list.messages";
@@ -206,8 +206,8 @@ describe("automations", () => {
       // This trigger adds the tools that create the job and have the agent translate it.
       await chooseFormMenuItem(
         page,
-        uiText(triggerMessages.manual),
-        uiText(triggerMessages.sourceUpload),
+        uiText(choosingTriggersMessages.manual),
+        uiText(choosingTriggersMessages.sourceUpload),
       );
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({

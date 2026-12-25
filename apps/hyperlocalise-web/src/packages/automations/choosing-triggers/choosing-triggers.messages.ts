@@ -14,7 +14,82 @@
  */
 import { defineMessages } from "react-intl";
 
-export const workspaceAutomationTriggerMessages = defineMessages({
+export const choosingTriggersMessages = defineMessages({
+  selectRepository: {
+    defaultMessage: "Select repository",
+    id: "Tmw2QL/c7u",
+    description: "Placeholder when no GitHub repository is selected",
+  },
+  unknownRepository: {
+    defaultMessage: "Unknown repository",
+    id: "5Yf/LdtZRn",
+    description: "Label when a selected repository id is not in the loaded list",
+  },
+  repositoryDisabledSuffix: {
+    defaultMessage: "{name} (disabled)",
+    id: "LJSVMM6T2P",
+    description: "Repository option label when the repository is disabled",
+  },
+  repositoryLabel: {
+    defaultMessage: "Repository",
+    id: "Omhk26keD1",
+    description: "Label for the GitHub repository select",
+  },
+  branchesPlaceholder: {
+    defaultMessage: "Branches",
+    id: "xx4TyhA9Af",
+    description: "Branch pattern selector label when no branches are added",
+  },
+  branchPatternsMenu: {
+    defaultMessage: "Branch patterns",
+    id: "iL0uh6nGuj",
+    description: "Dropdown label for branch pattern management",
+  },
+  noBranchesAdded: {
+    defaultMessage: "No branches added",
+    id: "Tm/8Q9uIIU",
+    description: "Empty state when no branch patterns are configured",
+  },
+  removeShortcut: {
+    defaultMessage: "Remove",
+    id: "LDFu1kaYeg",
+    description: "Shortcut hint to remove a branch pattern",
+  },
+  branchPatternAriaLabel: {
+    defaultMessage: "Branch pattern",
+    id: "Mo34UnIccj",
+    description: "Accessible label for the branch pattern input",
+  },
+  addBranch: {
+    defaultMessage: "Add",
+    id: "uqGZNAVfVF",
+    description: "Button to add a branch pattern",
+  },
+  connectFirstShortcut: {
+    defaultMessage: "Connect first",
+    id: "dYlXc1BTpY",
+    description: "Shortcut hint when an integration must be connected first",
+  },
+  triggerSection: {
+    defaultMessage: "Trigger",
+    id: "WuN0lCA6yk",
+    description: "Section heading for automation trigger settings",
+  },
+  contentfulWebhookDisconnectedDescription: {
+    defaultMessage: "Connect Contentful in Integrations before this trigger can run.",
+    id: "PsCe6RXT6P",
+    description: "Description for Contentful webhook trigger when Contentful is not connected",
+  },
+  webChatUrlPending: {
+    defaultMessage: "Save this automation to get a public chat URL.",
+    id: "AuCHneqNSE",
+    description: "Hint shown before a web chat automation has been saved",
+  },
+  openChat: {
+    defaultMessage: "Open chat",
+    id: "44pqWnLnX7",
+    description: "Button to open the public web chat page",
+  },
   githubGroup: {
     defaultMessage: "GitHub",
     id: "3FORZKT8kA",
