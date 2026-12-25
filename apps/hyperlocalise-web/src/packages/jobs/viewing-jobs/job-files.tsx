@@ -14,8 +14,7 @@
  */
 import { shortFolderPath, splitFilePath } from "@/components/ui/file-path";
 import { FileLabel } from "@/components/ui/file-label";
-import Link from "next/link";
-import { useState } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -25,47 +24,35 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { Title } from "@/components/ui/typography";
-import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { UrgentBadge } from "@/packages/jobs/tracking-jobs/urgent-badge";
 
-import type { JobFile } from "./job-detail-types";
-import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
-import { jobUrgentFieldMessages as messages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
+import { jobFilesMessages as messages } from "./job-files.messages";
+
+export type JobFile = {
+  id: string;
+  path: string;
+  /** The branch the file is on, or null on the main one. */
+  branch: string | null;
+  stringCount: number;
+  urgent: boolean;
+};
 
 const SHOWN_FILES = 50;
 
-/** The editor on one file of the job, with only the job's strings. */
-function fileHref(contentEditorHref: string, file: JobFile) {
-  const [path, query = ""] = contentEditorHref.split("?");
-  const params = new URLSearchParams(query);
-  params.set("sourcePath", file.path);
-  return `${path}?${params.toString()}`;
-}
-
-/**
- * The files of a job on chosen strings, urgent ones first. A manager marks each as urgent; other
- * people see which ones are.
- */
-export function JobFilesSection({
-  organizationSlug,
-  jobId,
+/** The files that the chosen strings of a job are in, urgent ones first. */
+export function JobFiles({
   files,
-  contentEditorHref,
-  canMarkUrgent,
   showUrgent,
-  queryKey,
-  disabled,
+  renderLink,
+  renderUrgentField,
 }: {
-  organizationSlug: string;
-  jobId: string;
   files: readonly JobFile[];
-  /** Null while the reader cannot open the job's strings. */
-  contentEditorHref: string | null;
-  canMarkUrgent: boolean;
   /** False once the job is finished, when nothing in it is urgent any more. */
   showUrgent: boolean;
-  queryKey: readonly unknown[];
-  disabled?: boolean;
+  /** The link to the strings of a file. Left out while the reader can't open them. */
+  renderLink?: (file: JobFile) => ReactElement<ComponentProps<"a">>;
+  /** What marks a file as urgent. Left out for people who only see which ones are. */
+  renderUrgentField?: (file: JobFile) => ReactNode;
 }) {
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? files : files.slice(0, SHOWN_FILES);
@@ -82,7 +69,7 @@ export function JobFilesSection({
       padding="2u"
     >
       <Title tagName="h2" typographyRole="card-title">
-        <FormattedMessage {...messages.filesHeading} />
+        <FormattedMessage {...messages.heading} />
       </Title>
       <List variant="divided" density="compact" size="small">
         {shown.map((file) => {
@@ -92,22 +79,18 @@ export function JobFilesSection({
               <Row spacing="1u" alignY="center" constrainChildren={false}>
                 <FileLabel
                   path={file.path}
-                  render={
-                    contentEditorHref ? (
-                      <Link href={fileHref(contentEditorHref, file)} />
-                    ) : undefined
-                  }
+                  render={renderLink?.(file)}
                   detail={
                     <>
                       <FormattedMessage
-                        {...messages.fileStrings}
+                        {...messages.strings}
                         values={{ count: file.stringCount }}
                       />
                       {folder ? ` \u00b7 ${folder}` : null}
                     </>
                   }
                 >
-                  {file.branch !== DEFAULT_PROJECT_BRANCH_NAME ? (
+                  {file.branch ? (
                     <Row tagName="span" spacing="0" constrainChildren={false}>
                       <Badge variant="secondary" size="xs" font="mono">
                         {file.branch}
@@ -115,16 +98,9 @@ export function JobFilesSection({
                     </Row>
                   ) : null}
                 </FileLabel>
-                {canMarkUrgent ? (
+                {renderUrgentField ? (
                   <Column tagName="span" width="9rem" alignY="center">
-                    <WorkspaceJobUrgentField
-                      organizationSlug={organizationSlug}
-                      jobId={jobId}
-                      urgent={file.urgent}
-                      file={file}
-                      queryKey={queryKey}
-                      disabled={disabled}
-                    />
+                    {renderUrgentField(file)}
                   </Column>
                 ) : showUrgent && file.urgent ? (
                   <UrgentBadge />
@@ -136,7 +112,7 @@ export function JobFilesSection({
       </List>
       {shown.length < files.length ? (
         <Button variant="ghost" size="sm" width="content" onClick={() => setShowAll(true)}>
-          <FormattedMessage {...messages.showAllFiles} values={{ count: files.length }} />
+          <FormattedMessage {...messages.showAll} values={{ count: files.length }} />
         </Button>
       ) : null}
     </Box>

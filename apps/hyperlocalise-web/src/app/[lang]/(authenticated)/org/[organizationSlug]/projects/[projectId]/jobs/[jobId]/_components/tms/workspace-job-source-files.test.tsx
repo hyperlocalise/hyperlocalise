@@ -64,7 +64,7 @@ vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   },
 }));
 
-import { JobSourceFilesPanel } from "./job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
 
 const nativeFile = createProjectFileRecord({
   sourcePath: "en-US.json",
@@ -72,10 +72,10 @@ const nativeFile = createProjectFileRecord({
   filename: "en-US.json",
 });
 
-describe("JobSourceFilesPanel CAT entry UX", () => {
+describe("WorkspaceJobSourceFiles CAT entry UX", () => {
   it("shows Open Editor when files are selected from the task detail panel", () => {
     renderWithIntl(
-      <JobSourceFilesPanel
+      <WorkspaceJobSourceFiles
         organizationSlug="acme"
         projectId="proj_1"
         encodedJobId="job_1"
@@ -97,7 +97,7 @@ describe("JobSourceFilesPanel CAT entry UX", () => {
     routerPushMock.mockClear();
 
     renderWithIntl(
-      <JobSourceFilesPanel
+      <WorkspaceJobSourceFiles
         organizationSlug="acme"
         projectId="proj_1"
         encodedJobId="job_1"
@@ -115,7 +115,7 @@ describe("JobSourceFilesPanel CAT entry UX", () => {
 
   it("shows the original filename when sourcePath is a stored file id", () => {
     renderWithIntl(
-      <JobSourceFilesPanel
+      <WorkspaceJobSourceFiles
         organizationSlug="acme"
         projectId="proj_1"
         encodedJobId="job_1"
@@ -135,7 +135,7 @@ describe("JobSourceFilesPanel CAT entry UX", () => {
 
   it("wires onActivateFile for double-click navigation", () => {
     renderWithIntl(
-      <JobSourceFilesPanel
+      <WorkspaceJobSourceFiles
         organizationSlug="acme"
         projectId="proj_1"
         encodedJobId="job_1"

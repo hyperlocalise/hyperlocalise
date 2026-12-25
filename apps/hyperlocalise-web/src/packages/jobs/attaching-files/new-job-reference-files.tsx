@@ -21,15 +21,11 @@ import { Rows } from "@/components/ui/layout/rows";
 
 import { Text } from "@/components/ui/typography";
 
-import { jobReferenceFilesMessages as messages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
-import {
-  JOB_REFERENCE_FILE_MAX_BYTES,
-  JOB_REFERENCE_FILES_MAX,
-} from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
-import { createJobDialogMessages } from "./create-job-dialog.messages";
+import { JOB_REFERENCE_FILE_MAX_BYTES, JOB_REFERENCE_FILES_MAX } from "./job-reference-file-limits";
+import { jobReferenceFilesMessages as messages } from "./job-reference-files.messages";
 
 /** The files that every new job gets for people to read. They upload when the jobs are made. */
-export function CreateJobReferenceFiles({
+export function NewJobReferenceFiles({
   files,
   onFilesChange,
   disabled,
@@ -48,7 +44,7 @@ export function CreateJobReferenceFiles({
               <FormattedMessage {...messages.title} />
             </Text>{" "}
             <Text tagName="span" size="inherit" tone="subtle">
-              <FormattedMessage {...createJobDialogMessages.referenceFilesHint} />
+              <FormattedMessage {...messages.newJobsHint} />
             </Text>
           </Text>
           {files.map((file, index) => (
