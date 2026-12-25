@@ -29,7 +29,7 @@ const FOUNDATION = [
   /^src\/components\/unicorn-icon\//,
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
-  /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  /^src\/components\/(integration-logo\/(integration-logo|simple-brand-icon)|issue-tracker\/issue-tracker-icon)$/,
   // Which regions and clusters the products we connect to have.
   /^src\/lib\/(braze|customer-io|iterable|storyblok)\/constants$/,
   /^src\/lib\/sanity\/auth-mode$/,

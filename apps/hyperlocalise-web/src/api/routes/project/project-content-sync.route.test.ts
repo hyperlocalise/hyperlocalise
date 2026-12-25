@@ -84,6 +84,8 @@ import { err, ok } from "@/lib/primitives/result/results";
 import { bitbucketWebhookSecret } from "@/lib/bitbucket/webhooks";
 import { saveProjectContentSync } from "@/lib/projects/content-sync/project-content-sync";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
+import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
+import { createEmptyVisualWorkflowDefinition } from "@/lib/visual-workflows/schema/serializers";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import { createProjectTestFixture } from "./project.fixture";
@@ -1009,6 +1011,360 @@ describe("project content sync routes", () => {
         sourceWritten: 1,
         pullRequestUrl: null,
       });
+    });
+  });
+
+  describe("sources", () => {
+    type Workspace = Awaited<ReturnType<typeof seedWorkspace>>;
+
+    async function readSources(identity: WorkosAuthIdentity, projectId: string) {
+      const response = await routeFor().sources.$get(
+        { param: paramFor(identity, projectId) },
+        { headers: await projectFixture.authHeadersFor(identity) },
+      );
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      if (!("contentSources" in body)) {
+        throw new Error("expected contentSources");
+      }
+      return body.contentSources;
+    }
+
+    async function addFile(
+      { project }: Workspace,
+      input: {
+        path: string;
+        surfaces: (string | null)[];
+        branch?: string;
+        isHidden?: boolean;
+        apiKeyId?: string;
+      },
+    ) {
+      const owner = { organizationId: project.organizationId, projectId: project.id };
+      const [file] = await db
+        .insert(schema.repositorySourceFiles)
+        .values({
+          ...owner,
+          sourcePath: input.path,
+          branchName: input.branch,
+          isHidden: input.isHidden,
+        })
+        .returning();
+      for (const [index, uploadSurface] of input.surfaces.entries()) {
+        const [stored] = await db
+          .insert(schema.storedFiles)
+          .values({
+            ...owner,
+            id: `file_${randomUUID()}`,
+            role: "source",
+            sourceKind: "repository_file",
+            storageProvider: "vercel_blob",
+            storageKey: randomUUID(),
+            storageUrl: "object://test/en.json",
+            filename: "en.json",
+            contentType: "application/json",
+            byteSize: 2,
+            sha256: "hash",
+          })
+          .returning();
+        await db.insert(schema.repositorySourceFileVersions).values({
+          ...owner,
+          repositorySourceFileId: file!.id,
+          sourcePath: input.path,
+          storedFileId: stored!.id,
+          uploadSurface,
+          uploadedByApiKeyId: input.apiKeyId,
+          createdAt: new Date(Date.UTC(2026, 0, 1 + index)),
+        });
+      }
+    }
+
+    async function addAutomation(
+      { project }: Workspace,
+      values: Partial<typeof schema.workspaceAutomations.$inferInsert>,
+    ) {
+      const [automation] = await db
+        .insert(schema.workspaceAutomations)
+        .values({
+          organizationId: project.organizationId,
+          projectId: project.id,
+          name: "Automation",
+          instructions: "",
+          status: "active",
+          ...values,
+        })
+        .returning();
+      return automation!;
+    }
+
+    it("lists nothing for a new project", async () => {
+      const { admin, project } = await seedWorkspace();
+      expect(await readSources(admin, project.id)).toEqual({
+        sources: [],
+        files: [],
+        newContent: "wait",
+      });
+    });
+
+    it("groups files by who added their latest version", async () => {
+      const workspace = await seedWorkspace();
+      await addFile(workspace, { path: "app/a/en.json", surfaces: ["files_page"] });
+      await addFile(workspace, { path: "app/b/en.json", surfaces: ["figma_plugin", "files_page"] });
+      await addFile(workspace, { path: "design/home.json", surfaces: ["figma_plugin"] });
+      await addFile(workspace, { path: "old.json", surfaces: [null] });
+      await addFile(workspace, { path: "hidden.json", surfaces: ["mcp"], isHidden: true });
+      await addFile(workspace, { path: "branch.json", surfaces: ["mcp"], branch: "feature" });
+
+      const { files } = await readSources(workspace.admin, workspace.project.id);
+      expect(files[0]).toEqual({
+        origin: "uploads",
+        fileCount: 2,
+        peopleCount: 0,
+        apiKeyNames: [],
+        projectFolder: "app",
+        lastAddedAt: "2026-01-02T00:00:00.000Z",
+      });
+      expect(files.slice(1).map((group) => [group.origin, group.projectFolder])).toEqual(
+        expect.arrayContaining([
+          ["figma", "design"],
+          ["other", null],
+        ]),
+      );
+      expect(files).toHaveLength(3);
+    });
+
+    it("lists the project sync with its files and what its last run left to look at", async () => {
+      const workspace = await seedWorkspace();
+      const { admin, project, repository } = workspace;
+      await seedGitHubSync({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        repositoryId: repository.id,
+      });
+      const [sync] = await db
+        .select()
+        .from(schema.projectContentSyncs)
+        .where(eq(schema.projectContentSyncs.projectId, project.id));
+      await db.insert(schema.projectContentSyncRuns).values({
+        syncId: sync!.id,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        status: "succeeded",
+        summary: { pulled: { uploaded: 1, failed: 2 } },
+        completedAt: new Date("2026-01-03T00:00:00Z"),
+      });
+      await addFile(workspace, { path: "github/acme/web/en.json", surfaces: ["content_sync"] });
+
+      const { sources, files } = await readSources(admin, project.id);
+      expect(sources).toEqual([
+        expect.objectContaining({
+          setUpIn: "project_settings",
+          service: "github",
+          name: "acme/web",
+          branch: "release",
+          serviceFolder: "locales",
+          projectFolder: "github/acme/web",
+          fileCount: 1,
+          trigger: "manual",
+          status: "needs_look",
+          lastRunAt: "2026-01-03T00:00:00.000Z",
+        }),
+      ]);
+      // Files a sync brings in are counted on the sync, not a second time.
+      expect(files).toEqual([]);
+    });
+
+    it("lists GitHub repositories and automations, and only managers see them", async () => {
+      const workspace = await seedWorkspace();
+      const { admin, organization, project, repository } = workspace;
+      await db.insert(schema.githubRepositoryAutomationSettings).values({
+        organizationId: organization.id,
+        githubInstallationRepositoryId: repository.id,
+        settings: {
+          workflows: {
+            pushSource: { enabled: true, projectId: project.id },
+            pullTranslations: { enabled: true, projectId: "project_other" },
+          },
+          trigger: { mode: "push", branches: ["main"] },
+        },
+      });
+      const job = {
+        organizationId: organization.id,
+        githubInstallationRepositoryId: repository.id,
+        githubInstallationId: repository.githubInstallationId,
+        githubRepositoryId: repository.githubRepositoryId,
+        configVersion: 1,
+        triggerMode: "push" as const,
+      };
+      await db.insert(schema.githubRepositoryAutomationJobs).values([
+        {
+          ...job,
+          idempotencyKey: randomUUID(),
+          status: "failed",
+          createdAt: new Date("2026-01-01T00:00:00Z"),
+        },
+        // A push to another branch.
+        {
+          ...job,
+          idempotencyKey: randomUUID(),
+          status: "skipped",
+          createdAt: new Date("2026-01-02T00:00:00Z"),
+        },
+      ]);
+      const zendesk = await addAutomation(workspace, {
+        name: "Help center",
+        triggerConfig: { mode: "scheduled", schedule: { cadence: "daily" } },
+        toolConfig: { zendesk: { enabled: true } },
+      });
+      await addAutomation(workspace, {
+        name: "Translate new files",
+        triggerConfig: { mode: "source_upload" },
+        toolConfig: {
+          createNativeTmsJob: { enabled: true },
+          assignTranslateWithAgent: { enabled: true },
+        },
+      });
+      await addAutomation(workspace, {
+        name: "Old",
+        status: "archived",
+        toolConfig: { notion: { enabled: true } },
+      });
+      await addAutomation(workspace, {
+        name: "Notes",
+        status: "paused",
+        toolConfig: { notion: { enabled: true } },
+      });
+      await addFile(workspace, { path: "help/faq.json", surfaces: ["zendesk_automation"] });
+      const [apiKey] = await db
+        .insert(schema.organizationApiKeys)
+        .values({
+          organizationId: organization.id,
+          name: "Release pipeline",
+          keyHash: `hash_${randomUUID()}`,
+          keyPrefix: "hl_test",
+        })
+        .returning();
+      await addFile(workspace, {
+        path: "android/strings.json",
+        surfaces: ["public_api"],
+        apiKeyId: apiKey!.id,
+      });
+
+      const managed = await readSources(admin, project.id);
+      expect(managed.newContent).toBe("ai");
+      expect(managed.files).toEqual([
+        expect.objectContaining({
+          origin: "api",
+          fileCount: 1,
+          projectFolder: "android",
+          apiKeyNames: ["Release pipeline"],
+        }),
+      ]);
+      expect(managed.sources).toHaveLength(3);
+      expect(managed.sources).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            setUpIn: "github_integration",
+            targetId: repository.githubRepositoryId,
+            name: "acme/web",
+            bringsIn: true,
+            sendsBack: false,
+            trigger: "push",
+            branch: "main",
+            status: "failed",
+          }),
+          expect.objectContaining({
+            setUpIn: "automation",
+            targetId: zendesk.id,
+            service: "zendesk",
+            trigger: "daily",
+            newContent: "ai",
+            projectFolder: "help",
+            fileCount: 1,
+            status: "never",
+          }),
+          expect.objectContaining({ service: "notion", name: "Notes", status: "paused" }),
+        ]),
+      );
+
+      const member = projectFixture.createWorkosIdentityForOrganization(
+        admin.organization,
+        "member",
+      );
+      await projectFixture.authHeadersFor(member);
+      await db.insert(schema.teamMemberships).values({
+        teamId: project.teamId!,
+        userId: await projectFixture.getLocalUserId(member.user.workosUserId),
+        role: "member",
+      });
+      const seen = await readSources(member, project.id);
+      expect(seen.sources).toEqual([]);
+      expect(seen.newContent).toBe("ai");
+      expect(seen.files).toHaveLength(2);
+      expect(seen.files).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ origin: "zendesk", fileCount: 1, projectFolder: "help" }),
+          expect.objectContaining({ origin: "api", fileCount: 1, apiKeyNames: [] }),
+        ]),
+      );
+    });
+
+    it("lists the content sync steps of active visual workflows", async () => {
+      const { admin, organization, project, repository } = await seedWorkspace();
+      const definition = parseVisualWorkflowV3Definition({
+        ...createEmptyVisualWorkflowDefinition("Nightly web sync"),
+        nodes: [
+          {
+            id: "start",
+            type: "trigger.manual",
+            config: { kind: "trigger.manual" },
+          },
+          {
+            id: "sync",
+            type: "action.content_sync",
+            config: {
+              kind: "action.content_sync",
+              projectId: project.id,
+              provider: "github",
+              connectionId: repository.id,
+              resourceKey: "acme/web",
+              providerFolder: "locales",
+              projectFolder: "web",
+            },
+          },
+        ],
+        edges: [],
+      });
+      await db.insert(schema.visualWorkflows).values({
+        organizationId: organization.id,
+        name: "Nightly web sync",
+        status: "active",
+        definition,
+        publishedDefinition: definition,
+        publishedVersion: 1,
+      });
+
+      const { sources } = await readSources(admin, project.id);
+      expect(sources).toEqual([
+        expect.objectContaining({
+          setUpIn: "workflow",
+          name: "Nightly web sync",
+          resource: "acme/web",
+          projectFolder: "web",
+          trigger: "manual",
+          status: "never",
+        }),
+      ]);
+    });
+
+    it("is for native projects", async () => {
+      const { admin, project } = await seedWorkspace({ source: "external_tms" });
+      const response = await routeFor().sources.$get(
+        { param: paramFor(admin, project.id) },
+        { headers: await projectFixture.authHeadersFor(admin) },
+      );
+      expect(response.status).toBe(400);
     });
   });
 });
