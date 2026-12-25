@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,14 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
-import {
-  AUTOMATION_WEEKDAY_OPTIONS,
-  addBranchPattern,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model";
-import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
 import type { WorkspaceAutomationGithubTriggerEvent } from "@/lib/agents/workspace-automation-types";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
@@ -41,6 +36,11 @@ import { GithubTriggerFields } from "@/packages/automations/choosing-triggers/gi
 import { GoogleDriveTriggerDetails } from "@/packages/automations/choosing-triggers/google-drive-trigger-details";
 import { ScheduleFields } from "@/packages/automations/choosing-triggers/schedule-fields";
 import { WebChatTriggerDetails } from "@/packages/automations/choosing-triggers/web-chat-trigger-details";
+import {
+  AUTOMATION_WEEKDAY_OPTIONS,
+  addBranchPattern,
+} from "@/packages/integrations/automating-repositories/github-repository-automation-view-model";
+import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
 
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";

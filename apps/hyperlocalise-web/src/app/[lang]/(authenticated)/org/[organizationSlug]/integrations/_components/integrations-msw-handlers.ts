@@ -181,23 +181,6 @@ export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers
   contentfulConnections: [],
 });
 
-export const integrationsManagedProviderMswHandlers = createIntegrationsGetHandlers({
-  providerCredential: null,
-  providerCredentials: [],
-});
-
-export const integrationsMultiProviderMswHandlers = createIntegrationsGetHandlers({
-  providerCredentials: [
-    integrationsProviderCredentialFixture,
-    {
-      provider: "anthropic" as const,
-      defaultModel: "claude-sonnet-4-6",
-      maskedApiKeySuffix: "••••-ant",
-      lastValidatedAt: integrationsProviderCredentialFixture.lastValidatedAt,
-    },
-  ],
-});
-
 export const integrationsLoadingMswHandlers = [
   http.get("/api/orgs/:organizationSlug/provider-credential", async () => {
     await delay("infinite");

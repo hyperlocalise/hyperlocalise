@@ -126,8 +126,6 @@ export function useKeyedServiceConnection<Setting extends string = never>({
     enabled: setting !== undefined && panel.expanded && panel.connection.isConnected && isReady,
     queryFn: async ({ signal }) => {
       if (!setting) return { value: null };
-      if (!setting) return { value: null };
-      if (!setting) return { value: null };
       const { settings } = await client.marketing
         .settings(organizationSlug, provider, { signal })
         .catch(() => {

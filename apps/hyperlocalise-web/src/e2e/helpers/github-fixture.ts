@@ -18,10 +18,10 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
+import { githubIntegrationRowMessages } from "@/packages/integrations/connecting-repositories/github-integration-row.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
-import { repositoryAutomationSettingsActionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-action.messages";
-import { repositoryAutomationSettingsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-panel.messages";
+import { repositoryAutomationSettingsActionMessages } from "@/packages/integrations/automating-repositories/repository-automation-settings-action.messages";
+import { repositoryAutomationSettingsPanelMessages } from "@/packages/integrations/automating-repositories/repository-automation-settings-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";

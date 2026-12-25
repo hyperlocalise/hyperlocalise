@@ -15,7 +15,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { emailIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.messages";
+import { emailIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/email-integration-row.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 

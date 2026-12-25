@@ -14,7 +14,7 @@
 
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { SignInWindowBlocked } from "@/packages/integrations/connecting-marketing-tools/sign-in-window-blocked";
+import { SignInWindowBlocked } from "@/packages/integrations/browsing-integrations/sign-in-window-blocked";
 
 const WIDTH = 520;
 const HEIGHT = 720;

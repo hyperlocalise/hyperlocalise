@@ -55,7 +55,6 @@ type IntegrationRowProps = {
   onConnect?: () => void;
   isConnecting?: boolean;
   isLoading?: boolean;
-  isLast?: boolean;
   loadFailed?: boolean;
   failure?: ReactNode;
   /** The `markAt()` of `useDoneMark`, for what changes the whole row, such as Disconnected. */
@@ -240,7 +239,6 @@ type CollapsibleIntegrationRowProps = {
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   isLoading?: boolean;
-  isLast?: boolean;
   loadFailed?: boolean;
   failure?: ReactNode;
   /** The `markAt()` of `useDoneMark`, for what changes the whole row, such as Disconnected. */

@@ -86,14 +86,12 @@ export function PipesConnectionPanel({
   organizationSlug,
   provider,
   disabled,
-  isLast = false,
   name,
   description,
 }: {
   organizationSlug: string;
   provider: PipesProviderSlug;
   disabled?: boolean;
-  isLast?: boolean;
   /** Replaces the provider's usual name, for example to tell a per-member sign-in apart. */
   name?: string;
   /** Replaces the provider's usual description, for example to say it isn't in use. */
@@ -140,7 +138,6 @@ export function PipesConnectionPanel({
       expanded={expanded}
       onExpandedChange={setExpanded}
       isLoading={statusQuery.isLoading || accessTokenLoading}
-      isLast={isLast}
     >
       <Rows spacing="1.5u">
         {needsReauthorization ? (

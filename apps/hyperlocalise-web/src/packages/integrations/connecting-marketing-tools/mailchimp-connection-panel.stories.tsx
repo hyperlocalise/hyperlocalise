@@ -23,9 +23,9 @@ import {
   notConnectedFixture,
   serviceFixture,
 } from "@/packages/integrations/browsing-integrations/connections.fixture";
+import { SignInWindowBlocked } from "@/packages/integrations/browsing-integrations/sign-in-window-blocked";
 
 import { MailchimpConnectionPanel } from "./mailchimp-connection-panel";
-import { SignInWindowBlocked } from "./sign-in-window-blocked";
 
 const meta = {
   title: "Packages/Integrations/Connecting marketing tools/Mailchimp",

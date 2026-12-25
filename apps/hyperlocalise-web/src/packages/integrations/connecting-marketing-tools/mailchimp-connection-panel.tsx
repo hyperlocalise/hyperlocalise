@@ -12,11 +12,12 @@
  */
 "use client";
 
-import { mailchimpConnectionPanelMessages as messages } from "./mailchimp-connection-panel.messages";
 import {
   SignedInConnectionRow,
   type SignedInConnectionProps,
-} from "./signing-in/signed-in-connection-row";
+} from "@/packages/integrations/browsing-integrations/signed-in-connection-row";
+
+import { mailchimpConnectionPanelMessages as messages } from "./mailchimp-connection-panel.messages";
 
 /** Connects Mailchimp by signing in to it. */
 export function MailchimpConnectionPanel(props: SignedInConnectionProps) {
