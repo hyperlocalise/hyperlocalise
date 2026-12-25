@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const keywordRanksMessages = defineMessages({
+  volumeSource: {
+    defaultMessage: "Volume estimated by DataForSEO",
+    id: "FnCgJ+ls2c",
+    description: "Under the table of tracked keywords: where its Volume column comes from",
+  },
   addCount: {
     defaultMessage: "{count, plural, one {# keyword} other {# keywords}}",
     id: "OpZYinx6Qt",

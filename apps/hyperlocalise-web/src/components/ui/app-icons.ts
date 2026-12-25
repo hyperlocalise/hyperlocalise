@@ -42,6 +42,12 @@ export {
   TicketIcon as QueriesIcon,
 } from "@phosphor-icons/react/ssr";
 
+/** Where a number comes from. `Estimate` and `NumberSource` show them. */
+export {
+  ApproximateEqualsIcon as EstimatedIcon,
+  RulerIcon as MeasuredIcon,
+} from "@phosphor-icons/react/ssr";
+
 /** Features and things without a place in the left menu. */
 export {
   AirplaneTiltIcon as AwayIcon,
