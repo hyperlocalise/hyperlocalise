@@ -31,7 +31,8 @@ export const projectsPageContentMessages = defineMessages({
     description: "Error when saving a project as a template fails",
   },
   templateSaved: {
-    defaultMessage: "Template saved", id: 'D7cAGsgkka',
+    defaultMessage: "Template saved",
+    id: "D7cAGsgkka",
     description:
       "Shown for two seconds in a project's row after it was saved as a template. Keep it short: there is little room on a phone.",
   },
