@@ -290,11 +290,14 @@ func (api *overviewAPI) scanProjectDelivery(ctx context.Context, actor overviewA
                and j.status in (`+overviewOpenJobStatusesSQL+`)
                and (e.sync_state is null or e.sync_state <> 'removed')
                and coalesce(e.due_date, j.due_at) >= now()),
-            coalesce((
-                select r.status = 'failed' from project_content_syncs cs
-                join project_content_sync_runs r on r.sync_id = cs.id
+            exists (
+                select 1 from project_content_syncs cs
+                cross join lateral (
+                    select r.status from project_content_sync_runs r where r.sync_id = cs.id
+                    order by r.created_at desc limit 1
+                ) latest
                 where cs.organization_id = $1 and cs.project_id = requested.id
-                order by r.created_at desc limit 1), false)
+                  and latest.status = 'failed')
             or exists (
                 select 1 from ota_distributions d
                 cross join lateral (

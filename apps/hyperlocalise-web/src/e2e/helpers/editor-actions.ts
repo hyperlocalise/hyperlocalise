@@ -42,7 +42,7 @@ import { suggestionsMessages } from "../../packages/content-editor/suggesting-tr
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";

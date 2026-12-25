@@ -27,7 +27,8 @@ const PAGE = "";
  * What worked in the open file, so that it shows where people did it: on one string, or under the
  * toolbar for an action on many strings or the whole file. A string that is not on screen says it
  * under the toolbar, and a toast says it once the editor itself is gone. A new result replaces the
- * last one. It goes away by itself, unless it has `reasons` or an `action` such as Undo.
+ * last one. It goes away by itself, unless it has `reasons`, or an `action` such as Undo under the
+ * toolbar.
  */
 export class ContentEditorResults {
   shown: { place: string; result: SelectionResult } | null = null;
@@ -66,11 +67,21 @@ export class ContentEditorResults {
   }
 
   showOnString(segmentId: string | undefined, result: SelectionResult) {
-    this.show(segmentId && this.hasPlace(segmentId) ? segmentId : PAGE, result);
+    this.show(segmentId ?? PAGE, result);
   }
 
   showOnPage(result: SelectionResult) {
     this.show(PAGE, result);
+  }
+
+  /** What was done to the ticked strings: on the string when it was one, else on the page. */
+  showOnStrings(segmentIds: readonly string[], result: SelectionResult) {
+    this.show(segmentIds.length === 1 ? segmentIds[0]! : PAGE, result);
+  }
+
+  /** Something to know that is no failure, such as filters that were cleared to find a string. */
+  tellOnPage(text: string, action?: SelectionResult["action"]) {
+    this.show(PAGE, { reasons: [text], action }, true);
   }
 
   clear() {
@@ -78,18 +89,28 @@ export class ContentEditorResults {
     this.shown = null;
   }
 
-  private show(place: string, result: SelectionResult) {
+  private show(target: string, result: SelectionResult, goesAway = false) {
     this.clear();
+    // A string that is not on screen can't say it.
+    const place = this.hasPlace(target) ? target : PAGE;
     const { title = "", detail, reasons = [], action } = result;
     if (!this.hasPlace(place)) {
+      if (!title) {
+        toast.warning(reasons.join(" "), { action });
+        return;
+      }
       const description = [detail, ...reasons].filter(Boolean).join(" ") || undefined;
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The editor is closed, so there is no place left in it.
       toast.success(title, { description, action });
       return;
     }
     this.shown = { place, result };
     announce([title, detail, ...reasons].filter(Boolean).join(" "));
-    if (reasons.length === 0 && !action) {
-      this.timer = setTimeout(() => this.clear(), detail ? SHOWN_WITH_DETAIL_MS : SHOWN_MS);
+    // On a string it covers the next one, so there it goes away with its action too.
+    const covers = place !== PAGE;
+    if (goesAway || (reasons.length === 0 && (covers || !action))) {
+      const isLong = Boolean(detail || action) || reasons.length > 0;
+      this.timer = setTimeout(() => this.clear(), isLong ? SHOWN_WITH_DETAIL_MS : SHOWN_MS);
     }
   }
 }

@@ -23,7 +23,7 @@ import { differentTranslationsMessages } from "../../packages/content-editor/tra
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";

@@ -14,7 +14,6 @@
  */
 import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
-import { toast } from "sonner";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
 import { invalidateContentEditorIntercomPushQueries } from "@/components/content-editor/page/content-editor-intercom-push-queries";
@@ -193,7 +192,7 @@ import { CONTENT_EDITOR_GRID_PAGE_LIMIT } from "@/components/content-editor/work
 import {
   isFileBackedCatSegment,
   resolveCatLinkedIssueTranslationKeyId,
-} from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
+} from "@/packages/content-editor/linking-queries/linkable-strings";
 import {
   ContentEditorLinkedIssuesDialog,
   type ContentEditorLinkedIssueSegmentContext,
@@ -1480,11 +1479,15 @@ export function ProjectFileContentEditorWorkspace({
       if (!result) return;
       failures.clearPage();
       if (result.stopped) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result),
+        );
         return;
       }
       if (result.untranslated + result.locked + result.failed === 0) {
-        toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
+        failures.results.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result),
+        });
       } else {
         failures.showOnPage({
           title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveIncomplete),
@@ -1517,11 +1520,11 @@ export function ProjectFileContentEditorWorkspace({
       });
     }
     if (result.saved > 0) {
-      toast.success(
-        intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
+      failures.results.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
           count: result.saved,
         }),
-      );
+      });
     }
   };
 
@@ -1819,7 +1822,7 @@ export function ProjectFileContentEditorWorkspace({
         saved = { completed, total };
         onProgress?.(completed, total);
       });
-      toast.success(intl.formatMessage(doneMessage, { count }));
+      failures.results.showOnPage({ title: intl.formatMessage(doneMessage, { count }) });
     } catch (error) {
       const title = intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed);
       const reason = failureReason(error);
@@ -1903,10 +1906,10 @@ export function ProjectFileContentEditorWorkspace({
           });
           return;
         }
-        toast.success(
-          intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
-          undo,
-        );
+        failures.results.showOnStrings(segmentIds, {
+          title: intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
+          ...undo,
+        });
       } catch (error) {
         failed(error);
         throw error;
@@ -1952,11 +1955,13 @@ export function ProjectFileContentEditorWorkspace({
             isSaving: isSavingSourceText,
             onSave: async ({ segmentId, sourceText, keepApproved }) => {
               await setSourceText({ externalStringId: segmentId, sourceText, keepApproved });
-              toast.success(intl.formatMessage(contentEditorSourceTextEditorMessages.saved));
+              failures.results.showOnString(segmentId, {
+                title: intl.formatMessage(contentEditorSourceTextEditorMessages.saved),
+              });
             },
           }
         : null,
-    [editorBehavior, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
+    [editorBehavior, failures, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
   );
 
   const livePreview = useProjectLivePreview({
@@ -2044,7 +2049,9 @@ export function ProjectFileContentEditorWorkspace({
       } catch (error) {
         throw new Error(intl.formatMessage(mqmErrorFailureMessage(error)), { cause: error });
       }
-      toast.success(intl.formatMessage(qaMqmMessages.errorAdded));
+      failures.results.showOnString(segmentId, {
+        title: intl.formatMessage(qaMqmMessages.errorAdded),
+      });
       await Promise.all(
         [
           "project-qa-reports",
@@ -2056,6 +2063,7 @@ export function ProjectFileContentEditorWorkspace({
     },
     [
       contentEditorFile?.segments,
+      failures,
       goSvcClient,
       intl,
       isNativeProject,
@@ -3236,11 +3244,11 @@ export function ProjectFileContentEditorWorkspace({
                         onProgress,
                       });
                       keyTags.onSaved();
-                      toast.success(
-                        intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
+                      failures.results.showOnStrings(keyTags.stringIds, {
+                        title: intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
                           count: updatedCount,
                         }),
-                      );
+                      });
                     }}
                   />
                 ) : null}

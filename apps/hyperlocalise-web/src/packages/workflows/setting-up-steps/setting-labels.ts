@@ -15,7 +15,7 @@ import type { MessageDescriptor } from "react-intl";
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 
 import { decideFieldsMessages as decideMessages } from "./decide-fields.messages";
-import { sourceUploadFieldsMessages as sourceUploadMessages } from "./source-upload-fields.messages";
+import { sourceUploadFieldsMessages as sourceUploadMessages } from "@/packages/workflows/choosing-source-files/source-upload-fields.messages";
 import { settingUpStepsMessages as messages } from "./setting-up-steps.messages";
 import { applyJobTemplateMessages as jobTemplateMessages } from "./apply-job-template.messages";
 import { workScopeMessages } from "@/packages/workflows/choosing-work/work-scope.messages";

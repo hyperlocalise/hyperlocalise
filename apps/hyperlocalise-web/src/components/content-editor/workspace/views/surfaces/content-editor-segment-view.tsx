@@ -31,7 +31,7 @@ import {
   useContentEditorSegmentStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
+import { ContentEditorEditorPanelSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import {
   readViewInputs,
   selectAiRecommendationFailure,

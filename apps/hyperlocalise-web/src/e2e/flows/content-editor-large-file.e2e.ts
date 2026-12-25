@@ -17,6 +17,7 @@ import { sideBySideMessages } from "../../packages/content-editor/editing-side-b
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { selectionResult } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
@@ -87,11 +88,12 @@ describe("the content editor on a large file", () => {
       // offers to list the untranslated strings instead.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-      const notice = page.locator("[data-sonner-toast]").filter({
-        hasText: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+      const notice = selectionResult(
+        page,
+        uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
           count: NEAR_END - 2 * PAGE_SIZE,
         }),
-      });
+      );
       await notice
         .getByRole("button", {
           name: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),

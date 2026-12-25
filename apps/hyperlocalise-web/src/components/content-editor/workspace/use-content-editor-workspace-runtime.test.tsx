@@ -908,7 +908,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
   });
 
   it("offers the untranslated list when the next untranslated string is too far down", async () => {
-    const info = vi.spyOn(toast, "info");
+    // Without the page on screen the result falls back to a toast.
+    const told = vi.spyOn(toast, "warning");
     const onQueueFilterChange = vi.fn();
     const { result, store } = renderController(undefined, {
       hasMoreQueue: true,
@@ -923,14 +924,14 @@ describe("useContentEditorWorkspaceRuntime", () => {
       result.current.dependencies.navigation.onNextUntranslatedSegment?.();
     });
 
-    expect(info).toHaveBeenCalledWith(
+    expect(told).toHaveBeenCalledWith(
       "The next untranslated string is 52,000 strings further down",
       expect.objectContaining({ action: expect.objectContaining({ label: "Show untranslated" }) }),
     );
-    const { action } = info.mock.lastCall![1] as unknown as { action: { onClick: () => void } };
+    const { action } = told.mock.lastCall![1] as unknown as { action: { onClick: () => void } };
     action.onClick();
     expect(onQueueFilterChange).toHaveBeenCalledWith("untranslated");
-    info.mockRestore();
+    told.mockRestore();
   });
 
   it("does not re-select when focusing the current dirty segment", () => {

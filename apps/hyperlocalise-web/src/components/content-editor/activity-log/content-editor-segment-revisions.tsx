@@ -11,11 +11,13 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
@@ -96,6 +98,8 @@ export function SegmentRevisions({
 
   const restoreFailure = useFailureNotice();
   const undoFailure = useFailureNotice();
+  const done = useDoneMark();
+  const undone = useSelectionResult();
   const showError = (place: FailureNoticeState, title: MessageDescriptor, error: unknown) => {
     const code = errorCode(error);
     const message =
@@ -114,13 +118,14 @@ export function SegmentRevisions({
   const items = revisions.data?.pages.flatMap((page) => page.revisions);
   const currentId = items?.find((revision) => revision.isCurrent)?.id;
 
-  const clearFailures = () => {
+  const clearResults = () => {
+    undone.clear();
     restoreFailure.clear();
     undoFailure.clear();
   };
 
   const restore = useMutation({
-    onMutate: clearFailures,
+    onMutate: clearResults,
     mutationFn: (revisionId: string) =>
       scope.client.cat.restoreSegmentRevision(
         scope.organizationSlug,
@@ -129,21 +134,24 @@ export function SegmentRevisions({
         revisionId,
         { sourcePath, targetLocale, expectedCurrentRevisionId: currentId },
       ),
-    onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
     onError: (error) => showError(restoreFailure, messages.restoreFailed, error),
-    onSettled: () => refreshEditor({ segmentIds: [segmentId] }),
+    onSettled: async (_result, error) => {
+      await refreshEditor({ segmentIds: [segmentId] });
+      // Once it is in the list, as the current version.
+      if (!error) done.show(intl.formatMessage(doneMarkMessages.restored));
+    },
   });
 
   const undo = useMutation({
-    onMutate: clearFailures,
+    onMutate: clearResults,
     mutationFn: (operationId: string) =>
       scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
     onSuccess: (result) => {
       const skipped =
         result.skippedChangedCount + result.skippedLockedCount + result.skippedSourceReviewCount;
-      toast.success(intl.formatMessage(messages.undoDone, { count: result.restoredCount }), {
-        description:
-          skipped > 0 ? intl.formatMessage(messages.undoSkipped, { count: skipped }) : undefined,
+      undone.show({
+        title: intl.formatMessage(messages.undoDone, { count: result.restoredCount }),
+        reasons: skipped > 0 ? [intl.formatMessage(messages.undoSkipped, { count: skipped })] : [],
       });
     },
     onError: (error) => showError(undoFailure, messages.undoFailed, error),
@@ -163,12 +171,17 @@ export function SegmentRevisions({
       onRestore={(versionId) => restore.mutate(versionId)}
       onUndo={taskScoped ? undefined : (operationId) => undo.mutate(operationId)}
       noticeOf={(version) =>
-        restore.variables === version.id && restoreFailure.notice
-          ? restoreFailure.notice
-          : undo.variables === version.operationId
-            ? undoFailure.notice
-            : null
+        restore.variables === version.id && restoreFailure.notice ? (
+          restoreFailure.notice
+        ) : undo.variables === version.operationId ? (
+          undone.shown ? (
+            <SelectionResultNotice result={undone.shown} onDismiss={undone.clear} />
+          ) : (
+            undoFailure.notice
+          )
+        ) : null
       }
+      currentMark={done.markAt()}
       onLoadMore={revisions.hasNextPage ? () => void revisions.fetchNextPage() : undefined}
       isLoadingMore={revisions.isFetchingNextPage}
     />

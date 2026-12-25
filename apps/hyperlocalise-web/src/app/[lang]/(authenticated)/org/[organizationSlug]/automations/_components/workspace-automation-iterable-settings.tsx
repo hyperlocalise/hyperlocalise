@@ -28,7 +28,7 @@ import {
   uniqueLocales,
 } from "@/packages/automations/choosing-content/source-language-field";
 
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { automationEditorMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 function toggleId(ids: string[], id: string): string[] {
@@ -83,9 +83,7 @@ export function WorkspaceAutomationIterableSettings({
         error={errors.iterableSourceLocale}
         unavailable={
           hasProject ? null : (
-            <FormattedMessage
-              {...workspaceAutomationFormMessages.chooseProjectForIterableSourceLocale}
-            />
+            <FormattedMessage {...automationEditorMessages.chooseProjectForIterableSourceLocale} />
           )
         }
         onChange={(locale) => onChange({ ...form, iterableSourceLocale: locale })}

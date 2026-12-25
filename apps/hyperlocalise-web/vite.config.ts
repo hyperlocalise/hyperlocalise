@@ -226,10 +226,6 @@ export default defineConfig({
         files: [
           // Tests and stories raise a toast to look at the toast.
           "**/*.{stories,test,browser}.{ts,tsx}",
-          // Still to do, once the rest of the editor has moved into packages (HL-2391).
-          "src/components/content-editor/**",
-          "src/packages/content-editor/**",
-          "**/files/_components/project-file-content-editor-page-content.tsx",
         ],
         rules: { "hyperlocalise/no-success-toast": "off" },
       },
@@ -242,6 +238,7 @@ export default defineConfig({
           // Counts inside pickers, where there are no rows to act on.
           "**/automations/_components/**",
           "src/packages/automations/choosing-content/**",
+          "src/packages/workflows/choosing-source-files/**",
         ],
         rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
       },

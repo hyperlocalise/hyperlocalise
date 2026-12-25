@@ -35,10 +35,10 @@ import { translationActionsMessages } from "../../packages/content-editor/writin
 import { noStringsReasonMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorLayoutStorageKey } from "@/components/content-editor/workspace/views/content-editor-workspace-layout-model";
+import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";

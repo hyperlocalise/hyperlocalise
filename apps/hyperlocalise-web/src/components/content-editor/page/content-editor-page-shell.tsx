@@ -21,7 +21,7 @@ import { ContentEditorPageBody } from "@/packages/content-editor/opening-files/p
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
-import { CONTENT_EDITOR_FILES_LAYOUT } from "@/components/content-editor/workspace/views/content-editor-view-layouts";
+import { CONTENT_EDITOR_FILES_LAYOUT } from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/views/content-editor-view-outlet";
 import { cn } from "@/lib/primitives/cn";
 
@@ -33,8 +33,9 @@ export type ContentEditorPageActions = {
   onSelectAllFiles?: () => void;
   onLocaleChange: (locale: string) => void;
   onRepositoryChange?: (repositoryFullName: string, destinationSourcePath?: string) => void;
-  /** Hides a native file from the files panel for everyone, or brings it back. Managers only. */
-  onSetFileHidden?: (sourcePath: string, hidden: boolean) => void;
+  /** Hides a native file from the files panel for everyone, or brings it back. Managers only.
+   * Says whether it worked. */
+  onSetFileHidden?: (sourcePath: string, hidden: boolean) => Promise<boolean>;
 };
 
 export const ContentEditorPageShell = observer(function ContentEditorPageShell({

@@ -33,7 +33,7 @@ import {
   type AutomationAssistantValue,
 } from "./automation-assistant-provider";
 import { describeAssistantEdit, describeAssistantReply } from "./automation-assistant-words";
-import { useAutomationAssistantShortcut } from "./use-automation-power-shortcuts";
+import { useAutomationAssistantShortcut } from "./use-automation-assistant-shortcut";
 
 const FAILURE_MESSAGES = {
   turn_in_progress: messages.turnInProgress,

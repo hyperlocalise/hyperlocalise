@@ -19,7 +19,7 @@ import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 

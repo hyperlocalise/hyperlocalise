@@ -15,11 +15,13 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { stepSummaryMessages as summaryMessages } from "@/packages/workflows/arranging-steps/step-summary.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
 import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
 import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
 import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
 import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { workflowEditorMessages } from "@/packages/workflows/editing-workflows/workflow-editor.messages";
 import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
@@ -205,9 +207,11 @@ async function latestRunId(workflowId: string) {
 async function runTest(page: Page, workflowId: string, { mocked = false } = {}) {
   const before = await latestRunId(workflowId);
   if (!mocked) {
-    await page.getByRole("button", { name: uiText(messages.testSettings), exact: true }).click();
+    await page
+      .getByRole("button", { name: uiText(workflowEditorMessages.testSettings), exact: true })
+      .click();
     const runForReal = page.getByRole("button", {
-      name: uiText(messages.testSettingsRunEverythingForReal),
+      name: uiText(workflowEditorMessages.testSettingsRunEverythingForReal),
       exact: true,
     });
     // Disabled when every step already runs for real.
@@ -480,9 +484,12 @@ describe("the Promote to Master TM workflow step", () => {
       await attachMemoryWithRole(project, fresh.id, "master", { priority: 3 });
       await openEditor(page, project.organizationSlug, workflowId);
       await nodeCard(page, "promote").click();
-      await page.getByRole("tab", { name: uiText(messages.testTab) }).click();
+      await page.getByRole("tab", { name: uiText(changingStepSettingsMessages.testTab) }).click();
       await page
-        .getByRole("button", { name: uiText(messages.testDataFillExamples), exact: true })
+        .getByRole("button", {
+          name: uiText(testingStepsMessages.testDataFillExamples),
+          exact: true,
+        })
         .click();
       run = await runTest(page, workflowId, { mocked: true });
       expect(run.mode).toBe("mock");

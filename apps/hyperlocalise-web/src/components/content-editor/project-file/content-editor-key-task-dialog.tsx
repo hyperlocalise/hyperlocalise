@@ -21,13 +21,13 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { JobsIcon } from "@/components/ui/app-icons";
 import { DatePickerButton } from "@/components/ui/date-input";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
@@ -96,6 +96,7 @@ export function ContentEditorKeyTaskDialog({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const failure = useFailureNotice();
+  const results = useContentEditorResults();
   const { clear: clearFailure } = failure;
   const [mode, setMode] = useState<TaskMode>("new");
   const [overwriteUnapproved, setOverwriteUnapproved] = useState(false);
@@ -174,23 +175,6 @@ export function ContentEditorKeyTaskDialog({
         : mode === "new"
           ? await createTask()
           : await addToTask();
-      toast.success(
-        intl.formatMessage(
-          isAi ? messages.aiStarted : mode === "new" ? messages.created : messages.added,
-          {
-            count: job.count,
-          },
-        ),
-        {
-          action: {
-            label: intl.formatMessage(isAi ? messages.openJob : messages.openTask),
-            onClick: () =>
-              onOpenTask(
-                `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`,
-              ),
-          },
-        },
-      );
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
@@ -206,6 +190,19 @@ export function ContentEditorKeyTaskDialog({
       }
       onOpenChange(false);
       onSaved?.();
+      results.showOnStrings(stringIds, {
+        title: intl.formatMessage(
+          isAi ? messages.aiStarted : mode === "new" ? messages.created : messages.added,
+          { count: job.count },
+        ),
+        action: {
+          label: intl.formatMessage(isAi ? messages.openJob : messages.openTask),
+          onClick: () =>
+            onOpenTask(
+              `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`,
+            ),
+        },
+      });
     } catch (error) {
       failure.show(intl.formatMessage(isAi ? messages.aiFailed : messages.failed), error);
     } finally {

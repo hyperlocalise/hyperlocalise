@@ -25,7 +25,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { brazeConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/braze-connection-panel.messages";
 import { brazePushUiMessages as pushMessages } from "@/lib/braze/braze-push-ui.messages";
 import { BRAZE_PIPES_SLUG, resolveBrazeRestBaseUrl } from "@/lib/braze/constants";

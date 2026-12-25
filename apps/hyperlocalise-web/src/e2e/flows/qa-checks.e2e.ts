@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaCustomChecksMessages } from "@/packages/qa/setting-checks/adding-checks/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "../../packages/content-editor/showing-checks/format-checks.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";

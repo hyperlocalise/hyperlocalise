@@ -16,7 +16,7 @@ Saving changes a draft and increments its revision. Save and publish API request
 
 How a step's settings panel and its test data are meant to work: [docs/adr/2026-10-15-visual-workflow-step-settings-and-test-data-design.md](../../../../../docs/adr/2026-10-15-visual-workflow-step-settings-and-test-data-design.md).
 
-Editor files are in `src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/`. Other paths are relative to this folder.
+The editor's parts are in `src/packages/workflows/`. The app's files that load and save for them are in `src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/`. Other paths are relative to this folder.
 
 Every node:
 
@@ -24,7 +24,7 @@ Every node:
 - **Catalog:** the entry, default config, card size, and subtitle in `catalog/node-catalog.ts`.
 - **Data contract:** inputs, outputs, and a mock sample in `catalog/node-contracts.ts`. The card's data ports and the port marks on the settings form are drawn from this: a setting whose name is an input in the contract shows its port, the fields of earlier steps and, when wired, its source.
 - **Runtime:** `runtime/execute-node.ts` for an action; `runtime/execute-logic-node.ts` and `runtime/interpreter.ts` for control flow. An action with outside effects also belongs in `validation/retry-idempotency.ts`.
-- **Editor:** `titleFor` and `hintFor` in `src/packages/workflows/adding-steps/step-picker.tsx`, `titleMessage` in `src/packages/workflows/arranging-steps/drawing-steps/step-card.tsx`, and the settings form in `visual-workflow-config-panel.tsx`, which is the panel's Configuration tab.
+- **Editor:** `titleFor` and `hintFor` in `src/packages/workflows/adding-steps/step-picker.tsx`, `titleMessage` in `src/packages/workflows/arranging-steps/drawing-steps/step-card.tsx`, and the settings form in `src/packages/workflows/changing-step-settings/step-settings.tsx`, which is the panel's Configuration tab.
 
 A node with one execution output needs nothing else on the card. A node with several:
 
@@ -44,7 +44,7 @@ On the card:
 Undo and marks on the canvas:
 
 - The editor keeps the name, nodes, and edges on one undo stack (`editor/visual-workflow-undo.ts`). A new node gets undo and its tooltip wording without extra code.
-- Change the graph through `commit` (records a step) or `place` (no step) in `visual-workflow-editor.tsx`. State kept beside the graph is not undone.
+- Change the graph through `commit` (records a step) or `place` (no step) in `src/packages/workflows/editing-workflows/workflow-editor.tsx`. State kept beside the graph is not undone.
 - Keep what a person sets on a step in `config`, `inputs`, `outputFields`, or `collect`. `visualWorkflowStepSettings` reads those four to mark a step that changed while it was not selected.
 - A value that a test run writes to a node's data must be left out in `nodeSettings`, as `runStatus` and `lastOutput` are. Otherwise a test run records undo steps.
 - A mark on a step reaches the card through the canvas actions context (`issueNodeIds`, `freshNodeIds`), not through the node's data, because undo compares that data.
@@ -60,7 +60,7 @@ Settings and test data:
 
 - Draw a setting that is an input in the contract with `WorkflowBoundField` and `connectedInputProps(name)`. That gives it its port mark, the Insert menu and `{{` field list, a TipTap box that keeps the fields it reads as pills (`WorkflowTemplateEditor`) and, when wired, its source with Disconnect. A plain input gets none of these.
 - Name an input that only a wire can feed `value.<name>` in the contract. The form lists it as a row that asks for a wire, so it needs no form field.
-- A node with nothing to set up goes in the empty-settings check of the Configuration tab in `visual-workflow-config-panel.tsx`, beside `trigger.manual` and `logic.try_catch`.
+- A node with nothing to set up goes in the empty-settings check of the Configuration tab in `src/packages/workflows/changing-step-settings/step-settings.tsx`, beside `trigger.manual` and `logic.try_catch`.
 - Mark the node in `MOCKABLE` in `editor/visual-workflow-test-data.ts`, which is typed over every step type, so a new type does not compile until it is there. `true` is for a step whose result comes from outside the run: a trigger, or a step that calls out. It gets a Test tab with a box per declared output, and Fill with examples starts from its contract `mock`. `false` is for a step the run works out from its inputs, in a test as in a live run; it has no test data. A step marked `false` must be handled by `runtime/execute-logic-node.ts` or settled by the run engine, as Wait and Merge are. A test checks this, because otherwise a test run would make its result up.
 - In a test run, each mockable step other than a trigger uses its test data, runs for real, or fails with an error the Test tab sets. The failure goes through the step's On error setting. A step runs for real only when it is listed in the run's `realNodeIds`: `runtime/durable-slice.ts` then fetches its credentials and calls the real executor. Every other step goes to `runtime/mock-executor.ts`. When every mockable step runs for real, the test is sent as a live run.
 - The test data and these choices are saved with the draft, encrypted, in `visual_workflows.encrypted_test_setup`, by the draft's own update in `updateVisualWorkflow`, so both share its revision check. They are never published. A run records the steps it ran for real in `visual_workflow_runs.real_node_ids`.

@@ -102,6 +102,31 @@ describe("ContentEditorResults", () => {
     expect(page()).toBeEmptyDOMElement();
   });
 
+  it("goes away with its Undo on a string, because it covers the next one", () => {
+    show(failures);
+    const action = { label: "Undo", onClick: vi.fn() };
+    act(() => failures.results.showOnStrings(["a"], { title: "Source approved", action }));
+    pass(4000);
+    expect(string()).toHaveTextContent("Source approved");
+    pass(4000);
+    expect(string()).toBeEmptyDOMElement();
+  });
+
+  it("shows under the toolbar for several strings", () => {
+    show(failures);
+    act(() => failures.results.showOnStrings(["a", "b"], { title: "Tags changed" }));
+    expect(page()).toHaveTextContent("Tags changed");
+    expect(string()).toBeEmptyDOMElement();
+  });
+
+  it("tells something to know, then goes away", () => {
+    show(failures);
+    act(() => failures.results.tellOnPage("Filters were cleared"));
+    expect(page()).toHaveTextContent("Filters were cleared");
+    pass(8000);
+    expect(page()).toBeEmptyDOMElement();
+  });
+
   it("falls back to a toast without the editor", () => {
     failures.results.showOnString("a", { title: "Sent back" });
     expect(toast.success).toHaveBeenCalledWith("Sent back", {

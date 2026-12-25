@@ -44,6 +44,6 @@ export async function waitForDoneOrToast(page: Page, message: MessageDescriptor)
 }
 
 /** The line in the bar of selected rows that says what an action did to them. */
-export function selectionResult(page: Page | Locator, text: RegExp) {
+export function selectionResult(page: Page | Locator, text: string | RegExp) {
   return page.locator('[data-slot="selection-result"]').filter({ hasText: text });
 }

@@ -30,7 +30,7 @@ import { rowChecksMessages } from "../../packages/content-editor/showing-checks/
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";

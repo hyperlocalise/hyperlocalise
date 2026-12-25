@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
 import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
-import { contentEditorLinkedIssuesDialogMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { contentEditorLinkedIssuesDialogMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 

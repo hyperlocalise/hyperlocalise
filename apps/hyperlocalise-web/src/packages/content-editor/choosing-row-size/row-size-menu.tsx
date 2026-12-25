@@ -1,0 +1,109 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { RowsIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+import {
+  isContentEditorDensity,
+  type ContentEditorDensity,
+} from "@/packages/content-editor/browsing-strings/row-density";
+import { contentEditorRowSizeMessages as messages } from "./row-size.messages";
+
+/** Row size, One line per string, and the match column where strings have memory matches. */
+export function ContentEditorRowSizeMenu({
+  rowSize,
+  onRowSizeChange,
+  oneLine,
+  onOneLineChange,
+  matchColumn,
+}: {
+  rowSize: ContentEditorDensity;
+  onRowSizeChange: (rowSize: ContentEditorDensity) => void;
+  oneLine: boolean;
+  onOneLineChange: (oneLine: boolean) => void;
+  /** Left out where the strings have no memory matches. */
+  matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
+}) {
+  const intl = useIntl();
+  const label = intl.formatMessage(messages.menuTrigger);
+
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" variant="outline" size="icon-compact" aria-label={label} />
+              }
+            />
+          }
+        >
+          <RowsIcon className="size-3.5" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" width="sm">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            <FormattedMessage {...messages.rowSizeGroup} />
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={rowSize}
+            onValueChange={(value) => {
+              const next = String(value);
+              if (isContentEditorDensity(next)) {
+                onRowSizeChange(next);
+              }
+            }}
+          >
+            <DropdownMenuRadioItem value="comfortable" closeOnSelect>
+              <FormattedMessage {...messages.comfortable} />
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="compact" closeOnSelect>
+              <FormattedMessage {...messages.compact} />
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem checked={oneLine} onCheckedChange={onOneLineChange}>
+          <FormattedMessage {...messages.oneLine} />
+        </DropdownMenuCheckboxItem>
+        {matchColumn ? (
+          <DropdownMenuCheckboxItem
+            checked={matchColumn.shown}
+            onCheckedChange={matchColumn.onChange}
+          >
+            <FormattedMessage {...messages.tmMatchColumn} />
+          </DropdownMenuCheckboxItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

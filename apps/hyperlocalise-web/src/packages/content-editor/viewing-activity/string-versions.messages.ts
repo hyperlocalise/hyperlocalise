@@ -86,11 +86,6 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "NPC+HNEkmS",
     description: "Restore button label while the restore is saving",
   },
-  restored: {
-    defaultMessage: "Version restored.",
-    id: "ifCgEWtzX/",
-    description: "Toast after an earlier version of a translation is put back",
-  },
   restoreConflict: {
     defaultMessage:
       "The translation changed since you opened it. Check the latest version and try again.",

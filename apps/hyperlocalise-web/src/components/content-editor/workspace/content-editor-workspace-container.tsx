@@ -71,7 +71,7 @@ import {
   useContentEditorWorkspaceRuntime,
   type UseCatWorkspaceRuntimeInput,
 } from "./use-content-editor-workspace-runtime";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {

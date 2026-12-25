@@ -272,6 +272,7 @@ describe("path builders", () => {
     expect(items.map((item) => [item.label, item.href])).toEqual([
       ["Overview", "/org/acme/projects/proj_1"],
       ["Files", "/org/acme/projects/proj_1/files"],
+      ["Sync", "/org/acme/projects/proj_1/sync"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
       ["Releases", "/org/acme/projects/proj_1/releases"],
@@ -306,7 +307,7 @@ describe("path builders", () => {
     ]);
     expect(groups.map((group) => group.items.map((item) => item.label))).toEqual([
       ["Overview"],
-      ["Files", "Content Editor"],
+      ["Files", "Sync", "Content Editor"],
       ["Branches", "Releases", "Automations"],
       ["QA", "Screenshots", "Guideline"],
       ["Jobs", "Queries", "Reports"],

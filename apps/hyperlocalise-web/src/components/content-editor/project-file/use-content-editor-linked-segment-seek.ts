@@ -12,7 +12,6 @@
  */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
@@ -207,11 +206,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
       state.done = true;
       setResult({ identity, value: { settled: true, foundKey, linkSearch } });
     };
-    const toastFound = () => {
+    const tellFound = () => {
       if (state.triedHidden) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden),
+        );
       } else if (state.clearedFilters) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
+        );
       }
     };
 
@@ -236,7 +239,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       if (!ready) return;
       if (row) {
         settle(state.confirmingKey, state.confirmingKey);
-        toastFound();
+        tellFound();
         return;
       }
       if (canReadMore) {
@@ -270,7 +273,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         if (!row) return;
         if (search.trim() === row.key || state.keySearchFailed) {
           settle(row.key, search.trim());
-          toastFound();
+          tellFound();
           return;
         }
         // Found by id or in the whole list: search for its key, so the list shows it alone.
