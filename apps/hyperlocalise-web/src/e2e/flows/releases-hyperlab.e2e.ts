@@ -272,8 +272,8 @@ describe("Releases: experiments", () => {
       );
       await revoke.getByRole("link", { name: "Old copy" }).waitFor();
       await revoke.getByRole("button", { name: uiText(changeMessages.revokeConfirm) }).click();
-      await revoke
-        .getByText(uiText(changeMessages.revokedTitle))
+      await page
+        .getByRole("alertdialog", { name: uiText(changeMessages.revokedTitle) })
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(await publicStatus(pack.manifestUrl)).toBe(404);
 
@@ -411,7 +411,9 @@ describe("Releases: who may do what", () => {
         .click();
 
       await row.getByRole("button", { name: uiText(reviewMessages.openReviewReadOnly) }).click();
-      const review = page.getByTestId("release-review-dialog");
+      const review = page.getByRole("dialog", {
+        name: uiText(reviewMessages.title, { name: "Read me" }),
+      });
       await review.getByText("Salut", { exact: true }).waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(
         await review

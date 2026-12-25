@@ -141,7 +141,7 @@ describe("DistributionDelivery", () => {
       refused(502, "availability_not_applied", "The manifest could not be updated."),
     );
     await user.click(frenchSwitch());
-    const dialog = within(await screen.findByRole("dialog"));
+    const dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByText(/^fr-FR will get the strings bundled/)).toBeInTheDocument();
     expect(await dialog.findByText(/Checkout copy/)).toBeInTheDocument();
     await user.click(dialog.getByRole("button", { name: /^Turn off French/ }));

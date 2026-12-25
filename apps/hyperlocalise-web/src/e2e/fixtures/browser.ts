@@ -356,7 +356,10 @@ export async function waitForSettledPage(page: Page) {
  * hydrates, and a click that lands before hydration does nothing.
  */
 export async function openDialog(page: Page, trigger: Locator, dialogName: string) {
-  const dialog = page.getByRole("dialog", { name: dialogName });
+  // A question is an `alertdialog`.
+  const dialog = page
+    .getByRole("dialog", { name: dialogName })
+    .or(page.getByRole("alertdialog", { name: dialogName }));
   for (let attempt = 0; attempt < DIALOG_OPEN_ATTEMPTS; attempt += 1) {
     await dismissUpdateAnnouncer(page, 0);
     await trigger.click();
