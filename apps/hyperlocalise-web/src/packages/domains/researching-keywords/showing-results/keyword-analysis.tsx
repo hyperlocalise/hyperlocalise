@@ -13,14 +13,13 @@
  * Version 2.0 or later.
  */
 import { useIntl } from "react-intl";
-import { useMemo, type ReactNode } from "react";
-import { toJS } from "mobx";
-import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ChartEmpty } from "@/components/ui/chart-state";
 import { NumberSource } from "@/components/ui/estimate";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { LineChart } from "@/components/ui/line-chart";
 import { Text, Title } from "@/components/ui/typography";
 
 import type { KeywordIdea, SerpResult } from "../keyword-idea";
@@ -44,8 +43,10 @@ export function KeywordAnalysis({
 }) {
   const intl = useIntl();
   const t = intl.formatMessage;
-  // Recharts freezes the data it is given, and MobX throws when an observable array is frozen.
-  const history = useMemo(() => toJS(keyword?.monthlySearches ?? []), [keyword]);
+  const history = keyword?.monthlySearches ?? [];
+  const monthDate = (month: string) => new Date(`${month}-01T00:00:00Z`);
+  const fullMonth = { month: "long", year: "numeric", timeZone: "UTC" } as const;
+  const [first, last] = [history[0], history.at(-1)];
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0" aria-label={t(messages.serp)}>
       <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
@@ -55,52 +56,25 @@ export function KeywordAnalysis({
         <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
           {keyword?.keyword ?? t(messages.chooseKeyword)}
         </Box>
-        {history.length ? (
+        {first && last && history.length > 1 ? (
           <>
-            <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
-              {history[0]?.month} – {history.at(-1)?.month}
-            </Box>
             <Box paddingTop="2u">
-              <ChartContainer
-                config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
-              >
-                <LineChart
-                  data={history}
-                  accessibilityLayer
-                  margin={{ left: 0, right: 12, top: 8, bottom: 0 }}
-                >
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(month: string) =>
-                      intl.formatDate(new Date(`${month}-01T00:00:00Z`), {
-                        month: "short",
-                        timeZone: "UTC",
-                      })
-                    }
-                    minTickGap={24}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    width={42}
-                    tickFormatter={(value: number) =>
-                      intl.formatNumber(value, { notation: "compact" })
-                    }
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Line
-                    dataKey="volume"
-                    type="linear"
-                    stroke="var(--color-volume)"
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ChartContainer>
+              <LineChart
+                label={t(messages.trendsChart, {
+                  period: intl.formatDateTimeRange(
+                    monthDate(first.month),
+                    monthDate(last.month),
+                    fullMonth,
+                  ),
+                })}
+                name={t(shared.columnVolume)}
+                estimated={!sample}
+                points={history.map(({ month, volume }) => ({
+                  label: intl.formatDate(monthDate(month), { month: "short", timeZone: "UTC" }),
+                  title: intl.formatDate(monthDate(month), fullMonth),
+                  value: volume,
+                }))}
+              />
             </Box>
             {sample ? null : (
               <Box paddingTop="1u">
@@ -108,11 +82,9 @@ export function KeywordAnalysis({
               </Box>
             )}
           </>
-        ) : (
-          <p className="flex min-h-40 items-center text-sm text-muted-foreground">
-            {t(messages.noTrend)}
-          </p>
-        )}
+        ) : keyword ? (
+          <ChartEmpty title={t(messages.noTrend)} />
+        ) : null}
       </Box>
       <Box tagName="section" borderRadius="medium" border="standard">
         <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">

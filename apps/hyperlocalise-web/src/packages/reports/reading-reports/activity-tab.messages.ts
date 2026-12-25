@@ -85,6 +85,11 @@ export const activityTabMessages = defineMessages({
     defaultMessage: "{step} step · by where the text came from",
     description: "Subtitle of the finished words chart",
   },
+  nothingFinished: {
+    defaultMessage: "No words finished in these dates",
+    id: "jOPVP4/NKO",
+    description: "In place of the finished words chart when it has nothing to show",
+  },
   fromUnknown: {
     id: "3cKXuel9Qg",
     defaultMessage: "Not recorded",

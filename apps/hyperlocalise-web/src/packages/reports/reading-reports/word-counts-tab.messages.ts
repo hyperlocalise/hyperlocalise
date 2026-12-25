@@ -168,11 +168,6 @@ export const wordCountsTabMessages = defineMessages({
     description:
       "Subtitle of the match band list; unit is Words, Strings, Characters or Characters with spaces",
   },
-  bandShare: {
-    id: "rc40kfyukr",
-    defaultMessage: "{band}: {count}, {share}",
-    description: "Accessible text of one match band in the list: its name, count and share",
-  },
   whichWords: {
     id: "+A4wJ1M5iF",
     defaultMessage: "Which words",
