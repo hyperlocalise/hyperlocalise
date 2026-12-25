@@ -415,6 +415,8 @@ async function expectPaid(
 ) {
   const page = getE2ePage();
   await openReport(page, w().project.organizationSlug, "contributors", {
+    // Post-edits and proofreads are both reviews. The report opens on translations.
+    step: "review",
     range: "custom",
     from,
     to,
