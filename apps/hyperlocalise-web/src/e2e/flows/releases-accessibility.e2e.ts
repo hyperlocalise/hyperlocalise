@@ -19,13 +19,6 @@
 import type { Locator, Page } from "playwright";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createDistributionDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/create-distribution-dialog.messages";
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-settings-dialog.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
-import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
@@ -59,6 +52,14 @@ import {
   signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { createDistributionDialogMessages as createMessages } from "@/packages/releases/setting-up-distributions/create-distribution-dialog.messages";
+import { distributionFieldsMessages } from "@/packages/releases/setting-up-distributions/distribution-fields.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 120_000;
 
@@ -78,27 +79,27 @@ describe("Releases: keyboard and announcements", () => {
       await openReleases(page, project);
       await expectFocusReturns(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.addButton) }),
-        uiText(tabMessages.dialogTitle),
+        page.getByRole("button", { name: uiText(distributionsMessages.addButton) }),
+        uiText(createMessages.dialogTitle),
       );
       await expectFocusReturns(
         page,
         page.getByRole("button", {
-          name: uiText(settingsMessages.openSettingsLabel, { name: "Keyboard" }),
+          name: uiText(distributionsMessages.openSettingsLabel, { name: "Keyboard" }),
         }),
         uiText(settingsMessages.title),
       );
       await expectFocusReturns(
         page,
-        page.getByRole("button", { name: uiText(reviewMessages.openReview), exact: true }),
+        page.getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true }),
         uiText(reviewMessages.title, { name: "Keyboard" }),
       );
 
       await openReleases(page, project, { distribution: id });
       for (const [button, title] of [
         [detailMessages.move, uiText(changeMessages.moveTitle, { name: "Keyboard" })],
-        [tabMessages.rotate, uiText(changeMessages.rotateTitle)],
-        [tabMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
+        [changeMessages.rotate, uiText(changeMessages.rotateTitle)],
+        [detailMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
       ] as const) {
         await expectFocusReturns(
           page,
@@ -118,8 +119,8 @@ describe("Releases: keyboard and announcements", () => {
     await openReleases(page, project);
     const alert = (text: string) => errorAlerts(page).filter({ hasText: text });
 
-    await page.getByRole("button", { name: uiText(tabMessages.addButton) }).click();
-    const create = page.getByRole("dialog", { name: uiText(tabMessages.dialogTitle) });
+    await page.getByRole("button", { name: uiText(distributionsMessages.addButton) }).click();
+    const create = page.getByRole("dialog", { name: uiText(createMessages.dialogTitle) });
     await create.getByRole("button", { name: uiText(createMessages.create) }).click();
     for (const problem of [
       createMessages.nameRequired,
@@ -128,7 +129,7 @@ describe("Releases: keyboard and announcements", () => {
     ]) {
       await alert(uiText(problem)).waitFor();
     }
-    await create.getByRole("button", { name: uiText(tabMessages.cancel) }).click();
+    await create.getByRole("button", { name: uiText(changeMessages.cancel) }).click();
     await create.waitFor({ state: "hidden" });
 
     const saving = "**/ota-distributions/*";
@@ -137,11 +138,13 @@ describe("Releases: keyboard and announcements", () => {
     );
     await page
       .getByRole("button", {
-        name: uiText(settingsMessages.openSettingsLabel, { name: "Errors" }),
+        name: uiText(distributionsMessages.openSettingsLabel, { name: "Errors" }),
       })
       .click();
     const settings = page.getByRole("dialog", { name: uiText(settingsMessages.title) });
-    const name = settings.getByRole("textbox", { name: uiText(tabMessages.nameLabel) });
+    const name = settings.getByRole("textbox", {
+      name: uiText(distributionFieldsMessages.nameLabel),
+    });
     await name.fill("Renamed");
     await settings.getByRole("button", { name: uiText(settingsMessages.save) }).click();
     await alert(uiText(settingsMessages.saveFailedTitle)).waitFor();
@@ -155,7 +158,7 @@ describe("Releases: keyboard and announcements", () => {
       route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
     );
     await page
-      .getByRole("button", { name: uiText(reviewMessages.openReview), exact: true })
+      .getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true })
       .click();
     const failed = alert(uiText(reviewMessages.loadFailed));
     await failed.waitFor({ timeout: RELEASE_TIMEOUT_MS });
@@ -257,7 +260,7 @@ describe("Releases: layout", () => {
     await expectDialogFits(
       page,
       settings,
-      settings.getByRole("button", { name: uiText(tabMessages.cancel) }),
+      settings.getByRole("button", { name: uiText(changeMessages.cancel) }),
     );
   });
 
@@ -322,7 +325,7 @@ describe("Releases: layout", () => {
       expect(first.x).toBeGreaterThan(last.x);
       await expectNoSidewaysScroll(page);
       await page
-        .getByRole("button", { name: uiText(reviewMessages.openReview), exact: true })
+        .getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true })
         .click();
       const mirrored = page.getByRole("dialog", {
         name: uiText(reviewMessages.title, { name: "Arabic" }),

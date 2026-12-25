@@ -14,14 +14,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import type { OtaDelivery } from "@/lib/ota/delivery";
+import { distributionDeliveryMessages as messages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import type {
+  LocaleChange,
+  LocaleChangeResult,
+  MappingRule,
+} from "@/packages/releases/delivering-languages/language-delivery";
 
-import { distributionDeliveryMessages as messages } from "./distribution-delivery.messages";
-import {
-  distributionsApi,
-  requireOk,
-  type CachePurge,
-  type DistributionsScope,
-} from "./distributions-api";
+import { distributionsApi, type DistributionsScope, requireOk } from "./distributions-api";
 
 export function deliveryQueryKey(scope: DistributionsScope, distributionId?: string) {
   const key = ["ota-distribution-delivery", scope.organizationSlug, scope.projectId];
@@ -44,19 +44,12 @@ export function useDeliveryQuery(scope: DistributionsScope, distributionId: stri
   });
 }
 
-export type LocaleChangeResult = {
-  delivery: OtaDelivery;
-  /** False when the locale is not live yet, so the change waits for the next release. */
-  appliedToLiveRelease: boolean;
-  cachePurge: CachePurge;
-};
-
 export async function updateLocale(
   scope: DistributionsScope & { distributionId: string },
   locale: string,
-  change: { enabled: boolean } | { displayName: string | null },
+  change: LocaleChange,
   fallback: string,
-): Promise<LocaleChangeResult> {
+): Promise<LocaleChangeResult & { delivery: OtaDelivery }> {
   const response = await requireOk(
     await distributionsApi()[":distributionId"].locales[":locale"].$patch({
       param: { ...scope, locale },
@@ -64,12 +57,14 @@ export async function updateLocale(
     }),
     fallback,
   );
-  return (await response.json()) as LocaleChangeResult;
+  return (await response.json()) as LocaleChangeResult & {
+    delivery: OtaDelivery;
+  };
 }
 
 export async function saveMapping(
   scope: DistributionsScope & { distributionId: string },
-  rule: { alias: string; target: string; replaces?: string },
+  rule: MappingRule,
   fallback: string,
 ): Promise<OtaDelivery> {
   const response = await requireOk(

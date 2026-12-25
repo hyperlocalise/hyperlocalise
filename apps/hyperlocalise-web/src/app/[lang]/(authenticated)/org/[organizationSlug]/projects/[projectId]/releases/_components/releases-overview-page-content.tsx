@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GlobeIcon } from "@phosphor-icons/react";
+"use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { GlobeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
@@ -24,20 +24,24 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
+import {
+  ReleasesAccessDenied,
+  ReleasesEmpty,
+} from "@/packages/releases/browsing-distributions/releases-states";
+import { releasesStatesMessages } from "@/packages/releases/browsing-distributions/releases-states.messages";
 
 import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
 import { ReleaseDistributionsTab } from "./release-distributions-tab";
 import type { ReleasesAccess } from "./releases-access";
 import { ReleasesActivityTab } from "./releases-activity-tab";
-import { releasesOverviewMessages as messages } from "./releases-overview.messages";
 import {
-  RELEASES_TABS,
+  parseReleasesTab,
   RELEASES_TAB_SCOPE,
   RELEASES_TAB_SEARCH_PARAM,
-  parseReleasesTab,
+  RELEASES_TABS,
   type ReleasesTab,
 } from "./releases-overview-model";
-import { ReleasesAccessDenied, ReleasesEmpty } from "./releases-states";
+import { releasesOverviewMessages as messages } from "./releases-overview.messages";
 import {
   ReleasesAudiencesTab,
   ReleasesExperimentsTab,
@@ -80,7 +84,7 @@ export function ReleasesOverviewPageContent({
     window.history.replaceState(null, "", url);
   }
 
-  const title = intl.formatMessage(messages.pageTitle);
+  const title = intl.formatMessage(releasesStatesMessages.pageTitle);
 
   if (access.kind !== "ready") {
     return (

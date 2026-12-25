@@ -22,12 +22,6 @@ import { packSelectMessages } from "@/packages/hyperlab/running-experiments/pack
 import { criterionBuilderMessages } from "@/packages/hyperlab/building-audiences/criterion-builder.messages";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-settings-dialog.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
-import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import { experimentsPageMessages } from "@/packages/hyperlab/browsing-experiments/experiments-page.messages";
 import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
 import { audienceReviewDialogMessages } from "@/packages/hyperlab/building-audiences/reviewing-changes/audience-review-dialog.messages";
@@ -62,6 +56,13 @@ import {
   signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { distributionFieldsMessages } from "@/packages/releases/setting-up-distributions/distribution-fields.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 150_000;
 const JAPAN = { type: "attribute", name: "country", match: "exact", value: "JP" };
@@ -277,7 +278,7 @@ describe("Releases: experiments", () => {
       await openReleases(page, project, { distribution: pack.id });
       const revoke = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.revoke), exact: true }),
+        page.getByRole("button", { name: uiText(detailMessages.revoke), exact: true }),
         uiText(changeMessages.revokeTitle, { name: "Retired" }),
       );
       await revoke.getByRole("link", { name: "Old copy" }).waitFor();
@@ -403,26 +404,30 @@ describe("Releases: who may do what", () => {
       await openReleases(page, project);
       const row = page.getByRole("row").filter({ hasText: "Read me" });
       await row.waitFor();
-      expect(await page.getByRole("button", { name: uiText(tabMessages.addButton) }).count()).toBe(
-        0,
-      );
+      expect(
+        await page.getByRole("button", { name: uiText(distributionsMessages.addButton) }).count(),
+      ).toBe(0);
       const settings = await openDialog(
         page,
         row.getByRole("button", {
-          name: uiText(settingsMessages.openSettingsLabel, { name: "Read me" }),
+          name: uiText(distributionsMessages.openSettingsLabel, { name: "Read me" }),
         }),
         uiText(settingsMessages.title),
       );
       await settings.getByText(uiText(settingsMessages.readOnlyDescription)).waitFor();
       expect(
-        await settings.getByRole("textbox", { name: uiText(tabMessages.nameLabel) }).isDisabled(),
+        await settings
+          .getByRole("textbox", { name: uiText(distributionFieldsMessages.nameLabel) })
+          .isDisabled(),
       ).toBe(true);
       await settings
         .getByRole("button", { name: uiText(settingsMessages.close), exact: true })
         .last()
         .click();
 
-      await row.getByRole("button", { name: uiText(reviewMessages.openReviewReadOnly) }).click();
+      await row
+        .getByRole("button", { name: uiText(distributionsMessages.openReviewReadOnly) })
+        .click();
       const review = page.getByRole("dialog", {
         name: uiText(reviewMessages.title, { name: "Read me" }),
       });
@@ -435,7 +440,7 @@ describe("Releases: who may do what", () => {
 
       await openReleases(page, project, { distribution: pack.id });
       await page.getByTestId("distribution-detail").waitFor();
-      for (const label of [detailMessages.move, tabMessages.rotate, tabMessages.revoke]) {
+      for (const label of [detailMessages.move, changeMessages.rotate, detailMessages.revoke]) {
         expect(await page.getByRole("button", { name: uiText(label), exact: true }).count()).toBe(
           0,
         );

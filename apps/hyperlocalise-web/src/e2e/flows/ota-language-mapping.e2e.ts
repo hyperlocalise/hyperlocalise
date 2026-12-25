@@ -19,8 +19,6 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { distributionDeliveryMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-delivery.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OtaManifestSnapshot } from "@/lib/database/schema/ota";
 
@@ -47,6 +45,8 @@ import {
 } from "../helpers/releases-fixture";
 import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { distributionDeliveryMessages as messages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
 
 const TEST_TIMEOUT = 150_000;
 /** What an app asks for. Without a rule it gets `es-ES`, the usual region of the same language. */

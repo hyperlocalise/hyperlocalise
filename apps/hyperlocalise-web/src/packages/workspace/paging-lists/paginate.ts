@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-const PAGE_SIZE = 20;
+/** How many rows a list shows at a time. */
+export const LIST_PAGE_SIZE = 20;
 
 export type Page<T> = {
   items: T[];
@@ -22,7 +23,7 @@ export type Page<T> = {
 };
 
 /** Clamps `page` (1-based) into range so a shrinking list never shows an empty page. */
-export function paginate<T>(items: readonly T[], page: number, pageSize = PAGE_SIZE) {
+export function paginate<T>(items: readonly T[], page: number, pageSize = LIST_PAGE_SIZE) {
   const total = items.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);

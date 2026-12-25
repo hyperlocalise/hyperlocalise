@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,14 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages } from "react-intl";
 
 export const releasesOverviewMessages = defineMessages({
-  pageTitle: {
-    defaultMessage: "Releases",
-    id: "/6PHq0TbLM",
-    description: "Heading of the project Releases page",
-  },
   tabsLabel: {
     defaultMessage: "Release sections",
     id: "G3zq26gr15",
@@ -83,16 +78,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "tS6P7M9Gjj",
     description: "Explanation shown on the Releases page of a project synced from an external TMS",
   },
-  accessDeniedTitle: {
-    defaultMessage: "You don't have access to this section",
-    id: "C5CqwORM0c",
-    description: "Title shown on a Releases page section the member is not allowed to view",
-  },
-  accessDeniedDescription: {
-    defaultMessage: "Ask a workspace admin for access.",
-    id: "y0nE7U3AQm",
-    description: "Description shown on a Releases page section the member is not allowed to view",
-  },
   featureDisabledTitle: {
     defaultMessage: "Hyperlab is not turned on for this workspace",
     id: "TbLWJuzW3b",
@@ -109,35 +94,10 @@ export const releasesOverviewMessages = defineMessages({
     id: "MdL8x2L4p0",
     description: "Link from a Releases page tab to the Hyperlab introduction",
   },
-  loadError: {
-    defaultMessage: "We couldn't load this section.",
-    id: "3ehAN/aCWv",
-    description: "Error title for a Releases page section that failed to load",
-  },
-  loadErrorDescription: {
-    defaultMessage: "Your current releases are not affected. Try again.",
-    id: "dP+XQub+5g",
-    description: "Error description for a Releases page section that failed to load",
-  },
   retry: {
     defaultMessage: "Try again",
     id: "PnCg3NLRjK",
     description: "Button that reloads a Releases page section after an error",
-  },
-  noMatchesTitle: {
-    defaultMessage: "No matches",
-    id: "PfIJy2GQOf",
-    description: "Title shown when the Releases page filters match nothing",
-  },
-  noMatchesDescription: {
-    defaultMessage: "Try another search or clear the filters.",
-    id: "MX0G4+cLo3",
-    description: "Description shown when the Releases page filters match nothing",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "ffklsD9zc7",
-    description: "Button that resets the filters on the Releases page",
   },
   searchExperiments: {
     defaultMessage: "Search experiments",
@@ -199,36 +159,6 @@ export const releasesOverviewMessages = defineMessages({
     defaultMessage: "Create in Hyperlab",
     id: "P5SCdVgODD",
     description: "Button on an empty Releases page tab that opens Hyperlab to create a resource",
-  },
-  activityEmptyTitle: {
-    defaultMessage: "No release activity yet",
-    id: "DqKaV8mPZn",
-    description: "First-use title on the Releases page activity tab",
-  },
-  activityEmptyDescription: {
-    defaultMessage: "Creating, releasing, moving and revoking distributions will show up here.",
-    id: "Y3wCvMEa1j",
-    description: "First-use guidance on the Releases page activity tab",
-  },
-  activityCreated: {
-    defaultMessage: "{name} was created",
-    id: "rmslE3/5oJ",
-    description: "Releases activity entry when a distribution was created",
-  },
-  activityRevoked: {
-    defaultMessage: "{name} was revoked",
-    id: "rawGR3qzR1",
-    description: "Releases activity entry when a distribution was revoked",
-  },
-  activityMoved: {
-    defaultMessage: "{name} moved to another destination",
-    id: "jBI6kw4nRd",
-    description: "Releases activity entry when a distribution moved to another destination",
-  },
-  activityRotated: {
-    defaultMessage: "The hash of {name} was rotated",
-    id: "ljoXkGCA2x",
-    description: "Releases activity entry when a distribution's public hash was rotated",
   },
   experimentScopeLabel: {
     defaultMessage: "Show experiments of",
