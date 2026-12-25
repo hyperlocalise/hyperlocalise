@@ -28,7 +28,7 @@ import {
 } from "./crowdin-glossary-fixture";
 import { buildCrowdinProject } from "./crowdin-project-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
-import { openIntegrations } from "./pipes-fixture";
+import { closeServiceSettings, openIntegrations } from "./pipes-fixture";
 import {
   linkTmsAccount,
   linkTmsAccountButton,
@@ -108,6 +108,7 @@ export async function enableCrowdinTokens(page: Page) {
       exact: true,
     })
     .click();
+  await closeServiceSettings(page, CROWDIN);
 }
 
 /** Pastes a personal access token in the dialog behind the header's button, and sends it. */

@@ -61,8 +61,8 @@ export function integrationRow(page: Page, provider: PipesProviderSlug) {
 }
 
 /**
- * A service on the Integrations page by its name: its row, with the button that connects it and the
- * one that opens its settings, and the settings, which open beside the list.
+ * A service on the Integrations page by its name: its row, with the button that connects it, the one
+ * that repairs it and the one that opens its settings, and the settings, which open beside the list.
  */
 export function serviceRow(page: Page, name: string) {
   const row = page
@@ -74,9 +74,18 @@ export function serviceRow(page: Page, name: string) {
   return {
     row,
     connect: button(integrationRowMessages.connect),
+    reconnect: button(integrationRowMessages.reconnect),
     manage: button(integrationRowMessages.manage),
     settings: page.getByRole("dialog", { name, exact: true }),
   };
+}
+
+/** Closes the settings of a connected service, which cover the rest of the page. */
+export async function closeServiceSettings(page: Page, name: string) {
+  const { settings, manage } = serviceRow(page, name);
+  await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
+  await page.keyboard.press("Escape");
+  await settings.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
 }
 
 /** Connects HubSpot for the signed-in person on the Integrations page, which must be open. */

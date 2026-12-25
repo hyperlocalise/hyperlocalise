@@ -27,7 +27,6 @@ import { automationDetailPageContentMessages as detailMessages } from "@/app/[la
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-connection-panel.messages";
 import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/components/automation/automation-time-zone-select.messages";
@@ -407,7 +406,11 @@ describe("setting up an automation", () => {
       });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { connect: connectButton, settings } = serviceRow(page, uiText(mcpMessages.rowName));
+      const {
+        connect: connectButton,
+        manage,
+        settings,
+      } = serviceRow(page, uiText(mcpMessages.rowName));
       await connectButton.click(SERVER_WORK);
       const field = (label: string) => settings.getByLabel(label, { exact: true });
       await field(uiText(mcpMessages.displayNameLabel)).fill("Term bank");
@@ -417,7 +420,8 @@ describe("setting up an automation", () => {
         field(uiText(mcpMessages.authKindLabel)),
         uiText(mcpMessages.authBearer),
       );
-      await field(uiText(mcpMessages.bearerTokenLabel)).fill(token);
+      // The list of the select before it closes slowly, and is named by its choice "Bearer token".
+      await field(uiText(mcpMessages.bearerTokenLabel)).and(settings.locator("input")).fill(token);
       await settings.getByRole("button", { name: uiText(mcpMessages.save), exact: true }).click();
       await settings
         .getByText(uiText(mcpMessages.tokenConfigured, { suffix: `••••${token.slice(-4)}` }))
@@ -512,9 +516,7 @@ describe("setting up an automation", () => {
       // The admin ticks one tool.
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      await settings
-        .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
-        .click(SERVER_WORK);
+      await manage.click(SERVER_WORK);
       const termBank = settings.getByRole("listitem").filter({ hasText: "Term bank" });
       const toggle = termBank.getByRole("button", {
         name: uiText(mcpToolsMessages.chooseTools),

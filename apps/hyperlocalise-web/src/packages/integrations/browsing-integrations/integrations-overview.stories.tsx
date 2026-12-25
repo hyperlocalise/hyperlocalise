@@ -191,5 +191,6 @@ export const ConnectingFailed: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("alert")).toHaveTextContent("Crowdin account link failed");
+    await expect(canvas.getByText("Sign in to Crowdin again.")).toBeVisible();
   },
 };

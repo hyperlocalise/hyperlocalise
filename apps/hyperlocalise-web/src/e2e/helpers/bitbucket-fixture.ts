@@ -218,8 +218,8 @@ export async function connectBitbucket(
   bitbucket: BitbucketAccount,
 ) {
   await openIntegrations(page, identity);
-  const { row, connect, manage } = bitbucketRow(page);
-  await allowInSignInWindow(page, connect);
+  const { row, connect, reconnect, manage } = bitbucketRow(page);
+  await allowInSignInWindow(page, connect.or(reconnect));
   await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
   await saveBitbucketAccount("PUT", identity, bitbucket);
   await openIntegrations(page, identity);

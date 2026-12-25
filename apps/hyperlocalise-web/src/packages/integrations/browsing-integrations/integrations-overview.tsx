@@ -125,7 +125,9 @@ export function IntegrationsOverview({
               <Text weight="medium" size="small" tone="content">
                 {failure.title}
               </Text>
-              {failure.description}
+              <Text size="small" tone="subtle">
+                {failure.description}
+              </Text>
             </AlertDescription>
           </Alert>
         ) : null}

@@ -20,7 +20,7 @@ import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-co
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
-import { serviceRow } from "./pipes-fixture";
+import { closeServiceSettings, serviceRow } from "./pipes-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_WAIT = { timeout: 30_000 };
@@ -30,7 +30,7 @@ export function tmsRow(page: Page, name: string) {
   return serviceRow(page, name);
 }
 
-/** Saves the OAuth app of a TMS on the Integrations page, which must be open. */
+/** Saves the OAuth app of a TMS on the Integrations page, which must be open, and closes its settings. */
 export async function saveTmsOAuthApp(
   page: Page,
   name: string,
@@ -46,6 +46,7 @@ export async function saveTmsOAuthApp(
   await settings
     .getByRole("button", { name: uiText(panelMessages.saveProvider, { providerName: name }) })
     .click();
+  await closeServiceSettings(page, name);
 }
 
 /** Enters the secret of a TMS without OAuth on the Integrations page, which must be open, and saves. */
