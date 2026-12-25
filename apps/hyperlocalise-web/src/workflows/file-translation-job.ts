@@ -58,7 +58,6 @@ import {
   isSandboxFileTranslationFormat,
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
-import { sandboxCliTakesExamples } from "@/lib/translation/sandbox-cli-version";
 import {
   addCliTokenUsage,
   withCliBillingMetadata,
@@ -592,61 +591,6 @@ async function writeSourceFileStep(sandboxId: string, filename: string, content:
   );
 }
 
-/**
- * Writes the approved translations of similar strings that `hl run` shows the model, and returns
- * where they are, or null when there are none. The job goes on without them when they are not found.
- */
-async function writeMemoryExamplesStep(input: {
-  sandboxId: string;
-  organizationId: string;
-  projectId: string;
-  jobId: string;
-  sourceLocale: string;
-  model: TranslationModelChoice | null;
-  sourceEntries: Record<string, string>;
-  /** The strings the model will translate, by locale. */
-  pendingKeysByLocale: Record<string, string[]>;
-}): Promise<string | null> {
-  "use step";
-  const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { isSandboxMachineTranslation } = await import("@/lib/translation/sandbox-llm");
-  try {
-    // DeepL, Google Translate and Lara take no examples.
-    const credential = await loadSandboxByokCredential(input.organizationId, input.model);
-    if (isSandboxMachineTranslation(credential)) return null;
-  } catch {
-    // The run itself reports a missing key.
-    return null;
-  }
-  const { findMemoryExamples } = await import("@/lib/translation/memory-examples");
-  const { examples, complete } = await findMemoryExamples({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourceLocale: input.sourceLocale,
-    entriesByLocale: Object.fromEntries(
-      Object.entries(input.pendingKeysByLocale).map(([locale, keys]) => [
-        locale,
-        Object.fromEntries(keys.map((key) => [key, input.sourceEntries[key]!])),
-      ]),
-    ),
-  });
-  const stringCount = Object.values(examples).reduce(
-    (sum, entries) => sum + Object.keys(entries).length,
-    0,
-  );
-  console.info("[file-translation-workflow] memory examples", {
-    jobId: input.jobId,
-    projectId: input.projectId,
-    stringCount,
-    complete,
-  });
-  if (stringCount === 0) return null;
-  const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
-  const path = "/tmp/memory-examples.json";
-  await writeFileToSandbox(input.sandboxId, path, Buffer.from(JSON.stringify(examples), "utf8"));
-  return path;
-}
-
 async function recreateSandboxWithSourceStep(input: {
   previousSandboxId: string | null;
   filename: string;
@@ -701,8 +645,6 @@ async function runTranslationStep(
     model?: TranslationModelChoice | null;
     /** The source's import settings; `hl run` reads and writes the file through them. */
     importSettings?: CliImportSettings | null;
-    /** The similar translations `writeMemoryExamplesStep` wrote to this sandbox. */
-    examplesPath?: string | null;
   },
 ) {
   "use step";
@@ -776,9 +718,6 @@ async function runTranslationStep(
     prefilledFlags = ` --prefilled-entries '${shellSingleQuote(prefilledPath)}'`;
   }
 
-  const examplesFlag = options?.examplesPath
-    ? ` --examples '${shellSingleQuote(options.examplesPath)}'`
-    : "";
   const localeArg = localeFlags ? ` ${localeFlags}` : "";
   // First runs use --force for a clean slate. Same-sandbox retries omit it so
   // `.hyperlocalise.lock.json` can skip completed tasks / resume checkpoints.
@@ -795,7 +734,7 @@ async function runTranslationStep(
       [
         "-lc",
         appendHlRunReportOutput(
-          `hl run --config '${shellSingleQuote(sandboxI18nConfigPath)}'${localeArg}${forceFlag}${maxTranslationsFlag} --keep-completed-on-failure --workers 4 --progress off${prefilledFlags}${examplesFlag}${outputEntriesFlag}`,
+          `hl run --config '${shellSingleQuote(sandboxI18nConfigPath)}'${localeArg}${forceFlag}${maxTranslationsFlag} --keep-completed-on-failure --workers 4 --progress off${prefilledFlags}${outputEntriesFlag}`,
           reportPath,
         ),
       ],
@@ -2329,34 +2268,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
 
     stage = "translate";
     const retryFeedbackByLocale: Record<string, string> = {};
-    const writeMemoryExamples = async () => {
-      const wanted =
-        pretranslation.memoryExamples &&
-        !parsedInput.ignoreTranslationMemory &&
-        parsedInput.sourceLocale &&
-        sandboxCliTakesExamples();
-      if (!wanted) return null;
-      const pendingKeysByLocale = Object.fromEntries(
-        parsedInput.targetLocales
-          .filter((locale) => !unsupportedLocales.includes(locale))
-          .map((locale) => [
-            locale,
-            translatableKeys.filter((key) => !prefilledByLocale[locale]?.[key]?.trim()),
-          ]),
-      );
-      if (Object.values(pendingKeysByLocale).every((keys) => keys.length === 0)) return null;
-      return writeMemoryExamplesStep({
-        sandboxId,
-        organizationId,
-        projectId: claim.job.projectId,
-        jobId: claim.job.id,
-        sourceLocale: parsedInput.sourceLocale!,
-        model: readTranslationModelChoice(parsedInput.metadata),
-        sourceEntries,
-        pendingKeysByLocale,
-      });
-    };
-    let examplesPath = await writeMemoryExamples();
     const runHlForLocales = async (
       locales: string[],
       attempt: 1 | 2,
@@ -2398,7 +2309,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             jobId: claim.job.id,
             model: readTranslationModelChoice(parsedInput.metadata),
             importSettings,
-            examplesPath,
           },
         );
         if (!run.ok) throw new FileTranslationWorkflowError(run.reason, run.reason);
@@ -2447,7 +2357,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             timeoutMs: translationSandboxTimeoutMs,
           });
           sandboxId = recreated.sandboxId;
-          examplesPath = await writeMemoryExamples();
           // Fresh sandbox has no lockfile — force is irrelevant; keep caller's intent.
           translation = await runOnce(force);
         }

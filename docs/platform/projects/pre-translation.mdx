@@ -41,7 +41,7 @@ For example, your memory holds "Delete this project?" with the approved German t
 - They come from the memories attached to the project. Archived memories and memories that jobs cannot search are left out, and a [match penalty](/platform/knowledge/translation-memory#lower-the-score-of-a-memory-you-trust-less) counts.
 - A string with nothing similar in memory is translated as before.
 - Jobs with **Force translate untranslated strings** skip translation memory, so AI sees no past translations there.
-- It works for files that an AI model translates. DeepL, Google Translate and Lara do not use it. AI translation of strings you select in the Content Editor always sees memory matches, whatever this setting says.
+- It works for string files, such as JSON, XLIFF or PO, that our included AI models translate. Documents, such as Word, HTML or Markdown, and jobs on your own provider key do not use it yet. DeepL, Google Translate and Lara do not use it either. AI translation of strings you select in the Content Editor always sees memory matches, whatever this setting says.
 
 The examples are sent to the AI model with the string, so each job uses more tokens.
 

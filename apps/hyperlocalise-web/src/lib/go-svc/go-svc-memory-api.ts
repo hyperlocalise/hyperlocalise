@@ -69,27 +69,6 @@ export class GoSvcMemoryApi {
   }
 
   /**
-   * Up to three approved translations similar to each of at most 200 texts, in their order, from
-   * the memories a job of the project may search. Server-only: requires a client created with
-   * service authentication.
-   */
-  examples(
-    body: {
-      organizationId: string;
-      projectId: string;
-      sourceLocale: string;
-      targetLocale: string;
-      texts: readonly string[];
-    },
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ examples: { source: string; target: string }[][] }>(
-      "/internal/memory/examples",
-      { method: "POST", body, ...options },
-    );
-  }
-
-  /**
    * Counts the entries the content editor listed for a string. Server-only: requires a client
    * created with service authentication, and the caller must check the person's access first.
    */

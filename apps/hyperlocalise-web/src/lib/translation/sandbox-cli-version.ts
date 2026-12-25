@@ -46,9 +46,6 @@ export const hyperlocaliseCliLaraReleaseVersion = "1.21.0";
  */
 export const hyperlocaliseCliEngineVariantsReleaseVersion = "1.21.0";
 
-/** First CLI release whose `hl run` shows the model similar translations (`--examples`). */
-export const hyperlocaliseCliExamplesReleaseVersion = "1.22.0";
-
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -105,13 +102,6 @@ export function sandboxCliReadsHtmlHeadMeta(
 /** Whether the sandbox CLI can translate with managed Lara. */
 export function sandboxCliRunsLara(version: string = sandboxHyperlocaliseReleaseVersion): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliLaraReleaseVersion);
-}
-
-/** Whether `hl run` takes `--examples`. Earlier releases refuse the flag. */
-export function sandboxCliTakesExamples(
-  version: string = sandboxHyperlocaliseReleaseVersion,
-): boolean {
-  return isReleaseVersionAtLeast(version, hyperlocaliseCliExamplesReleaseVersion);
 }
 
 /** Whether DeepL and Google Translate files come back in the variant their locale names. */

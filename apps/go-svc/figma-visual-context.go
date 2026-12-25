@@ -61,7 +61,6 @@ type figmaVisualContextSyncResult struct {
 
 func (api *editorCatAPI) registerInternal(mux *http.ServeMux) {
 	api.registerInternalMemoryUsage(mux)
-	api.registerInternalMemoryExamples(mux)
 	mux.HandleFunc("POST /internal/figma/visual-context/sync", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")

@@ -18,7 +18,7 @@ Review the planned files and locales before generation, then review the target d
 ## Usage
 
 ```bash
-hyperlocalise run [--config <path>] [--group <name>] [--bucket <name>] [--file <path>] [--locale <locale>] [--dry-run] [--keep-completed-on-failure] [--workers <count>] [--output <report.json>] [--output-entries <entries.json>] [--examples <examples.json>] [--srx <default|html|markdown|path>] [--experimental-context-memory] [--context-memory-scope <file|bucket|group>] [--context-memory-max-chars <count>]
+hyperlocalise run [--config <path>] [--group <name>] [--bucket <name>] [--file <path>] [--locale <locale>] [--dry-run] [--keep-completed-on-failure] [--workers <count>] [--output <report.json>] [--output-entries <entries.json>] [--srx <default|html|markdown|path>] [--experimental-context-memory] [--context-memory-scope <file|bucket|group>] [--context-memory-max-chars <count>]
 ```
 
 ## Behavior
@@ -224,7 +224,6 @@ For generic XML (`.xml`, `.resx`, `.resw`), `run` translates text-only leaf elem
 - `--progress`: progress rendering mode (`auto|on|off`, default: `auto`)
 - `--output`: write machine-readable JSON run report to the given path
 - `--output-entries`: write each string's result as JSON to the given path. See [Per-string results](#per-string-results)
-- `--examples`: JSON file of approved translations of similar strings to show the model, by locale and entry ID: `{"fr":{"checkout.title":[{"source":"Check out","target":"Régler"}]}}`. The model sees them with that string only and follows their wording and style. New examples alone do not translate a finished string again. Machine translation providers ignore them
 - `--srx`: override `buckets.*.files[].srx` for this invocation. Accepts a built-in template (`default`, `html`, `markdown`) or a project-relative SRX 2.0 file. Mapping `srx` stays off unless you set this flag or the file mapping.
 - `--experimental-context-memory`: enable two-stage context memory generation before translating each scope
 - `--context-memory-scope`: context sharing scope (`file|bucket|group`, default `file`)
