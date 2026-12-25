@@ -371,6 +371,27 @@ describe("ProjectSettingsPageContent", () => {
     );
   });
 
+  it("shows no languages for a project without any, and saves the first ones", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocale: null, targetLocales: [] }));
+
+    await openSection(user, "Locales");
+    expect(await screen.findByText(/None yet/)).toBeInTheDocument();
+    expect(screen.queryByText("fr-FR")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Source locale:/ }));
+    await user.click(await screen.findByRole("option", { name: /en-US/ }));
+    await toggleTargetLocale(user, "fr-FR");
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      }),
+    );
+  });
+
   it("asks before saving locales that remove a target locale", async () => {
     const user = userEvent.setup();
     renderSettings();

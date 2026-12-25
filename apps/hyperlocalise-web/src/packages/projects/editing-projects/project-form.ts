@@ -111,6 +111,18 @@ export function createProjectFormFromRow(project: EditableProject): ProjectFormV
   };
 }
 
+/**
+ * The settings of a project as they are saved. The dialog suggests languages to a project without
+ * any, but settings must not show those as if the project had them.
+ */
+export function createProjectSettingsForm(project: EditableProject): ProjectFormValues {
+  return {
+    ...createProjectFormFromRow(project),
+    sourceLocale: project.sourceLocale ?? "",
+    targetLocales: project.targetLocales ?? [],
+  };
+}
+
 /** The form for a copy of a project: its languages and texts, under a name of its own. */
 export function createProjectCopyForm(
   project: EditableProject,
@@ -538,7 +550,7 @@ export function reconcileProjectForm(
   baseline: ProjectFormValues,
   project: EditableProject,
 ): { values: ProjectFormValues; baseline: ProjectFormValues } {
-  const nextBaseline = createProjectFormFromRow(project);
+  const nextBaseline = createProjectSettingsForm(project);
 
   return {
     baseline: nextBaseline,

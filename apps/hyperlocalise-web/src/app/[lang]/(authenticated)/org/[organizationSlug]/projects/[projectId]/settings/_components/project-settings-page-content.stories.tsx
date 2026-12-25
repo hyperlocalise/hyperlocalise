@@ -530,7 +530,13 @@ export const WorstCaseTranslationMemories = dataStory(worst, "translation-memori
 export const WorstCaseRepositories = dataStory(worst, "repositories");
 export const WorstCaseCli = dataStory(worst, "cli");
 
-export const NothingYetLocales = dataStory(nothing, "locales");
+export const NothingYetLocales: Story = {
+  ...dataStory(nothing, "locales"),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/^None yet/)).toBeInTheDocument();
+    await expect(canvas.queryByText("fr-FR")).not.toBeInTheDocument();
+  },
+};
 export const NothingYetPeople = dataStory(nothing, "people");
 export const NothingYetIssueColumns = dataStory(nothing, "issue-columns");
 export const NothingYetTranslationMemories = dataStory(nothing, "translation-memories");

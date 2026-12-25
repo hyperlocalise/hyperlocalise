@@ -101,7 +101,7 @@ export function LocalesSettings({
               >
                 {sourceLocked ? (
                   <Text size="small" weight="medium">
-                    <Language locale={values.sourceLocale} />
+                    {values.sourceLocale ? <Language locale={values.sourceLocale} /> : <NoValue />}
                   </Text>
                 ) : (
                   <LocaleMenu
@@ -136,7 +136,11 @@ export function LocalesSettings({
               <Box paddingBottom="2u">
                 <Rows spacing="1u">
                   <Text tagName="span" size="small">
-                    <LanguageList locales={values.targetLocales} show="full" />
+                    <LanguageList
+                      locales={values.targetLocales}
+                      show="full"
+                      empty={<FormattedMessage {...messages.noTargetLocales} />}
+                    />
                   </Text>
                   <FieldError
                     errors={errors.targetLocales ? [{ message: errors.targetLocales }] : undefined}

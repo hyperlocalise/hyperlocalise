@@ -32,7 +32,7 @@ import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 
 import {
   applyProjectSettingsSection,
-  createProjectFormFromRow,
+  createProjectSettingsForm,
   mergeProjectSettingsSectionErrors,
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
@@ -235,7 +235,7 @@ export function ProjectSettingsPageContent({
       setValues(reconciled.values);
       setBaseline(reconciled.baseline);
     } else {
-      const next = createProjectFormFromRow(project);
+      const next = createProjectSettingsForm(project);
       setValues(next);
       setBaseline(next);
       setErrors({});

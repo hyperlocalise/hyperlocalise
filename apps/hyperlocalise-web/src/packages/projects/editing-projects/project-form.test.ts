@@ -17,6 +17,7 @@ import {
   applyProjectTemplate,
   createProjectCopyForm,
   createProjectFormFromRow,
+  createProjectSettingsForm,
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
   reconcileProjectForm,
@@ -56,6 +57,19 @@ describe("project form helpers", () => {
       translationContext: "Use a concise launch voice.",
       sourceLocale: "en-US",
       targetLocales: ["fr-FR", "de-DE"],
+    });
+  });
+
+  it("suggests languages in the dialog, but shows only saved ones in settings", () => {
+    const project = { ...createProject(), sourceLocale: null, targetLocales: [] };
+
+    expect(createProjectFormFromRow(project)).toMatchObject({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE"],
+    });
+    expect(createProjectSettingsForm(project)).toMatchObject({
+      sourceLocale: "",
+      targetLocales: [],
     });
   });
 

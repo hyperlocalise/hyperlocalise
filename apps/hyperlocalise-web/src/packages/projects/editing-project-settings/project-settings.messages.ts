@@ -156,6 +156,11 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "4TA/KRXMEq",
     description: "Shown for the source locale of a project while none is chosen",
   },
+  noTargetLocales: {
+    defaultMessage: "None yet. Add the languages to translate into.",
+    id: "TnhVW2UElh",
+    description: "Stands where the target locales of a project are listed while it has none",
+  },
   changeTargetLocales: {
     defaultMessage: "Add or remove",
     id: "KgQdhw99zQ",
