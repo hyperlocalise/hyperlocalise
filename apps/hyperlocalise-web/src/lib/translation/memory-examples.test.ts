@@ -53,9 +53,9 @@ describe("findMemoryExamples", () => {
 
     const result = await findMemoryExamples({ ...project, entriesByLocale: { "fr-FR": entries } });
 
-    expect(examples.mock.calls.map(([body]) => body.texts.length).toSorted((a, b) => b - a)).toEqual([
-      200, 200, 50,
-    ]);
+    expect(
+      examples.mock.calls.map(([body]) => body.texts.length).toSorted((a, b) => b - a),
+    ).toEqual([200, 200, 50]);
     expect(Object.keys(result.examples["fr-FR"]!)).toHaveLength(450);
     expect(result.examples["fr-FR"]!.k449).toEqual([example("Text 449")]);
   });
