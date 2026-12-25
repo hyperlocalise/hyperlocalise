@@ -15,6 +15,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
+import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
 /**
@@ -23,8 +24,8 @@ import type { ContentEditorSegmentComment } from "@/packages/strings/describing-
  * TMS projects) comments stay a flat list.
  */
 export type ContentEditorCommentThreads = {
-  organizationSlug: string;
-  projectId: string;
+  /** Finds the people to mention. */
+  mentions: MarkdownMentions;
   /** Reopens a resolved thread. Resolving goes through the section's onResolveComment. */
   onReopenComment: (
     segmentId: string,

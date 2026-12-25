@@ -17,22 +17,18 @@ import userEvent from "@testing-library/user-event";
 import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorCommentThreadsProvider } from "./content-editor-comment-threads-context";
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
+import { ContentEditorCommentThreadsProvider } from "./comment-threads-context";
+import { ContentEditorEditorCommentsSection } from "./comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
-} from "./content-editor-editor-comments-section.fixture";
-
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
-}));
+} from "./comments.fixture";
 
 function renderCommentsSection(
   overrides: Partial<Parameters<typeof ContentEditorEditorCommentsSection>[0]> = {},
@@ -57,7 +53,7 @@ function renderCommentsSection(
 
   return {
     props,
-    ...renderWithContentEditorProviders(<ContentEditorEditorCommentsSection {...props} />),
+    ...renderWithIntl(<ContentEditorEditorCommentsSection {...props} />),
   };
 }
 
@@ -223,11 +219,10 @@ describe("comment threads", () => {
       canResolve: true,
       ...comment,
     } as ContentEditorSegmentComment;
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorCommentThreadsProvider
         value={{
-          organizationSlug: "acme",
-          projectId: "project_1",
+          mentions: { search: async () => ({ users: [], issues: [] }) },
           onReopenComment,
           canResolve: (thread) => thread.canResolve === true,
         }}

@@ -23,7 +23,7 @@ import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-com
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
@@ -34,10 +34,8 @@ import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
@@ -461,7 +459,7 @@ export async function postCommentOnOpen(page: Page, text: string, mention?: Pers
     await page.keyboard.type(" ");
   }
   await page.keyboard.type(text);
-  await button(page, contentEditorEditorPanelMessages.addComment).click();
+  await button(page, commentsMessages.addComment).click();
 }
 
 /** The open string's thread that starts with, or has a reply with, this text. */

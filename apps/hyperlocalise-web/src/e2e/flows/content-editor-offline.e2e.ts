@@ -22,7 +22,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
 import { contentEditorSyncStatusMessages as syncMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
 import { db, schema } from "@/lib/database/client";

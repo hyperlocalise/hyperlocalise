@@ -342,26 +342,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "Pn9lHJsKF0",
     description: "Secondary action to manage queries for the current CAT segment",
   },
-  comments: {
-    defaultMessage: "Comments",
-    id: "3bgw2z94hj",
-    description: "Section heading for reviewer comments on the current segment",
-  },
-  noComments: {
-    defaultMessage: "No comments yet. Add a note for reviewers or translators.",
-    id: "EQ94/v/KcI",
-    description: "Empty state for the segment comments section",
-  },
-  commentPlaceholder: {
-    defaultMessage: "Add a comment...",
-    id: "9bSARO1BLR",
-    description: "Placeholder for the segment comment input",
-  },
-  addComment: {
-    defaultMessage: "Add comment",
-    id: "Iv9Zw2Kz/I",
-    description: "Button to submit a new segment comment",
-  },
   commentAuthorReviewer: {
     defaultMessage: "Reviewer",
     id: "dLflEs1D1h",
@@ -372,11 +352,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "LOKE6DdX5z",
     description: "Timestamp label for a comment added moments ago",
   },
-  commentIssueLabel: {
-    defaultMessage: "Issue",
-    id: "rfurrkqR11",
-    description: "Badge label for an unresolved TMS issue on a segment",
-  },
   commentPostFailed: {
     defaultMessage: "Couldn't post the comment. Try again.",
     id: "w7AwnxQzCY",
@@ -386,41 +361,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Couldn't resolve the issue. Try again.",
     id: "9cgm8s1Wvy",
     description: "Error message when resolving a Crowdin issue comment fails",
-  },
-  postingComment: {
-    defaultMessage: "Posting…",
-    id: "j+ggKPYEzH",
-    description: "Button label while a segment comment is being posted to the TMS",
-  },
-  commentTypeComment: {
-    defaultMessage: "Comment",
-    id: "yn7Eufu4t+",
-    description: "Toggle option to post a plain comment to Crowdin",
-  },
-  commentTypeIssue: {
-    defaultMessage: "Issue",
-    id: "qHwoyBJJm0",
-    description: "Toggle option to raise a Crowdin issue on the current segment",
-  },
-  addIssue: {
-    defaultMessage: "Raise issue",
-    id: "cIUvYdnnCL",
-    description: "Button to submit a new Crowdin issue on the current segment",
-  },
-  resolveIssue: {
-    defaultMessage: "Resolve",
-    id: "gOG3lApYkM",
-    description: "Button to mark a Crowdin issue comment as resolved",
-  },
-  resolvingIssue: {
-    defaultMessage: "Resolving…",
-    id: "E8rEmEqTpX",
-    description: "Button label while a Crowdin issue is being resolved",
-  },
-  issueTypeLabel: {
-    defaultMessage: "Issue type",
-    id: "t/OSX7F5nd",
-    description: "Label for the Crowdin issue type selector",
   },
   unsavedChanges: {
     defaultMessage: "Unsaved",

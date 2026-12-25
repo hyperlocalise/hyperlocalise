@@ -25,7 +25,7 @@ import { jobDetailTaskViewMessages as taskViewMessages } from "@/packages/jobs/v
 import { jobDueDateInputMessages as dueDateMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { jobTmsActionsMessages as jobMessages } from "@/packages/jobs/viewing-jobs/job-tms-actions.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { jobStatusMessages } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
@@ -139,14 +139,14 @@ async function openJobEditor(
 }
 
 function commentBox(page: Page) {
-  return page.getByPlaceholder(uiText(contentEditorEditorPanelMessages.commentPlaceholder), {
+  return page.getByPlaceholder(uiText(commentsMessages.commentPlaceholder), {
     exact: true,
   });
 }
 
 function addCommentButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.addComment),
+    name: uiText(commentsMessages.addComment),
     exact: true,
   });
 }

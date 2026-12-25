@@ -34,7 +34,7 @@ import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorEditorActions } from "./content-editor-editor-actions";
 import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
 import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";

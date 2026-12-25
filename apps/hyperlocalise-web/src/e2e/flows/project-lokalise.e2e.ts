@@ -17,7 +17,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { contentEditorConflictNoticeMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { db, schema } from "@/lib/database/client";
@@ -166,13 +166,13 @@ describe("Lokalise projects (HL-2024)", () => {
       const comment = `Is this a button? ${suffix}`;
       await openPanel(page, "comments");
       await page
-        .getByPlaceholder(uiText(contentEditorEditorPanelMessages.commentPlaceholder), {
+        .getByPlaceholder(uiText(commentsMessages.commentPlaceholder), {
           exact: true,
         })
         .fill(comment);
       await page
         .getByRole("button", {
-          name: uiText(contentEditorEditorPanelMessages.addComment),
+          name: uiText(commentsMessages.addComment),
           exact: true,
         })
         .click();

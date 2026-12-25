@@ -13,11 +13,8 @@
  * Version 2.0 or later.
  */
 
-import { useMemo } from "react";
-
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -25,8 +22,7 @@ import { cn } from "@/lib/primitives/cn";
  * written into the text as mention links; read them back with extractMentionIdsFromMarkdown.
  */
 export function ContentEditorCommentMentionComposer({
-  organizationSlug,
-  projectId,
+  mentions,
   value,
   onChange,
   placeholder,
@@ -34,8 +30,8 @@ export function ContentEditorCommentMentionComposer({
   focusTarget = false,
   className,
 }: {
-  organizationSlug: string;
-  projectId: string;
+  /** Finds the people to mention. */
+  mentions: MarkdownMentions;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
@@ -44,35 +40,6 @@ export function ContentEditorCommentMentionComposer({
   focusTarget?: boolean;
   className?: string;
 }) {
-  const { client: goSvcClient } = useGoSvcClient();
-
-  const mentions = useMemo<MarkdownMentions>(
-    () => ({
-      search: async (query) => {
-        const body = await goSvcClient.inbox
-          .mentions(organizationSlug, { q: query, projectId, limit: 5 })
-          .catch(() => null);
-        if (!body) {
-          return { users: [], issues: [] };
-        }
-        return {
-          users: body.mentionSuggestions.users.map((entry) => ({
-            kind: "user" as const,
-            id: `user:${entry.userId}`,
-            userId: entry.userId,
-            displayName: entry.displayName,
-            email: entry.email,
-            avatarUrl: entry.avatarUrl,
-            isAgent: false,
-          })),
-          // String comments mention people only.
-          issues: [],
-        };
-      },
-    }),
-    [goSvcClient, organizationSlug, projectId],
-  );
-
   return (
     <div
       data-cat-comment-input={focusTarget ? "true" : undefined}
