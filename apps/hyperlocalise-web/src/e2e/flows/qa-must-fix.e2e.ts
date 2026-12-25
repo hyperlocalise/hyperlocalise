@@ -181,7 +181,7 @@ describe("Must fix QA checks", () => {
     expect(await taskStatus()).toBe("waiting_for_review");
 
     await openContentEditor(page, project, file.sourcePath);
-    await saveDraft(page, editorRow(page, SOURCE_TEXT), CORRECT);
+    await saveDraft(page, editorRow(page, "home.welcome"), CORRECT);
     await vi.waitFor(async () => {
       const saved = await readTranslations(project.projectId);
       expect(saved["home.welcome"]!.text).toBe(CORRECT);

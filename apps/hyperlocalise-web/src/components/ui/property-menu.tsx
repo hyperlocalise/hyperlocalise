@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/popover";
 import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
@@ -197,6 +198,7 @@ export function PropertyMenu({
   onOpenChange?: (open: boolean) => void;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const [ownOpen, setOwnOpen] = useState(false);
   const [query, setQuery] = useState("");
   const open = controlledOpen ?? ownOpen;
@@ -209,6 +211,15 @@ export function PropertyMenu({
     if (!next) changeQuery("");
     onOpenChange?.(next);
   };
+  if (viewOnly) {
+    return (
+      <span className={cn("flex min-w-0", showCaret && "ps-2")}>
+        <ViewOnlyValue label={intl.formatMessage(messages.name, { name })} icon={icon}>
+          {empty ? null : value}
+        </ViewOnlyValue>
+      </span>
+    );
+  }
   const typedOption = query.trim() ? optionFromSearch?.(query.trim()) : null;
   const actions: PropertyMenuOption[] = [
     ...(onSelectAll

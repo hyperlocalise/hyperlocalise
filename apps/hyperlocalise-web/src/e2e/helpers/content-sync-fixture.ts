@@ -74,7 +74,7 @@ export async function openSyncSettings(page: Page, project: NativeProjectFixture
 export async function setUpSync(
   page: Page,
   project: NativeProjectFixture,
-  { provider, repository }: { provider: "GitLab" | "Bitbucket"; repository: string },
+  { provider, repository }: { provider: "GitHub" | "GitLab" | "Bitbucket"; repository: string },
 ) {
   await openSyncSettings(page, project);
   await chooseOption(

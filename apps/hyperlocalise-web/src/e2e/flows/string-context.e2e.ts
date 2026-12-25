@@ -368,7 +368,11 @@ describe("the context of a string", () => {
       expect(await aiRequestsWithText(cleared, "Money left on the card.")).toEqual([]);
       // Only the finished answers have these words, never the search itself.
       expect(await aiRequestsWithText(inCode, "Number of places that use it: 1.")).not.toEqual([]);
-      expect(await aiRequestsWithText(missing, "Searched every file for")).toEqual([]);
+      // The editor's own suggestion gets what the panel shows, so only that request may have it.
+      const nothingFound = [missing, "Searched every file for"] as const;
+      expect(await aiRequestsWithText(...nothingFound)).toEqual(
+        await aiRequestsWithText(...nothingFound, "Reviewer display locale"),
+      );
     },
     TEST_TIMEOUT_MS,
   );

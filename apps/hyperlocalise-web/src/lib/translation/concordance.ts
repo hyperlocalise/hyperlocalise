@@ -411,15 +411,20 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
     const contextKey = memoryEntryContextKey(query.sourceContext);
-    const scoreOf = (entry: (typeof dbMatches)[number]) => {
+    const penaltyOf = (entry: { memoryId: string; reviewStatus: string }) => {
       const memory = memoryById.get(entry.memoryId);
+      return (
+        (memory?.matchPenalty ?? 0) +
+        (entry.reviewStatus === "approved" ? 0 : (memory?.draftPenalty ?? 0))
+      );
+    };
+    const scoreOf = (entry: (typeof dbMatches)[number]) => {
       const score = memoryMatchScore(query.sourceText, entry.sourceText);
       return penalizedMemoryMatchScore(
         score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
           ? IN_CONTEXT_MEMORY_MATCH_SCORE
           : score,
-        (memory?.matchPenalty ?? 0) +
-          (entry.reviewStatus === "approved" ? 0 : (memory?.draftPenalty ?? 0)),
+        penaltyOf(entry),
       );
     };
     const isSuggested = (entry: { memoryId: string; matchScore: number }) => {
@@ -461,6 +466,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         externalResourceId: memory?.externalMemoryId ?? null,
         externalSegmentId: entry.externalKey,
         needsReview: entry.reviewStatus !== "approved",
+        matchPenalty: penaltyOf(entry),
       });
     });
   }

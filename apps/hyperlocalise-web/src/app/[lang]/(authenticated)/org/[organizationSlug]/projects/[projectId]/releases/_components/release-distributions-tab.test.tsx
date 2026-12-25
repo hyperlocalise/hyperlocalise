@@ -1189,6 +1189,23 @@ describe("release review", () => {
   });
 
   describe("moving", () => {
+    it("shows a distribution once after its review and its settings were open", async () => {
+      getMock.mockResolvedValue(listBody([liveDistribution()]));
+      impactMock.mockResolvedValue(ok(IMPACT));
+      reviewMock.mockResolvedValue(reviewBody());
+      const user = userEvent.setup();
+      openByLink();
+
+      for (const button of [/^Review/, "Settings"]) {
+        await user.click(await screen.findByRole("button", { name: button }));
+        await screen.findByRole("dialog");
+        expect(screen.getAllByTestId("distribution-detail")).toHaveLength(1);
+        await user.keyboard("{Escape}");
+        await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(screen.getAllByTestId("distribution-detail")).toHaveLength(1);
+      }
+    });
+
     it("previews both URLs and shows the final one only after the move", async () => {
       getMock.mockResolvedValue(listBody([liveDistribution()], [DESTINATION]));
       impactMock.mockResolvedValue(ok(IMPACT));

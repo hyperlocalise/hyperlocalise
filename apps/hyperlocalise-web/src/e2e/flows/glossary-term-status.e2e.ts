@@ -38,7 +38,7 @@ import {
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { selectionBar } from "../helpers/selection-bar";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -220,7 +220,11 @@ async function expectFrenchStatusResults(
 ) {
   await openGlossary(page, fixture);
   // Source terms are preferred too, so the language filter keeps the status to French terms.
-  await chooseListFilter(page, tableMessages.filterLanguageLabel, FRENCH);
+  await chooseListFilter(
+    page,
+    tableMessages.filterLanguageLabel,
+    `${languageNameText(FRENCH)} (${FRENCH})`,
+  );
   await chooseStatusChip(page, status);
   await expectConceptRows(page, CONCEPT_TERMS, expected);
 }

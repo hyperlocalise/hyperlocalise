@@ -208,12 +208,9 @@ export const ReadOnly: Story = {
     await expect(canvas.getByRole("button", { name: "Download .zip" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Delete" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Match strings" })).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
     await expect(
-      await within(document.body).findByText(
-        "You can view screenshots. Ask a project manager to upload or change them.",
-      ),
-    ).toBeInTheDocument();
+      canvas.getByText("Ask an admin or localization manager to upload or change screenshots."),
+    ).toBeVisible();
   },
 };
 

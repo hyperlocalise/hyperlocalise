@@ -42,7 +42,7 @@ describe("teams", () => {
     await dialog.getByRole("button", { name: uiText(teamDialogMessages.createTeam) }).click();
     await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
-    await page.getByText(teamName).first().click();
+    // The new team's page opens by itself.
     await page.waitForURL((url) => /\/settings\/teams\/[^/]+$/.test(url.pathname), {
       timeout: 30_000,
     });

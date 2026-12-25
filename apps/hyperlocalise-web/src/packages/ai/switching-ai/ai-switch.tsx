@@ -18,8 +18,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { LockedNote } from "@/components/ui/locked";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 
 import { aiSwitchMessages as messages } from "./ai-switch.messages";
 
@@ -75,19 +77,28 @@ export function AiSwitch({
         description={intl.formatMessage(COPY[scope].description)}
       >
         {done}
-        <Switch
-          id={id}
-          checked={!aiDisabled}
-          disabled={!canChange || isSaving}
-          onCheckedChange={(checked) => {
-            if (checked) {
-              setConfirming(true);
-            } else {
-              onChange(true);
-            }
-          }}
-        />
+        <ViewOnlyFields when={!canChange}>
+          <Switch
+            id={id}
+            checked={!aiDisabled}
+            disabled={isSaving}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                setConfirming(true);
+              } else {
+                onChange(true);
+              }
+            }}
+          />
+        </ViewOnlyFields>
       </SettingsItem>
+      {canChange ? null : (
+        <Box paddingBottom="2u">
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.viewOnly} />
+          </LockedNote>
+        </Box>
+      )}
       {offAbove ? (
         <Box paddingBottom="2u">
           <Text size="small" tone="content">

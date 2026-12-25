@@ -42,6 +42,8 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { List, ListItem } from "@/components/ui/list";
 import { Language, LanguageFlag } from "@/components/ui/language";
+import { LockedNote } from "@/components/ui/locked";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
 import type { GlossaryProject } from "./glossary-project";
@@ -106,7 +108,7 @@ export function GlossarySettingsPanel({
   };
   // Show the change while it saves; a failure falls back to the stored value.
   const settings = { ...savedSettings, ...(saving ? changes : {}) };
-  const disabled = !canManage || saving;
+  const disabled = saving;
   /** The notice, in the place of the setting that was not saved. */
   const failureOf = (setting: keyof GlossarySettings) =>
     setting in changes ? failure.notice : null;
@@ -114,150 +116,153 @@ export function GlossarySettingsPanel({
 
   return (
     <Box maxWidth="article">
-      <Rows spacing="4u">
-        {canManage ? null : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.readOnly} />
-          </Text>
-        )}
-        <Section
-          title={<FormattedMessage {...messages.matchingTitle} />}
-          description={<FormattedMessage {...messages.matchingDescription} />}
-        >
-          <SettingSwitch
-            label={messages.wordForms}
-            help={messages.wordFormsHelp}
-            checked={settings.defaultIncludeWordForms}
-            disabled={disabled}
-            onChange={(defaultIncludeWordForms) => void save({ defaultIncludeWordForms })}
-            mark={saved.markAt("defaultIncludeWordForms")}
-            failure={failureOf("defaultIncludeWordForms")}
-          />
-          <SettingSwitch
-            label={messages.caseSensitive}
-            help={messages.caseSensitiveHelp}
-            checked={settings.defaultCaseSensitive}
-            disabled={disabled}
-            onChange={(defaultCaseSensitive) => void save({ defaultCaseSensitive })}
-            mark={saved.markAt("defaultCaseSensitive")}
-            failure={failureOf("defaultCaseSensitive")}
-          />
-        </Section>
-        <Separator />
-        <Section
-          title={<FormattedMessage {...messages.requiredTitle} />}
-          description={<FormattedMessage {...messages.requiredDescription} />}
-        >
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            {settings.requiredLocales.length === 0 ? (
-              <Text tagName="span" size="small" tone="subtle">
-                <FormattedMessage {...messages.requiredEmpty} />
-              </Text>
-            ) : null}
-            {settings.requiredLocales.map((locale) => (
-              <RemovableChip
-                key={locale}
-                tone="neutral"
-                disabled={disabled}
-                icon={<LanguageFlag locale={locale} />}
-                removeLabel={intl.formatMessage(messages.removeLanguage, {
-                  language: languageName(locale),
-                })}
-                onRemove={
-                  canManage
-                    ? () =>
-                        void save({
-                          requiredLocales: settings.requiredLocales.filter(
-                            (item) => item !== locale,
-                          ),
-                        })
-                    : undefined
-                }
-              >
-                {formatLocaleDisplayName(intl, locale)}
-              </RemovableChip>
-            ))}
-            {canManage ? (
-              <AddLanguageMenu
-                disabled={disabled}
-                locales={[
-                  ...new Set([
-                    ...locales,
-                    ...projects.flatMap((project) => project.targetLocales),
-                    ...COMMON_LOCALES,
-                  ]),
-                ].filter(
-                  (locale) => locale !== sourceLocale && !settings.requiredLocales.includes(locale),
-                )}
-                onAdd={(locale) =>
-                  void save({ requiredLocales: [...settings.requiredLocales, locale] })
-                }
-              />
-            ) : null}
-            {saved.markAt("requiredLocales")}
-          </Row>
-          {failureOf("requiredLocales")}
-          {missingRequiredLocaleCount > 0 ? (
-            <Row
-              tagName="p"
-              spacing="1u"
-              alignY="center"
-              textSize="small"
-              textTone="warn"
-              width="auto"
-            >
-              <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
-              <FormattedMessage
-                {...messages.missing}
-                values={{ count: missingRequiredLocaleCount }}
-              />
-            </Row>
-          ) : null}
-        </Section>
-        <Separator />
-        <Section title={<FormattedMessage {...messages.proposalsTitle} />}>
-          <SettingSwitch
-            label={messages.allowProposals}
-            help={messages.allowProposalsHelp}
-            checked={settings.allowProposals}
-            disabled={disabled}
-            onChange={(allowProposals) => void save({ allowProposals })}
-            mark={saved.markAt("allowProposals")}
-            failure={failureOf("allowProposals")}
-          />
-        </Section>
-        <Separator />
-        <Section
-          title={<FormattedMessage {...messages.priorityTitle} />}
-          description={<FormattedMessage {...messages.priorityDescription} />}
-        >
-          {projects.length > 0 ? (
-            <List variant="divided" density="compact" frame="outline" size="small">
-              {projects.map((project) => (
-                <ListItem key={project.projectId}>
-                  <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                      {project.projectName}
-                    </Text>
-                    <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-                      {projectPriorityLabel(project.glossaries, glossaryId, intl)}
-                    </Text>
-                  </Row>
-                </ListItem>
-              ))}
-            </List>
-          ) : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...projectMessages.empty} />
-            </Text>
+      <ViewOnlyFields when={!canManage}>
+        <Rows spacing="4u">
+          {canManage ? null : (
+            <LockedNote kind="viewOnly">
+              <FormattedMessage {...messages.viewOnly} />
+            </LockedNote>
           )}
-          {canManage ? (
-            <Button type="button" variant="link" width="content" onClick={onManageProjects}>
-              <FormattedMessage {...projectMessages.manage} />
-            </Button>
-          ) : null}
-        </Section>
-      </Rows>
+          <Section
+            title={<FormattedMessage {...messages.matchingTitle} />}
+            description={<FormattedMessage {...messages.matchingDescription} />}
+          >
+            <SettingSwitch
+              label={messages.wordForms}
+              help={messages.wordFormsHelp}
+              checked={settings.defaultIncludeWordForms}
+              disabled={disabled}
+              onChange={(defaultIncludeWordForms) => void save({ defaultIncludeWordForms })}
+              mark={saved.markAt("defaultIncludeWordForms")}
+              failure={failureOf("defaultIncludeWordForms")}
+            />
+            <SettingSwitch
+              label={messages.caseSensitive}
+              help={messages.caseSensitiveHelp}
+              checked={settings.defaultCaseSensitive}
+              disabled={disabled}
+              onChange={(defaultCaseSensitive) => void save({ defaultCaseSensitive })}
+              mark={saved.markAt("defaultCaseSensitive")}
+              failure={failureOf("defaultCaseSensitive")}
+            />
+          </Section>
+          <Separator />
+          <Section
+            title={<FormattedMessage {...messages.requiredTitle} />}
+            description={<FormattedMessage {...messages.requiredDescription} />}
+          >
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {settings.requiredLocales.length === 0 ? (
+                <Text tagName="span" size="small" tone="subtle">
+                  <FormattedMessage {...messages.requiredEmpty} />
+                </Text>
+              ) : null}
+              {settings.requiredLocales.map((locale) => (
+                <RemovableChip
+                  key={locale}
+                  tone="neutral"
+                  disabled={disabled}
+                  icon={<LanguageFlag locale={locale} />}
+                  removeLabel={intl.formatMessage(messages.removeLanguage, {
+                    language: languageName(locale),
+                  })}
+                  onRemove={
+                    canManage
+                      ? () =>
+                          void save({
+                            requiredLocales: settings.requiredLocales.filter(
+                              (item) => item !== locale,
+                            ),
+                          })
+                      : undefined
+                  }
+                >
+                  {formatLocaleDisplayName(intl, locale)}
+                </RemovableChip>
+              ))}
+              {canManage ? (
+                <AddLanguageMenu
+                  disabled={disabled}
+                  locales={[
+                    ...new Set([
+                      ...locales,
+                      ...projects.flatMap((project) => project.targetLocales),
+                      ...COMMON_LOCALES,
+                    ]),
+                  ].filter(
+                    (locale) =>
+                      locale !== sourceLocale && !settings.requiredLocales.includes(locale),
+                  )}
+                  onAdd={(locale) =>
+                    void save({ requiredLocales: [...settings.requiredLocales, locale] })
+                  }
+                />
+              ) : null}
+              {saved.markAt("requiredLocales")}
+            </Row>
+            {failureOf("requiredLocales")}
+            {missingRequiredLocaleCount > 0 ? (
+              <Row
+                tagName="p"
+                spacing="1u"
+                alignY="center"
+                textSize="small"
+                textTone="warn"
+                width="auto"
+              >
+                <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
+                <FormattedMessage
+                  {...messages.missing}
+                  values={{ count: missingRequiredLocaleCount }}
+                />
+              </Row>
+            ) : null}
+          </Section>
+          <Separator />
+          <Section title={<FormattedMessage {...messages.proposalsTitle} />}>
+            <SettingSwitch
+              label={messages.allowProposals}
+              help={messages.allowProposalsHelp}
+              checked={settings.allowProposals}
+              disabled={disabled}
+              onChange={(allowProposals) => void save({ allowProposals })}
+              mark={saved.markAt("allowProposals")}
+              failure={failureOf("allowProposals")}
+            />
+          </Section>
+          <Separator />
+          <Section
+            title={<FormattedMessage {...messages.priorityTitle} />}
+            description={<FormattedMessage {...messages.priorityDescription} />}
+          >
+            {projects.length > 0 ? (
+              <List variant="divided" density="compact" frame="outline" size="small">
+                {projects.map((project) => (
+                  <ListItem key={project.projectId}>
+                    <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                        {project.projectName}
+                      </Text>
+                      <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
+                        {projectPriorityLabel(project.glossaries, glossaryId, intl)}
+                      </Text>
+                    </Row>
+                  </ListItem>
+                ))}
+              </List>
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...projectMessages.empty} />
+              </Text>
+            )}
+            {canManage ? (
+              <Button type="button" variant="link" width="content" onClick={onManageProjects}>
+                <FormattedMessage {...projectMessages.manage} />
+              </Button>
+            ) : null}
+          </Section>
+        </Rows>
+      </ViewOnlyFields>
     </Box>
   );
 }

@@ -153,7 +153,11 @@ export function importOption(
   scope: Page | Locator,
   row: Extract<ImportOption, "approve" | "approvedText" | "sameAsSource">,
 ) {
-  return scope.getByRole("combobox", { name: uiText(translationImportOptionsMessages[row]) });
+  // Exact, as "Approved text" starts with "Approve".
+  return scope.getByRole("combobox", {
+    name: uiText(translationImportOptionsMessages[row]),
+    exact: true,
+  });
 }
 
 /** Picks what an import does, in a dialog or beside files that are ready to upload. */

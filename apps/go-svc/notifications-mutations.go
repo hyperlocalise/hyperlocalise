@@ -87,6 +87,7 @@ func (api *notificationsAPI) readAllHandler(r *http.Request, actor notifications
         from issue_notifications n
         left join projects p on p.id = n.project_id
         where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
+        and `+notificationWantedSQL(2)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide)
 	if err != nil {

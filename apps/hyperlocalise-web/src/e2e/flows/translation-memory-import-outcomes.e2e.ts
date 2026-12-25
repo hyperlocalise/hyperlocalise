@@ -28,6 +28,7 @@ import { downloadWith } from "../helpers/glossary-interchange-fixture";
 import { csvFile, localIds, seedMemory, waitForMemoryImport } from "../helpers/library-fixture";
 import {
   confirmMemoryImport,
+  importEntriesButton,
   importMemoryFile,
   previewMemoryImport,
   readAttempt,
@@ -179,26 +180,25 @@ describe("translation memory import outcomes", () => {
 
   // @journey tm.import > tm.import.nothing
   it(
-    "HL-1636: says that nothing was imported when every row is skipped",
+    "HL-1636: offers no import when every row is skipped, and says why",
     async () => {
       const page = getE2ePage();
       const { slug, memory } = await signInWithMemory(page);
       await seedEntries(memory.id, [{ sourceText: "Save changes", targetText: "Enregistrer" }]);
       const before = await snapshotEntries(memory.id);
 
-      const attempt = await importMemoryFile(
+      const attemptId = await startMemoryImport(
         page,
         slug,
         memory.id,
         csvFile("other-words.csv", [HEADER, "en-US,fr-FR,Save changes,Sauvegarder"]),
       );
-      expect(attempt.counts).toMatchObject({ summary: { new: 0, updated: 0, skipped: 1 } });
-      await outcome(page, messages.nothingTitle).waitFor({ state: "visible", ...UI_WAIT });
-      await problem(page, uiText(memoryImportReviewMessages.reasonSourceExists))
-        .getByText(uiText(messages.fixSourceExists), { exact: true })
-        .waitFor({ state: "visible" });
-      const affected = uiText(memoryImportReportMessages.affectedEntries);
-      expect(await report(page).getByText(affected, { exact: true }).count()).toBe(0);
+      const preview = await previewMemoryImport(page, attemptId);
+      expect(preview.counts).toMatchObject({ summary: { new: 0, updated: 0, skipped: 1 } });
+      await report(page)
+        .getByText(uiText(memoryImportReviewMessages.reasonSourceExists), { exact: true })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await importEntriesButton(page).isDisabled()).toBe(true);
       expect(await snapshotEntries(memory.id)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

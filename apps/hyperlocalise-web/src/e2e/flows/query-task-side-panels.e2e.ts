@@ -328,8 +328,8 @@ describe("the side panels of queries and tasks", () => {
       });
       await select.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The only task of the workspace, so the only due date a row can show.
-      const dueChip = page.getByTestId("page-jobs").locator('[data-slot="due-chip"]');
-      expect(await dueChip.count()).toBe(0);
+      const dueDate = page.getByTestId("page-jobs").locator('[data-slot="due-date"]');
+      expect(await dueDate.count()).toBe(0);
       await page
         .getByTestId("page-jobs")
         .getByRole("link")
@@ -367,7 +367,7 @@ describe("the side panels of queries and tasks", () => {
         .filter({ hasText: second.displayName })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page.goBack();
-      await dueChip.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await dueDate.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       await announceChanges([task!]);
       await switchTo(page, second);

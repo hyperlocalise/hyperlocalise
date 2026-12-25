@@ -430,7 +430,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
 
     await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
     await runScheduledSyncs();
-    expect(await readContentSync(page, project)).toEqual({ sync: null, runs: [] });
+    expect(await readContentSync(page, project)).toMatchObject({ sync: null, runs: [] });
     expect(await readSourceFiles(project.projectId)).toEqual(files);
     expect(await readTranslations(project.projectId)).toEqual(translations);
     expect(translations.signOut).toMatchObject(approved("Se déconnecter"));

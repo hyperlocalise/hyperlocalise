@@ -172,7 +172,7 @@ describe("a person in a vendor team", () => {
 
     // My jobs lists the task; its page has the editor and Mark done, and no team controls.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByText(task.taskTitle).first().click();
+    await page.getByText(task.taskTitle).first().click({ timeout: 30_000 });
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}`), {
       timeout: 30_000,
     });

@@ -114,6 +114,24 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     ).toBeDisabled();
   });
 
+  it("takes the space typed after a word, and saves without one at the end", async () => {
+    const onSaveDrafts = vi.fn();
+    render(
+      <Harness
+        onSaveDrafts={onSaveDrafts}
+        initial={[segment("a", "word/document.xml#0", "Welcome to the guide.")]}
+      />,
+    );
+
+    const field = screen.getByLabelText("Paragraph 1");
+    await userEvent.type(field, "Bienvenue dans le guide. ");
+    expect(field).toHaveValue("Bienvenue dans le guide. ");
+    await userEvent.click(screen.getByRole("button", { name: "Save 1 draft" }));
+
+    expect(field).toHaveValue("Bienvenue dans le guide.");
+    expect(onSaveDrafts).toHaveBeenCalledWith(["a"], { a: "Bienvenue dans le guide." });
+  });
+
   it("keeps a field outside the translator's task read-only, saying why", () => {
     render(
       <Harness

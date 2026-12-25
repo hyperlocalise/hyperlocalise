@@ -31,6 +31,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import type { DictionaryWord } from "../dictionary-word";
 import { isSpellcheckPhrase } from "@/lib/spellcheck-dictionary/normalize-word";
 import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
@@ -136,13 +137,15 @@ export function DictionaryWordPopover({
               <FormattedMessage {...messages.matchCaseHelp} values={{ word: word.word }} />
             </Text>
           </Box>
-          <Switch
-            id={switchId}
-            aria-describedby={helpId}
-            checked={word.matchCase === true}
-            disabled={!canEdit || pending}
-            onCheckedChange={(checked) => onMatchCaseChange(word, checked)}
-          />
+          <ViewOnlyFields when={!canEdit}>
+            <Switch
+              id={switchId}
+              aria-describedby={helpId}
+              checked={word.matchCase === true}
+              disabled={pending}
+              onCheckedChange={(checked) => onMatchCaseChange(word, checked)}
+            />
+          </ViewOnlyFields>
         </Row>
         <Box display="grid" spacing="0.25u" border="top" paddingTop="1.5u" textSize="xsmall">
           <Text tagName="span" weight="semibold" size="inherit">

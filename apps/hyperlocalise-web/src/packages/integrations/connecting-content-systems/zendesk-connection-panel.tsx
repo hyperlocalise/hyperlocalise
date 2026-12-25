@@ -26,6 +26,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
@@ -168,12 +169,11 @@ export function ZendeskConnectionPanel({
               </Text>
             )}
             renderActions={(connection) => (
-              <>
+              <EditOnly>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={!canManage}
                   aria-label={intl.formatMessage(messages.editLabel, {
                     name: connection.displayName,
                   })}
@@ -185,7 +185,7 @@ export function ZendeskConnectionPanel({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={!canManage || disconnectQuestion.isPending}
+                  disabled={disconnectQuestion.isPending}
                   aria-label={intl.formatMessage(messages.disconnectLabel, {
                     name: connection.displayName,
                   })}
@@ -193,7 +193,7 @@ export function ZendeskConnectionPanel({
                 >
                   <FormattedMessage {...messages.disconnect} />
                 </Button>
-              </>
+              </EditOnly>
             )}
           />
         ) : null}

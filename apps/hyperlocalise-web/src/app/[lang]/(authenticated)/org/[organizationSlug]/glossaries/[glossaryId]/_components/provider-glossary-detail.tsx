@@ -29,6 +29,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { LockedNote } from "@/components/ui/locked";
 import { ProviderConceptTable } from "@/packages/glossaries/browsing-concepts/provider-concept-table";
 import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
 import { type GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
@@ -172,9 +173,9 @@ export function ProviderGlossaryDetail({
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...glossaryConceptListMessages.conceptsTitle} />
             </Text>
-            <Text size="xsmall" tone="subtle">
+            <LockedNote kind="viewOnly">
               <FormattedMessage {...messages.providerReadOnly} />
-            </Text>
+            </LockedNote>
           </Box>
           {conceptsQuery.isError ? (
             <LoadError
@@ -210,9 +211,9 @@ export function ProviderGlossaryDetail({
         </Box>
       ) : (
         <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
-          <Text size="small" tone="subtle">
+          <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.providerReadOnly} />
-          </Text>
+          </LockedNote>
         </Box>
       )}
     </Box>

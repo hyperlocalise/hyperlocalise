@@ -39,6 +39,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { LockedNote } from "@/components/ui/locked";
 import {
   OptionCheckbox,
   OptionInput,
@@ -58,6 +59,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatusDot } from "@/components/ui/status-dot";
 import { TabsContent } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   DEFAULT_QA_POLICY,
@@ -349,7 +351,7 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
   const savedScoring = resolveQaScoringPolicy(settings?.scoring);
   const scoring = resolveQaScoringPolicy(store.draftScoring ?? settings?.scoring);
   const canManage = Boolean(settings?.canManageSchedule);
-  const disabled = !canManage || isSaving;
+  const disabled = isSaving;
   const targetLocales = settings?.targetLocales ?? [];
   const groups = CHECK_GROUPS.map((group) => ({
     ...group,
@@ -370,7 +372,7 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
   });
 
   function note() {
-    if (!canManage) return intl.formatMessage(d.settingsReadOnly);
+    if (!canManage) return null;
     if (store.customCheckDraft) return intl.formatMessage(d.finishCustomCheck);
     return changes > 0 ? intl.formatMessage(d.unsavedChanges, { count: changes }) : null;
   }
@@ -391,6 +393,9 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
           { value: "score", label: intl.formatMessage(d.tabScore) },
         ],
       }}
+      top={
+        canManage ? null : <LockedNote kind="viewOnly">{intl.formatMessage(d.viewOnly)}</LockedNote>
+      }
       note={note()}
       otherAction={
         changes > 0 && canManage ? (
@@ -418,89 +423,91 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
         })
       }
     >
-      <TabsContent value="checks" spacing="2u">
-        <Box>
-          <OptionRow
-            label={intl.formatMessage(d.scanLabel)}
-            help={cadence === "daily" ? intl.formatMessage(d.scheduleHelp) : null}
-          >
-            <OptionSelect<QaCadence>
+      <ViewOnlyFields when={!canManage}>
+        <TabsContent value="checks" spacing="2u">
+          <Box>
+            <OptionRow
               label={intl.formatMessage(d.scanLabel)}
-              value={cadence}
-              disabled={disabled}
-              options={[
-                {
-                  value: "off",
-                  label: intl.formatMessage(d.scanManual),
-                  icon: <HandTapIcon aria-hidden className="size-4" />,
-                },
-                {
-                  value: "daily",
-                  label: intl.formatMessage(d.scanDaily),
-                  icon: <CalendarBlankIcon aria-hidden className="size-4" />,
-                },
-              ]}
-              onValueChange={(next) => store.setDraftCadence(next)}
-            />
-          </OptionRow>
-          <OptionRow label={intl.formatMessage(d.levelsLabel)}>
-            <Box
-              display="flex"
-              flexWrap="wrap"
-              alignY="center"
-              spacing="1.5u"
-              paddingX="1u"
-              minWidth="0"
+              help={cadence === "daily" ? intl.formatMessage(d.scheduleHelp) : null}
             >
-              {LEVELS_BY_WEIGHT.map((level) => {
-                const count = shownLevels.filter((shown) => shown === level).length;
-                return count === 0 ? null : (
-                  <Row key={level} spacing="0.5u" alignY="center" width="auto">
-                    {LEVELS[level].icon}
-                    <Text tagName="span" size="inherit" numeric="tabular">
-                      {intl.formatMessage(d.levelCount, {
-                        count,
-                        level: intl.formatMessage(LEVELS[level].label),
-                      })}
-                    </Text>
-                  </Row>
-                );
-              })}
-            </Box>
-            {canManage ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={isSaving}
-                onClick={() => store.resetChecksToDefaults(policy)}
-              >
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                {intl.formatMessage(d.resetDefaults)}
-              </Button>
-            ) : null}
-          </OptionRow>
-        </Box>
-        {groups.map((group) => (
-          <OptionSection key={group.id} title={intl.formatMessage(GROUP_TITLES[group.id])}>
-            {group.checks.map((check) => (
-              <QaCheckRow
-                key={check}
-                check={check}
-                findings={findingsByCheck?.[check] ?? 0}
-                policy={policy}
-                scoring={scoring}
-                targetLocales={targetLocales}
+              <OptionSelect<QaCadence>
+                label={intl.formatMessage(d.scanLabel)}
+                value={cadence}
                 disabled={disabled}
-                store={store}
+                options={[
+                  {
+                    value: "off",
+                    label: intl.formatMessage(d.scanManual),
+                    icon: <HandTapIcon aria-hidden className="size-4" />,
+                  },
+                  {
+                    value: "daily",
+                    label: intl.formatMessage(d.scanDaily),
+                    icon: <CalendarBlankIcon aria-hidden className="size-4" />,
+                  },
+                ]}
+                onValueChange={(next) => store.setDraftCadence(next)}
               />
-            ))}
-          </OptionSection>
-        ))}
-      </TabsContent>
-      <TabsContent value="score" spacing="2u">
-        <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
-      </TabsContent>
+            </OptionRow>
+            <OptionRow label={intl.formatMessage(d.levelsLabel)}>
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                spacing="1.5u"
+                paddingX="1u"
+                minWidth="0"
+              >
+                {LEVELS_BY_WEIGHT.map((level) => {
+                  const count = shownLevels.filter((shown) => shown === level).length;
+                  return count === 0 ? null : (
+                    <Row key={level} spacing="0.5u" alignY="center" width="auto">
+                      {LEVELS[level].icon}
+                      <Text tagName="span" size="inherit" numeric="tabular">
+                        {intl.formatMessage(d.levelCount, {
+                          count,
+                          level: intl.formatMessage(LEVELS[level].label),
+                        })}
+                      </Text>
+                    </Row>
+                  );
+                })}
+              </Box>
+              {canManage ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={isSaving}
+                  onClick={() => store.resetChecksToDefaults(policy)}
+                >
+                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                  {intl.formatMessage(d.resetDefaults)}
+                </Button>
+              ) : null}
+            </OptionRow>
+          </Box>
+          {groups.map((group) => (
+            <OptionSection key={group.id} title={intl.formatMessage(GROUP_TITLES[group.id])}>
+              {group.checks.map((check) => (
+                <QaCheckRow
+                  key={check}
+                  check={check}
+                  findings={findingsByCheck?.[check] ?? 0}
+                  policy={policy}
+                  scoring={scoring}
+                  targetLocales={targetLocales}
+                  disabled={disabled}
+                  store={store}
+                />
+              ))}
+            </OptionSection>
+          ))}
+        </TabsContent>
+        <TabsContent value="score" spacing="2u">
+          <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
+        </TabsContent>
+      </ViewOnlyFields>
     </FormDialog>
   );
 });

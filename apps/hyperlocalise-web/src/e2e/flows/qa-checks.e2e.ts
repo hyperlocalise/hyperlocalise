@@ -23,8 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaCustomChecksMessages } from "@/packages/qa/setting-checks/adding-checks/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "../../packages/content-editor/showing-checks/format-checks.messages";
-import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
-import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
 import type {
@@ -44,6 +43,7 @@ import {
   seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { openPanelByTitle } from "../helpers/editor-actions";
 import {
   changeQaSettings,
   chooseQaLevel,
@@ -53,7 +53,7 @@ import {
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const CHECKED = { timeout: 30_000, interval: 500 };
@@ -201,9 +201,9 @@ const findingLines = (mistakes: readonly Mistake[]) =>
 
 /** Opens the editor's QA panel, which follows the open string. */
 async function openQaPanel(page: Page) {
-  await page
-    .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) })
-    .click({ timeout: UI_TIMEOUT_MS });
+  await editorRow(page, "").first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  // The editor remembers an open panel, and a click on its tab would close it.
+  await openPanelByTitle(page, "qa");
 }
 
 /** Opens a string and waits until the QA panel shows this problem and no other, or none. */
@@ -298,7 +298,7 @@ describe("QA checks", () => {
       expect(await readFindings(last.id)).toEqual([]);
       expect(last.findingCount).toBe(0);
       await page
-        .getByText(uiText(qaMessages.clean), { exact: true })
+        .getByText(uiText(qaCleanScanMessages.title), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectInEditor(
         [],
@@ -396,7 +396,7 @@ describe("QA checks", () => {
       const forbidden = "Compare our cloud with others";
       const allowed = "Move your files to our cloud";
       const { page, project, file } = await provisionProject([
-        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec Globex" },
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec la concurrence" },
         { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
       ]);
       const custom: ExpectedCheck = {
@@ -412,7 +412,7 @@ describe("QA checks", () => {
           dialog.getByRole("textbox", { name: uiText(message), exact: true });
         await button(qaCustomChecksMessages.add).click();
         await field(qaCustomChecksMessages.name).fill("No competitor names");
-        await field(qaCustomChecksMessages.patternText).fill("globex");
+        await field(qaCustomChecksMessages.patternText).fill("concurrence");
         await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
         await button(qaCustomChecksMessages.applyAdd).click();
       });

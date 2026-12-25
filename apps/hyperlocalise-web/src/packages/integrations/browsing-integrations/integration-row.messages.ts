@@ -65,4 +65,10 @@ export const integrationRowMessages = defineMessages({
     id: "xsZbCQ/A1V",
     description: "Badge for workspace capabilities included without a separate connection",
   },
+  askToChange: {
+    defaultMessage: "Ask an admin or localization manager to change this connection.",
+    id: "EMXScVnnCj",
+    description:
+      "Follows 'View only.' above the settings of a connected integration, for people who can't change it",
+  },
 });

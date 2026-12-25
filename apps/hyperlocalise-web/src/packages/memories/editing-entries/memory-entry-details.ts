@@ -67,7 +67,11 @@ export type MemoryEntryDetails = {
   /** Other translations of the same source text. */
   variants: { id: string; targetLocale: string; targetText: string; context: string | null }[];
   auditEvents: MemoryEntryEvent[];
-  capabilities: { canEdit: boolean };
+  capabilities: {
+    canEdit: boolean;
+    /** Why nobody can edit it here, whatever their role. */
+    readOnlyReason?: "external_tms" | "reference_only" | null;
+  };
   /** Left out while nobody counts suggestions. */
   usage?: MemoryEntryUsage;
 };

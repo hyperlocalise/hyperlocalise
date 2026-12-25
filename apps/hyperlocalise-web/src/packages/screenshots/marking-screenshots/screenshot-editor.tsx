@@ -38,6 +38,7 @@ import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-mar
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { LockedLabel, LockedNote } from "@/components/ui/locked";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
@@ -261,9 +262,9 @@ export function ScreenshotEditor({
                 />
               </Row>
             ) : (
-              <Badge variant="secondary">
+              <LockedLabel kind="viewOnly">
                 <FormattedMessage {...messages.viewOnly} />
-              </Badge>
+              </LockedLabel>
             )
           ) : null
         }
@@ -429,9 +430,15 @@ function EditModeSidePanel({
           {" · "}
           <FormattedMessage {...messages.reviewCount} values={{ count: autoCount }} />
         </Text>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
-        </Text>
+        {canManage ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.hint} />
+          </Text>
+        ) : (
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.askToChange} />
+          </LockedNote>
+        )}
       </Box>
 
       {failure ? (

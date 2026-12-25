@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import {
   ConnectionsRow,
@@ -129,15 +130,17 @@ export function TokenConnectionsRow<Connection extends TokenConnection>({
           <>
             {renderActions?.(connection)}
             {showsTokens ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!props.canManage || regenerate.isPending}
-                onClick={() => regenerate.start(connection.id)}
-              >
-                <FormattedMessage {...messages.regenerate} />
-              </Button>
+              <EditOnly>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={regenerate.isPending}
+                  onClick={() => regenerate.start(connection.id)}
+                >
+                  <FormattedMessage {...messages.regenerate} />
+                </Button>
+              </EditOnly>
             ) : null}
           </>
         )}

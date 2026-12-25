@@ -244,7 +244,7 @@ function TranslationSystemRow({
           <Button type="button" variant="outline" size="sm" disabled>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
           </Button>
-        ) : isBlockedByActiveProvider ? (
+        ) : isBlockedByActiveProvider && canManage ? (
           <Button
             type="button"
             variant="outline"

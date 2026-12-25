@@ -41,6 +41,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -170,7 +171,11 @@ export const MemoryProjectsDialog = observer(function MemoryProjectsDialog({
       top={
         canEdit && store ? (
           <ProjectSearch store={store} assignable={assignable} onSearch={onSearch} />
-        ) : null
+        ) : canEdit ? null : (
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.viewOnly} />
+          </LockedNote>
+        )
       }
       warning={isStale ? <FormattedMessage {...messages.stale} /> : null}
       failure={failure.notice}

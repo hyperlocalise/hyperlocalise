@@ -15,6 +15,11 @@
           "who": "Developer",
           "steps": [
             {
+              "id": "connect.github.project",
+              "title": "Sync it from the project's Sync page, by hand or on a push",
+              "who": "Developer"
+            },
+            {
               "id": "connect.github.once",
               "title": "One run for each push, and none for a forged one",
               "who": "System"
@@ -113,6 +118,18 @@
               "id": "connect.schedule.trouble",
               "title": "A run fails or is still going, or its connection is removed",
               "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "connect.several",
+          "title": "Run several syncs in one project",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.several.clash",
+              "title": "A sync that would clash with another one is refused",
+              "who": "Developer"
             }
           ]
         },

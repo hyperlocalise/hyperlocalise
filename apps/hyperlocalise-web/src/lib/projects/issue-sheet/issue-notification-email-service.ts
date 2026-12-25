@@ -22,6 +22,7 @@ import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import type { UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
+import { letsNotificationThrough } from "@/lib/notifications/notification-choices";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -354,13 +355,15 @@ export class IssueNotificationEmailService {
         }
       },
     );
-    if (wanted.length === 0) {
+    const chosen = await this.keepChosen(wanted, database);
+    if (chosen.length === 0) {
       return;
     }
 
-    const { accessible, inaccessible } = await this.partitionByProjectAccess(wanted, database);
-    await this.suppressEmailForInaccessible(
+    const { accessible, inaccessible } = await this.partitionByProjectAccess(chosen, database);
+    await this.suppressEmail(
       inaccessible.map((row) => row.id),
+      "without project access",
       database,
     );
     if (accessible.length === 0) {
@@ -455,14 +458,18 @@ export class IssueNotificationEmailService {
       }
 
       const rows = await this.loadNotificationRows(notificationIds, database);
-      const open = rows.filter((row) => row.readAt == null && row.emailedAt == null);
+      const open = await this.keepChosen(
+        rows.filter((row) => row.readAt == null && row.emailedAt == null),
+        database,
+      );
       if (open.length === 0) {
         return;
       }
 
       const { accessible, inaccessible } = await this.partitionByProjectAccess(open, database);
-      await this.suppressEmailForInaccessible(
+      await this.suppressEmail(
         inaccessible.map((row) => row.id),
+        "without project access",
         database,
       );
       if (accessible.length === 0) {
@@ -521,6 +528,40 @@ export class IssueNotificationEmailService {
   }
 
   /**
+   * The notifications whose reader wants them by email, by group and by project. The others are
+   * marked as emailed: they don't fill the next digests, and don't all arrive once someone turns
+   * their group on again.
+   */
+  private async keepChosen(
+    rows: NotificationEmailRow[],
+    database: DatabaseClient,
+  ): Promise<NotificationEmailRow[]> {
+    const chosen: NotificationEmailRow[] = [];
+    const unwantedIds: string[] = [];
+    const recipientUserIds = [...new Set(rows.map((row) => row.recipientUserId))];
+    await mapWithConcurrency(recipientUserIds, DIGEST_USER_CONCURRENCY, async (userId) => {
+      const own = rows.filter((row) => row.recipientUserId === userId);
+      const projectIds = own.flatMap(({ projectId }) => (projectId ? [projectId] : []));
+      const { emailOff = [] } = await userNotificationPreferencesService.getForUser(
+        userId,
+        database,
+      );
+      const levels = await userNotificationPreferencesService.getProjectLevels(
+        userId,
+        [...new Set(projectIds)],
+        database,
+      );
+      for (const row of own) {
+        const projectLevel = row.projectId ? levels.get(row.projectId) : null;
+        if (letsNotificationThrough(row.type, { off: emailOff, projectLevel })) chosen.push(row);
+        else unwantedIds.push(row.id);
+      }
+    });
+    await this.suppressEmail(unwantedIds, "turned off by their readers", database);
+    return chosen;
+  }
+
+  /**
    * Inbox list/get hide notifications for projects the recipient cannot access.
    * Email must apply the same gate — otherwise mention/watch rows leak issue titles
    * and comment excerpts across team boundaries, and inaccessible rows can stall digest.
@@ -569,12 +610,13 @@ export class IssueNotificationEmailService {
   }
 
   /**
-   * Mark inaccessible rows emailed so digest candidates advance. Without this, up to
-   * DIGEST_BATCH_CAP inaccessible rows can occupy every tick forever and starve
+   * Mark rows that must not be emailed as emailed so digest candidates advance. Without this, up to
+   * DIGEST_BATCH_CAP of them can occupy every tick forever and starve
    * deliverable notifications for that user.
    */
-  private async suppressEmailForInaccessible(
+  private async suppressEmail(
     notificationIds: string[],
+    reason: string,
     database: DatabaseClient,
   ): Promise<void> {
     if (notificationIds.length === 0) {
@@ -592,10 +634,7 @@ export class IssueNotificationEmailService {
         ),
       );
 
-    logger.info(
-      { count: notificationIds.length },
-      "suppressed issue notification email for recipients without project access",
-    );
+    logger.info({ count: notificationIds.length, reason }, "suppressed issue notification email");
   }
 
   private async loadNotificationRows(

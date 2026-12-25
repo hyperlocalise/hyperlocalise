@@ -160,9 +160,9 @@ export function useE2eBrowser() {
     });
     active.diagnostics = session;
 
-    onTestFailed(async () => {
+    onTestFailed(async ({ task }) => {
       active.currentTestFailed = true;
-      await session.captureFailure();
+      await session.captureFailure(task.result?.errors);
     });
   });
 
@@ -174,7 +174,7 @@ export function useE2eBrowser() {
     const session = sharedContext.diagnostics;
     sharedContext.diagnostics = null;
     const failed = sharedContext.currentTestFailed || ctx.task.result?.state === "fail";
-    await session.finish(failed);
+    await session.finish(failed, ctx.task.result?.errors);
   });
 
   afterAll(async () => {

@@ -142,6 +142,7 @@ const UPLOAD_TYPES: Record<string, string> = {
   ".json": "application/json",
   ".png": "image/png",
   ".mp4": "video/mp4",
+  ".pdf": "application/pdf",
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

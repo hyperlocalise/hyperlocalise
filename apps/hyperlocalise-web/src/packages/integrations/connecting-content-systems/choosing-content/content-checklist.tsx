@@ -26,14 +26,12 @@ export function ContentChecklist({
   description,
   options,
   checkedIds,
-  disabled,
   onCheckedIdsChange,
 }: {
   legend: ReactNode;
   description?: ReactNode;
   options: readonly { id: string; name: string; slug: string }[];
   checkedIds: readonly string[];
-  disabled: boolean;
   onCheckedIdsChange: (ids: string[]) => void;
 }) {
   return (
@@ -46,7 +44,6 @@ export function ContentChecklist({
             <label key={option.id} className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={checkedIds.includes(option.id)}
-                disabled={disabled}
                 onCheckedChange={(checked) =>
                   onCheckedIdsChange(
                     checked === true

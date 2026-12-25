@@ -72,11 +72,6 @@ export const qaMessages = defineMessages({
     description: "QA review: loadError",
     id: "RFuj5DfS0r",
   },
-  clean: {
-    defaultMessage: "No issues found by the completed checks.",
-    description: "QA review: clean",
-    id: "u3BZBQaICF",
-  },
   searchFindings: {
     defaultMessage: "Search findings",
     id: "u1qekB+Ja8",

@@ -26,11 +26,13 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
 import type { ContentSync, SyncContentLoad, SyncDraft } from "./content-sync";
@@ -153,9 +155,7 @@ export function ContentSyncPage({
           ) : null
         }
         description={
-          !canManage && contentSync ? (
-            <FormattedMessage {...(saved ? messages.readOnly : messages.notSetUp)} />
-          ) : null
+          !canManage && contentSync && !saved ? <FormattedMessage {...messages.notSetUp} /> : null
         }
         actions={
           saved && canManage ? (
@@ -187,6 +187,11 @@ export function ContentSyncPage({
           ) : null
         }
       />
+      {!canManage && saved ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      ) : null}
       {syncNowFailure.notice}
       {isLoading ? (
         <Spinner />
@@ -198,11 +203,13 @@ export function ContentSyncPage({
             <Section title={<FormattedMessage {...messages.settingsSection} />}>
               <form noValidate onSubmit={submit}>
                 <Rows spacing="1u">
-                  <SyncOptions
-                    form={form}
-                    disabled={!canManage || isBusy}
-                    renderIntegrationsLink={renderIntegrationsLink}
-                  />
+                  <ViewOnlyFields when={!canManage}>
+                    <SyncOptions
+                      form={form}
+                      disabled={isBusy}
+                      renderIntegrationsLink={renderIntegrationsLink}
+                    />
+                  </ViewOnlyFields>
                   {saveFailure.notice}
                   {canManage ? (
                     <Box border="top" paddingTop="2u">

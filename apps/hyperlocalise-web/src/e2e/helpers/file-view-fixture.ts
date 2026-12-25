@@ -118,10 +118,20 @@ export function documentOn(page: Page, extension: DocumentExtension) {
 export const clickParagraph = (page: Page, extension: DocumentExtension, text: string) =>
   documentOn(page, extension).getByText(text).click(UI);
 
-/** Selects the line that the caret is in. */
-export async function selectLine(page: Page) {
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+End");
+/**
+ * Selects the whole block that the caret is in, and with `next` the block after it too. Not with
+ * Home and End: a narrow pane wraps a block over many lines.
+ */
+export async function selectLine(page: Page, { next = false } = {}) {
+  await page.evaluate((next) => {
+    const selection = getSelection()!;
+    const node = selection.anchorNode!;
+    const block = (node instanceof Element ? node : node.parentElement!).closest(
+      "p, h1, h2, h3, h4, li, td, th",
+    )!;
+    const last = next ? block.nextElementSibling! : block;
+    selection.setBaseAndExtent(block, 0, last, last.childNodes.length);
+  }, next);
 }
 
 export async function replaceLine(page: Page, text: string) {

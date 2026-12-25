@@ -118,9 +118,10 @@ export const glossarySettingsPanelMessages = defineMessages({
     id: "VQ7V2Vg/sc",
     description: "Toast when a glossary setting could not be saved",
   },
-  readOnly: {
-    defaultMessage: "Only glossary managers can change these settings.",
-    id: "YxE30eVXRs",
-    description: "Shown to people who can only read the settings",
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change these settings.",
+    id: "l8GwwCbWcY",
+    description:
+      "Follows 'View only.' above a glossary's settings, for people who can't change them",
   },
 });

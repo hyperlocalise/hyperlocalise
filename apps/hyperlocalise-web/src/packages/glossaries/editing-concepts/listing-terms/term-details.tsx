@@ -21,6 +21,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 
 import { glossaryConceptEditorMessages as messages } from "../glossary-concept-editor.messages";
 import type { TermDraft } from "../glossary-concept-store";
@@ -30,19 +31,18 @@ import { TermMatchingFields } from "./term-matching-fields";
 export function TermDetails({
   draft,
   defaults,
-  disabled,
   onChange,
   children,
 }: {
   draft: TermDraft;
   /** How the glossary matches a term that doesn't say. */
   defaults: { caseSensitive: boolean; includeWordForms: boolean };
-  disabled: boolean;
   onChange: (patch: Partial<TermDraft>) => void;
   /** What stands below the fields, such as a button to delete the term. */
   children?: ReactNode;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   return (
     <Box display="grid" spacing="2u">
       <Grid
@@ -60,7 +60,6 @@ export function TermDetails({
             rows={3}
             placeholder={intl.formatMessage(messages.termDescriptionPlaceholder)}
             value={draft.description}
-            disabled={disabled}
             onChange={(event) =>
               onChange({
                 description: event.target.value,
@@ -76,23 +75,24 @@ export function TermDetails({
             <Input
               placeholder={intl.formatMessage(messages.termUrlPlaceholder)}
               value={draft.url}
-              disabled={disabled}
               onChange={(event) =>
                 onChange({
                   url: event.target.value,
                 })
               }
             />
-            <Button
-              type="button"
-              size="icon"
-              variant="secondary"
-              aria-label={intl.formatMessage(messages.openTermUrl)}
-              disabled={!draft.url}
-              onClick={() => window.open(draft.url, "_blank", "noopener,noreferrer")}
-            >
-              <LinkIcon />
-            </Button>
+            {viewOnly && !draft.url ? null : (
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                aria-label={intl.formatMessage(messages.openTermUrl)}
+                disabled={!draft.url}
+                onClick={() => window.open(draft.url, "_blank", "noopener,noreferrer")}
+              >
+                <LinkIcon />
+              </Button>
+            )}
           </Row>
         </Field>
       </Grid>
@@ -103,7 +103,6 @@ export function TermDetails({
         <Input
           placeholder={intl.formatMessage(messages.termPronunciationPlaceholder)}
           value={draft.pronunciation}
-          disabled={disabled}
           onChange={(event) =>
             onChange({
               pronunciation: event.target.value,
@@ -111,12 +110,7 @@ export function TermDetails({
           }
         />
       </Field>
-      <TermMatchingFields
-        value={draft}
-        defaults={defaults}
-        disabled={disabled}
-        onChange={(patch) => onChange(patch)}
-      />
+      <TermMatchingFields value={draft} defaults={defaults} onChange={(patch) => onChange(patch)} />
       <Field density="compact">
         <FieldLabel>
           <FormattedMessage {...messages.noteLabel} />
@@ -125,7 +119,6 @@ export function TermDetails({
           rows={2}
           placeholder={intl.formatMessage(messages.termNotePlaceholder)}
           value={draft.note}
-          disabled={disabled}
           onChange={(event) =>
             onChange({
               note: event.target.value,

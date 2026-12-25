@@ -32,9 +32,9 @@ export const manageRatesSheetMessages = defineMessages({
     description: "Title of the rates panel for people who can only read it",
   },
   viewSubtitle: {
-    id: "3pASh86JKq",
-    defaultMessage: "Only admins can change rates.",
-    description: "Subtitle of the read-only rates panel",
+    defaultMessage: "Rate cards are shared by every report.",
+    id: "bmeGq//sB7",
+    description: "Subtitle of the rates panel for people who can only read it",
   },
   rateCard: {
     id: "R6n2logETh",
@@ -211,5 +211,10 @@ export const manageRatesSheetMessages = defineMessages({
     id: "HmM5vdsqD+",
     defaultMessage: "Close",
     description: "Button that closes the rates panel",
+  },
+  viewOnly: {
+    defaultMessage: "Ask an admin to change rates.",
+    id: "nWYDmRKvR9",
+    description: "Follows 'View only.' in the rates panel, for people who can only read it",
   },
 });
