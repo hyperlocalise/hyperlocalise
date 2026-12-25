@@ -32,6 +32,7 @@ function toTeam({ team, members }: VendorTeamMembersResponse): Team {
       isInvited: member.status === "invited",
       isCurrentUser: member.isCurrentUser,
       canRemove: member.canRemove,
+      availability: member.availability,
     })),
   };
 }

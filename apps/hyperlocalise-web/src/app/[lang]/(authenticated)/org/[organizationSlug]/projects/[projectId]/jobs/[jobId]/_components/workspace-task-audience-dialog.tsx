@@ -65,12 +65,13 @@ export function WorkspaceTaskAudienceDialog({
       return {
         people: members.members
           .filter((member) => member.status === "active")
-          .map(({ userId, displayName, email, avatarUrl }) => ({
+          .map(({ userId, displayName, email, avatarUrl, availability }) => ({
             id: userId,
             name: displayName || email,
             email: displayName ? email : undefined,
             userId,
             avatarUrl,
+            availability,
           })),
         teams: teams.teams.map(({ id, name }) => ({ id, name })),
       };

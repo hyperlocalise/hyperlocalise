@@ -19,7 +19,7 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 
 import type { ProviderSourceFile } from "../job-provider-detail-section";
 import { providerSourceFileToProjectFileRecord } from "./job-source-file-mappers";
-import { JobSourceFilesPanel } from "./job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { syncedJobSourceFilesSectionMessages as messages } from "./synced-job-source-files-section.messages";
 
@@ -54,7 +54,7 @@ export function SyncedJobSourceFilesSection({
   );
 
   return (
-    <JobSourceFilesPanel
+    <WorkspaceJobSourceFiles
       organizationSlug={organizationSlug}
       projectId={projectId}
       encodedJobId={encodedJobId}

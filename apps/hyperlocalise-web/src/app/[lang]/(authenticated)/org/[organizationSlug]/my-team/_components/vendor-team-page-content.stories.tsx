@@ -38,6 +38,7 @@ function member(
     isCurrentUser: false,
     canRemove: true,
     createdAt: "2026-11-03T09:00:00.000Z",
+    availability: [],
     ...values,
   };
 }

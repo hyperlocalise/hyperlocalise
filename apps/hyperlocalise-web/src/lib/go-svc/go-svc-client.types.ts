@@ -18,6 +18,8 @@ import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/pro
 import type { QaCheckPolicy, QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
 import type { QaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
 
+import type { AccountAvailabilityPeriod } from "./go-svc-account-api";
+
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
 export type GoSvcRecord = Record<string, unknown>;
@@ -1004,6 +1006,8 @@ export type MemberRecord = {
   status: "active" | "invited";
   canUpdateRole?: boolean;
   canRemove?: boolean;
+  /** When they are away or have time, now or within two weeks. */
+  availability?: AccountAvailabilityPeriod[];
 };
 
 export type MemberManagement = {

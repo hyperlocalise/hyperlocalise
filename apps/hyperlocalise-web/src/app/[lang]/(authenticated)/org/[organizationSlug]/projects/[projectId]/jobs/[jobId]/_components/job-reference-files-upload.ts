@@ -18,11 +18,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
-import { jobReferenceFilesMessages as messages } from "./job-reference-files.messages";
-
-/** As in go-svc: `projectFileUploadMaxBytes` and `jobReferenceFilesMax`. */
-export const JOB_REFERENCE_FILE_MAX_BYTES = 25 * 1024 * 1024;
-export const JOB_REFERENCE_FILES_MAX = 20;
+import { jobReferenceFilesMessages as messages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 
 export function jobReferenceFilesQueryKey(organizationSlug: string, jobId: string) {
   return ["job-reference-files", organizationSlug, jobId] as const;
