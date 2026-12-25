@@ -1161,3 +1161,91 @@ it("sends replies and a status that were written offline, in order, and shows th
   await vi.waitFor(() => expect(view.queries.size).toBe(0));
   expect(view!.queryReplies.size).toBe(0);
 });
+
+it("follows a project's progress over HTTP, and leaves nothing of it in the browser", async () => {
+  const progress = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_PROGRESS,
+  });
+  const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+    const { subscribe } = fromBinary(PullRequestSchema, init.body as Uint8Array);
+    const value = {
+      subscriptionId: subscribe?.subscriptionId,
+      cursor: "c1",
+      complete: true,
+      records: [entity({ case: "listStatus", value: { id: "progress", mark: "1" } })],
+    };
+    const answer = create(PullResponseSchema, {
+      messages: [{ body: { case: "snapshot", value } }],
+    });
+    return new Response(new Uint8Array(toBinary(PullResponseSchema, answer)));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  const { last } = follow(instance, progress);
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(last().lists.get("progress")?.mark).toBe("1");
+  expect((await new IndexedDbReplica().load(owner, progress)).cursor).toBe("");
+});
+
+it.each([
+  {
+    name: "a query",
+    intent: { case: "createQuery", value: { queryId: "new", projectId: "project", title: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "new" },
+  },
+  {
+    name: "a reply",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY_REPLY, id: "new" },
+  },
+  {
+    name: "a reply to a deleted query",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "query" },
+  },
+  {
+    name: "a comment",
+    intent: { case: "addComment", value: { commentId: "new", keyId: "a", text: "New" } },
+    deleted: { kind: EntityKind.COMMENT, id: "new" },
+  },
+] as const)("does not bring $name back when its lost answer comes again", async (added) => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+  });
+  const { last } = follow(instance, queries);
+  const socket = await connect(instance);
+  sendSnapshot(socket, []);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.edit(queries, added.intent);
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+
+  // The server saved it, but the answer never arrived. Someone deletes it before the reconnect.
+  socket.close();
+  await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 2000 });
+  const again = sockets[1];
+  await vi.waitFor(() => expect(again.sent[0]?.case).toBe("hello"));
+  again.welcome();
+  await vi.waitFor(() => expect(again.messages("push")).toHaveLength(1));
+  const { subscriptionId } = again.messages("subscribe")[0];
+  const changes = [{ change: { case: "tombstone" as const, value: added.deleted } }];
+  again.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
+  const { mutationId } = again.messages("push")[0].mutations[0];
+  const outcome = { case: "applied" as const, value: { version: BigInt(5) } };
+  again.reply({ case: "pushResult", value: { results: [{ mutationId, outcome }] } });
+  await vi.waitFor(() => expect(last().pending).toHaveLength(0));
+
+  const stored = await new IndexedDbReplica().load(owner, queries);
+  expect(stored.cursor).toBe("c2");
+  for (const { queries, queryReplies, comments } of [last(), stored])
+    expect([queries.size, queryReplies.size, comments.size]).toEqual([0, 0, 0]);
+});

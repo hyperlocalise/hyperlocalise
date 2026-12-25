@@ -43,7 +43,6 @@ import {
   SAVED,
   saveDraft,
   seedStringsTask,
-  skipEditorIntroduction,
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
@@ -302,7 +301,6 @@ describe("a translator in a task", () => {
       });
       const auth = await captureEditorAuth(page, async () => {
         await page.getByText(uiText(jobActionsMessages.openEditor)).first().click();
-        await skipEditorIntroduction(page);
       });
 
       // Three rows, in French only.

@@ -270,8 +270,6 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json", allowed));
     await expectFileShown("a.json");
-    // The first-run card is modal, so the page behind it takes no clicks.
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
 
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     await user.click(await screen.findByLabelText("More actions"));
@@ -299,7 +297,6 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await waitFor(() => expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(ids));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     act(() => store.selectAllVisible(ids));
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     const bar = await screen.findByLabelText("Bulk actions");
@@ -346,7 +343,6 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     await user.click(await screen.findByLabelText("More actions"));
     await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
     await user.click(await screen.findByRole("button", { name: "Download" }));

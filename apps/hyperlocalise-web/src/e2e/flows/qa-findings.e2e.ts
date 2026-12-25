@@ -35,7 +35,6 @@ import {
   readTranslations,
   saveDraft,
   signInMember,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
@@ -196,7 +195,6 @@ describe("QA scan findings", () => {
           url.searchParams.get("sourcePath") === file.sourcePath,
         { timeout: 60_000 },
       );
-      await skipEditorIntroduction(page);
       const segment = editorRow(page, "Your trial lasts 14 days");
       await segment
         .and(page.locator("[data-focused]"))

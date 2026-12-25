@@ -48,7 +48,6 @@ import {
   SAVED,
   seedTaskForFile,
   signInMember,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
@@ -339,7 +338,6 @@ describe("comments, mentions and linked issues on a string", () => {
         page.getByRole("region", { name: uiText(inboxNotificationsMessages.stringPanelLabel) }),
         inboxNotificationsMessages.openString,
       ).click();
-      await skipEditorIntroduction(page);
       await editorRow(page, CANCEL)
         .and(page.locator("[data-focused]"))
         .waitFor({ timeout: UI_TIMEOUT });

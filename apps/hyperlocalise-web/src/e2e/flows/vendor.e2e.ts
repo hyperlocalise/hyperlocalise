@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { firstStringsMessages } from "@/packages/content-editor/starting-first-strings/first-strings.messages";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -19,8 +20,6 @@ import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-st
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
-import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -195,14 +194,9 @@ describe("a person in a vendor team", () => {
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await page.getByText(`Not for the vendor`).count()).toBe(0);
 
-    // The first visit offers a layout, then a tour. Both cover the strings.
-    await page
-      .getByRole("dialog", { name: uiText(contentEditorLayoutOnboardingMessages.pickerTitle) })
-      .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: uiText(contentEditorLayoutOnboardingMessages.skipTour) })
-      .click();
+    // A first visit shows what to try, above the strings.
+    const firstStrings = page.getByRole("region", { name: uiText(firstStringsMessages.title) });
+    await firstStrings.waitFor({ state: "visible", timeout: 30_000 });
 
     // Type a translation for the first string and save it as a draft.
     const translation = `Bon retour ${task.taskId.slice(-6)}`;
@@ -230,6 +224,12 @@ describe("a person in a vendor team", () => {
         .where(eq(schema.projectTranslations.projectId, task.projectId));
       expect(saved.map((row) => row.text)).toContain(translation);
     });
+    // The draft ticks its step.
+    await firstStrings
+      .getByRole("listitem")
+      .filter({ hasText: uiText(firstStringsMessages.draft) })
+      .filter({ hasText: uiText(firstStringsMessages.done) })
+      .waitFor({ state: "visible", timeout: 30_000 });
 
     // Another file named in the address is not opened: the editor stays on the task's file.
     await page.goto(

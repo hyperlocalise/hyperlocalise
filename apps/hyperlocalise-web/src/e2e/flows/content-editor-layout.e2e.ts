@@ -47,13 +47,11 @@ import {
   editorRow,
   filesPanelRow,
   openContentEditor,
-  openContentEditorFirstVisit,
   provisionEditorFixture,
   readTranslations,
   SAVED,
   saveDraft,
   seedSourceFile,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -341,7 +339,13 @@ async function setLayoutLocked(page: Page, locked: boolean) {
   await closeMenus(page);
 }
 
-/** The tour and the starting layout question are layout actions of the display menu. */
+/** Asks which starting layout to use. The question opens over the menu. */
+async function openLayoutQuestion(page: Page) {
+  await openViewMenu(page);
+  await layoutAction(page, contentEditorLayoutMessages.changeStartingLayout).click();
+}
+
+/** The tour is a layout action of the display menu. */
 async function chooseHelpItem(page: Page, item: MessageDescriptor) {
   await chooseArrangeItem(page, item);
 }
@@ -472,19 +476,13 @@ type EditorSession = {
 };
 
 /** Signs a new admin in and opens a new file in the editor, past its layout question and tour. */
-async function openEditorAsNewPerson({
-  firstVisit = false,
-}: { firstVisit?: boolean } = {}): Promise<EditorSession> {
+async function openEditorAsNewPerson(): Promise<EditorSession> {
   const page = getE2ePage();
   await page.setViewportSize(DEFAULT_VIEWPORT);
   await page.context().clearCookies();
   const identity = await loginWithRole(page, "admin");
   const { project, file } = await provisionEditorFixture(identity, STRINGS);
-  if (firstVisit) {
-    await openContentEditorFirstVisit(page, project, file.sourcePath);
-  } else {
-    await openContentEditor(page, project, file.sourcePath);
-  }
+  await openContentEditor(page, project, file.sourcePath);
   return { page, project, sourcePath: file.sourcePath };
 }
 
@@ -600,12 +598,13 @@ const STARTING_LAYOUTS: {
 describe("content editor layout", () => {
   useE2eBrowser();
 
-  describe("first visit", () => {
+  describe("starting layout", () => {
     // @journey editor.layout
     it.each(STARTING_LAYOUTS)(
       "opens the $preset starting layout with its panels in place",
       async ({ preset, places }) => {
-        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+        const { page } = await openEditorAsNewPerson();
+        await openLayoutQuestion(page);
 
         await page
           .getByText(uiText(contentEditorLayoutOnboardingMessages.pickerTitle))
@@ -643,7 +642,8 @@ describe("content editor layout", () => {
     it(
       "steps through the tour, and a skipped tour does not come back",
       async () => {
-        const { page } = await openEditorAsNewPerson({ firstVisit: true });
+        const { page } = await openEditorAsNewPerson();
+        await openLayoutQuestion(page);
         await page
           .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
           .click({ timeout: EDITOR_TIMEOUT_MS });
@@ -1102,7 +1102,6 @@ describe("content editor layout", () => {
         await setAccountDensity(project.userId, "comfortable");
         await forgetTips(page, project.userId);
         await reloadEditor(page);
-        await skipEditorIntroduction(page);
         await prompt.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         await prompt
           .getByRole("button", { name: uiText(contentEditorRowSizeMessages.promptTry) })

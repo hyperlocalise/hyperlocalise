@@ -165,7 +165,7 @@ func main() {
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
 	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID, projectID string) error {
-		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "")
+		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "", nil)
 	}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}

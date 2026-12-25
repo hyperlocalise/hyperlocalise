@@ -66,6 +66,7 @@ import {
   type LivePreview,
 } from "@/components/content-editor/live-preview/live-preview-context";
 import { ContentEditorLivePreviewSync } from "@/components/content-editor/live-preview/live-preview-sync";
+import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
   useContentEditorWorkspaceRuntime,
@@ -342,6 +343,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         <ContentEditorRowPreferencesSync />
         <ContentEditorTipsSync />
         <ContentEditorLivePreviewSync />
+        <ContentEditorFirstStrings />
         {onPageLimitChange ? (
           <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}

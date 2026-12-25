@@ -130,6 +130,8 @@ type RunInput = {
   automation: WorkspaceAutomationRecord;
   /** The run of the sync. Every version of a file that the run stores keeps it. */
   workflowRunId: string;
+  /** Where the files of the sync go, as it was saved. */
+  projectFolder: string;
 };
 
 /** A connection of the workspace, and the project folder that its files come in to. */
@@ -779,8 +781,15 @@ export async function executeServiceContentSync(input: {
   syncId: string;
   runId: string;
   provider: ServiceSyncProvider;
+  syncConfig: ContentSyncConfig;
 }): Promise<Result<ServiceSyncSummary, ContentSyncError>> {
   const { organizationId, projectId, syncId, runId: workflowRunId, provider } = input;
+  const run = {
+    syncId,
+    organizationId,
+    workflowRunId,
+    projectFolder: input.syncConfig.projectFolder,
+  };
   const service = SERVICE_SYNCS[provider];
   const saved = await getProjectContentSyncAutomation({ organizationId, syncId });
   if (!saved) {
@@ -801,14 +810,12 @@ export async function executeServiceContentSync(input: {
   let pulled: ServiceSyncSummary["pulled"];
   try {
     const live = await service.liveSettings?.({
-      syncId,
-      organizationId,
+      ...run,
       automation,
-      workflowRunId,
       sourceLocale: project?.sourceLocale?.trim() || "en",
     });
     automation = { ...saved, toolConfig: { ...saved.toolConfig, ...live } };
-    pulled = await service.pull({ syncId, organizationId, automation, workflowRunId });
+    pulled = await service.pull({ ...run, automation });
   } catch (error) {
     warn(error, "service content sync could not import");
     return err(runError(error));
@@ -834,7 +841,7 @@ export async function executeServiceContentSync(input: {
   try {
     return ok({
       pulled,
-      pushed: await service.push({ syncId, organizationId, automation, workflowRunId }),
+      pushed: await service.push({ ...run, automation }),
     });
   } catch (error) {
     warn(error, "service content sync could not send translations");
@@ -877,6 +884,17 @@ export async function saveServiceSyncAutomation(
       triggerConfig: { mode: "manual" },
     })
     .onConflictDoUpdate({ target: automations.projectContentSyncId, set: settings });
+}
+
+/** Whether two settings of a sync read the same content through the account of a person. */
+function hasSameScope(left: ContentSyncConfig, right: ContentSyncConfig) {
+  return (
+    left.provider === right.provider &&
+    left.container?.id === right.container?.id &&
+    Boolean(left.includeSubpages) === Boolean(right.includeSubpages) &&
+    Boolean(left.includeDrafts) === Boolean(right.includeDrafts) &&
+    hasSameItems(left.items, right.items)
+  );
 }
 
 function hasSameItems(left: ContentSyncItem[] = [], right: ContentSyncItem[] = []) {
@@ -945,10 +963,8 @@ export async function resolveServiceSync(input: {
     }
   } else {
     // A colleague who only changes when it runs doesn't take the sync over to their own account.
-    const keepsAccount =
-      previous?.provider === provider &&
-      previous.container?.id === config.container?.id &&
-      hasSameItems(previous.items, items);
+    // One who widens what comes in does: the account's owner didn't agree to share the rest.
+    const keepsAccount = previous !== null && hasSameScope(previous, config);
     connectionId = keepsAccount ? previous.connectionId : input.workosUserId;
     if (!keepsAccount) {
       const account = await getPipesAccountStatus({
@@ -979,6 +995,13 @@ export async function resolveServiceSync(input: {
     items = items.map((item) => ({ ...item, title: names.get(item.id)! }));
   }
 
+  // The folder of a Help Center has the name it was saved with, and the files that came in stay
+  // there when it gets another name.
+  const keepsFolder =
+    previous?.provider === provider &&
+    config.container !== undefined &&
+    previous.container?.id === config.container.id;
+
   const resolved: ContentSyncConfig = {
     provider,
     connectionId,
@@ -987,7 +1010,8 @@ export async function resolveServiceSync(input: {
       config.container?.title ||
       nameOfItems(items, config.container?.id ?? service.name ?? provider),
     providerFolder: "",
-    projectFolder: connection?.folder ?? service.folder!(config),
+    projectFolder:
+      connection?.folder ?? (keepsFolder ? previous.projectFolder : service.folder!(config)),
     container: SERVICE_SYNC_SETUP[provider].hasContainer ? config.container : undefined,
     items,
     includeDrafts: config.includeDrafts,

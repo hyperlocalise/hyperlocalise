@@ -44,7 +44,6 @@ import {
   seedStringsTask,
   seedTranslations,
   signInMember,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -523,7 +522,6 @@ describe("workspace overview", () => {
 
       await rowAction(page, "Late review", messages.reviewAction).click();
       await page.waitForURL((url) => url.href.includes(lateId), { timeout: PAGE_TIMEOUT_MS });
-      await skipEditorIntroduction(page);
       await editorRow(page, "Pay now").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The task's own string, not the rest of the file.
       expect(await editorRow(page, "Cancel order").count()).toBe(0);

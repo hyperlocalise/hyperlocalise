@@ -2077,7 +2077,7 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleAddToIssueSheet = useCallback(
-    async (segmentId: string) => {
+    async (segmentId: string, options?: { onQueryCreated?: () => void }) => {
       const segment = contentEditorFile?.segments.find(
         (item) => item.externalStringId === segmentId,
       );
@@ -2097,6 +2097,7 @@ export function ProjectFileContentEditorWorkspace({
         translationKeyId,
         targetLocale,
         sourcePath,
+        onQueryCreated: options?.onQueryCreated,
       });
       setLinkedIssuesOpen(true);
     },

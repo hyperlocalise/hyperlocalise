@@ -173,6 +173,7 @@ function renderDashboard(
         <IntlProvider locale="en" messages={{}}>
           <DashboardPageContent
             organizationSlug="acme"
+            userId="user_1"
             automationsEnabled={automationsEnabled}
             queriesEnabled={queriesEnabled}
             viewer={viewer}

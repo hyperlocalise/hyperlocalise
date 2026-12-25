@@ -130,7 +130,10 @@ export interface ContentEditorWorkspaceReview {
     segmentId: string,
     input: ContentEditorSegmentCommentInput,
   ) => void | Promise<void>;
-  onAddToIssueSheet?: (segmentId: string) => void | Promise<void>;
+  onAddToIssueSheet?: (
+    segmentId: string,
+    options?: { onQueryCreated?: () => void },
+  ) => void | Promise<void>;
   onResolveComment?: (
     segmentId: string,
     commentId: string,

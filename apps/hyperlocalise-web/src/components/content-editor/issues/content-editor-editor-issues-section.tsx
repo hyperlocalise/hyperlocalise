@@ -82,6 +82,7 @@ export function ContentEditorEditorIssuesSection({
   onOpenChange,
   createOpen = false,
   onCreateOpenChange,
+  onQueryCreated,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -95,6 +96,7 @@ export function ContentEditorEditorIssuesSection({
   /** The New query dialog. It opens with or without the panel. */
   createOpen?: boolean;
   onCreateOpenChange?: (open: boolean) => void;
+  onQueryCreated?: () => void;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -241,6 +243,7 @@ export function ContentEditorEditorIssuesSection({
         // swappable or removable in the dialog before creating.
         initialTemplateKey="tpl_context_request"
         onCreated={async () => {
+          onQueryCreated?.();
           results.showOnString(stringLink.segmentId, {
             title: intl.formatMessage(issueSheetCreateIssueDialogMessages.issueAdded),
           });

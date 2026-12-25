@@ -18,6 +18,7 @@ import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import {
   editText,
   emptyCache,
+  isStored,
   overlay,
   ownText,
   pendingEdit,
@@ -104,6 +105,36 @@ describe("an edit of a query that is not saved yet", () => {
   });
 });
 
+describe("a query that was created and not sent yet", () => {
+  const intent: EditIntent = {
+    case: "createQuery",
+    value: { queryId: "new", projectId: "project", title: "Which cart?", values: { note: '"A"' } },
+  };
+
+  it("shows as an open question without an identifier", () => {
+    const cache = emptyCache();
+    overlay(cache, pendingEdit(scope, intent, { assigneeName: "Ben" }), OWNER);
+    expect(cache.queries.get("new")).toMatchObject({
+      projectId: "project",
+      identifier: "",
+      title: "Which cart?",
+      issueType: "general_question",
+      status: "open",
+      reporterUserId: "alice",
+      assigneeName: "Ben",
+      values: { note: '"A"' },
+      version: BigInt(0),
+    });
+  });
+
+  it("gives way to the row that the server sent", () => {
+    const cache = emptyCache();
+    cache.queries.set("new", saved);
+    overlay(cache, pendingEdit(scope, intent), OWNER, BigInt(5));
+    expect(cache.queries.get("new")).toBe(saved);
+  });
+});
+
 describe("the text of a query's edit", () => {
   const text = (intent: EditIntent, context?: EditContext) => {
     const edit = pendingEdit(scope, intent, context);
@@ -114,6 +145,8 @@ describe("the text of a query's edit", () => {
   it("is what the person wrote, so that it is kept when it is refused", () => {
     const title = { queryId: "query", title: "New title" };
     expect(text({ case: "updateQuery", value: title })).toBe("New title");
+    const question = { queryId: "new", title: "Which cart?", description: "On the home page" };
+    expect(text({ case: "createQuery", value: question })).toBe("Which cart?\n\nOn the home page");
     const value = { queryId: "query", columnKey: "note", value: '"Ask Ada"' };
     expect(text({ case: "setQueryValue", value }, { valueText: "Ask Ada" })).toBe("Ask Ada");
   });
@@ -130,4 +163,12 @@ it("keeps each person's tasks under a key of their own", () => {
   const key = (userId: string) =>
     scopeKey(create(ScopeSchema, { organizationId: "org", kind: ScopeKind.PERSON_TASKS, userId }));
   expect(key("alice")).not.toBe(key("ben"));
+});
+
+it("does not store whether progress changed", () => {
+  const kind = ScopeKind.PROJECT_PROGRESS;
+  expect(isStored(create(ScopeSchema, { organizationId: "org", projectId: "p", kind }))).toBe(
+    false,
+  );
+  expect(isStored(scope)).toBe(true);
 });

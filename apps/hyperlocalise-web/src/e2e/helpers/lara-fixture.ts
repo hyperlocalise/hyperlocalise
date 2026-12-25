@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { estimateMessages } from "@/components/ui/estimate.messages";
 import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -123,7 +124,7 @@ export async function chooseLaraForJob(page: Page, dialog: Locator, name = LARA_
 export async function expectEstimatedCharacters(dialog: Locator, characters: number) {
   const page = dialog.page();
   // The cost is beside the buttons, and opens to what it is made of.
-  const cost = [modelMessages.costAbout, modelMessages.costUnder, modelMessages.costUnavailable]
+  const cost = [estimateMessages.about, modelMessages.costUnder, modelMessages.costUnavailable]
     .map((message) => uiPattern(message).source)
     .join("|");
   await dialog.getByRole("button", { name: new RegExp(cost) }).click({ timeout: UI_TIMEOUT_MS });
