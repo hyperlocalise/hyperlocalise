@@ -88,10 +88,10 @@ const config: ContentEditorAllLanguagesConfig = {
   sourceLocale: "en",
   targetLocales: ["fr", "de", "ja", "ar", "vi"],
   localeProgress: new Map([
-    ["fr", { translated: 94, approved: 71 }],
+    ["fr", { translated: 99.6, approved: 97.36 }],
     ["de", { translated: 82, approved: 40 }],
     ["ja", { translated: 61, approved: 22 }],
-    ["ar", { translated: 35, approved: 8 }],
+    ["ar", { translated: 0.4, approved: 0 }],
     ["vi", { translated: 100, approved: 100 }],
   ]),
 };

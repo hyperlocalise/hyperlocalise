@@ -40,7 +40,6 @@ import { isClosedJobStatus, JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jo
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
-  formatReadinessProgress,
   formatWordsToDo,
   getReadinessNumber,
   resolveProviderLocaleReadiness,
@@ -56,6 +55,7 @@ import type {
   JobDetailViewMetric,
   JobDetailViewProperty,
 } from "@/packages/jobs/viewing-jobs/job-detail-view";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 export type JobDetailTaskLayoutInput = {
   externalAssignedUsers: string[] | null;
@@ -117,10 +117,21 @@ function resolveTaskLocaleReadiness(input: JobDetailTaskLayoutInput) {
   return resolveProviderLocaleReadiness(input.externalProviderKind, input.externalProviderPayload);
 }
 
-function getProgressValue(readiness: Record<string, unknown> | null) {
-  const translationProgress = getReadinessNumber(readiness, "translationProgress");
-  const approvalProgress = getReadinessNumber(readiness, "approvalProgress");
-  return Math.max(0, Math.min(100, Math.round(translationProgress ?? approvalProgress ?? 0)));
+function formatReadinessProgress(readiness: Record<string, unknown>, intl: IntlShape) {
+  const translated = getReadinessNumber(readiness, "translationProgress");
+  const approved = getReadinessNumber(readiness, "approvalProgress");
+  if (approved === null) {
+    return intl.formatMessage(messages.percentTranslated, {
+      progress: percentDone(translated ?? 0),
+    });
+  }
+  if (translated === null) {
+    return intl.formatMessage(messages.percentApproved, { progress: percentDone(approved) });
+  }
+  return intl.formatMessage(messages.percentTranslatedAndApproved, {
+    translated: percentDone(translated),
+    approved: percentDone(approved),
+  });
 }
 
 function getInputPayloadStringArray(job: JobDetailRecord, key: string) {
@@ -204,13 +215,10 @@ export function jobDetailTaskProperties(
 } {
   const payload = input.externalProviderPayload;
   const readiness = resolveTaskLocaleReadiness(input);
-  const hasReadiness = readiness !== null;
-  const progress = hasReadiness ? getProgressValue(readiness) : null;
   const progressLabel = input.localeReadinessLoading
     ? intl.formatMessage(messages.loadingProgress)
-    : hasReadiness && progress !== null
-      ? (formatReadinessProgress(readiness) ??
-        intl.formatMessage(messages.percentTranslated, { progress }))
+    : readiness
+      ? formatReadinessProgress(readiness, intl)
       : null;
   const providerName = formatProviderKind(input.externalProviderKind);
   const targetLocales = resolveProviderTargetLocales(

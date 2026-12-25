@@ -45,6 +45,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
@@ -424,8 +425,7 @@ export function LanguageSheet({
   const language = formatLocaleDisplayName(intl, row.locale);
   const status = deriveLanguageStatus(row, openJobsByLocale(jobs).get(row.locale));
   const action = languageRowAction(status, row.locale, mode);
-  const percent =
-    row.words.total > 0 ? Math.floor((row.words.translated / row.words.total) * 100) : 0;
+  const percent = percentDone(row.translationProgress);
   const run = action.kind === "view-run" || action.kind === "inspect-job" ? action : null;
   const statusJob = "job" in status ? status.job : null;
 

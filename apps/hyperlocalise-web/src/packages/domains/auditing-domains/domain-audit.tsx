@@ -26,6 +26,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
+import { percentOf } from "@/lib/primitives/percent-done";
 
 import {
   isDeepAuditInFlight,
@@ -91,7 +92,7 @@ function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
 function RunProgress({ run }: { run: DomainAuditRun }) {
   const labelId = useId();
   const discovered = Math.max(run.pagesDiscovered, run.pagesRendered);
-  const percent = discovered > 0 ? Math.round((run.pagesRendered / discovered) * 100) : 0;
+  const percent = Math.floor(percentOf(run.pagesRendered, discovered));
   return (
     <Box display="grid" spacing="1u">
       <Progress value={run.status === "scoring" ? 100 : percent} aria-labelledby={labelId} />
