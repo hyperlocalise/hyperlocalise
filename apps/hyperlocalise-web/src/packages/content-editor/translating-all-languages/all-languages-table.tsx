@@ -441,7 +441,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 className={cn(
                   "absolute top-0 flex h-full items-center px-4 transition-colors",
                   column.index === 0 && "border-e",
-                  hoveredColumn === column.key && "bg-muted/40",
+                  hoveredColumn === column.key && "bg-muted-faint",
                 )}
                 style={{ insetInlineStart: column.start, width: column.size }}
                 onMouseEnter={() => setHoveredColumn(String(column.key))}
@@ -546,7 +546,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
                       column.index === 0 && "border-e",
-                      hoveredColumn === column.key && "bg-muted/30",
+                      hoveredColumn === column.key && "bg-muted-faint",
                     )}
                     style={{ insetInlineStart: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}

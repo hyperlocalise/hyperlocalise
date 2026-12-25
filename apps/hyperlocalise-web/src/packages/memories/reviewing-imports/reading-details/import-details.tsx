@@ -135,7 +135,7 @@ export function ImportDetails({
             failureMessage={memoryImport.failureMessage}
           />
           <MetadataItem label={<FormattedMessage {...messages.sha256} />}>
-            <code className="break-all">{memoryImport.sourceSha256}</code>
+            <code className="wrap-anywhere">{memoryImport.sourceSha256}</code>
           </MetadataItem>
           <MetadataItem label={<FormattedMessage {...messages.options} />}>
             <pre className="overflow-x-auto whitespace-pre-wrap">

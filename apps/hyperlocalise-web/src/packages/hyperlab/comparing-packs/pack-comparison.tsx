@@ -136,12 +136,12 @@ export function HyperlabPackComparison({
                     {rows.map((row) => (
                       <HyperlabTableRow key={`${row.file}\0${row.key}`}>
                         <HyperlabTableCell>
-                          <code className="block text-xs break-all">{row.key}</code>
+                          <code className="block text-xs wrap-anywhere">{row.key}</code>
                           <Text
                             tagName="span"
                             display="block"
                             size="xsmall"
-                            breakBehavior="all"
+                            breakBehavior="anywhere"
                             tone="subtle"
                           >
                             {row.file}

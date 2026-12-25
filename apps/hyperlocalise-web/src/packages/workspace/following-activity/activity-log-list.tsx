@@ -432,7 +432,7 @@ function DetailRow({
   return (
     <div className="contents">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn("min-w-0 break-all text-foreground", mono && "font-mono")}>{value}</dd>
+      <dd className={cn("min-w-0 wrap-anywhere text-foreground", mono && "font-mono")}>{value}</dd>
     </div>
   );
 }

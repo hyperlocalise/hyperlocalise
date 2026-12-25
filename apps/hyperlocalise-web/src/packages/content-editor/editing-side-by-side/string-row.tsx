@@ -1090,7 +1090,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           match: showTmMatch,
         }),
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
-        isFocused ? "bg-primary-muted" : isActive && "bg-muted/40",
+        isFocused ? "bg-primary-muted" : isActive && "bg-muted-faint",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}

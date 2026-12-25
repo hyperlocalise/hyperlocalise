@@ -106,7 +106,7 @@ export function PreviousAddresses({
         {locations.map((location) => (
           <ListItem key={location.id} flash={Boolean(done.labelAt(location.id))}>
             <Rows spacing="0.5u">
-              <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+              <Text tagName="span" font="mono" size="xsmall" breakBehavior="anywhere">
                 {location.manifestUrl}
               </Text>
               <Row

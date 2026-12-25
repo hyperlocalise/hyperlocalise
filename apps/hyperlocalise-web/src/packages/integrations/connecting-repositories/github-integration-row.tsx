@@ -379,7 +379,7 @@ export function GitHubIntegrationRow({
                       key={repository.githubRepositoryId}
                       className={cn(
                         "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_112px_160px] max-sm:grid-cols-[48px_minmax(0,1fr)_136px] max-sm:[&>:nth-child(3)]:hidden items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent-muted",
-                        checked && "bg-muted/30",
+                        checked && "bg-muted-faint",
                       )}
                     >
                       <Box paddingX="2u">

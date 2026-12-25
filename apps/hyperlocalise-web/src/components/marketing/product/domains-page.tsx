@@ -279,7 +279,13 @@ function LiveSiteSection() {
                 paddingY="2u"
                 textSize="xsmall"
               >
-                <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  breakBehavior="anywhere"
+                  tone="subtle"
+                  size="inherit"
+                >
                   daylight.example.com/{previewLanguages.find((item) => item.id === language)?.path}
                   /journal/a-different-light
                 </Text>

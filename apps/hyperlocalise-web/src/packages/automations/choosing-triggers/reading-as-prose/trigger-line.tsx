@@ -33,7 +33,7 @@ export function PillSelectTrigger({ children, ...props }: ComponentProps<typeof 
   return (
     <SelectTrigger size="sm" showIcon={false} {...props}>
       {children}
-      <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
+      <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
     </SelectTrigger>
   );
 }
