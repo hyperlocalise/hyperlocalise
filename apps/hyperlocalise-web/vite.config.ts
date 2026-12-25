@@ -223,6 +223,11 @@ export default defineConfig({
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/status-badge": "error",
+      "hyperlocalise/motion-tokens": "error",
+      "hyperlocalise/no-break-all": "error",
+      "hyperlocalise/no-faded-content": "error",
+      "hyperlocalise/semantic-colors": "error",
+      "hyperlocalise/small-text": "error",
     },
     overrides: [
       {
@@ -356,6 +361,41 @@ export default defineConfig({
         rules: { "hyperlocalise/message-text-chips": "off" },
       },
       {
+        files: [
+          // Not classes: code that reads a customer's site, and the rules themselves.
+          "src/lib/localisation-audit/**",
+          "oxlint-plugin/**",
+          "**/*.test.ts",
+        ],
+        rules: {
+          "hyperlocalise/motion-tokens": "off",
+          "hyperlocalise/no-break-all": "off",
+          "hyperlocalise/no-faded-content": "off",
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
+        },
+      },
+      {
+        files: [
+          // Small drawings of a layout or a chart, not parts of the page.
+          "src/components/app-shell/update-announcer/**",
+          "src/packages/content-editor/arranging-panels/{docking-compass,layout-thumbnail}.tsx",
+          "src/packages/content-editor/choosing-row-size/compact-rows-prompt.tsx",
+          "src/packages/hyperlab/splitting-traffic/allocation-bar.tsx",
+        ],
+        rules: { "hyperlocalise/semantic-colors": "off" },
+      },
+      {
+        files: [
+          // A made-up customer's page, with colors of its own.
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-preview.tsx",
+        ],
+        rules: {
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
+        },
+      },
+      {
         // Tables point at each other's columns, inside functions that run later.
         files: ["src/lib/database/schema/**"],
         rules: { "import/no-cycle": "off" },
@@ -407,6 +447,11 @@ export default defineConfig({
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
           "hyperlocalise/one-changed-text": "off",
+          "hyperlocalise/motion-tokens": "off",
+          "hyperlocalise/no-break-all": "off",
+          "hyperlocalise/no-faded-content": "off",
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
           "hyperlocalise/status-badge": "off",
         },
       },

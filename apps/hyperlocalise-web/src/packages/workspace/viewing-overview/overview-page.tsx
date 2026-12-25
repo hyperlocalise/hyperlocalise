@@ -84,7 +84,8 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
       return (
         <span
           aria-hidden
-          className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-muted align-middle"
+          // oxlint-disable-next-line hyperlocalise/motion-tokens -- Skeleton is a block, and this stands in a sentence.
+          className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-skeleton align-middle"
         />
       );
     case "setup":

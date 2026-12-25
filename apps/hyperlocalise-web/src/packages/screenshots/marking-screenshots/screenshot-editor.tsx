@@ -817,7 +817,7 @@ function StringSearch({
                   onDragStart={(event) => onDragStart(event, option)}
                   className={cn(
                     "flex items-center gap-2 rounded-md border p-2",
-                    isBound ? "opacity-60" : "cursor-grab active:cursor-grabbing",
+                    !isBound && "cursor-grab active:cursor-grabbing",
                   )}
                 >
                   <Box tagName="span" minWidth="0" flexSize="grow">

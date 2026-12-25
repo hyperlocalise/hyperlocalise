@@ -177,6 +177,7 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
           />
         )}
         <div
+          // oxlint-disable-next-line hyperlocalise/no-faded-content -- These are the old results, until the new ones replace them.
           className={cn("transition-opacity", refreshing && "pointer-events-none opacity-60")}
           aria-busy={refreshing || undefined}
         >

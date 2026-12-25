@@ -887,6 +887,7 @@ go_integration_test(
         "research_test.go",
         "response_write_log_test.go",
         "same-string-at-once_test.go",
+        "seen-before-save_test.go",
         "sample-workspace_test.go",
         "script_pool_test.go",
         "segment_validation_test.go",

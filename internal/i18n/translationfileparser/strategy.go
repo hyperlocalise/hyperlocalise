@@ -152,7 +152,15 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 		if err != nil {
 			return nil, nil, err
 		}
-		return values, nil, nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		entryContext, err := unityContext(content, delimiter, sourceLocale, true)
+		if err != nil {
+			return nil, nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return values, entryContext, nil
 	}
 	return s.parseWithContext(path, content)
 }
@@ -405,7 +413,16 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 		if err != nil {
 			return nil, err
 		}
-		return IngestEntriesFromStringMap(values), nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		readsSource := sourceLocale == "" || strings.EqualFold(sourceLocale, locale)
+		contextByKey, err := unityContext(content, delimiter, locale, readsSource)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return applyContextByKey(IngestEntriesFromStringMap(values), contextByKey), nil
 	}
 
 	if ext == ".json" && opts.JSON.active() {

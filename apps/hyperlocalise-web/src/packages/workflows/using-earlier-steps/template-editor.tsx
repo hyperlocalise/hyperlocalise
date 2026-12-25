@@ -111,7 +111,7 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
         {description?.step ? (
           <>
             <span className="max-w-32 truncate font-normal">{description.step}</span>
-            <span aria-hidden className="opacity-50">
+            <span aria-hidden className="font-normal">
               ›
             </span>
           </>

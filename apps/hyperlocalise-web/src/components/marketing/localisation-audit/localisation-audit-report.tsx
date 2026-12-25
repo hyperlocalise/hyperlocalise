@@ -1128,7 +1128,7 @@ function SampledPages({
                       <Text
                         tagName="span"
                         display="block"
-                        breakBehavior="all"
+                        breakBehavior="anywhere"
                         tone="subtle"
                         size="inherit"
                       >

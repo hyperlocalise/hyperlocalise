@@ -591,7 +591,13 @@ function AccessOutcome({
           {problems.map(({ url, status }) => (
             <ListItem key={url}>
               <FormattedMessage {...STATUS_MESSAGES[status]} />
-              <Text tagName="span" display="block" font="mono" size="xsmall" breakBehavior="all">
+              <Text
+                tagName="span"
+                display="block"
+                font="mono"
+                size="xsmall"
+                breakBehavior="anywhere"
+              >
                 {url}
               </Text>
             </ListItem>

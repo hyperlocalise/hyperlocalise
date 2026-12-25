@@ -52,7 +52,7 @@ export function ContentEditorVideoPreview({
           paddingX="2u"
           textAlign="center"
         >
-          <VideoIcon className="size-6 opacity-60" aria-hidden />
+          <VideoIcon className="size-6" aria-hidden />
           <Text tagName="span" size="inherit">
             {emptyLabel ?? <FormattedMessage {...mediaPreviewMessages.videoEmpty} />}
           </Text>

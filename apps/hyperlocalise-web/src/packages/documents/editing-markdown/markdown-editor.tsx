@@ -310,7 +310,6 @@ export function MarkdownEditor({
             : "[&_.tiptap]:min-h-[3rem]"
           : "rounded-lg border border-border bg-muted [&_.tiptap]:min-h-[8rem]",
         markdownPlaceholderStyles,
-        disabled && "opacity-60",
         className,
       )}
     >

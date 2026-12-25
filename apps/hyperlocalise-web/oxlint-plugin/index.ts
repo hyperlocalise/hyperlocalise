@@ -15,6 +15,11 @@ import { definePlugin } from "@oxlint/plugins";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
+import motionTokens from "./rules/motion-tokens.ts";
+import noBreakAll from "./rules/no-break-all.ts";
+import noFadedContent from "./rules/no-faded-content.ts";
+import semanticColors from "./rules/semantic-colors.ts";
+import smallText from "./rules/small-text.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
@@ -80,6 +85,11 @@ export default definePlugin({
     "require-title-role": requireTitleRole,
     "spacing-steps": spacingSteps,
     "status-badge": statusBadge,
+    "motion-tokens": motionTokens,
+    "no-break-all": noBreakAll,
+    "no-faded-content": noFadedContent,
+    "semantic-colors": semanticColors,
+    "small-text": smallText,
     "title-pairs": titlePairs,
   },
 });
