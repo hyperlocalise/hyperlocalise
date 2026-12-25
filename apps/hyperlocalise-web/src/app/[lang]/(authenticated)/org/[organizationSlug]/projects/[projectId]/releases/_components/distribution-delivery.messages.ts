@@ -462,6 +462,11 @@ export const distributionDeliveryMessages = defineMessages({
     id: "nP13W6w4+5",
     description: "Error when no more mapping rules can be added",
   },
+  saveRuleFailed: {
+    defaultMessage: "Couldn't save the mapping",
+    id: "5YlVXVmm8Z",
+    description: "Title of the notice when a language mapping of a distribution was not saved",
+  },
   editExisting: {
     defaultMessage: "Edit existing",
     id: "86NVWCD8V0",

@@ -16,8 +16,10 @@ import { useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
+  FloppyDiskIcon,
   InfoIcon,
   PlusIcon,
+  TranslateIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -29,27 +31,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { OtaDelivery, OtaLocaleRules } from "@/lib/ota/delivery";
@@ -68,7 +59,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { Language } from "@/components/ui/language";
+import { Language, LanguageFlag } from "@/components/ui/language";
 
 import { deleteMapping, deliveryQueryKey, saveMapping, useDeliveryQuery } from "./delivery-api";
 import { DeliveryLoadState } from "./distribution-delivery";
@@ -88,10 +79,6 @@ function canRestore(delivery: OtaDelivery, target: string) {
   return delivery.locales.some(
     ({ locale, isInNextRelease }) => locale === target && isInNextRelease,
   );
-}
-
-function localeName(locale: string) {
-  return `${getLocaleLabel(locale)} · ${locale}`;
 }
 
 /** Rules that decide which language an app gets for a locale. They apply on the next release. */
@@ -578,160 +565,128 @@ function MappingDialog({
   });
 
   const aliasError =
-    shown?.code === "invalid_alias" ? (
-      <FormattedMessage {...messages.aliasInvalid} />
-    ) : shown?.code === "duplicate_alias" ? (
-      <FormattedMessage
-        {...messages.aliasDuplicate}
-        values={{ alias: alias.trim(), existing: shown.alias }}
-      />
-    ) : shown?.code === "alias_matches_target" ? (
-      <FormattedMessage {...messages.aliasSame} values={{ alias: alias.trim(), target }} />
-    ) : null;
+    shown?.code === "invalid_alias"
+      ? intl.formatMessage(messages.aliasInvalid)
+      : shown?.code === "duplicate_alias"
+        ? intl.formatMessage(messages.aliasDuplicate, {
+            alias: alias.trim(),
+            existing: shown.alias,
+          })
+        : shown?.code === "alias_matches_target"
+          ? intl.formatMessage(messages.aliasSame, { alias: alias.trim(), target })
+          : null;
   const isTargetRemoved = target !== "" && !locales.includes(target);
   const targetError =
-    shown?.code !== "invalid_alias_target" ? null : isTargetRemoved ? (
-      <FormattedMessage {...messages.targetInvalid} values={{ locale: target }} />
-    ) : (
-      <FormattedMessage {...messages.targetRequired} />
-    );
+    shown?.code !== "invalid_alias_target"
+      ? null
+      : isTargetRemoved
+        ? intl.formatMessage(messages.targetInvalid, { locale: target })
+        : intl.formatMessage(messages.targetRequired);
+  const aliasLabel = intl.formatMessage(messages.aliasLabel);
+  const targetLabel = intl.formatMessage(messages.targetLabel);
 
   return (
-    <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent>
-        <form
-          noValidate
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setIsChecked(true);
-            if (!problem) {
-              save.mutate();
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}
+      title={
+        <FormattedMessage
+          {...(initial.replaces === undefined ? messages.addTitle : messages.editTitle)}
+        />
+      }
+      description={<FormattedMessage {...messages.editorDescription} />}
+      showDescription
+      errors={
+        shown?.code === "too_many_aliases" ? [intl.formatMessage(messages.tooMany)] : undefined
+      }
+      failure={
+        save.isError ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.saveRuleFailed)}
+            reason={save.error instanceof DistributionRequestError ? save.error.message : undefined}
+          />
+        ) : null
+      }
+      note={
+        exportCode ? <FormattedMessage {...messages.overrideNote} values={exportCode} /> : undefined
+      }
+      otherAction={
+        duplicate ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              onEditExisting({
+                alias: duplicate.alias,
+                target: duplicate.target,
+                replaces: duplicate.alias,
+              })
             }
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage
-                {...(initial.replaces === undefined ? messages.addTitle : messages.editTitle)}
-              />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.editorDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Field density="compact">
-            <FieldLabel htmlFor="mapping-alias">
-              <FormattedMessage {...messages.aliasLabel} />
-            </FieldLabel>
-            <Input
-              id="mapping-alias"
-              value={alias}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              dir="ltr"
-              aria-invalid={aliasError !== null}
-              onChange={(event) => setAlias(event.target.value)}
+          >
+            <FormattedMessage {...messages.editExisting} />
+          </Button>
+        ) : isTargetRemoved ? (
+          <Button type="button" variant="outline" onClick={onOpenSettings}>
+            <FormattedMessage {...messages.openSettings} />
+          </Button>
+        ) : undefined
+      }
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={save.isPending}
+      onSubmit={() => {
+        setIsChecked(true);
+        if (!problem) save.mutate();
+      }}
+    >
+      <OptionRow
+        label={aliasLabel}
+        error={aliasError}
+        help={aliasError ? null : <FormattedMessage {...messages.aliasHint} />}
+      >
+        <OptionInput
+          autoFocus
+          label={aliasLabel}
+          icon={
+            alias.trim() ? (
+              // Apps also ask with an underscore, as in pt_AO.
+              <LanguageFlag locale={alias.trim().replaceAll("_", "-")} />
+            ) : (
+              <TranslateIcon />
+            )
+          }
+          value={alias}
+          autoCapitalize="off"
+          spellCheck={false}
+          disabled={save.isPending}
+          invalid={aliasError !== null}
+          onValueChange={setAlias}
+        />
+      </OptionRow>
+      <OptionRow
+        label={targetLabel}
+        error={targetError}
+        help={
+          locales.includes(target) && !delivery.next.languages.includes(target) ? (
+            <FormattedMessage
+              {...messages.targetOffNote}
+              values={{ language: getLocaleLabel(target) }}
             />
-            {aliasError ? (
-              <FieldError>{aliasError}</FieldError>
-            ) : (
-              <FieldDescription>
-                <FormattedMessage {...messages.aliasHint} />
-              </FieldDescription>
-            )}
-          </Field>
-          <Field density="compact">
-            <FieldLabel id="mapping-target-label">
-              <FormattedMessage {...messages.targetLabel} />
-            </FieldLabel>
-            <Select
-              value={target}
-              onValueChange={(next) => {
-                if (next) {
-                  setTarget(next);
-                }
-              }}
-            >
-              <SelectTrigger
-                width="full"
-                aria-labelledby="mapping-target-label"
-                aria-invalid={targetError !== null}
-              >
-                <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
-                  {target ? <Language locale={target} /> : null}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {locales.map((locale) => (
-                  <SelectItem key={locale} value={locale} label={localeName(locale)}>
-                    <Language locale={locale} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {targetError ? <FieldError>{targetError}</FieldError> : null}
-          </Field>
-          {exportCode ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.overrideNote} values={exportCode} />
-            </TypographyP>
-          ) : null}
-          {locales.includes(target) && !delivery.next.languages.includes(target) ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage
-                {...messages.targetOffNote}
-                values={{ language: getLocaleLabel(target) }}
-              />
-            </TypographyP>
-          ) : null}
-          {shown?.code === "too_many_aliases" ? (
-            <FieldError>
-              <FormattedMessage {...messages.tooMany} />
-            </FieldError>
-          ) : save.isError ? (
-            <FieldError>
-              {save.error instanceof DistributionRequestError
-                ? save.error.message
-                : intl.formatMessage(messages.saveFailed)}
-            </FieldError>
-          ) : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            {isTargetRemoved ? (
-              <Button type="button" variant="outline" onClick={onOpenSettings}>
-                <FormattedMessage {...messages.openSettings} />
-              </Button>
-            ) : null}
-            {duplicate ? (
-              <Button
-                type="button"
-                onClick={() =>
-                  onEditExisting({
-                    alias: duplicate.alias,
-                    target: duplicate.target,
-                    replaces: duplicate.alias,
-                  })
-                }
-              >
-                <FormattedMessage {...messages.editExisting} />
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                pending={save.isPending}
-                pendingLabel={<FormattedMessage {...messages.saving} />}
-              >
-                <FormattedMessage {...(save.isError ? messages.retry : messages.save)} />
-              </Button>
-            )}
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          ) : null
+        }
+      >
+        <LocaleMenu
+          showCaret
+          name={targetLabel}
+          value={target || null}
+          placeholder={intl.formatMessage(messages.targetPlaceholder)}
+          icon={<TranslateIcon />}
+          locales={locales}
+          disabled={save.isPending}
+          onValueChange={setTarget}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }
 

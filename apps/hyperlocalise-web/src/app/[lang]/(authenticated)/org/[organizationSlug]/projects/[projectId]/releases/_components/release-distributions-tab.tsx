@@ -47,10 +47,8 @@ import {
 } from "../../../../hyperlab/_components/hyperlab-ui";
 import { CreateDistributionDialog } from "./create-distribution-dialog";
 import { DistributionDetail } from "./distribution-detail";
-import {
-  DISTRIBUTION_FORMAT_MESSAGES,
-  DistributionSettingsDialog,
-} from "./distribution-settings-dialog";
+import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
+import { DistributionSettingsDialog } from "./distribution-settings-dialog";
 import { distributionSettingsDialogMessages as settingsMessages } from "./distribution-settings-dialog.messages";
 import { DISTRIBUTION_STATUS_MESSAGES, DistributionStatusBadge } from "./distribution-status-badge";
 import {
