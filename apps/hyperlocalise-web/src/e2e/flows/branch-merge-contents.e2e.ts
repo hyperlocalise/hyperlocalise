@@ -42,7 +42,7 @@ import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   confirmMerge,
   createBranch,
-  hideRemovedSwitch,
+  hideRemovedCheckbox,
   mergeButton,
   openBranchesPage,
   openMergeDialog,
@@ -123,8 +123,8 @@ describe("what merging a version branch carries to its parent", () => {
         conflicted: 0,
         removed: 1,
       });
-      expect(await hideRemovedSwitch(dialog).isChecked()).toBe(false);
-      if (hide) await hideRemovedSwitch(dialog).click();
+      expect(await hideRemovedCheckbox(dialog).isChecked()).toBe(false);
+      if (hide) await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, BRANCH, mergeUseBase);
 
       // Hidden at most: the string and its translation stay in the database.
@@ -374,7 +374,7 @@ describe("what merging a version branch carries to its parent", () => {
       const counts = { added: 0, changed: 1, conflicted: 0, removed: 1 };
       const merged = { ...BASE, pay: reworded };
       dialog = await openMergeDialog(page, await openBranchesPage(page, project), child, counts);
-      await hideRemovedSwitch(dialog).click();
+      await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, child, mergeUseBase);
       await expectMerged(projectId, child);
       expect(await readStrings(projectId, BRANCH)).toEqual(merged);
@@ -385,7 +385,7 @@ describe("what merging a version branch carries to its parent", () => {
 
       // The child is merged, so its parent can merge, with what the child changed and removed.
       dialog = await openMergeDialog(page, await openBranchesPage(page, project), BRANCH, counts);
-      await hideRemovedSwitch(dialog).click();
+      await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, BRANCH, mergeUseBase);
       await expectMerged(projectId, BRANCH);
       expect(await readStrings(projectId, "main")).toEqual(merged);

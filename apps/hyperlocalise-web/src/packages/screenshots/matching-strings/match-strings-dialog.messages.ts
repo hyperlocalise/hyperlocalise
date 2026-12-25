@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const matchStringsDialogMessages = defineMessages({
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "SCTZqkdyvD",
-    description: "Button that closes a screenshot dialog without changes",
-  },
   matchConfirm: {
     defaultMessage: "Start matching",
     id: "gEjfKYZ9P1",
@@ -46,6 +41,26 @@ export const matchStringsDialogMessages = defineMessages({
     defaultMessage: "Match strings after upload",
     id: "3xS+saJzxh",
     description: "Title of the dialog that picks which strings to match after upload",
+  },
+  scopeFileLabel: {
+    defaultMessage: "File",
+    id: "4q8F+MoJPP",
+    description: "Label of the file whose strings are looked for on screenshots",
+  },
+  scopeFileSearch: {
+    defaultMessage: "Search files…",
+    id: "2rJ7pRQlYS",
+    description: "Placeholder of the search in the list of files when matching screenshots",
+  },
+  scopeFileRequired: {
+    defaultMessage: "Choose a file.",
+    id: "spJ3y7kNcy",
+    description: "Error when no file is chosen for matching strings to screenshots",
+  },
+  scopeKeysRequired: {
+    defaultMessage: "Pick at least one string below.",
+    id: "P/7e0gwkWH",
+    description: "Error when no string is picked for matching strings to screenshots",
   },
   scopeFile: {
     defaultMessage: "Strings in one file",
