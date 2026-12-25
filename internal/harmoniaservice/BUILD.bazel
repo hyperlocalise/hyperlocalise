@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "access.go",
         "language.go",
+        "list-watch.go",
         "lists.go",
         "mutate-queries.go",
         "mutator.go",
@@ -17,6 +18,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/acceptedwords",
+        "//internal/background",
         "//internal/contenteditor",
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
@@ -38,6 +40,7 @@ go_test(
     name = "harmoniaservice_test",
     srcs = [
         "language_test.go",
+        "list-watch_test.go",
         "lists_test.go",
         "queries_test.go",
         "status-watch_test.go",

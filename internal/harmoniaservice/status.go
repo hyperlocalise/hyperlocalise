@@ -23,7 +23,7 @@ const (
 )
 
 // Scopes serves the kinds of scope besides files.
-func Scopes(files Authorizer, statuses, lists *StatusWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
+func Scopes(files Authorizer, statuses *StatusWatcher, lists *ListWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
 	language := LanguageStore{Pool: files.Pool}
 	list := harmoniagateway.ScopeSource{
 		Authorizer: ListAuthorizer{Files: files},

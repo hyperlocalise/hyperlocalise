@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
@@ -13,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// kindList is a list as a whole. sync_changes does not hold it: see NewListWatcher.
+// kindList is a list as a whole. sync_changes does not hold it: see ListWatcher.
 const kindList harmoniafeed.EntityKind = "list"
 
 // The ids of the lists, as clients see them.
@@ -24,9 +23,6 @@ const (
 	personTasksList = "person-tasks"
 	guidelinesList  = "guidelines"
 )
-
-// listPollInterval is longer than a status's: nobody waits for a list, and its marks read more rows.
-const listPollInterval = 2 * time.Second
 
 // ListAuthorizer holds a list to those who may read it over REST. A list's row only says that
 // something changed, so a person who sees part of the list may follow it. A vendor may follow
@@ -54,17 +50,6 @@ func (a ListAuthorizer) Authorize(ctx context.Context, identity harmoniagateway.
 	return err
 }
 
-// NewListWatcher tells which lists changed. Dozens of places in three codebases write projects,
-// files, jobs and guidelines, and none of them logs it, so the watcher compares marks as
-// StatusWatcher does.
-func NewListWatcher(db contenteditor.DB) *StatusWatcher {
-	w := newStatusWatcher(func(ctx context.Context, lists []string) (statusReading, error) {
-		return readListMarks(ctx, db, lists)
-	}, listPollInterval)
-	w.key = listKey
-	return w
-}
-
 // listKey names a scope's list: its id, and whose it is.
 func listKey(scope *harmoniav1.Scope) string {
 	organization := scope.GetOrganizationId()
@@ -84,7 +69,7 @@ func listKey(scope *harmoniav1.Scope) string {
 
 // ListStore answers with the mark that the watcher read last. A subscriber reads nothing itself:
 // every open page of a workspace follows its projects, and all of them hear of a change at once.
-type ListStore struct{ Watcher *StatusWatcher }
+type ListStore struct{ Watcher *ListWatcher }
 
 func (s ListStore) Snapshot(_ context.Context, scope *harmoniav1.Scope, _ int, emit func([]*harmoniav1.Record) error) (string, error) {
 	record, cursor, err := s.current(scope)
@@ -148,10 +133,9 @@ const offeredTaskSQL = `(j.owner_user_id is null and j.assignment_mode = 'claim'
                 where e.job_id = j.id and (e.roles is null or o.role = any(e.roles)) and (e.user_id = w.user_id or e.team_id in (
                     select m.team_id from team_memberships m where m.user_id = w.user_id))))`
 
-// listMarksSQL reads the marks of the projects lists of the organizations $1, of the files lists of
-// the projects $2, of the tasks of the organizations $3, of the tasks of the people $5 in the
-// organizations $4, pair by pair, and of the guidelines of the organizations $6. A row's xmin is
-// another one after every write, also by a writer that leaves updated_at alone. The sums do not
+// listMarksSQL reads the marks of lists, by kind: those of the organizations $1, for files those of
+// the projects $1, and for a person's tasks those of the people $2 in the organizations $1, pair by
+// pair. A row's xmin is another one after every write, also by a writer that leaves updated_at alone. The sums do not
 // depend on the order of the rows.
 //
 // Who may see a project depends on its team, on grants and on teams, so those count in the lists of
@@ -165,15 +149,16 @@ const offeredTaskSQL = `(j.owner_user_id is null and j.assignment_mode = 'claim'
 //
 // The source of a guideline is checked again and again, so only what a page shows of it counts, and
 // not the time of the check.
-const listMarksSQL = `
-select pg_current_snapshot()::text, '` + projectsList + `', o.id::text, md5(concat_ws('|',
+var listMarksSQL = map[string]string{
+	projectsList: `
+select pg_current_snapshot()::text, o.id::text, md5(concat_ws('|',
     (select concat(count(*), ':', sum(hashtextextended(concat(p.id, ' ', p.xmin), 0)))
         from projects p where p.organization_id = o.id and p.source = 'native'),` + accessMarksSQL + `,
     (select concat(count(*), ':', sum(hashtextextended(concat(j.id, ' ', j.project_id), 0)))
         from jobs j where j.organization_id = o.id and j.status in ('queued', 'running', 'waiting_for_review'))))
-from unnest($1::uuid[]) o(id)
-union all
-select pg_current_snapshot()::text, '` + filesList + `', p.id, md5(concat_ws('|',
+from unnest($1::uuid[]) o(id)`,
+	filesList: `
+select pg_current_snapshot()::text, p.id, md5(concat_ws('|',
     (select concat(count(*), ':', sum(hashtextextended(concat(f.id, ' ', f.xmin), 0)))
         from repository_source_files f where f.project_id = p.id),
     (select concat(count(*), ':', sum(hashtextextended(concat(v.id, ' ', v.ingest_state), 0)))
@@ -181,9 +166,9 @@ select pg_current_snapshot()::text, '` + filesList + `', p.id, md5(concat_ws('|'
         where v.project_id = p.id and v.ingest_state in ('pending', 'ingesting')),
     (select concat(count(*), ':', sum(hashtextextended(concat(j.id, ' ', j.status), 0)))
         from jobs j where j.project_id = p.id and j.status in ('queued', 'running', 'waiting_for_review'))))
-from unnest($2::text[]) p(id)
-union all
-select pg_current_snapshot()::text, '` + tasksList + `', o.id::text, md5(concat_ws('|',
+from unnest($1::text[]) p(id)`,
+	tasksList: `
+select pg_current_snapshot()::text, o.id::text, md5(concat_ws('|',
     (select concat(count(*), ':', sum(hashtextextended(` + taskMarkSQL + `, 0)))
         from jobs j where j.organization_id = o.id and j.status in ('queued', 'running', 'waiting_for_review')
             and not exists (select 1 from external_job_details x where x.job_id = j.id)),
@@ -200,9 +185,9 @@ select pg_current_snapshot()::text, '` + tasksList + `', o.id::text, md5(concat_
         where j.organization_id = o.id and j.status in ('queued', 'waiting_for_review')),
     (select concat(count(*), ':', sum(hashtextextended(concat_ws(' ', p.id, p.team_id::text, p.name), 0)))
         from projects p where p.organization_id = o.id and p.source = 'native'),` + accessMarksSQL + `))
-from unnest($3::uuid[]) o(id)
-union all
-select pg_current_snapshot()::text, '` + personTasksList + `', concat(w.organization_id, '/', w.user_id), md5(concat_ws('|',
+from unnest($1::uuid[]) o(id)`,
+	personTasksList: `
+select pg_current_snapshot()::text, concat(w.organization_id, '/', w.user_id), md5(concat_ws('|',
     (select concat(count(*), ':', sum(hashtextextended(concat(j.id, ' ', j.xmin), 0)))
         from jobs j where j.organization_id = w.organization_id and j.status in ('queued', 'waiting_for_review')
             and not exists (select 1 from external_job_details x where x.job_id = j.id)
@@ -218,9 +203,9 @@ select pg_current_snapshot()::text, '` + personTasksList + `', concat(w.organiza
     (select concat(count(*), ':', sum(hashtextextended(concat(g.id, ' ', g.xmin), 0)))
         from project_access_grants g where g.organization_id = w.organization_id and (g.user_id = w.user_id or g.team_id in (
             select m.team_id from team_memberships m where m.user_id = w.user_id)))))
-from unnest($4::uuid[], $5::uuid[]) w(organization_id, user_id)
-union all
-select pg_current_snapshot()::text, '` + guidelinesList + `', o.id::text, md5(concat_ws('|',
+from unnest($1::uuid[], $2::uuid[]) w(organization_id, user_id)`,
+	guidelinesList: `
+select pg_current_snapshot()::text, o.id::text, md5(concat_ws('|',
     (select concat(count(*), ':', sum(hashtextextended(concat(d.id, ' ', d.xmin), 0)))
         from guideline_documents d where d.organization_id = o.id),
     (select concat(count(*), ':', sum(hashtextextended(concat_ws(' ', s.document_id, s.url, s.title,
@@ -228,33 +213,36 @@ select pg_current_snapshot()::text, '` + guidelinesList + `', o.id::text, md5(co
         from guideline_document_sources s where s.organization_id = o.id),
     (select concat(count(*), ':', sum(hashtextextended(concat(g.id, ' ', g.xmin), 0)))
         from guideline_document_projects g where g.organization_id = o.id)))
-from unnest($6::uuid[]) o(id)`
+from unnest($1::uuid[]) o(id)`,
+}
 
-func readListMarks(ctx context.Context, db contenteditor.DB, lists []string) (statusReading, error) {
+// readListMarks reads lists of one kind, by the keys that listKey gives them.
+func readListMarks(ctx context.Context, db contenteditor.DB, kind string, lists []string) (statusReading, error) {
 	reading := statusReading{marks: make(map[string]map[statusKey]string, len(lists))}
-	owners := map[string][]string{projectsList: {}, filesList: {}, tasksList: {}, guidelinesList: {}}
-	organizations, people := []string{}, []string{}
+	owners, people := make([]string, 0, len(lists)), []string{}
 	for _, list := range lists {
-		id, owner, _ := strings.Cut(list, "/")
-		if id == personTasksList {
+		_, owner, _ := strings.Cut(list, "/")
+		if kind == personTasksList {
 			organization, person, _ := strings.Cut(owner, "/")
-			organizations, people = append(organizations, organization), append(people, person)
-			continue
+			owner, people = organization, append(people, person)
 		}
-		owners[id] = append(owners[id], owner)
+		owners = append(owners, owner)
 	}
-	rows, err := db.Query(ctx, listMarksSQL, owners[projectsList], owners[filesList], owners[tasksList],
-		organizations, people, owners[guidelinesList])
+	args := []any{owners}
+	if kind == personTasksList {
+		args = append(args, people)
+	}
+	rows, err := db.Query(ctx, listMarksSQL[kind], args...)
 	if err != nil {
-		return reading, fmt.Errorf("read list marks: %w", err)
+		return reading, fmt.Errorf("read %s list marks: %w", kind, err)
 	}
-	var id, owner, mark string
-	_, err = pgx.ForEachRow(rows, []any{&reading.cursor, &id, &owner, &mark}, func() error {
-		reading.marks[id+"/"+owner] = map[statusKey]string{{kindList, id}: mark}
+	var owner, mark string
+	_, err = pgx.ForEachRow(rows, []any{&reading.cursor, &owner, &mark}, func() error {
+		reading.marks[kind+"/"+owner] = map[statusKey]string{{kindList, kind}: mark}
 		return nil
 	})
 	if err != nil {
-		return reading, fmt.Errorf("read list marks: %w", err)
+		return reading, fmt.Errorf("read %s list marks: %w", kind, err)
 	}
 	return reading, nil
 }

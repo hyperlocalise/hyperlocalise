@@ -2,6 +2,7 @@ package harmoniaservice
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// One watcher follows every list, so no two of them may share a key.
+// The watcher finds a list by its key, so no two of them may share one.
 func TestListKey(t *testing.T) {
 	for kind, want := range map[harmoniav1.ScopeKind]string{
 		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   "projects/org",
@@ -21,7 +22,7 @@ func TestListKey(t *testing.T) {
 	} {
 		scope := &harmoniav1.Scope{OrganizationId: "org", ProjectId: "p1", UserId: "ada", Kind: kind}
 		require.Equal(t, want, listKey(scope))
-		require.Equal(t, want, NewListWatcher(nil).key(scope))
+		require.Contains(t, listMarksSQL, strings.Split(want, "/")[0], "a query of its own")
 	}
 	require.Equal(t, "p1", NewStatusWatcher(nil).key(&harmoniav1.Scope{ProjectId: "p1"}))
 }
@@ -30,8 +31,9 @@ func TestListKey(t *testing.T) {
 func TestListStoreAnswersFromTheWatcher(t *testing.T) {
 	mark := statusKey{kindList, projectsList}
 	lists := &fakeStatuses{marks: map[statusKey]string{mark: "1"}}
-	w := newStatusWatcher(lists.read, 5*time.Millisecond)
-	w.key = listKey
+	w := newListWatcher(func(ctx context.Context, _ string, keys []string) (statusReading, error) {
+		return lists.read(ctx, keys)
+	}, listTiming{poll: 5 * time.Millisecond, group: time.Second, search: time.Second, alone: time.Second, retry: time.Second})
 	go w.Run(t.Context())
 	store := ListStore{Watcher: w}
 	scope := &harmoniav1.Scope{OrganizationId: "org", Kind: harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS}
