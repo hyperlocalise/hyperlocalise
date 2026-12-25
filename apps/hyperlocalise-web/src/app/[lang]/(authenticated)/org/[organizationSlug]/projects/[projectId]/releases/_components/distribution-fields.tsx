@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import {
+  FilesIcon,
   AndroidLogoIcon,
   AppleLogoIcon,
   BracketsCurlyIcon,
@@ -23,7 +24,6 @@ import { useIntl } from "react-intl";
 
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { ProjectFilesIcon } from "@/components/ui/app-icons";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
@@ -108,7 +108,15 @@ export function DistributionFilesMenu({
       showCaret
       width="2xl"
       name={intl.formatMessage(tabMessages.filesLabel)}
-      icon={missing.length > 0 ? <WarningIcon /> : <ProjectFilesIcon />}
+      icon={
+        missing.length > 0 ? (
+          <WarningIcon />
+        ) : value.length === 1 && only ? (
+          <FileKindIcon path={only.sourcePath} size="small" />
+        ) : (
+          <FilesIcon />
+        )
+      }
       empty={value.length === 0}
       value={
         value.length === 0 ? (
