@@ -47,7 +47,7 @@ import {
   LIFECYCLE_ACTIONS,
   experimentState,
   type LifecycleAction,
-} from "./hyperlab-experiment-state";
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { HyperlabIssues, issuesFromError } from "./hyperlab-issues";
 
 const ACTIONS: Record<
