@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Fragment } from "react";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +21,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   choiceKey,
+  choiceProviderLabel,
   isMachineTranslationChoice,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
@@ -29,23 +29,19 @@ import { groupLocalesByPreference } from "@/lib/translation/translation-model-ch
 
 import { engineNote } from "./engine-note";
 import { JobModelProperty } from "./job-model-property";
-import {
-  MachineTranslationCost,
-  type MachineTranslationEstimateJob,
-} from "./machine-translation-estimate";
 import { ModelName } from "./model-name";
 import { modelMessages as m } from "./model-picker.messages";
+import { useJobCost, type JobCostEstimateJob, type JobCostEstimatePart } from "./use-job-cost";
 import { useModelSettings } from "./use-model-settings";
 
-const jobInput = (job: MachineTranslationEstimateJob) =>
-  job.type === "file" ? job.fileInput : job.keysInput;
+const jobInput = (job: JobCostEstimateJob) => (job.type === "file" ? job.fileInput : job.keysInput);
 
 /** The jobs with only these languages, without the jobs that have none of them. */
 function jobsForLocales(
-  jobs: MachineTranslationEstimateJob[],
+  jobs: JobCostEstimateJob[],
   locales: readonly string[],
-): MachineTranslationEstimateJob[] {
-  return jobs.flatMap((job): MachineTranslationEstimateJob[] => {
+): JobCostEstimateJob[] {
+  return jobs.flatMap((job): JobCostEstimateJob[] => {
     const targetLocales = jobInput(job).targetLocales.filter((locale) => locales.includes(locale));
     if (targetLocales.length === 0) return [];
     return job.type === "file"
@@ -57,7 +53,7 @@ function jobsForLocales(
 /**
  * Which model a new job runs on, in the parts of a dialog: `property` to choose it, `error` when its
  * key is gone, `note` for languages
- * with their own model and what a machine translation engine leaves out, and `cost` for the footer.
+ * with their own model and what a machine translation engine leaves out, and `cost` for `aiCost`.
  */
 export function useJobModel({
   organizationSlug,
@@ -74,7 +70,7 @@ export function useJobModel({
   /** The agent does the job. People don't need a model. */
   enabled: boolean;
   /** The jobs about to be created, to estimate what they cost. */
-  jobs: MachineTranslationEstimateJob[];
+  jobs: JobCostEstimateJob[];
   /** Null for the workspace's translation default. */
   value: ModelChoice | null;
   onChange: (choice: ModelChoice | null) => void;
@@ -112,11 +108,23 @@ export function useJobModel({
       ),
     ),
   );
-  const costs = engines.flatMap(({ engine, locales: engineLocales }) => {
-    const engineJobs = jobsForLocales(jobs, engineLocales);
-    return engine.source === "managed" && engineJobs.length > 0
-      ? [{ engineId: engine.id, jobs: engineJobs }]
-      : [];
+  const parts: JobCostEstimatePart[] = [];
+  const ownKeys = { providers: new Set<string>(), languages: 0 };
+  for (const { model, locales: modelLocales } of groups) {
+    const modelJobs = jobsForLocales(jobs, modelLocales);
+    if (modelJobs.length === 0) continue;
+    if (model.source === "managed") {
+      parts.push({ model, jobs: modelJobs });
+    } else {
+      ownKeys.providers.add(choiceProviderLabel(model.provider));
+      ownKeys.languages += modelLocales.length;
+    }
+  }
+  const cost = useJobCost({
+    organizationSlug,
+    projectId,
+    parts,
+    ownKeys: { ...ownKeys, providers: [...ownKeys.providers] },
   });
   const keyMissing =
     enabled &&
@@ -165,19 +173,6 @@ export function useJobModel({
           ))}
         </Rows>
       ) : null,
-    cost:
-      costs.length > 0
-        ? costs.map(({ engineId, jobs: engineJobs }, index) => (
-            <Fragment key={engineId}>
-              {index > 0 ? " + " : null}
-              <MachineTranslationCost
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                engineId={engineId}
-                jobs={engineJobs}
-              />
-            </Fragment>
-          ))
-        : null,
+    cost,
   };
 }

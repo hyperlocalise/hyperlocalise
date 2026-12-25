@@ -14,15 +14,17 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
+import { hasCapability } from "@/api/auth/policy";
 import type { AuthVariables } from "@/api/auth/workos";
 import { validationErrorResponse } from "@/api/errors";
 import { badRequestResponse } from "@/api/response.schema";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { isErr } from "@/lib/primitives/result/results";
-import { estimateMachineTranslation } from "@/lib/translation/machine-translation-estimate";
+import { estimateJobCost, type JobCostEstimate } from "@/lib/translation/job-cost-estimate";
 
 import { jobProjectParamsSchema } from "./job.schema";
-import { machineTranslationEstimateBodySchema } from "./machine-translation-estimate.schema";
+import { jobCostEstimateBodySchema } from "./job-cost-estimate.schema";
 import {
   getOwnedProjectRecord,
   projectForbiddenResponse,
@@ -35,11 +37,11 @@ const validateParams = validator("param", (value, c) => {
 });
 
 const validateBody = validator("json", (value, c) => {
-  const parsed = machineTranslationEstimateBodySchema.safeParse(value);
+  const parsed = jobCostEstimateBodySchema.safeParse(value);
   if (!parsed.success) {
     return validationErrorResponse(
       c,
-      "invalid_machine_translation_estimate",
+      "invalid_job_cost_estimate",
       "Invalid estimate payload",
       parsed.error.issues,
     );
@@ -47,8 +49,11 @@ const validateBody = validator("json", (value, c) => {
   return parsed.data;
 });
 
-/** What jobs would send to a machine translation engine, before they are created. */
-export function createMachineTranslationEstimateRoutes() {
+/**
+ * What jobs would cost before they are created, and the AI credit left. People who can't see
+ * billing get no amounts, only whether the credit is enough.
+ */
+export function createJobCostEstimateRoutes() {
   return new Hono<{ Variables: AuthVariables }>().post(
     "/",
     validateParams,
@@ -58,8 +63,8 @@ export function createMachineTranslationEstimateRoutes() {
       const project = await getOwnedProjectRecord(c.var.auth, c.req.valid("param").projectId);
       if (!project) return projectNotFoundResponse(c);
 
-      const { engine, jobs } = c.req.valid("json");
-      for (const job of jobs) {
+      const { parts } = c.req.valid("json");
+      for (const job of parts.flatMap(({ jobs }) => jobs)) {
         const locales = validateJobLocalesAgainstProject(
           project,
           job.type === "file" ? job.fileInput : job.keysInput,
@@ -69,13 +74,44 @@ export function createMachineTranslationEstimateRoutes() {
         }
       }
 
-      const estimate = await estimateMachineTranslation({
+      const estimate = await estimateJobCost({
         organizationId: c.var.auth.organization.localOrganizationId,
         projectId: project.id,
-        engineId: engine,
-        jobs,
+        parts,
       });
-      return c.json({ estimate }, 200);
+      return c.json({ estimate: estimateFor(estimate, c.var.auth.membership.role) }, 200);
     },
   );
+}
+
+/** The estimate as a role may see it. */
+function estimateFor(
+  { credit, costUsd, ...estimate }: JobCostEstimate,
+  role: OrganizationMembershipRole,
+) {
+  const showsAmounts = hasCapability(role, "billing:read");
+  const amounts = showsAmounts
+    ? { costUsd, leftUsd: credit?.leftUsd ?? null, grantedUsd: credit?.grantedUsd ?? null }
+    : null;
+  return {
+    ...estimate,
+    languages: estimate.languages.map((language) =>
+      showsAmounts ? language : { ...language, costUsd: null },
+    ),
+    amounts,
+    credit: credit && {
+      level: credit.level,
+      /** Null when the cost is not known. */
+      enough:
+        credit.level === "unlimited"
+          ? true
+          : credit.level === "none"
+            ? false
+            : costUsd === null || credit.leftUsd === null
+              ? null
+              : costUsd <= credit.leftUsd,
+      resetAt: credit.resetAt,
+    },
+    canChangePlan: hasCapability(role, "billing:write"),
+  };
 }

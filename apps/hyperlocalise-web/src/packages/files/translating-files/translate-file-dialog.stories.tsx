@@ -130,7 +130,11 @@ export const WorstCase: Story = {
       property: MODEL_MENU,
       error: "The key for this model was removed. Choose another model.",
       note: "This engine doesn't read your guidelines, glossaries or string context.",
-      cost: "About 1,284,000 characters, $25.68",
+      cost: {
+        state: "ready",
+        costUsd: 25.68,
+        credit: { level: "left", enough: false, leftUsd: 14.3, grantedUsd: 50 },
+      },
     },
   },
 };

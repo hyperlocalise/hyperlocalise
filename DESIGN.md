@@ -279,6 +279,23 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
+- **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
+
+  | Before it runs                         | The line says                        | The button                                                       |
+  | -------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+  | There is enough credit                 | The cost and what is left            | Starts the work                                                  |
+  | It may cost more than what is left     | The same in amber, and a warning     | "Start anyway"                                                   |
+  | No credit is left                      | "No AI credit left" and when it renews | "Change plan", for people who can. Others read whom to ask     |
+  | It runs on the workspace's own key     | "Billed to your OpenAI key"          | Starts the work                                                  |
+  | The cost is not known                  | "Cost isn't known yet"               | Starts the work                                                  |
+  | The person can't see billing           | "Enough AI credit left", no amounts  | Starts the work                                                  |
+
+  The cost opens to its languages or items, and to where the estimate comes from. It never keeps the button from working while it loads or when it fails.
+  Why: people started work without knowing that it would use up the credit of the whole workspace, and found out when the next job was refused.
+  Not for: a cost of $0.00 when it is only unknown, or a dialog of its own that says that the credit ran out.
+  Example: the AI Work stories in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx), and every case in [`ai-cost.stories.tsx`](apps/hyperlocalise-web/src/components/ui/ai-cost.stories.tsx).
+  <!-- 2026-12-25: "Work on all" about showing AI cost before it runs, then chose "B. Beside the button" from three mock-ups (HL-2507) -->
+
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
   | Writer             | Looks like           | Means                                                       |
