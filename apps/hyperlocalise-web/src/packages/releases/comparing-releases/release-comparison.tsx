@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
 import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";

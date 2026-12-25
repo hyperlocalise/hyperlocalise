@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -45,22 +45,22 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Language } from "@/components/ui/language";
 import type {
-  CatReplaceFindIn,
-  CatReplaceMatch,
-  CatReplacePreviewResponse,
-  CatReplaceSkipReason,
-} from "@/lib/go-svc/go-svc-cat-replace.types";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+  ContentEditorFindIn,
+  ContentEditorReplaceMatch,
+  ContentEditorReplacePreview,
+  ContentEditorReplaceSkipReason,
+} from "./find-replace";
 
 import {
   countContentEditorReplaceSkipped,
   defaultContentEditorFindReplaceInput,
+  InvalidFindPatternError,
   replaceableContentEditorMatchIds,
   type ContentEditorFindReplaceHandlers,
   type ContentEditorFindReplaceInput,
   type ContentEditorFindReplaceScope,
-} from "./content-editor-find-replace";
-import { contentEditorFindReplaceMessages as messages } from "./content-editor-find-replace.messages";
+} from "./find-replace";
+import { contentEditorFindReplaceMessages as messages } from "./find-replace-dialog.messages";
 
 const SCOPE_LABELS: Record<ContentEditorFindReplaceScope, MessageDescriptor> = {
   file: messages.scopeFile,
@@ -68,7 +68,7 @@ const SCOPE_LABELS: Record<ContentEditorFindReplaceScope, MessageDescriptor> = {
   filtered: messages.scopeFiltered,
 };
 
-const SKIP_LABELS: Record<CatReplaceSkipReason, MessageDescriptor> = {
+const SKIP_LABELS: Record<ContentEditorReplaceSkipReason, MessageDescriptor> = {
   locked: messages.skipReasonLocked,
   hidden: messages.skipReasonHidden,
   approved: messages.skipReasonApproved,
@@ -76,7 +76,7 @@ const SKIP_LABELS: Record<CatReplaceSkipReason, MessageDescriptor> = {
   sourceReview: messages.skipReasonSourceReview,
 };
 
-const FIND_IN_OPTIONS: readonly CatReplaceFindIn[] = ["target", "source"];
+const FIND_IN_OPTIONS: readonly ContentEditorFindIn[] = ["target", "source"];
 
 type Busy = "find" | "replace" | null;
 
@@ -97,7 +97,7 @@ export function ContentEditorFindReplaceDialog({
     ...defaultContentEditorFindReplaceInput,
     scope: handlers.scopes[0] ?? "filtered",
   }));
-  const [preview, setPreview] = useState<CatReplacePreviewResponse | null>(null);
+  const [preview, setPreview] = useState<ContentEditorReplacePreview | null>(null);
   // The input the preview was found with; a replace always uses it, not later edits.
   const [previewInput, setPreviewInput] = useState<ContentEditorFindReplaceInput | null>(null);
   const [index, setIndex] = useState(0);
@@ -128,7 +128,7 @@ export function ContentEditorFindReplaceDialog({
   };
 
   const errorMessage = (caught: unknown, fallback: MessageDescriptor) => {
-    if (caught instanceof GoSvcClientError && caught.code === "invalid_find_pattern") {
+    if (caught instanceof InvalidFindPatternError) {
       return intl.formatMessage(messages.invalidPattern);
     }
     return intl.formatMessage(fallback);
@@ -202,7 +202,7 @@ export function ContentEditorFindReplaceDialog({
   };
 
   const matches = preview?.matches ?? [];
-  const current: CatReplaceMatch | undefined = matches[index];
+  const current: ContentEditorReplaceMatch | undefined = matches[index];
   const replaceableIds = preview ? replaceableContentEditorMatchIds(preview) : [];
   const canReplaceCurrent =
     Boolean(preview?.canReplace) && current?.replacedText !== undefined && !current?.skip;
@@ -301,7 +301,7 @@ export function ContentEditorFindReplaceDialog({
               <Text tagName="span" size="small" weight="medium" id={`${fieldId}-in`}>
                 <FormattedMessage {...messages.findInLabel} />
               </Text>
-              <ToggleGroup<CatReplaceFindIn>
+              <ToggleGroup<ContentEditorFindIn>
                 size="sm"
                 value={[input.findIn]}
                 aria-labelledby={`${fieldId}-in`}

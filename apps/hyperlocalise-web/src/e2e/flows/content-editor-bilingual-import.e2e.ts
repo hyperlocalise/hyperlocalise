@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";

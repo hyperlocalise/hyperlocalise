@@ -13,7 +13,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Locator, Page, Response } from "playwright";
 
-import { contentEditorFindReplaceMessages as messages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
+import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
 import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { db, schema } from "@/lib/database/client";
 import type { CatReplacePreviewResponse } from "@/lib/go-svc/go-svc-cat-replace.types";

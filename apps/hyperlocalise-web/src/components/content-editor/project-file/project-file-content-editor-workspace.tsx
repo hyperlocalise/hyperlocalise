@@ -66,7 +66,7 @@ import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
 } from "@/packages/content-editor/reusing-translations/tm-search-context";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages } from "@/packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { postCatBilingualImport } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type {
   TranslationImportProtections,
@@ -143,9 +143,12 @@ import {
 import {
   buildContentEditorReplaceBody,
   resolveContentEditorFindReplaceScopes,
-  type ContentEditorFindReplaceHandlers,
-  type ContentEditorFindReplaceInput,
+  withFindPatternError,
 } from "@/components/content-editor/queue/content-editor-find-replace";
+import type {
+  ContentEditorFindReplaceHandlers,
+  ContentEditorFindReplaceInput,
+} from "@/packages/content-editor/replacing-text/find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
@@ -2658,13 +2661,17 @@ export function ProjectFileContentEditorWorkspace({
     return {
       scopes: resolveContentEditorFindReplaceScopes({ sourcePath, taskScoped }),
       preview: (input) =>
-        client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        withFindPatternError(
+          client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        ),
       apply: async (input, externalStringIds) => {
-        const result = await client.cat.applyReplace(
-          organizationSlug,
-          projectId,
-          { ...body(input), externalStringIds },
-          options,
+        const result = await withFindPatternError(
+          client.cat.applyReplace(
+            organizationSlug,
+            projectId,
+            { ...body(input), externalStringIds },
+            options,
+          ),
         );
         await refreshAfterReplace();
         return result;

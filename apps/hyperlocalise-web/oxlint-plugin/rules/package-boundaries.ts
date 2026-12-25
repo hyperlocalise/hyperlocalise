@@ -91,8 +91,8 @@ const FOUNDATION = [
   // What a string's preview shows: a captured page, a video's captions or an animation.
   /^src\/lib\/visual-context\/(html-preview-(bundle|captures|document|layout|text)|preview-bundle-manifest|video-captions)$/,
   /^src\/lib\/translation\/lottie\/lottie-document$/,
-  // What the string list can be filtered and sorted by, shared with the server.
-  /^src\/lib\/projects\/content-editor\/(content-editor-advanced-queue-filter|queue-filter-schema)$/,
+  // What the string list can be filtered, sorted and downloaded by, shared with the server.
+  /^src\/lib\/projects\/content-editor\/(content-editor-advanced-queue-filter|content-editor-filtered-export|queue-filter-schema)$/,
   /^src\/lib\/projects\/translations\/(translated-by-qualifier|translation-origin-rule)$/,
   // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,

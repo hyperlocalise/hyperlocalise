@@ -15,7 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { contentEditorExportDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorExportDialogMessages as messages } from "./export-dialog.messages";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
-import { ContentEditorImportDialog } from "./content-editor-import-dialog";
+import { ContentEditorImportDialog } from "./import-dialog";
 
 const meta = {
   title: "Content editor/Queue/Import bilingual file",

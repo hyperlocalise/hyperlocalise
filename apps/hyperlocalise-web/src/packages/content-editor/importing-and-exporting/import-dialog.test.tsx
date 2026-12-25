@@ -17,9 +17,9 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "./bilingual-import";
 
-import { ContentEditorImportDialog } from "./content-editor-import-dialog";
+import { ContentEditorImportDialog } from "./import-dialog";
 
 const onImport = vi.fn<CatBilingualImportHandler>(async () => ({
   matched: 1,

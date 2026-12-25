@@ -42,7 +42,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { WrittenBy } from "@/components/ui/written-by";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 
-import { RevisionDiffText } from "./content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import {
   segmentRevisionsQueryKey,
   segmentRevisionsQueryKeyRoot,

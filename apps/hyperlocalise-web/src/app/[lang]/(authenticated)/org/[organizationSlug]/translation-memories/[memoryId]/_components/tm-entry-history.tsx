@@ -20,7 +20,7 @@ import type {
   MemoryEntryAuditEventRecord,
   MemoryEntryDetailResponse,
 } from "@/api/routes/memory/memory.schema";
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";

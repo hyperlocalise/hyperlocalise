@@ -45,13 +45,13 @@ import {
 import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
-import { ContentEditorExportDialog } from "./content-editor-export-dialog";
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
-import { ContentEditorFindReplaceDialog } from "./content-editor-find-replace-dialog";
-import { ContentEditorImportDialog } from "./content-editor-import-dialog";
+import { ContentEditorExportDialog } from "@/packages/content-editor/importing-and-exporting/export-dialog";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
+import { ContentEditorFindReplaceDialog } from "@/packages/content-editor/replacing-text/find-replace-dialog";
+import { ContentEditorImportDialog } from "@/packages/content-editor/importing-and-exporting/import-dialog";
 
 export const ContentEditorOverflowMenu = observer(function ContentEditorOverflowMenu({
   filterLabel,

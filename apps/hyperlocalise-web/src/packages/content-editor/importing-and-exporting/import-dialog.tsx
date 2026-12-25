@@ -17,16 +17,13 @@ import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import { contentEditorImportDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages as messages } from "./import-dialog.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
 import { ResultList, type ResultLine } from "@/components/ui/result-list";
-import type {
-  CatBilingualImportCounts,
-  CatBilingualImportHandler,
-} from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import type { CatBilingualImportCounts, CatBilingualImportHandler } from "./bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
   defaultTranslationImportProtections,

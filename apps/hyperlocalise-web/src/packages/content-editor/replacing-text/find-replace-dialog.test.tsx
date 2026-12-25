@@ -16,18 +16,17 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type {
-  CatReplaceApplyResponse,
-  CatReplacePreviewResponse,
-} from "@/lib/go-svc/go-svc-cat-replace.types";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import type { ContentEditorReplaceResult, ContentEditorReplacePreview } from "./find-replace";
 
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
-import { ContentEditorFindReplaceDialog } from "./content-editor-find-replace-dialog";
+import type { ContentEditorFindReplaceHandlers } from "./find-replace";
+import { ContentEditorFindReplaceDialog } from "./find-replace-dialog";
 
 const noneSkipped = { locked: 0, hidden: 0, approved: 0, qa: 0, sourceReview: 0 };
 
-function preview(overrides: Partial<CatReplacePreviewResponse> = {}): CatReplacePreviewResponse {
+function preview(
+  overrides: Partial<ContentEditorReplacePreview> = {},
+): ContentEditorReplacePreview {
   return {
     matches: [
       {
@@ -69,8 +68,8 @@ function preview(overrides: Partial<CatReplacePreviewResponse> = {}): CatReplace
   };
 }
 
-function applied(count: number): CatReplaceApplyResponse {
-  return { replacedCount: count, unchangedCount: 0, skipped: noneSkipped, translations: [] };
+function applied(count: number): ContentEditorReplaceResult {
+  return { replacedCount: count, skipped: noneSkipped };
 }
 
 function renderDialog(handlers: Partial<ContentEditorFindReplaceHandlers> = {}) {
@@ -80,7 +79,7 @@ function renderDialog(handlers: Partial<ContentEditorFindReplaceHandlers> = {}) 
     apply: vi.fn(async (_input, ids: string[]) => applied(ids.length)),
     ...handlers,
   };
-  renderWithContentEditorProviders(
+  renderWithIntl(
     <ContentEditorFindReplaceDialog open onOpenChange={vi.fn()} locale="fr" handlers={props} />,
   );
   return props;

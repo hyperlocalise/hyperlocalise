@@ -24,8 +24,8 @@ import {
   ViewToolbarExtensionControls,
 } from "@/components/ui/view-toolbar-connected";
 
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {

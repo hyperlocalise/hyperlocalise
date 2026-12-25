@@ -29,11 +29,11 @@ import { contentEditorTagSearchMessages as tagMessages } from "@/packages/conten
 import { contentEditorTranslatedByMessages } from "@/packages/content-editor/filtering-strings/translated-by.messages";
 import {
   contentEditorBulkBarMessages,
-  contentEditorExportDialogMessages,
   contentEditorOverflowMenuMessages,
   contentEditorSegmentActionsMessages,
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { writtenByMessages } from "@/components/ui/written-by.messages";

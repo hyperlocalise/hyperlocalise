@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorFindReplaceMessages as messages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
+import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import {
   contentEditorOverflowMenuMessages,

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";

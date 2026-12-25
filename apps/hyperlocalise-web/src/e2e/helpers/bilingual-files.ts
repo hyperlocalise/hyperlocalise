@@ -15,11 +15,9 @@ import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 
 import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 
