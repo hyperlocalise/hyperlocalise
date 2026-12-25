@@ -370,13 +370,16 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const canEditImage = Boolean(
     props.onEdit && props.canEdit && props.targetSrc && !displaySource && !wipe,
   );
+  // Where each text is on the translated image. Until that image has been read, its text is
+  // looked for where the original has it: localising an image keeps the layout.
+  const targetRegions = (layers?.regions ?? []).map((region) => ({
+    ...region,
+    bounds: region.translations[props.targetLocale]?.bounds ?? region.bounds,
+  }));
   const canvasProps = {
     regions: layers?.regions ?? [],
     selectedId: selected?.id ?? null,
-    onSelect: (id: string) => {
-      setSelectedId(id);
-      if (!props.sourcePaneVisible && !wipe) setView("source");
-    },
+    onSelect: setSelectedId,
     zoom,
     reveal,
     showRegions,
@@ -572,7 +575,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       {...canvasProps}
                       src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
                       compareSrc={wipe ? props.targetSrc : null}
-                      showRegions={showRegions && (displaySource || wipe) && !drawingTool}
+                      regions={displaySource || wipe ? canvasProps.regions : targetRegions}
+                      showRegions={showRegions && !drawingTool}
                       label={intl.formatMessage(
                         displaySource ? messages.sourceAlt : messages.targetAlt,
                       )}
