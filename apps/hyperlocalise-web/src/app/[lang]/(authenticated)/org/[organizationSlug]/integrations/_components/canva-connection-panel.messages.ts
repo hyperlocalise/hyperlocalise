@@ -82,15 +82,21 @@ export const canvaConnectionPanelMessages = defineMessages({
     description: "Error when Canva token regeneration fails",
   },
   tokenDialogTitle: {
-    defaultMessage: "Copy this Canva connection token",
-    id: "SkGjZiASLT",
-    description: "Title for the one-time Canva token reveal dialog",
+    defaultMessage: "Canva connection token created",
+    id: "UC1o6K6WS+",
+    description: "Title of the dialog that shows a new Canva connection token for the only time",
   },
   tokenDialogDescription: {
     defaultMessage:
-      "Local development only. This token is shown once. Paste it into a locally running Canva app. Production uses Connect Hyperlocalise (OAuth).",
-    id: "FY4l4pFRcB",
-    description: "Description for the one-time Canva token reveal dialog",
+      "For local development only. Paste it into a Canva app that runs on your computer. In production, people use Connect Hyperlocalise (OAuth).",
+    id: "1EUKeriJIm",
+    description: "What a new Canva connection token is for, in the dialog that shows it once",
+  },
+  tokenLost: {
+    defaultMessage: "You can't see it again. If you lose it, regenerate the token.",
+    id: "CBjF55feHx",
+    description:
+      "Text of the question when people close the dialog with a new Canva connection token that they have not copied",
   },
   tokenFieldName: {
     defaultMessage: "Canva connection token",
@@ -101,11 +107,6 @@ export const canvaConnectionPanelMessages = defineMessages({
     defaultMessage: "Copy token",
     id: "rrMT/tukOI",
     description: "Copy Canva connection token button",
-  },
-  done: {
-    defaultMessage: "Done",
-    id: "zrJMUqAnbE",
-    description: "Dismiss Canva token dialog button",
   },
   tokenPrefix: {
     defaultMessage: "Token starting with {prefix}",
