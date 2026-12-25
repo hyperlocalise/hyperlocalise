@@ -3,9 +3,9 @@ title: "Notion OAuth (Pipes)"
 description: "Configure WorkOS Pipes and a Notion public connection so workspaces can connect Notion in Integrations."
 ---
 
-End-user workflow is in [Use Notion pages as guidelines](/platform/connections/notion). This page is for Hyperlocalise operators enabling the connection on a deployment.
+End-user workflow is in [Use Notion pages as guidelines](/platform/connections/notion) and [Translate Notion pages](/platform/connections/notion-pages). This page is for Hyperlocalise operators enabling the connection on a deployment.
 
-Hyperlocalise connects through WorkOS Pipes with provider slug **`notion`**. Access tokens call the Notion API at `https://api.notion.com/v1`. The version it is written for is `Version` in `internal/notion/client.go`.
+Hyperlocalise connects through WorkOS Pipes with provider slug **`notion`**. Access tokens call the Notion API at `https://api.notion.com/v1`. The version it is written for is `apiVersion` in `internal/notion/client.go` and `API_VERSION` in `apps/hyperlocalise-web/src/lib/notion/client.ts`. Keep the two the same.
 
 ## Capabilities
 
@@ -14,7 +14,7 @@ Notion has no OAuth scopes. What a token may do is set as **capabilities** on th
 | Capability | Required |
 | --- | --- |
 | Read content | **Yes** |
-| Update content, insert content | No. Guidelines only read. |
+| Update content, insert content | **Yes**, to write translated pages. Guidelines only read. |
 | Read comments, insert comments | No |
 | User information | No |
 
@@ -37,3 +37,5 @@ The web app's cron route for the guideline sweep calls `POST /internal/guideline
 2. Link the page under **Guideline → Create Guideline → Notion**, and wait for **Ready**.
 3. Change a sentence in Notion and select **Check now**. The guideline shows the new text.
 4. Remove Hyperlocalise from the page's connections and select **Check now**. The guideline keeps its text and names the problem.
+5. Share another page with bold text next to punctuation, a table, a toggle and an uploaded picture. Translate it with an automation and select **Push to Notion**. Compare the new page with its source.
+6. Push again without a change. The run says `unchanged`. Change a sentence on the translated page, change its translation, and push: the run says `changed_in_notion`.
