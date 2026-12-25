@@ -21,52 +21,41 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
+  EyeIcon,
   ArrowCounterClockwiseIcon,
   PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
   UserMinusIcon,
   UsersThreeIcon,
+  type Icon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
+import { MembersIcon, TeamsIcon } from "@/components/ui/app-icons";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { PickList, PickRow } from "@/components/ui/pick-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type {
   ProjectAccessPerson,
@@ -106,6 +95,13 @@ const ROLE_DESCRIPTIONS = {
   reviewer: messages.roleReviewerDescription,
   manager: messages.roleManagerDescription,
 } as const satisfies Record<ProjectGrantRole, typeof messages.roleViewer>;
+
+const ROLE_ICONS = {
+  viewer: EyeIcon,
+  translator: WORKSPACE_ROLE_ICONS.translator,
+  reviewer: WORKSPACE_ROLE_ICONS.reviewer,
+  manager: WORKSPACE_ROLE_ICONS.localization_manager,
+} as const satisfies Record<ProjectGrantRole, Icon>;
 
 /** Where "Saved" shows after the owning team's languages changed; grants use their own ID. */
 const OWNING_TEAM = "owning-team";
@@ -226,7 +222,9 @@ export function ProjectPeoplePanel({
   const accessFailure = useFailureNotice();
   const ownEmail = useOptionalAppShellSession()?.currentUser.email;
   const removedGrant = useRemovedRow(grantsQuery.data?.grants ?? NO_GRANTS, grantKey);
+  const saveFailure = useFailureNotice();
   const saveOwningTeamLocales = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: (locales: string[]) =>
       client.projectGrant.updateOwningTeamLocales(organizationSlug, projectId, locales),
     onSuccess: async () => {
@@ -235,13 +233,13 @@ export function ProjectPeoplePanel({
       done.show(intl.formatMessage(doneMarkMessages.saved), OWNING_TEAM);
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(messages.owningTeamLanguagesSaveFailed)),
-      );
+      const title = intl.formatMessage(messages.owningTeamLanguagesSaveFailed);
+      saveFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
   const saveGrant = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async (input: GrantFormInput & { grantId?: string }) => {
       if (input.grantId) {
         return client.projectGrant.update(organizationSlug, projectId, input.grantId, {
@@ -266,7 +264,8 @@ export function ProjectPeoplePanel({
       );
     },
     onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)));
+      const title = intl.formatMessage(messages.saveFailed);
+      saveFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -561,8 +560,11 @@ export function ProjectPeoplePanel({
             targetLocales={data.targetLocales}
             initialLocales={data.owningTeamLocales}
             isSaving={saveOwningTeamLocales.isPending}
+            failure={saveFailure.notice}
             onOpenChange={(open) => {
-              if (!open) setIsEditingOwningTeamLocales(false);
+              if (open) return;
+              setIsEditingOwningTeamLocales(false);
+              saveFailure.clear();
             }}
             onSubmit={(locales) => saveOwningTeamLocales.mutate(locales)}
           />
@@ -578,9 +580,13 @@ export function ProjectPeoplePanel({
               id: member.workosUserId,
               label: member.email,
             }))}
+            isLoading={teamsQuery.isPending || directoryQuery.isPending}
             isSaving={saveGrant.isPending}
+            failure={saveFailure.notice}
             onOpenChange={(open) => {
-              if (!open) setDialogGrant(null);
+              if (open) return;
+              setDialogGrant(null);
+              saveFailure.clear();
             }}
             onSubmit={(input) =>
               saveGrant.mutate({
@@ -742,6 +748,7 @@ function OwningTeamLanguagesDialog({
   targetLocales,
   initialLocales,
   isSaving,
+  failure,
   onOpenChange,
   onSubmit,
 }: {
@@ -749,6 +756,7 @@ function OwningTeamLanguagesDialog({
   targetLocales: string[];
   initialLocales: string[];
   isSaving: boolean;
+  failure: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (locales: string[]) => void;
 }) {
@@ -756,77 +764,50 @@ function OwningTeamLanguagesDialog({
   const [locales, setLocales] = useState<string[]>(initialLocales);
   const [localeChoices] = useState(() => languageChoices(targetLocales, initialLocales));
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSubmit(locales);
-  }
-
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
-        if (!open && isSaving) return;
-        onOpenChange(open);
+        if (open || !isSaving) onOpenChange(open);
       }}
+      title={<FormattedMessage {...messages.owningTeamLanguagesTitle} />}
+      description={
+        <FormattedMessage
+          {...messages.owningTeamLanguagesDescription}
+          values={{ team: teamName }}
+        />
+      }
+      showDescription
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={isSaving}
+      failure={failure}
+      note={
+        locales.length === 0 ? (
+          <FormattedMessage {...messages.allLanguagesNote} />
+        ) : (
+          <FormattedMessage {...messages.languageCount} values={{ count: locales.length }} />
+        )
+      }
+      onSubmit={() => onSubmit(locales)}
     >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.owningTeamLanguagesTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage
-                {...messages.owningTeamLanguagesDescription}
-                values={{ team: teamName }}
-              />
-            </DialogDescription>
-          </DialogHeader>
-          <FieldSet density="compact">
-            <FieldLegend variant="label">
-              <FormattedMessage {...messages.languagesLabel} />
-            </FieldLegend>
-            <ScrollArea overscroll="contain" maxHeight="small">
-              <Grid columns={2} spacing="1u">
-                {localeChoices.map((locale) => (
-                  <label key={locale} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={locales.includes(locale)}
-                      disabled={isSaving}
-                      onCheckedChange={(checked) =>
-                        setLocales((current) =>
-                          checked === true
-                            ? [...new Set([...current, locale])]
-                            : current.filter((item) => item !== locale),
-                        )
-                      }
-                    />
-                    <Language locale={locale} />
-                  </label>
-                ))}
-              </Grid>
-            </ScrollArea>
-            <FieldDescription>
-              {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
-              {intl.formatMessage(messages.languagesHint)}
-            </FieldDescription>
-          </FieldSet>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isSaving}>
-              <FormattedMessage {...messages.save} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <PickList label={intl.formatMessage(messages.languagesLabel)}>
+        {localeChoices.map((locale) => (
+          <PickRow
+            key={locale}
+            checked={locales.includes(locale)}
+            disabled={isSaving}
+            onCheckedChange={(checked) =>
+              setLocales((current) =>
+                checked
+                  ? [...new Set([...current, locale])]
+                  : current.filter((item) => item !== locale),
+              )
+            }
+            title={<Language locale={locale} />}
+          />
+        ))}
+      </PickList>
+    </FormDialog>
   );
 }
 
@@ -850,13 +831,21 @@ function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape })
 }
 
 type PrincipalOption = { id: string; label: string };
+type Principal = { kind: PrincipalKind; id: string; label: string };
+
+/** Someone who gets access: a team's icon or a person's avatar. */
+function principalIcon({ kind, id, label }: Principal) {
+  return kind === "team" ? <TeamsIcon /> : <PersonAvatar userId={id} name={label} size="xs" />;
+}
 
 function ProjectGrantDialog({
   grant,
   targetLocales,
   teams,
   people,
+  isLoading,
   isSaving,
+  failure,
   onOpenChange,
   onSubmit,
 }: {
@@ -864,189 +853,143 @@ function ProjectGrantDialog({
   targetLocales: string[];
   teams: PrincipalOption[];
   people: PrincipalOption[];
+  /** The teams and people are on their way. */
+  isLoading: boolean;
   isSaving: boolean;
+  failure: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: GrantFormInput) => void;
 }) {
   const intl = useIntl();
-  const principalId = useId();
-  const roleId = useId();
-  const kindLabelId = useId();
-  const [principalKind, setPrincipalKind] = useState<PrincipalKind>(
-    grant?.principal.kind ?? "team",
+  const [principal, setPrincipal] = useState<Principal | null>(() =>
+    grant
+      ? {
+          kind: grant.principal.kind,
+          id:
+            grant.principal.kind === "team" ? grant.principal.teamId : grant.principal.workosUserId,
+          label: grantPrincipalName(grant),
+        }
+      : null,
   );
-  const [selectedId, setSelectedId] = useState("");
+  const [isPrincipalMissing, setIsPrincipalMissing] = useState(false);
   const [role, setRole] = useState<ProjectGrantRole>(grant?.role ?? "translator");
   const [locales, setLocales] = useState<string[]>(grant?.locales ?? []);
   const [localeChoices] = useState(() => languageChoices(targetLocales, grant?.locales ?? []));
-  const options = principalKind === "team" ? teams : people;
 
-  useEffect(() => {
-    if (!grant && !options.some((option) => option.id === selectedId)) {
-      setSelectedId(options[0]?.id ?? "");
-    }
-  }, [grant, options, selectedId]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!grant && !selectedId) return;
-    onSubmit({ principalKind, principalId: selectedId, role, locales });
-  }
-
-  function toggleLocale(locale: string, checked: boolean) {
-    setLocales((current) =>
-      checked ? [...new Set([...current, locale])] : current.filter((item) => item !== locale),
-    );
-  }
+  const principalLabel = intl.formatMessage(messages.principalKindLabel);
+  const roleLabel = intl.formatMessage(messages.roleLabel);
+  const languagesLabel = intl.formatMessage(messages.languagesLabel);
+  const optionsOf = (kind: PrincipalKind, choices: PrincipalOption[]) =>
+    choices.map((choice) => {
+      const option = { ...choice, kind };
+      return {
+        value: `${kind}:${choice.id}`,
+        label: choice.label,
+        icon: principalIcon(option),
+        checked: principal?.kind === kind && principal.id === choice.id,
+        onSelect: () => {
+          setPrincipal(option);
+          setIsPrincipalMissing(false);
+        },
+      };
+    });
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
-        if (!open && isSaving) return;
-        onOpenChange(open);
+        if (open || !isSaving) onOpenChange(open);
+      }}
+      title={
+        <FormattedMessage {...(grant ? messages.dialogTitleEdit : messages.dialogTitleCreate)} />
+      }
+      description={<FormattedMessage {...messages.dialogDescription} />}
+      submitLabel={<FormattedMessage {...(grant ? messages.save : messages.share)} />}
+      pending={isSaving}
+      failure={failure}
+      onSubmit={() => {
+        if (!principal) {
+          setIsPrincipalMissing(true);
+          return;
+        }
+        onSubmit({ principalKind: principal.kind, principalId: principal.id, role, locales });
       }}
     >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage
-                {...(grant ? messages.dialogTitleEdit : messages.dialogTitleCreate)}
-              />
-            </DialogTitle>
-            <DialogDescription>
-              {grant ? grantPrincipalName(grant) : intl.formatMessage(messages.dialogDescription)}
-            </DialogDescription>
-          </DialogHeader>
-
-          {grant ? null : (
-            <>
-              <Field>
-                <FieldLabel id={kindLabelId}>
-                  <FormattedMessage {...messages.principalKindLabel} />
-                </FieldLabel>
-                <ToggleGroup<PrincipalKind>
-                  size="sm"
-                  value={[principalKind]}
-                  disabled={isSaving}
-                  aria-labelledby={kindLabelId}
-                  onValueChange={(next) => {
-                    const [choice] = next;
-                    if (choice) {
-                      setPrincipalKind(choice);
-                      setSelectedId("");
-                    }
-                  }}
-                >
-                  <ToggleGroupItem<PrincipalKind> value="team">
-                    <FormattedMessage {...messages.principalTeam} />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem<PrincipalKind> value="user">
-                    <FormattedMessage {...messages.principalPerson} />
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={principalId}>
-                  <FormattedMessage
-                    {...(principalKind === "team" ? messages.teamLabel : messages.personLabel)}
-                  />
-                </FieldLabel>
-                <Select
-                  value={selectedId || null}
-                  onValueChange={(value) => {
-                    if (value) setSelectedId(value);
-                  }}
-                  disabled={isSaving || options.length === 0}
-                >
-                  <SelectTrigger id={principalId}>
-                    <SelectValue placeholder={intl.formatMessage(messages.selectPlaceholder)}>
-                      {options.find((option) => option.id === selectedId)?.label}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.map((option) => (
-                      <SelectItem key={option.id} value={option.id} label={option.label}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </>
-          )}
-
-          <Field>
-            <FieldLabel htmlFor={roleId}>
-              <FormattedMessage {...messages.roleLabel} />
-            </FieldLabel>
-            <Select
-              value={role}
-              onValueChange={(value) => {
-                if (value) setRole(value as ProjectGrantRole);
-              }}
-              disabled={isSaving}
-            >
-              <SelectTrigger id={roleId}>
-                <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {GRANT_ROLES.map((grantRole) => (
-                  <SelectItem
-                    key={grantRole}
-                    value={grantRole}
-                    label={intl.formatMessage(ROLE_LABELS[grantRole])}
-                  >
-                    {intl.formatMessage(ROLE_LABELS[grantRole])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>
-              {intl.formatMessage(ROLE_DESCRIPTIONS[role])} {intl.formatMessage(messages.roleHint)}
-            </FieldDescription>
-          </Field>
-
-          <FieldSet density="compact">
-            <FieldLegend variant="label">
-              <FormattedMessage {...messages.languagesLabel} />
-            </FieldLegend>
-            <ScrollArea overscroll="contain" maxHeight="small">
-              <Grid columns={2} spacing="1u">
-                {localeChoices.map((locale) => (
-                  <label key={locale} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={locales.includes(locale)}
-                      disabled={isSaving}
-                      onCheckedChange={(checked) => toggleLocale(locale, checked === true)}
-                    />
-                    <Language locale={locale} />
-                  </label>
-                ))}
-              </Grid>
-            </ScrollArea>
-            <FieldDescription>
-              {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
-              {intl.formatMessage(messages.languagesHint)}
-            </FieldDescription>
-          </FieldSet>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isSaving} disabled={!grant && !selectedId}>
-              <FormattedMessage {...messages.save} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <OptionRow
+        label={principalLabel}
+        error={isPrincipalMissing ? intl.formatMessage(messages.principalMissing) : null}
+      >
+        {grant && principal ? (
+          <Box display="flex" alignY="center" spacing="1u" minWidth="0" paddingStart="1u">
+            {principalIcon(principal)}
+            <Text tagName="span" size="small" breakBehavior="word">
+              {principal.label}
+            </Text>
+          </Box>
+        ) : (
+          <PropertyMenu
+            showCaret
+            name={principalLabel}
+            icon={principal ? principalIcon(principal) : <MembersIcon />}
+            empty={!principal}
+            value={principal?.label ?? intl.formatMessage(messages.choosePrincipal)}
+            searchPlaceholder={intl.formatMessage(messages.choosePrincipal)}
+            loading={isLoading}
+            disabled={isSaving}
+            emptyMessage={intl.formatMessage(messages.nobodyToShareWith)}
+            groups={[
+              {
+                id: "teams",
+                heading: intl.formatMessage(messages.teamsHeading),
+                options: optionsOf("team", teams),
+              },
+              {
+                id: "people",
+                heading: intl.formatMessage(messages.title),
+                options: optionsOf("user", people),
+              },
+            ]}
+          />
+        )}
+      </OptionRow>
+      <OptionRow
+        label={roleLabel}
+        help={
+          <>
+            {intl.formatMessage(ROLE_DESCRIPTIONS[role])} {intl.formatMessage(messages.roleHint)}
+          </>
+        }
+      >
+        <OptionSelect
+          label={roleLabel}
+          value={role}
+          disabled={isSaving}
+          onValueChange={setRole}
+          options={GRANT_ROLES.map((grantRole) => {
+            const Icon = ROLE_ICONS[grantRole];
+            return {
+              value: grantRole,
+              label: intl.formatMessage(ROLE_LABELS[grantRole]),
+              description: intl.formatMessage(ROLE_DESCRIPTIONS[grantRole]),
+              icon: <Icon />,
+            };
+          })}
+        />
+      </OptionRow>
+      <OptionRow
+        label={languagesLabel}
+        help={locales.length === 0 ? intl.formatMessage(messages.allLanguagesNote) : null}
+      >
+        <LocalesMenu
+          showCaret
+          name={languagesLabel}
+          placeholder={intl.formatMessage(messages.allLanguages)}
+          value={locales}
+          locales={localeChoices}
+          disabled={isSaving}
+          onValueChange={setLocales}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }

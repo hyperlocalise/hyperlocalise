@@ -165,8 +165,8 @@ async function removeMemberOnTeamPage(page: Page, email: string) {
   await page
     .getByRole("menuitem", { name: uiText(teamDetailPageViewMessages.removeFromTeam) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(teamDetailPageViewMessages.removeMemberTitle),
+  const dialog = page.getByRole("alertdialog", {
+    name: uiText(teamDetailPageViewMessages.removeMemberTitle, { email }),
   });
   await dialog.waitFor({ state: "visible" });
   await dialog
