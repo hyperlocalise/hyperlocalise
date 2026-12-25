@@ -11,20 +11,25 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { KeyIcon } from "@phosphor-icons/react";
-import { useId, type ReactNode } from "react";
+import {
+  CalendarBlankIcon,
+  KeyIcon,
+  LockSimpleIcon,
+  PencilSimpleIcon,
+} from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { JobsIcon } from "@/components/ui/app-icons";
-import { Grid } from "@/components/ui/layout/grid";
-import { Rows } from "@/components/ui/layout/rows";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  ActivityIcon,
+  CommentIcon,
+  ImportIcon,
+  JobsIcon,
+  MembersIcon,
+  QaIcon,
+} from "@/components/ui/app-icons";
+import { OptionLine, OptionSelect } from "@/components/ui/option-row";
+import { StatusMark } from "@/components/ui/status-badge";
 import { WriterIcon } from "@/components/ui/written-by";
 import type { ActivityActorKind } from "./saved-version";
 
@@ -41,9 +46,14 @@ const ACTOR_OPTIONS: { value: ActivityActorKind; label: MessageDescriptor; icon:
 ];
 
 const EVENT_GROUPS = {
-  translation: { label: messages.eventTranslation, types: ["string_segment_translation_updated"] },
+  translation: {
+    label: messages.eventTranslation,
+    icon: <PencilSimpleIcon aria-hidden />,
+    types: ["string_segment_translation_updated"],
+  },
   review: {
     label: messages.eventReview,
+    icon: <StatusMark status="done" size="small" />,
     types: [
       "string_segment_approved",
       "string_segment_status_changed",
@@ -51,9 +61,14 @@ const EVENT_GROUPS = {
       "string_segment_source_review_requested",
     ],
   },
-  comment: { label: messages.eventComment, types: ["string_segment_commented"] },
+  comment: {
+    label: messages.eventComment,
+    icon: <CommentIcon aria-hidden />,
+    types: ["string_segment_commented"],
+  },
   qa: {
     label: messages.eventQa,
+    icon: <QaIcon aria-hidden />,
     types: [
       "string_segment_qa_finding_ignored",
       "string_segment_qa_finding_reopened",
@@ -64,6 +79,7 @@ const EVENT_GROUPS = {
   },
   lockHide: {
     label: messages.eventLockHide,
+    icon: <LockSimpleIcon aria-hidden />,
     types: [
       "string_segment_locked",
       "string_segment_unlocked",
@@ -71,7 +87,11 @@ const EVENT_GROUPS = {
       "string_segment_unhidden",
     ],
   },
-  file: { label: messages.eventFile, types: ["file_uploaded", "file_translations_imported"] },
+  file: {
+    label: messages.eventFile,
+    icon: <ImportIcon aria-hidden />,
+    types: ["file_uploaded", "file_translations_imported"],
+  },
 } as const;
 type EventGroup = keyof typeof EVENT_GROUPS;
 
@@ -99,6 +119,12 @@ export function activityFilterQuery(filters: ActivityFilters) {
   };
 }
 
+/** Whether some activity can be missing from the list because of the filters. */
+export function hasActivityFilters(filters: ActivityFilters) {
+  return Boolean(filters.actorKind || filters.eventGroup || filters.dateRange);
+}
+
+/** One line above a list of activity: who did it, what changed and when. */
 export function ActivityFilterBar({
   filters,
   onChange,
@@ -109,50 +135,66 @@ export function ActivityFilterBar({
   showFileEvents?: boolean;
 }) {
   const intl = useIntl();
-  const id = useId();
   const eventGroups = (Object.keys(EVENT_GROUPS) as EventGroup[]).filter(
     (group) => showFileEvents || group !== "file",
   );
   return (
-    <Grid columns={{ base: 1, small: 3 }} spacing="1u">
-      <FilterSelect
-        id={`${id}-actor`}
+    <OptionLine>
+      <OptionSelect<ActivityActorKind | typeof ANY>
         label={intl.formatMessage(messages.actorLabel)}
-        value={filters.actorKind}
-        anyLabel={intl.formatMessage(messages.anyActor)}
-        items={ACTOR_OPTIONS.map((option) => ({
-          value: option.value,
-          label: intl.formatMessage(option.label),
-          icon: option.icon,
-        }))}
+        value={filters.actorKind ?? ANY}
+        options={[
+          {
+            value: ANY,
+            label: intl.formatMessage(messages.anyActor),
+            icon: <MembersIcon aria-hidden />,
+          },
+          ...ACTOR_OPTIONS.map((option) => ({
+            value: option.value,
+            label: intl.formatMessage(option.label),
+            icon: option.icon,
+          })),
+        ]}
         onValueChange={(value) =>
-          onChange({ ...filters, actorKind: value as ActivityActorKind | undefined })
+          onChange({ ...filters, actorKind: value === ANY ? undefined : value })
         }
       />
-      <FilterSelect
-        id={`${id}-event`}
+      <OptionSelect<EventGroup | typeof ANY>
         label={intl.formatMessage(messages.eventLabel)}
-        value={filters.eventGroup}
-        anyLabel={intl.formatMessage(messages.anyEvent)}
-        items={eventGroups.map((group) => ({
-          value: group,
-          label: intl.formatMessage(EVENT_GROUPS[group].label),
-        }))}
+        value={filters.eventGroup ?? ANY}
+        options={[
+          {
+            value: ANY,
+            label: intl.formatMessage(messages.anyEvent),
+            icon: <ActivityIcon aria-hidden />,
+          },
+          ...eventGroups.map((group) => ({
+            value: group,
+            label: intl.formatMessage(EVENT_GROUPS[group].label),
+            icon: EVENT_GROUPS[group].icon,
+          })),
+        ]}
         onValueChange={(value) =>
-          onChange({ ...filters, eventGroup: value as EventGroup | undefined })
+          onChange({ ...filters, eventGroup: value === ANY ? undefined : value })
         }
       />
-      <FilterSelect
-        id={`${id}-date`}
+      <OptionSelect<DateRange | typeof ANY>
         label={intl.formatMessage(messages.dateLabel)}
-        value={filters.dateRange}
-        anyLabel={intl.formatMessage(messages.anyTime)}
-        items={(Object.keys(DATE_OPTIONS) as DateRange[]).map((range) => ({
-          value: range,
-          label: intl.formatMessage(DATE_OPTIONS[range].label),
-        }))}
+        value={filters.dateRange ?? ANY}
+        options={[
+          {
+            value: ANY,
+            label: intl.formatMessage(messages.anyTime),
+            icon: <CalendarBlankIcon aria-hidden />,
+          },
+          ...(Object.keys(DATE_OPTIONS) as DateRange[]).map((range) => ({
+            value: range,
+            label: intl.formatMessage(DATE_OPTIONS[range].label),
+            icon: <CalendarBlankIcon aria-hidden />,
+          })),
+        ]}
         onValueChange={(value) => {
-          const dateRange = value as DateRange | undefined;
+          const dateRange = value === ANY ? undefined : value;
           onChange({
             ...filters,
             dateRange,
@@ -162,47 +204,6 @@ export function ActivityFilterBar({
           });
         }}
       />
-    </Grid>
-  );
-}
-
-function FilterSelect({
-  id,
-  label,
-  value,
-  anyLabel,
-  items,
-  onValueChange,
-}: {
-  id: string;
-  label: string;
-  value?: string;
-  anyLabel: string;
-  items: { value: string; label: string; icon?: ReactNode }[];
-  onValueChange: (value: string | undefined) => void;
-}) {
-  const labels = new Map(items.map((item) => [item.value, item.label]));
-  return (
-    <Rows spacing="0.5u" minWidth="0">
-      <label htmlFor={id} className="text-xs text-muted-foreground">
-        {label}
-      </label>
-      <Select
-        value={value ?? ANY}
-        onValueChange={(next) => onValueChange(!next || next === ANY ? undefined : String(next))}
-      >
-        <SelectTrigger id={id} size="sm" width="full">
-          <SelectValue>{(value && labels.get(value)) || anyLabel}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ANY}>{anyLabel}</SelectItem>
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value} leading={item.icon}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Rows>
+    </OptionLine>
   );
 }
