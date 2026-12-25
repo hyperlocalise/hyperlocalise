@@ -53,6 +53,17 @@ describe("alignDocumentBlocks", () => {
     expect(alignDocumentBlocks(source, target)).toEqual([1]);
   });
 
+  it("gives the match to the paragraph with text, not the empty one the editor keeps at the end", () => {
+    const quote = { kind: "blockquote", text: "Added in the target" };
+
+    expect(alignDocumentBlocks([p("Hello")], [p("Bonjour"), quote, p("")])).toEqual([
+      0,
+      null,
+      null,
+    ]);
+    expect(alignDocumentBlocks([p("Hello")], [quote, p("")])).toEqual([null, 0]);
+  });
+
   it("returns no matches without a source", () => {
     expect(alignDocumentBlocks([], [p("x")])).toEqual([null]);
   });

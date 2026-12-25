@@ -20,7 +20,7 @@ import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import type { GlossaryInterchangeReport as Report } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryRunReport as Report } from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 
 import { GlossaryImportPage } from "./glossary-import-page";
 import {
@@ -28,7 +28,7 @@ import {
   previewReportFixture,
   unchangedPreviewReportFixture,
   wideInspectionFixture,
-} from "./glossary-import.fixture";
+} from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 import { GlossaryInterchangeReport } from "./glossary-interchange-report";
 
 const mocks = vi.hoisted(() => ({

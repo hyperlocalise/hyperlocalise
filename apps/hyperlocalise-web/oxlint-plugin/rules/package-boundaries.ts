@@ -29,16 +29,24 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  /^src\/components\/settings\/settings-(item|section)$/,
+  /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
+  // The agent's name in comments, and the icons that a field of a query can have.
+  /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What the short code of a project, such as WEB in WEB-12, can be.
+  /^src\/lib\/projects\/issue-identifier\/project-issue-identifier$/,
   // What the settings of a file can be: import filters and the rules that split strings.
   /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
   /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,
+  // What a translation import may replace, and how it went.
+  /^src\/lib\/projects\/files\/translation-file-import-state-schema$/,
   // The locales of a pseudo-translation, which import no app code.
   /^src\/lib\/projects\/files\/pseudo-translation$/,
   // Which locales there are, and their names.
@@ -47,6 +55,8 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // Which term names a glossary concept, by the same rules as the server.
+  /^src\/lib\/glossary\/glossary-primary-term$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.

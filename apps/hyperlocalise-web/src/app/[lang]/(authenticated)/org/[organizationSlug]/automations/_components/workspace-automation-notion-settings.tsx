@@ -16,12 +16,6 @@ import { useState } from "react";
 import { DatabaseIcon, FileTextIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import {
-  NotionPagePicker,
-  UntitledNotionPage,
-  useNotionPages,
-} from "@/components/notion-page-picker/notion-page-picker";
-import { notionPagePickerMessages } from "@/components/notion-page-picker/notion-page-picker.messages";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -32,11 +26,18 @@ import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
+import { useNotionPages } from "@/hooks/use-notion-pages";
 import { NOTION_MAX_SOURCES, type NotionSource } from "@/lib/agents/workspace-automation-types";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
+
+import {
+  NotionPagePicker,
+  UntitledNotionPage,
+} from "@/packages/notion/choosing-pages/notion-page-picker";
+import { notionPagePickerMessages } from "@/packages/notion/choosing-pages/notion-page-picker.messages";
 
 import { notionSettingsMessages as messages } from "./workspace-automation-notion-settings.messages";
 
@@ -183,7 +184,7 @@ function NotionSourcesDialog({
   const intl = useIntl();
   const [kind, setKind] = useState<NotionSource["kind"]>("page");
   const [chosen, setChosen] = useState(sources);
-  const picker = useNotionPages({ organizationSlug, kind });
+  const notionPages = useNotionPages({ organizationSlug, kind });
   const tooMany = chosen.length > NOTION_MAX_SOURCES;
 
   return (
@@ -218,7 +219,8 @@ function NotionSourcesDialog({
         </SegmentedControlItem>
       </SegmentedControl>
       <NotionPagePicker
-        picker={picker}
+        {...notionPages}
+        kind={kind}
         label={intl.formatMessage(kind === "page" ? messages.pages : messages.databases)}
         chosen={chosen}
         onToggle={({ id, title }, checked) =>

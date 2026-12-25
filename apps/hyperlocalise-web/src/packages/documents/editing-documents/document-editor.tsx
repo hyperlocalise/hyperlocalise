@@ -66,6 +66,7 @@ export function DocumentEditor({
   onEditorChange,
   onFocusedBlockChange,
   onTranslateBlock,
+  canTranslateBlock,
   onAddToGlossary,
   selectionAi,
   flaggedBlocks,
@@ -82,6 +83,8 @@ export function DocumentEditor({
   onEditorChange?: (editor: Editor | null) => void;
   onFocusedBlockChange?: (blockIndex: number | null) => void;
   onTranslateBlock?: (blockIndex: number) => void;
+  /** False when the source has nothing for a block. The block menu then says so. */
+  canTranslateBlock?: (blockIndex: number) => boolean;
   onAddToGlossary?: (text: string) => void;
   selectionAi?: MarkdownSelectionAiConfig;
   flaggedBlocks?: ReadonlySet<number>;
@@ -91,8 +94,15 @@ export function DocumentEditor({
   const intl = useIntl();
   const canvasRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
-  const callbacksRef = useRef({ onChange, onInitialValue, onFocusedBlockChange, onTranslateBlock });
-  callbacksRef.current = { onChange, onInitialValue, onFocusedBlockChange, onTranslateBlock };
+  const callbacks = {
+    onChange,
+    onInitialValue,
+    onFocusedBlockChange,
+    onTranslateBlock,
+    canTranslateBlock,
+  };
+  const callbacksRef = useRef(callbacks);
+  callbacksRef.current = callbacks;
   const intlRef = useRef(intl);
   intlRef.current = intl;
   const editorRef = useRef<Editor | null>(null);
@@ -102,6 +112,13 @@ export function DocumentEditor({
     const translate = callbacksRef.current.onTranslateBlock;
     if (!current || !translate) return;
     translate(current.state.selection.$from.index(0));
+  }, []);
+
+  const canTranslateAtSelection = useCallback(() => {
+    const current = editorRef.current;
+    const { onTranslateBlock: translate, canTranslateBlock: canTranslate } = callbacksRef.current;
+    if (!current || !translate) return false;
+    return canTranslate?.(current.state.selection.$from.index(0)) ?? true;
   }, []);
 
   const extensions = useMemo(
@@ -130,9 +147,7 @@ export function DocumentEditor({
         resolveItems: (query) =>
           filterMarkdownSlashCommandItems(
             buildDocumentSlashCommandItems(intlRef.current, {
-              onTranslateBlock: callbacksRef.current.onTranslateBlock
-                ? translateBlockAtSelection
-                : null,
+              onTranslateBlock: canTranslateAtSelection() ? translateBlockAtSelection : null,
             }),
             query,
           ),
@@ -147,7 +162,7 @@ export function DocumentEditor({
         }),
       }),
     ],
-    [syntax, translateBlockAtSelection],
+    [canTranslateAtSelection, syntax, translateBlockAtSelection],
   );
 
   const editor = useEditor(
@@ -218,6 +233,11 @@ export function DocumentEditor({
             onTranslateBlock={
               onTranslateBlock
                 ? (blockPos) => onTranslateBlock(editor.state.doc.resolve(blockPos).index(0))
+                : undefined
+            }
+            canTranslateBlock={
+              canTranslateBlock
+                ? (blockPos) => canTranslateBlock(editor.state.doc.resolve(blockPos).index(0))
                 : undefined
             }
           />

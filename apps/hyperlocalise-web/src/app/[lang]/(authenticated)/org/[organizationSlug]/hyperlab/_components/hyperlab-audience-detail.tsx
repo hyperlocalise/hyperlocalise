@@ -43,7 +43,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import type { AudienceDraft } from "../store/hyperlab-audience-store";
+import type { AudienceDraft } from "@/packages/hyperlab/building-audiences/audience-store";
 import { HyperlabAudienceQueryBridge } from "../store/hyperlab-query-bridge";
 import {
   HyperlabWorkspaceProvider,
@@ -59,10 +59,14 @@ import {
   type HyperlabUsage,
   type HyperlabUsageExperiment,
 } from "./hyperlab-api";
-import { HyperlabAudienceTest } from "./hyperlab-audience-test";
-import { ruleGroupToCriterion, ruleProblem, summarizeCriterion } from "./hyperlab-criterion";
-import { HyperlabCriterionBuilder } from "./hyperlab-criterion-builder";
-import { experimentState } from "./hyperlab-experiment-state";
+import { HyperlabAudienceTest } from "@/packages/hyperlab/building-audiences/audience-test";
+import {
+  ruleGroupToCriterion,
+  ruleProblem,
+  summarizeCriterion,
+} from "@/packages/hyperlab/building-audiences/audience-criterion";
+import { HyperlabCriterionBuilder } from "@/packages/hyperlab/building-audiences/criterion-builder";
+import { experimentState } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";

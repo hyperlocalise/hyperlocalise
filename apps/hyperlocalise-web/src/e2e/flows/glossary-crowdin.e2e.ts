@@ -24,6 +24,7 @@ import { providerLabel } from "@/packages/glossaries/browsing-glossaries/glossar
 import { tmsLiveProjectPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-live-project-picker.messages";
 import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
@@ -234,7 +235,7 @@ async function expectNoGlossaryControls(page: Page) {
     glossaryConceptListMessages.importGlossary,
     glossaryHeaderMessages.exportGlossary,
     glossaryHeaderMessages.deleteGlossary,
-    detailMessages.saveChanges,
+    glossaryConceptEditorMessages.saveChanges,
   ]) {
     expect(
       await page.getByRole("button", { name: uiText(name), exact: true, disabled: false }).count(),

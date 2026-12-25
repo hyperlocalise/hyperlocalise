@@ -47,13 +47,13 @@ import { ExportGlossaryDialog } from "@/packages/glossaries/exchanging-terms/exp
 import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import { glossaryHeaderMessages as headerMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
-import { GlossaryActivityFeed } from "./glossary-activity-feed";
-import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
+import { WorkspaceGlossaryActivityFeed } from "./workspace-glossary-activity-feed";
+import { WorkspaceGlossaryProposals } from "./workspace-glossary-proposals";
+import { WorkspaceGlossaryTermFinder } from "./workspace-glossary-term-finder";
+import { WorkspaceProposeTermPopover } from "./workspace-propose-term-popover";
 import { DeleteGlossaryDialog } from "@/packages/glossaries/editing-glossaries/delete-glossary-dialog";
 import { GlossaryProjectsDialog } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
-import { GlossaryProposalsTab } from "./glossary-proposals-tab";
-import { GlossaryProposeTermPopover } from "./glossary-propose-term-popover";
 import {
   GlossarySettingsPanel,
   type GlossarySettings,
@@ -460,7 +460,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         onAddTerm={canReview ? addConcept : undefined}
         action={
           canPropose ? (
-            <GlossaryProposeTermPopover
+            <WorkspaceProposeTermPopover
               organizationSlug={organizationSlug}
               glossaryId={glossaryId}
               sourceLocale={glossary.sourceLocale}
@@ -496,7 +496,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       />
 
       {activeTab === "find" ? (
-        <GlossaryFindTermsTab
+        <WorkspaceGlossaryTermFinder
           organizationSlug={organizationSlug}
           glossaryId={glossaryId}
           projectsQuery={attachedProjectsQuery}
@@ -505,14 +505,17 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         />
       ) : null}
       {activeTab === "proposals" ? (
-        <GlossaryProposalsTab
+        <WorkspaceGlossaryProposals
           organizationSlug={organizationSlug}
           glossaryId={glossaryId}
           canReview={canReview}
         />
       ) : null}
       {activeTab === "activity" ? (
-        <GlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
+        <WorkspaceGlossaryActivityFeed
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+        />
       ) : null}
       {activeTab === "settings" ? (
         <GlossarySettingsPanel

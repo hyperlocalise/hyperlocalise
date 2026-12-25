@@ -100,9 +100,17 @@ export function useWordCompletionSource({
             segmentId,
           });
         }
-        return [...(workspace?.segments.drafts.values() ?? [])].flatMap((draft) =>
-          draft.segmentId !== segmentId && draft.savedTargetText ? [draft.savedTargetText] : [],
-        );
+        if (!workspace) return [];
+        // Most strings have no draft: a loaded translation gets one only while people edit it.
+        const loaded = new Set([
+          ...workspace.queue.segmentMeta.keys(),
+          ...workspace.segments.drafts.keys(),
+        ]);
+        loaded.delete(segmentId);
+        return [...loaded].slice(-MAX_TRANSLATIONS).flatMap((id) => {
+          const saved = workspace.targetState(id)?.savedTargetText;
+          return saved ? [saved] : [];
+        });
       },
     }),
     [queryClient, workspace, segmentId, targetLocale, queueLocale, organizationSlug, projectId],

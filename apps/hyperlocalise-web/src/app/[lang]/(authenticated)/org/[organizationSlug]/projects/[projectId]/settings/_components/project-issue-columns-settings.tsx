@@ -37,8 +37,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
+import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -50,7 +50,7 @@ import {
 import {
   ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS,
   type IssueSheetColumn,
-} from "../../../../_components/issue-detail/issue-sheet-column-types";
+} from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import {
   issueSheetColumnsQueryKey,
   useIssueSheetColumnsQuery,

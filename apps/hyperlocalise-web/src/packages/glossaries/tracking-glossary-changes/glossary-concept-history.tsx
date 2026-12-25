@@ -1,0 +1,392 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarFilterMenu,
+  ViewToolbarViews,
+} from "@/components/ui/view-toolbar";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
+
+import {
+  GlossaryCategoryBadge,
+  GlossaryChangeList,
+} from "./describing-changes/glossary-change-visuals";
+import { glossaryActivityFeedMessages as feedMessages } from "./glossary-activity-feed.messages";
+import {
+  collapseGlossaryHistoryRuns,
+  describeGlossaryEvent,
+  type GlossaryHistoryEvent,
+  type GlossaryHistoryRun,
+} from "./glossary-changes";
+import { glossaryActivityMessages } from "./glossary-changes.messages";
+import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
+
+const KIND_FILTERS = [
+  { value: "all", message: messages.filterAll, category: undefined },
+  { value: "terms", message: messages.filterTerms, category: "term,proposal,delete" },
+  { value: "status", message: messages.filterStatus, category: "status,review" },
+  { value: "fields", message: messages.filterFields, category: "concept" },
+] as const;
+type ConceptHistoryKind = (typeof KIND_FILTERS)[number]["value"];
+
+export type ConceptHistoryFilters = { kind: ConceptHistoryKind; locale: string | null };
+export const NO_CONCEPT_HISTORY_FILTERS: ConceptHistoryFilters = { kind: "all", locale: null };
+
+/** The categories of change that a kind stands for, or undefined for all. */
+export function conceptHistoryCategories(kind: ConceptHistoryKind): string | undefined {
+  return KIND_FILTERS.find((filter) => filter.value === kind)?.category;
+}
+
+/** Every change to one concept and its terms, with a way to undo each one. */
+export function GlossaryConceptHistory({
+  conceptName,
+  backLink,
+  languages,
+  filters,
+  onFiltersChange,
+  events,
+  loading,
+  loadError,
+  retrying,
+  onRetry,
+  hasMore,
+  loadingMore,
+  onLoadMore,
+  canRestore,
+  onRestore,
+  onCompare,
+}: {
+  /** Null until it is known. */
+  conceptName: string | null;
+  /** An empty link to the concept, which the page fills. */
+  backLink: ReactElement;
+  /** The languages of the glossary, to filter by. */
+  languages: readonly string[];
+  filters: ConceptHistoryFilters;
+  onFiltersChange: (filters: ConceptHistoryFilters) => void;
+  /** Newest first. */
+  events: readonly GlossaryHistoryEvent[];
+  loading: boolean;
+  /** Why the changes couldn't be loaded. Left out when they could. */
+  loadError?: string;
+  retrying: boolean;
+  onRetry: () => void;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  canRestore: boolean;
+  /**
+   * Puts the concept back to how it was before a change. Resolves once `events` has the new change,
+   * and rejects when it can't be done, with the reason.
+   */
+  onRestore: (eventId: string) => Promise<void>;
+  /** Opens `GlossaryCompareVersionsDialog`. */
+  onCompare: () => void;
+}) {
+  const intl = useIntl();
+  const failure = useFailureNotice();
+  const restored = useDoneMark();
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string>();
+  const { locale } = filters;
+  const hasFilters = filters.kind !== "all" || locale !== null;
+  const setLocale = (value: string | null) => onFiltersChange({ ...filters, locale: value });
+  const timeZone = displayTimeZone(intl);
+  const runs = useMemo(() => collapseGlossaryHistoryRuns(events, timeZone), [events, timeZone]);
+  const languageField = intl.formatMessage(messages.languageLabel);
+
+  const restore = async (eventId: string) => {
+    failure.clear();
+    setRestoringId(eventId);
+    try {
+      await onRestore(eventId);
+      restored.show(intl.formatMessage(doneMarkMessages.restored), eventId);
+    } catch (error) {
+      setFailedId(eventId);
+      failure.show(intl.formatMessage(messages.restoreFailed), error);
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  return (
+    <main
+      className="mx-auto flex w-full max-w-4xl flex-col gap-6"
+      data-testid="page-glossary-concept-history"
+    >
+      <Rows tagName="section" spacing="1.5u">
+        <PageHeader
+          titleVisibility="visible"
+          back={{
+            label: <FormattedMessage {...messages.back} />,
+            link: backLink,
+          }}
+          title={
+            conceptName ? (
+              <FormattedMessage {...messages.title} values={{ term: conceptName }} />
+            ) : (
+              <FormattedMessage {...messages.titleFallback} />
+            )
+          }
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={events.length < 2}
+              onClick={onCompare}
+            >
+              <ColumnsIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.compare} />
+            </Button>
+          }
+        />
+        <Box>
+          <ViewToolbar variant="page">
+            <ViewToolbarViews
+              views={KIND_FILTERS.map((filter) => ({
+                id: filter.value,
+                label: intl.formatMessage(filter.message),
+                kind: "system",
+              }))}
+              selectedViewId={filters.kind}
+              onSelectView={(value) =>
+                onFiltersChange({ ...filters, kind: value as ConceptHistoryKind })
+              }
+            />
+            <ViewToolbarControls>
+              <ViewToolbarFilterMenu
+                categories={[
+                  {
+                    id: "locale",
+                    label: languageField,
+                    options: languages.map((value) => languageFilterOption(intl, value)),
+                  },
+                ]}
+                selectedValues={locale ? { locale: [locale] } : {}}
+                onToggleValue={(_, value) => setLocale(locale === value ? null : value)}
+                activeCount={locale ? 1 : 0}
+              />
+            </ViewToolbarControls>
+          </ViewToolbar>
+          <ViewToolbarActiveFilters
+            filters={
+              locale
+                ? [
+                    {
+                      id: "locale",
+                      field: "locale",
+                      fieldLabel: languageField,
+                      valueLabel: formatLocaleDisplayName(intl, locale),
+                    },
+                  ]
+                : []
+            }
+            onRemove={() => setLocale(null)}
+            onClearAll={() => setLocale(null)}
+            variant="page"
+          />
+        </Box>
+      </Rows>
+
+      {loading ? (
+        <Box display="grid" spacing="1.5u" aria-busy="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} height={20} width="full" />
+          ))}
+        </Box>
+      ) : loadError !== undefined ? (
+        <LoadError
+          title={<FormattedMessage {...feedMessages.errorTitle} />}
+          description={loadError}
+          onRetry={onRetry}
+          retrying={retrying}
+        />
+      ) : events.length === 0 ? (
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <Box display="grid" spacing="3u">
+          {runs.map((run) => (
+            <HistoryRun
+              key={run.id}
+              run={run}
+              canRestore={canRestore}
+              restoring={restoringId !== null}
+              onRestore={(eventId) => void restore(eventId)}
+              failedEventId={failedId}
+              failure={failure.notice}
+              markAt={restored.markAt}
+            />
+          ))}
+          {hasMore ? (
+            <Button
+              type="button"
+              variant="outline"
+              selfAlign="center"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              <FormattedMessage {...messages.loadMore} />
+            </Button>
+          ) : null}
+        </Box>
+      )}
+    </main>
+  );
+}
+
+function HistoryRun({
+  run,
+  ...entryProps
+}: {
+  run: GlossaryHistoryRun;
+  canRestore: boolean;
+  restoring: boolean;
+  onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
+  /** What was just restored, beside the button that did it. */
+  markAt: DoneMarkState["markAt"];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      {[...run.shown, ...(expanded ? run.hidden : [])].map((event) => (
+        <HistoryEntry key={event.id} event={event} {...entryProps} />
+      ))}
+      {run.hidden.length > 0 && !expanded ? (
+        <Box paddingStart="4u">
+          <Button
+            type="button"
+            variant="quiet"
+            size="sm"
+            width="content"
+            onClick={() => setExpanded(true)}
+          >
+            <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
+          </Button>
+        </Box>
+      ) : null}
+    </>
+  );
+}
+
+function HistoryEntry({
+  event,
+  canRestore,
+  restoring,
+  onRestore,
+  failedEventId,
+  failure,
+  markAt,
+}: {
+  event: GlossaryHistoryEvent;
+  canRestore: boolean;
+  restoring: boolean;
+  onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
+  /** What was just restored, beside the button that did it. */
+  markAt: DoneMarkState["markAt"];
+}) {
+  const intl = useIntl();
+  const summary = describeGlossaryEvent(event, intl);
+  return (
+    <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
+      <PersonAvatar
+        name={event.actorDisplayName}
+        userId={event.actorUserId}
+        avatarUrl={event.actorAvatarUrl}
+      />
+      <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+        <Row
+          spacing="1.5u"
+          spacingY="0.5u"
+          alignX="spaceBetween"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+        >
+          <Box minWidth="0">
+            <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
+              <Text tagName="span" weight="medium" size="inherit">
+                {event.actorDisplayName}
+              </Text>{" "}
+              <Text tagName="span" tone="subtle" size="inherit">
+                {summary}
+              </Text>
+            </Text>
+            <time dateTime={event.occurredAt} className="text-xs text-muted-foreground">
+              {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
+            </time>
+          </Box>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+            <GlossaryCategoryBadge category={event.category} />
+            {markAt(event.id)}
+            {canRestore && event.restorable ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={restoring}
+                aria-label={intl.formatMessage(messages.restoreLabel, { summary })}
+                onClick={() => onRestore(event.id)}
+              >
+                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.restore} />
+              </Button>
+            ) : null}
+          </Box>
+        </Row>
+        {event.reason ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage
+              {...glossaryActivityMessages.reason}
+              values={{ reason: event.reason }}
+            />
+          </Text>
+        ) : null}
+        <GlossaryChangeList changes={event.changes} />
+        {failedEventId === event.id ? failure : null}
+      </Box>
+    </Row>
+  );
+}

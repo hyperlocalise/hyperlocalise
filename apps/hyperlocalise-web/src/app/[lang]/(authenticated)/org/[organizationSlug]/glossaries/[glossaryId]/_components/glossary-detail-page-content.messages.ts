@@ -45,29 +45,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "YuBDggDkK8",
     description: "Fallback error when saving a glossary term fails",
   },
-  importDeduplicate: {
-    defaultMessage: "Merge entries that are already in the glossary",
-    id: "Tnu8zR3u89",
-    description:
-      "Glossary import option: merge imported entries into existing ones with the same source term",
-  },
-  importDeduplicateDescription: {
-    defaultMessage:
-      "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again.",
-    id: "UK53vyc7Hy",
-    description:
-      "Explains the glossary import option that merges entries with matching source terms",
-  },
-  importFormats: {
-    defaultMessage: "Choose a TBX, XLSX, or CSV file",
-    id: "tOAFgS8YTm",
-    description: "Accepted glossary import file formats",
-  },
-  termActionsColumn: {
-    defaultMessage: "Actions",
-    id: "iJugkYnd2S",
-    description: "Screen reader name of the terms table column that holds each term's buttons",
-  },
   glossaryHistory: {
     defaultMessage: "View history",
     id: "DzmZ+KrwIu",
@@ -213,11 +190,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "lOhCmO7eKl",
     description: "Label for the target term field on a glossary term form",
   },
-  partOfSpeechLabel: {
-    defaultMessage: "Part of speech",
-    id: "r1aEK84u1V",
-    description: "Label for the part of speech field on a glossary term form",
-  },
   partOfSpeechSearchPlaceholder: {
     defaultMessage: "Search part of speech...",
     id: "wsUFAfa8Hd",
@@ -258,70 +230,15 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "3s0Ll5QBJY",
     description: "Description for the variant term type",
   },
-  descriptionLabel: {
-    defaultMessage: "Description",
-    id: "zXcAMcp/DE",
-    description: "Label for the description field on a glossary term form",
-  },
   updateTerm: {
     defaultMessage: "Update term",
     id: "cpV11AmTHs",
     description: "Button to save edits to an existing glossary term",
   },
-  addTerm: {
-    defaultMessage: "Add term",
-    id: "inRpXeF/YP",
-    description: "Button to add a new glossary term",
-  },
-  chooseTermLanguage: {
-    defaultMessage: "Choose a language",
-    id: "ihy++kxglc",
-    description: "Title for the locale picker used when adding a concept term",
-  },
-  chooseTermLanguageDescription: {
-    defaultMessage: "Choose the language for the new term.",
-    id: "75hJUfKEfF",
-    description: "Description for the locale picker used when adding a concept term",
-  },
-  cancelEdit: {
-    defaultMessage: "Cancel edit",
-    id: "eV8dpp9Cb+",
-    description: "Button to cancel editing a glossary term",
-  },
-  addTermPageTitle: {
-    defaultMessage: "Add term",
-    id: "tR+cJJ4wc9",
-    description: "Page heading when creating a glossary concept",
-  },
-  editTermPageTitle: {
-    defaultMessage: "Edit term",
-    id: "lbZP0S5tVx",
-    description: "Page heading when editing a glossary concept",
-  },
-  cancelTermAction: {
-    defaultMessage: "Cancel",
-    id: "msTuG6Yraq",
-    description: "Cancel action on a glossary concept form",
-  },
-  saveTerm: {
-    defaultMessage: "Save term",
-    id: "1rtruNzW5C",
-    description: "Save action when creating a glossary concept",
-  },
-  saveChanges: {
-    defaultMessage: "Save changes",
-    id: "psv0Q+hDMw",
-    description: "Save action when editing a glossary concept",
-  },
   editTerm: {
     defaultMessage: "Edit",
     id: "XOUlOpKBrL",
     description: "Button to edit a glossary term",
-  },
-  deleteTerm: {
-    defaultMessage: "Delete",
-    id: "ntLrh30Crw",
-    description: "Button to delete a glossary term",
   },
   noTerms: {
     defaultMessage: "No terms yet.",
@@ -333,20 +250,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "3hExeUKz7y",
     description: "Fallback error when glossary concepts fail to load",
   },
-  saveConceptFailed: {
-    defaultMessage: "Couldn't save the concept",
-    id: "gn15IgaNYH",
-    description: "Fallback error when a glossary concept save fails",
-  },
   partOfSpeechRequired: {
     defaultMessage: "Select a valid part of speech for every term before saving.",
     id: "+/N0T0rYIa",
     description: "Validation error when a glossary term is missing a valid part of speech",
-  },
-  deleteConceptFailed: {
-    defaultMessage: "Couldn't delete the concept",
-    id: "Ha+dMA4XZa",
-    description: "Fallback error when a glossary concept deletion fails",
   },
   created: {
     defaultMessage: "Created",
@@ -367,86 +274,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Group terms by meaning, then add locale-specific terms inside each concept.",
     id: "6PTSot2cji",
     description: "Description for the native glossary concept table",
-  },
-  addConcept: {
-    defaultMessage: "Add concept",
-    id: "C3/uLnFZyi",
-    description: "Button to add a glossary concept",
-  },
-  termReviewTitle: {
-    defaultMessage: "Term review",
-    id: "NgUUkBOObr",
-    description: "Heading for the selected glossary term review panel",
-  },
-  usageLabel: {
-    defaultMessage: "Usage",
-    id: "wSuzhKYDWn",
-    description: "Label for term usage in the glossary review panel",
-  },
-  keepAsDraft: {
-    defaultMessage: "Keep as draft",
-    id: "hzZ8PuBWZ1",
-    description: "Keep the selected glossary term in draft status",
-  },
-  approveTerm: {
-    defaultMessage: "Approve term",
-    id: "TVY6667CK3",
-    description: "Approve the selected glossary term",
-  },
-  filterLanguages: {
-    defaultMessage: "Filter languages...",
-    id: "52PUHNXgoK",
-    description: "Filter input for concept editor language groups",
-  },
-  primaryTermLabel: {
-    defaultMessage: "Primary term",
-    id: "YDRK9UoH9i",
-    description: "Label for the concept primary term",
-  },
-  subjectLabel: {
-    defaultMessage: "Subject",
-    id: "5Bc+gFzN2N",
-    description: "Label for concept subject metadata",
-  },
-  definitionLabel: {
-    defaultMessage: "Definition",
-    id: "hz4nxyNP9X",
-    description: "Label for the concept definition",
-  },
-  translatableLabel: {
-    defaultMessage: "Translatable",
-    id: "BERSauR8KR",
-    description: "Label for the concept translatable toggle",
-  },
-  noteLabel: {
-    defaultMessage: "Note",
-    id: "PO+O1tp1vE",
-    description: "Label for concept notes",
-  },
-  urlLabel: {
-    defaultMessage: "URL",
-    id: "26SC3nQ3ca",
-    description: "Label for concept reference URL",
-  },
-  termLabel: {
-    defaultMessage: "Term",
-    id: "4rrJOrJKWB",
-    description: "Label for a locale-specific term",
-  },
-  genderLabel: {
-    defaultMessage: "Gender",
-    id: "YXXKbKuK0y",
-    description: "Label for term gender metadata",
-  },
-  typeLabel: {
-    defaultMessage: "Type",
-    id: "ZeIi5DDF02",
-    description: "Label for term type metadata",
-  },
-  statusLabel: {
-    defaultMessage: "Status",
-    id: "wMxGDB1lvE",
-    description: "Label for term status metadata",
   },
   preferred: {
     defaultMessage: "Preferred",
@@ -473,77 +300,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "9lmMAv+1UD",
     description: "Close action in the concept editor",
   },
-  deleteConcept: {
-    defaultMessage: "Delete concept",
-    id: "YhT90BZluB",
-    description: "Destructive action to delete a glossary concept",
-  },
-  confirmDeleteConceptTitle: {
-    defaultMessage: "Delete {name}?",
-    id: "o3S1fklkZy",
-    description: "Title of the dialog shown before a glossary concept is deleted",
-  },
-  confirmDeleteConceptDescription: {
-    defaultMessage:
-      "Its terms in every language are deleted too, and projects that use this glossary stop matching them.",
-    id: "BOXZxAkH4V",
-    description: "Text of the dialog shown before a glossary concept is deleted",
-  },
-  expandTerm: {
-    defaultMessage: "Expand term details",
-    id: "k15HfZEC8T",
-    description: "Accessible label for expanding a glossary term row",
-  },
-  collapseTerm: {
-    defaultMessage: "Collapse term details",
-    id: "Hw68LI4OZD",
-    description: "Accessible label for collapsing a glossary term row",
-  },
-  termDescriptionPlaceholder: {
-    defaultMessage: "Definition, context, or example sentence",
-    id: "ykDxLMM1xO",
-    description: "Placeholder for term-level glossary description",
-  },
-  termUrlPlaceholder: {
-    defaultMessage: "https://example.com",
-    id: "QmSbWirtRR",
-    description: "Placeholder for a term reference URL",
-  },
-  termNotePlaceholder: {
-    defaultMessage: "Internal note visible only to editors",
-    id: "HKQdop1A9u",
-    description: "Placeholder for a term-level editor note",
-  },
-  pronunciationLabel: {
-    defaultMessage: "Pronunciation",
-    id: "0PdGbrcVsw",
-    description: "Label for the field that spells out how speech should say a glossary term",
-  },
-  termPronunciationPlaceholder: {
-    defaultMessage: "How voice-overs say it, e.g. hyper-LOW-ka-lize",
-    id: "cXM/74jMXc",
-    description:
-      "Placeholder for a glossary term's pronunciation, used by text-to-speech and dubbing",
-  },
-  openTermUrl: {
-    defaultMessage: "Open term URL",
-    id: "/2Rg3XAZX2",
-    description: "Accessible label for opening a term reference URL",
-  },
   conceptId: {
     defaultMessage: "Concept {id}",
     id: "VIdL/n+uK8",
     description: "Concept identifier in the editor header",
-  },
-  sourceBadge: {
-    defaultMessage: "SOURCE",
-    id: "GwJAxTSF4k",
-    description: "Badge identifying the glossary source locale",
-  },
-  conceptDeleted: {
-    defaultMessage: "Concept deleted",
-    id: "Iv8yvtAAwu",
-    description: "Toast after a concept is deleted",
   },
   termSaved: {
     defaultMessage: "Term saved",
@@ -649,93 +409,5 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Couldn't load authors",
     id: "Z1ThzkGUUX",
     description: "Fallback error when workspace members fail to load for the author filter",
-  },
-  importModeLabel: {
-    defaultMessage: "Import mode",
-    id: "anXAoJqaIO",
-    description: "Legend of the glossary import mode choices",
-  },
-  importModeCreate: {
-    defaultMessage: "Add new only",
-    id: "8EM/sx3cCh",
-    description: "Glossary import mode that only adds concepts the glossary does not have",
-  },
-  importModeCreateDescription: {
-    defaultMessage: "Skip concepts that already exist. Nothing is changed.",
-    id: "rlIYMvEopJ",
-    description: "Explains the add-new-only glossary import mode",
-  },
-  importModeUpdate: {
-    defaultMessage: "Update existing",
-    id: "8Rx0UNPd3K",
-    description: "Glossary import mode that only changes concepts the glossary already has",
-  },
-  importModeUpdateDescription: {
-    defaultMessage: "Overwrite matching concepts with the file. Don't add new ones.",
-    id: "gTPKRwAtaV",
-    description: "Explains the update-existing glossary import mode",
-  },
-  importModeMerge: {
-    defaultMessage: "Merge",
-    id: "sZX0P4Wyer",
-    description: "Glossary import mode that adds new concepts and missing terms",
-  },
-  importModeRecommended: {
-    defaultMessage: "Recommended",
-    id: "UY6E9fZosc",
-    description: "Marks the recommended glossary import mode",
-  },
-  importModeMergeDescription: {
-    defaultMessage: "Add new concepts and add missing terms to existing ones. Keeps your edits.",
-    id: "jWRnDE9sMi",
-    description: "Explains the merge glossary import mode",
-  },
-  importModeReplace: {
-    defaultMessage: "Replace all",
-    id: "dgDyV5XBsq",
-    description: "Glossary import mode that deletes every concept before importing",
-  },
-  importModeReplaceDescription: {
-    defaultMessage:
-      "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
-    id: "Lb1ep5DP6N",
-    description: "Explains the replace-all glossary import mode",
-  },
-  conceptHistory: {
-    defaultMessage: "History",
-    id: "ufywqQTZ5p",
-    description: "Button that opens every change made to a concept",
-  },
-  conceptSentForReview: {
-    defaultMessage: "Term sent for review",
-    id: "Auf8VmTRdo",
-    description: "Toast after a contributor added a concept that a glossary manager must approve",
-  },
-  previousTerms: {
-    defaultMessage: "Previous terms",
-    id: "4O7jD7s3+q",
-    description: "Button that goes to the previous page of terms in a glossary concept",
-  },
-  nextTerms: {
-    defaultMessage: "Next terms",
-    id: "t/SmxnfZtw",
-    description: "Button that goes to the next page of terms in a glossary concept",
-  },
-  termsShownOfTotal: {
-    defaultMessage: "{shown, number} of {total, number}",
-    id: "hf4rT0HAvd",
-    description: "How many of the terms of a glossary concept are on this page",
-  },
-  termRemovedOnSave: {
-    defaultMessage: "Deleted when you save",
-    id: "ia42ZUHBGs",
-    description:
-      "Shown beside a term that was marked for deletion and goes when the concept is saved",
-  },
-  undoRemoveTerm: {
-    defaultMessage: "Undo deleting {term}",
-    id: "m5c1VuWYvz",
-    description:
-      "Name for screen readers of the Undo button beside a term that goes when the concept is saved",
   },
 });

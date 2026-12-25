@@ -14,7 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { IssueDetailDraftStore } from "./issue-detail-draft-store";
+import { IssueDetailDraftStore } from "@/packages/queries/answering-queries/issue-detail-draft-store";
 
 const IssueDetailDraftStoreContext = createContext<IssueDetailDraftStore | null>(null);
 

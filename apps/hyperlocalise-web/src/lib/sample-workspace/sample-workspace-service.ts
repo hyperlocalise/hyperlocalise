@@ -40,6 +40,7 @@ import {
   type SampleProject,
   type SampleTargetLocale,
 } from "./sample-workspace-content";
+import { recordDictionaryChange, recordGlossaryReset } from "@/lib/sync/language-changes";
 import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 const logger = createLogger("sample-workspace-service");
@@ -643,6 +644,10 @@ export async function removeSampleWorkspace(input: {
           ),
         );
     }
+    const change = { organizationId: input.organizationId, actorUserId: input.actorUserId };
+    for (const glossaryId of glossaryIds) await recordGlossaryReset(tx, { ...change, glossaryId });
+    for (const dictionaryId of dictionaryIds)
+      await recordDictionaryChange(tx, { ...change, dictionaryId });
   });
 
   // Best effort: a file another record still points at (for example a job output) stays.

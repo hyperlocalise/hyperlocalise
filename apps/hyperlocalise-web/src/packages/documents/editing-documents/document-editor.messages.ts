@@ -50,6 +50,12 @@ export const documentEditorMessages = defineMessages({
     id: "uE2ix++ifY",
     description: "Document editor: action that drafts an AI translation for one block",
   },
+  translateBlockNothing: {
+    defaultMessage: "Nothing to translate",
+    id: "eKJWXUIntK",
+    description:
+      "Document editor: second line of the disabled Translate block action, when the block is code, an image, or something the translator added",
+  },
   blockText: {
     defaultMessage: "Text",
     id: "PSWLHzvKF9",

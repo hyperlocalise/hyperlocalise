@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
@@ -815,6 +816,12 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		}
 		rowsAffected = tag.RowsAffected()
 		if rowsAffected > 0 {
+			if patch.sourceLocale != nil && *patch.sourceLocale != lockedSourceLocale {
+				log := languagelog.Log{OrganizationID: actor.organizationID, UserID: actor.userID}
+				if err := log.Projects(ctx, tx, projectID); err != nil {
+					return nil, 0, err
+				}
+			}
 			if err := tx.Commit(ctx); err != nil {
 				return nil, 0, err
 			}

@@ -17,6 +17,9 @@
  */
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
+import { experimentIssuesMessages } from "@/packages/hyperlab/running-experiments/experiment-issues.messages";
+import { packSelectMessages } from "@/packages/hyperlab/running-experiments/pack-select.messages";
+import { criterionBuilderMessages } from "@/packages/hyperlab/building-audiences/criterion-builder.messages";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
@@ -283,7 +286,7 @@ describe("Releases: experiments", () => {
       const treatment = page.getByRole("group", { name: "treatment", exact: true });
       const revoked = treatment.getByText(uiText(experimentMessages.packRevoked), { exact: true });
       const issue = page.getByText(
-        uiText(experimentMessages.issuePackRevoked, {
+        uiText(experimentIssuesMessages.issuePackRevoked, {
           distribution: "Retired",
           variant: "treatment",
         }),
@@ -291,10 +294,10 @@ describe("Releases: experiments", () => {
       await revoked.waitFor();
       await issue.waitFor();
       await treatment
-        .getByRole("combobox", { name: uiText(hyperlabMessages.variantOtaTitle) })
+        .getByRole("combobox", { name: uiText(packSelectMessages.variantOtaTitle) })
         .click();
       await page
-        .getByRole("option", { name: uiText(hyperlabMessages.variantOtaNone), exact: true })
+        .getByRole("option", { name: uiText(packSelectMessages.variantOtaNone), exact: true })
         .click();
       await revoked.waitFor({ state: "hidden" });
       await issue.waitFor({ state: "hidden" });
@@ -344,7 +347,10 @@ describe("Releases: shared audiences", () => {
       await page.waitForURL((url) => url.pathname.endsWith(`/releases/audiences/${audienceId}`));
       await page.getByText(uiText(libraryMessages.impactRunning, { count: 1 })).waitFor();
       await page
-        .getByRole("textbox", { name: uiText(hyperlabMessages.ruleValueLabel), exact: true })
+        .getByRole("textbox", {
+          name: uiText(criterionBuilderMessages.ruleValueLabel),
+          exact: true,
+        })
         .first()
         .fill("FR");
       await page.getByRole("button", { name: uiText(libraryMessages.reviewChanges) }).click();

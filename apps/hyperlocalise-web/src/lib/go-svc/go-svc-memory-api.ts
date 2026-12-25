@@ -46,6 +46,17 @@ import type {
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
+export type MemorySuggestions = {
+  userId: string;
+  projectId: string;
+  targetLocale: string;
+  /** With the source text, these tell one string from another. */
+  key?: string;
+  context?: string;
+  sourceText: string;
+  entryIds: string[];
+};
+
 export class GoSvcMemoryApi {
   readonly projects: GoSvcMemoryProjectsApi;
   readonly entries: GoSvcMemoryEntriesApi;
@@ -55,6 +66,18 @@ export class GoSvcMemoryApi {
     this.projects = new GoSvcMemoryProjectsApi(request);
     this.entries = new GoSvcMemoryEntriesApi(request);
     this.importAttempts = new GoSvcMemoryImportAttemptsApi(request);
+  }
+
+  /**
+   * Counts the entries the content editor listed for a string. Server-only: requires a client
+   * created with service authentication, and the caller must check the person's access first.
+   */
+  countSuggestions(body: MemorySuggestions, options: GoSvcRequestOptions = {}): Promise<void> {
+    return this.request.empty("/internal/memory/suggestions", {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   /** `sourceTotals` counts the matches of each source, whatever `source` asks for. */

@@ -269,6 +269,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { countShownMemoryMatches } from "@/lib/memory/count-shown-memory-matches";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import {
@@ -1977,6 +1978,18 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 : undefined,
             canReadFallbackLocale,
           });
+          countShownMemoryMatches(
+            {
+              userId: c.var.auth.user.localUserId,
+              projectId: params.projectId,
+              targetLocale: body.targetLocale,
+              key: body.key,
+              context: body.context,
+              sourceText: body.sourceText,
+            },
+            found.translationMemoryMatches,
+            options.deferAfterResponse,
+          );
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 
           return c.json({ concordance }, 200);

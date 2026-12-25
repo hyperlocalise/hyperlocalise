@@ -20,8 +20,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
 import { overviewStateMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-state.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
@@ -242,7 +242,7 @@ describe("workspace overview", () => {
       await waitForSettledPage(page);
       await rowAction(page, uiText(messages.projectStepTitle), messages.projectStepAction).click();
       const dialog = page.getByRole("dialog", {
-        name: uiText(projectsPageContentMessages.createProjectTitle),
+        name: uiText(projectsPageViewMessages.createProjectTitle),
       });
       await dialog.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await dialog

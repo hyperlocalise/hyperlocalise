@@ -24,12 +24,10 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 
-import {
-  mapProjectToListRow,
-  type ApiProject,
-  type ProjectListRow,
-} from "../../_components/project-list";
-import { recordRecentProjectVisit } from "../../_components/recent-projects";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+
+import { mapProjectToListRow, type ApiProject } from "../../_components/project-list";
+import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 
 export const translationProjectQueryKey = (organizationSlug: string, projectId: string) =>
   ["translation-project", organizationSlug, projectId] as const;

@@ -27,6 +27,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
@@ -88,6 +89,8 @@ const (
 	KindSegmentLock        EntityKind = "segment_lock"
 	KindQuery              EntityKind = querylog.Query
 	KindQueryReply         EntityKind = querylog.Reply
+	KindGlossaryConcept    EntityKind = languagelog.Concept
+	KindDictionary         EntityKind = languagelog.Words
 	// KindReset is a marker: re-snapshot the scope after applying the batch. The scope is the
 	// project (and Branch when set), or the whole organization when ProjectID is empty. Deleted
 	// means the scope itself was deleted.
@@ -103,6 +106,8 @@ const (
 	FamilyEditor Family = "editor"
 	// FamilyQueries is queries and their replies.
 	FamilyQueries Family = querylog.Family
+	// FamilyLanguage is glossary concepts, dictionaries, and which of them a project uses.
+	FamilyLanguage Family = languagelog.Family
 )
 
 // Actor says who made a change: from the writer's sync tags (sync_changes.actor_kind), or else

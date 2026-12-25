@@ -41,13 +41,13 @@ import {
   type HyperlabExperiment,
   type HyperlabExperimentListItem,
 } from "../../../../hyperlab/_components/hyperlab-api";
-import { experimentUsesProject } from "../../../../hyperlab/_components/hyperlab-experiment-state";
+import { experimentUsesProject } from "@/packages/hyperlab/running-experiments/experiment-state";
 import {
   HyperlabAudienceLibrary,
   HyperlabFlagLibrary,
 } from "../../../../hyperlab/_components/hyperlab-library";
-import { rolloutToPercent } from "../../../../hyperlab/_components/hyperlab-schedule";
-import { HyperlabStatusBadge } from "../../../../hyperlab/_components/hyperlab-status-badge";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import {
   HyperlabTable,
   HyperlabTableCell,
