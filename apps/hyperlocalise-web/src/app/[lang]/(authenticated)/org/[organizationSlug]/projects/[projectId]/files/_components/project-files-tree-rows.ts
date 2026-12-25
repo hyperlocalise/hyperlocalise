@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { splitFilePath } from "@/components/ui/file-path";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 
 /** A file's row in the tree. */
@@ -21,12 +22,6 @@ export type ProjectFileRow = {
   /** The folders that the tree doesn't show, so the row has to. */
   place: readonly string[];
 };
-
-function splitPath(path: string) {
-  const folders = path.split("/");
-  const name = folders.pop() ?? path;
-  return { folders, name };
-}
 
 /**
  * Where each file goes in the tree. A folder that holds a single file isn't worth a row of its own:
@@ -40,7 +35,7 @@ export function arrangeProjectFiles(
 ): Map<string, ProjectFileRow> {
   const filesInFolder = new Map<string, number>();
   for (const { sourcePath } of files) {
-    const { folders } = splitPath(sourcePath);
+    const { folders } = splitFilePath(sourcePath);
     for (let depth = 1; depth <= folders.length; depth += 1) {
       const folder = folders.slice(0, depth).join("/");
       filesInFolder.set(folder, (filesInFolder.get(folder) ?? 0) + 1);
@@ -48,7 +43,7 @@ export function arrangeProjectFiles(
   }
 
   const rows = files.map((file): ProjectFileRow => {
-    const { folders, name } = splitPath(file.sourcePath);
+    const { folders, name } = splitFilePath(file.sourcePath);
     let shown = folders.length;
     while (shown > 0 && filesInFolder.get(folders.slice(0, shown).join("/")) === 1) {
       shown -= 1;
@@ -81,25 +76,4 @@ export function matchesProjectFileSearch(sourcePath: string, query: string) {
     .toLowerCase()
     .split(/\s+/)
     .every((word) => path.includes(word));
-}
-
-/** Folders on one line. The first says which part of the project, the last what is in it. */
-export function shortFolderPath(folders: readonly string[]) {
-  return (folders.length > 2 ? [folders[0], "\u2026", folders.at(-1)] : folders).join(" / ");
-}
-
-const NAME_END_LENGTH = 14;
-const SHORTEST_CUT_NAME = 20;
-/** Letters as people see them, so that an accent or an emoji is never cut in two. */
-const LETTERS = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-/** A name in two parts, of which only the first gets shorter, as in `MiddleCutText`. */
-export function cutFileName(name: string): [start: string, end: string] {
-  if (name.length < SHORTEST_CUT_NAME) {
-    return [name, ""];
-  }
-  const letters = Array.from(LETTERS.segment(name), ({ segment }) => segment);
-  return letters.length < SHORTEST_CUT_NAME
-    ? [name, ""]
-    : [letters.slice(0, -NAME_END_LENGTH).join(""), letters.slice(-NAME_END_LENGTH).join("")];
 }

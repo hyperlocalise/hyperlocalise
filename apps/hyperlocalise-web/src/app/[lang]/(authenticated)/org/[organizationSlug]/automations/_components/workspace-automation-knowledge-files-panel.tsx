@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef } from "react";
-import { TrashIcon, FileIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -243,7 +244,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
                 paddingX="1.5u"
                 paddingY="1u"
               >
-                <FileIcon className="size-4 shrink-0 text-muted-foreground" />
+                <FileKindIcon path={file.filename} />
                 <Column alignY="center">
                   <Text lineClamp={1} size="xsmall" tone="content">
                     {file.filename}

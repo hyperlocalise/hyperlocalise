@@ -12,11 +12,11 @@
  */
 "use client";
 
+import { FileLabel } from "@/components/ui/file-label";
 import { ContentEditorIcon, DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -239,13 +239,12 @@ export function TranslationImportResults({
           <ListItem key={row.started.key}>
             <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
               <Box minWidth="0" paddingY="0.5u">
-                <Text tagName="div" size="small" weight="medium">
-                  <MiddleCutText>{row.started.sourcePath}</MiddleCutText>
-                </Text>
-                <Text tagName="div" size="small">
-                  <Language locale={row.started.locale} show="name" />
-                </Text>
-                <RowStatus row={row} />
+                <FileLabel path={row.started.sourcePath}>
+                  <Text tagName="span" size="small">
+                    <Language locale={row.started.locale} show="name" />
+                  </Text>
+                  <RowStatus row={row} />
+                </FileLabel>
               </Box>
               {imported ? (
                 <Button

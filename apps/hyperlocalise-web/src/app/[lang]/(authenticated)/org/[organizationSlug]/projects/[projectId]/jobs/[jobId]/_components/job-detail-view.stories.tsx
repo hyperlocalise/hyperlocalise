@@ -250,9 +250,7 @@ export const RunningFileTranslation: Story = {
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
   },
 };
@@ -341,9 +339,7 @@ export const LiveCrowdinTask: Story = {
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Comments" }));
     await expect(canvas.getByText(/preserve the product name casing/i)).toBeInTheDocument();

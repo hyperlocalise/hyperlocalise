@@ -153,11 +153,6 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "0K98KjAVAs",
     description: "Button to upload the staged source files",
   },
-  remove: {
-    defaultMessage: "Remove",
-    id: "pMpF//U8ui",
-    description: "Button to remove a staged file from the upload list",
-  },
   projectFilesTitle: {
     defaultMessage: "Project files",
     id: "gXiv06K7yv",

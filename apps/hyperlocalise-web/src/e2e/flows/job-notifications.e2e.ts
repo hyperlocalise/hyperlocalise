@@ -367,11 +367,12 @@ describe("job notifications", () => {
         .getByRole("listitem")
         .filter({ hasText: /urgent-(home|checkout)/ });
       await expect.poll(() => files.count(), { timeout: UI_TIMEOUT_MS }).toBe(2);
-      expect(await files.first().innerText()).toContain(home.sourcePath);
+      const homeName = home.sourcePath.split("/").at(-1)!;
+      expect(await files.first().textContent()).toContain(homeName);
       expect(await files.first().innerText()).toContain(uiText(urgentBadgeMessages.urgent));
       expect(await files.last().innerText()).not.toContain(uiText(urgentBadgeMessages.urgent));
       expect(await jobButton(page, jobUrgentFieldMessages.mark).count()).toBe(0);
-      await files.first().getByRole("link", { name: home.sourcePath }).click();
+      await files.first().getByRole("link", { name: homeName }).click();
       await page.waitForURL((url) => url.searchParams.get("sourcePath") === home.sourcePath, {
         timeout: PAGE_TIMEOUT_MS,
       });

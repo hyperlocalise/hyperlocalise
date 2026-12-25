@@ -715,7 +715,7 @@ describe("a person's task when something around it changes", () => {
       const job = page.getByTestId("page-job-detail");
       const movedName = movedPath.split("/").at(-1)!;
       await job.getByText(movedName).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await job.getByText(file.sourcePath).count()).toBe(0);
+      expect(await job.getByText(file.sourcePath.split("/").at(-1)!).count()).toBe(0);
       // Tasks are found by their file's name.
       const found = await requestAs(eve, "GET", `/jobs?search=${encodeURIComponent(movedName)}`);
       expect((found.body as { jobs: { id: string }[] }).jobs.map(({ id }) => id)).toEqual([
