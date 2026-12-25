@@ -171,6 +171,86 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox panel for a guideline whose linked page can't be read. Comes after a sentence with the reason",
   },
+  projectDueSoonType: {
+    defaultMessage: "Project due soon",
+    id: "Vch7SwrEa0",
+    description:
+      "Short label for the notification type where a project is due within three days, in the inbox list",
+  },
+  projectOverdueType: {
+    defaultMessage: "Project overdue",
+    id: "bwVU3BpR9T",
+    description:
+      "Short label for the notification type where a project is past its due date, in the inbox list",
+  },
+  aiCreditLowType: {
+    defaultMessage: "AI credit low",
+    id: "WwFSaFch7O",
+    description:
+      "Short label for the notification type where little AI credit is left, in the inbox list",
+  },
+  aiCreditUsedUpType: {
+    defaultMessage: "AI credit used up",
+    id: "iK+tvc4+Zd",
+    description:
+      "Short label for the notification type where the workspace has no AI credit left, in the inbox list",
+  },
+  webhookStoppedType: {
+    defaultMessage: "Webhook switched off",
+    id: "roUsG6TbBm",
+    description:
+      "Short label for the notification type where a webhook was switched off after failed deliveries, in the inbox list",
+  },
+  contentSyncFailedType: {
+    defaultMessage: "Content sync failed",
+    id: "IuXn3H08YM",
+    description:
+      "Short label for the notification type where new content could not be brought into a project, in the inbox list",
+  },
+  projectDueSummary: {
+    defaultMessage:
+      "Due {dueAt}, {count, plural, one {# job still open} other {# jobs still open}}",
+    id: "nqs/x205dd",
+    description:
+      "Inbox list preview for a project that is due soon, such as: Due Dec 28, 5:00 PM, 12 jobs still open",
+  },
+  projectOverdueSummary: {
+    defaultMessage:
+      "Was due {dueAt}, {count, plural, one {# job still open} other {# jobs still open}}",
+    id: "9Fz50NQ5Hc",
+    description:
+      "Inbox list preview for a project that is late, such as: Was due Dec 21, 5:00 PM, 12 jobs still open",
+  },
+  openJobsLeft: {
+    defaultMessage: "{count, plural, one {# job is still open.} other {# jobs are still open.}}",
+    id: "nz4E+BHn1r",
+    description: "Inbox panel for a project that is due soon or late. Shown under its due date",
+  },
+  aiCreditLowPanel: {
+    defaultMessage:
+      "Less than 20% of the AI credit for this billing period is left. AI features stop when it is used up.",
+    id: "RMFrQiVtpF",
+    description: "Inbox panel for admins of a workspace with little AI credit left",
+  },
+  aiCreditUsedUpPanel: {
+    defaultMessage:
+      "This workspace has used all of its AI credit, so AI features have stopped. Change your plan, or wait for your AI credit to renew.",
+    id: "cSfaUxZioZ",
+    description: "Inbox panel for admins of a workspace without AI credit",
+  },
+  webhookStoppedPanel: {
+    defaultMessage:
+      "Too many deliveries failed in a row, so this webhook was switched off and gets no more events. Fix the address it sends to, then switch it on again.",
+    id: "haW1rAuEVy",
+    description: "Inbox panel for admins about a webhook that was switched off",
+  },
+  contentSyncFailedPanel: {
+    defaultMessage:
+      "New content doesn't come into this project until a sync works again. You won't hear of more failures until then.",
+    id: "brWYLk8Vaf",
+    description:
+      "Inbox panel for admins about a content sync that failed. The reason, when known, is shown below",
+  },
   runFailedPanelLabel: {
     defaultMessage: "Failed run",
     id: "fApZ/BlSdU",

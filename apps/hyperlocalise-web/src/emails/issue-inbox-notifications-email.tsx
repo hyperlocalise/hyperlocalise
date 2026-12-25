@@ -38,7 +38,11 @@ export type EmailNotificationSubjectKind =
   | "glossary"
   | "approval"
   | "run"
-  | "guideline";
+  | "guideline"
+  | "project"
+  | "aiCredit"
+  | "webhook"
+  | "contentSync";
 
 export type EmailNotificationItem = {
   id: string;
@@ -61,6 +65,8 @@ export type EmailNotificationItem = {
   stringCount?: number | null;
   /** Glossary terms that wait for the reader's review. */
   proposalCount?: number | null;
+  /** Jobs that are not done yet in a project with a due date. */
+  openJobCount?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
   /** `job_marked_urgent`: its urgent files, when only those are urgent. */
@@ -165,6 +171,18 @@ export function actionVerb(type: IssueNotificationType): string {
     case "approval_due_soon":
       return "still waits for your approval:";
     case "run_failed":
+      return "failed:";
+    case "project_due_soon":
+      return "is due soon:";
+    case "project_overdue":
+      return "is overdue:";
+    case "ai_credit_low":
+      return "is running low:";
+    case "ai_credit_used_up":
+      return "is used up:";
+    case "webhook_stopped":
+      return "was switched off:";
+    case "content_sync_failed":
       return "failed:";
     default:
       return assertNever(type);
@@ -311,7 +329,32 @@ function eventSummary(item: EmailNotificationItem): string | null {
   if (item.type === "run_failed") {
     return "The latest run failed. Open it to see why. You will not hear of more failures until a run works again.";
   }
-  return null;
+  return workspaceSummary(item);
+}
+
+function openJobsPhrase({ openJobCount }: EmailNotificationItem): string {
+  const count = openJobCount ?? 1;
+  return count === 1 ? "1 job is still open" : `${count} jobs are still open`;
+}
+
+/** Updates about a whole project or the workspace. Null for the others. */
+function workspaceSummary(item: EmailNotificationItem): string | null {
+  switch (item.type) {
+    case "project_due_soon":
+      return `This project is due ${item.dueAt ? emailDate(item.dueAt) : "soon"}, and ${openJobsPhrase(item)}.`;
+    case "project_overdue":
+      return `This project ${item.dueAt ? `was due ${emailDate(item.dueAt)}` : "is past its due date"}, and ${openJobsPhrase(item)}.`;
+    case "ai_credit_low":
+      return "Less than 20% of this workspace's AI credit is left for this billing period. Open Billing to see your usage or change your plan.";
+    case "ai_credit_used_up":
+      return "This workspace has used all of its AI credit, so AI features stop until it renews. Open Billing to change your plan.";
+    case "webhook_stopped":
+      return "Too many deliveries failed in a row, so this webhook was switched off. Fix the address it sends to, then switch it on again.";
+    case "content_sync_failed":
+      return "The latest sync failed, so new content does not come in. Open it to see why. You will not hear of more failures until a sync works again.";
+    default:
+      return null;
+  }
 }
 
 function sourceChangedSummary({ stringCount }: EmailNotificationItem): string {

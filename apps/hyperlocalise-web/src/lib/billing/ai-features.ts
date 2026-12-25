@@ -49,13 +49,13 @@ export type AiFeaturesError =
       message: string;
     };
 
-const AUTUMN_API_VERSION = "2.2.0";
+export const AUTUMN_API_VERSION = "2.2.0";
 
 /**
  * Smallest AI credit balance (USD) that still allows a call. Without it Autumn
  * asks for a whole unit ($1) and refuses any smaller balance.
  */
-const MIN_AI_CREDIT_BALANCE_USD = 0.01;
+export const MIN_AI_CREDIT_BALANCE_USD = 0.01;
 
 export class AiFeaturesRequiredError extends Error {
   readonly code: AiFeaturesError["code"];

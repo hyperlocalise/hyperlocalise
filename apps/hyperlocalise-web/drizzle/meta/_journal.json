@@ -2458,6 +2458,13 @@
       "when": 1798196665673,
       "tag": "0351_service_content_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 352,
+      "version": "7",
+      "when": 1798198314152,
+      "tag": "0352_notification_workspace_subjects",
+      "breakpoints": true
     }
   ]
 }
