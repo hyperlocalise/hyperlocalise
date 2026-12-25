@@ -32,12 +32,12 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 import {
   contentEditorPushDialogCandidates,
   contentEditorToolbarShowsIntegration,
-} from "./content-editor-integration-toolbar-visibility";
+} from "@/packages/content-editor/pushing-to-tools/push-candidates";
 import type {
   ContentEditorPushCandidate,
-  ContentEditorPushConnector,
   ContentEditorPushItem,
-} from "./content-editor-push-connector";
+} from "@/packages/content-editor/pushing-to-tools/push-tool";
+import type { ContentEditorPushConnector } from "./content-editor-push-connector";
 import { ContentEditorPushDialog } from "./content-editor-push-dialog";
 
 export type ContentEditorPushButtonProps = {

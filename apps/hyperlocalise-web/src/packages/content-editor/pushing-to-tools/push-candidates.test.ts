@@ -20,7 +20,7 @@ import {
   nextPushDialogSelection,
   selectActionablePushCandidates,
   selectedPushRowsHaveEligibleLocales,
-} from "./content-editor-integration-toolbar-visibility";
+} from "./push-candidates";
 
 describe("contentEditorToolbarShowsIntegration", () => {
   it("is false when there are no candidates", () => {
