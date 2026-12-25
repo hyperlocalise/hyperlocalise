@@ -86,11 +86,13 @@ A Contentful sync brings the published entries of the content types you choose i
 1. An admin [connects the Contentful space](/platform/connections/contentful) under **Integrations**.
 2. On the project's **Sync** page, select **Add content** → **GitHub, GitLab, Bitbucket or Contentful**, and choose **Contentful** as the service.
 3. Choose the connection and the content types. Two syncs of one project can't bring in the same content type of a connection.
-4. Choose a schedule, then select **Add sync** and **Sync now**.
+4. Choose a schedule. To also run the sync each time someone publishes an entry of these content types, turn on **Sync on publish**. Then select **Add sync** and **Sync now**.
 
 Each entry becomes one file, named after its title, in a folder for its content type. Each text field is one string, and each item of a list and each paragraph of a rich text field is a string of its own. Formatting and links in a paragraph show as tags such as `<b>` and `<a>`, which the translation must keep. The sync reads only localized fields, and leaves out images, JSON objects and fields with a fixed list of values.
 
-An entry must be published once to come in. The sync reads the text that editors see in Contentful, which includes edits made since the entry was last published. The strings of an entry that is unpublished, archived or deleted are hidden in the project, not deleted, and show again when it is published. A large space can take several runs to come in, and **Recent syncs** says how many entries are left.
+An entry must be published once to come in. The sync reads the text that editors see in Contentful, which includes edits made since the entry was last published. The strings of an entry that is unpublished, archived or deleted are hidden in the project, not deleted, and show again when it is published. **Sync on publish** uses the webhook of the Contentful connection, so the connection's token needs permission to manage webhooks in the space. An entry that is published during a sync starts one more sync when that one ends. Unpublishing an entry starts no sync; the next run hides its strings.
+
+A large space can take several runs to come in, and **Recent syncs** says how many entries are left.
 
 Approved translations go into the entry as a draft. Hyperlocalise never publishes. A field with several strings is sent once all of them are approved. A translation that someone wrote or changed in Contentful is never replaced, and **Recent syncs** counts those. To work on the translations Contentful already has, turn on **Import existing translations** before the first run. Languages that the space has no locale for are listed and skipped.
 

@@ -1,5 +1,5 @@
 {
-  "id": "3e439601-e1e8-4530-85a5-bee1d1a912d5",
+  "id": "8a1db1cd-8452-404b-ba26-272c362f3e45",
   "prevId": "31e3e49b-d79d-4793-9763-0b3f1b42a306",
   "version": "7",
   "dialect": "postgresql",
@@ -3611,13 +3611,6 @@
           "notNull": true,
           "default": false
         },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -3690,6 +3683,13 @@
         },
         "pretranslation_strict_terminology": {
           "name": "pretranslation_strict_terminology",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "pretranslation_memory_examples": {
+          "name": "pretranslation_memory_examples",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -8096,6 +8096,13 @@
         },
         "pretranslation_strict_terminology": {
           "name": "pretranslation_strict_terminology",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "pretranslation_memory_examples": {
+          "name": "pretranslation_memory_examples",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

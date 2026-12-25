@@ -394,7 +394,7 @@ export function ProjectSettingsPageContent({
     );
   }
 
-  if (projectQuery.isError || !project) {
+  if (!project) {
     return (
       <ProjectPageShell>
         <TypographyP tone="critical" size="small">

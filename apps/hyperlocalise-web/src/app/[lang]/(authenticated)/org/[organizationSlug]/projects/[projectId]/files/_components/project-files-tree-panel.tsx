@@ -29,6 +29,7 @@ import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadingError } from "@/lib/loading-error";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -425,7 +426,7 @@ export function ProjectFilesTreePanel({
   return (
     <>
       <ProjectFilesHeader
-        status={filesQuery.isLoading ? "loading" : filesQuery.isError ? "failed" : "loaded"}
+        status={filesQuery.isLoading ? "loading" : filesQuery.isLoadingError ? "failed" : "loaded"}
         count={files.length}
         hasMore={hasMoreFiles}
         mark={uploadedMark}
@@ -441,7 +442,7 @@ export function ProjectFilesTreePanel({
           className="flex min-h-0 flex-1 flex-col"
         >
           <LoadedProjectFiles
-            error={filesQuery.isError ? filesQuery.error : null}
+            error={loadingError(filesQuery)}
             isProviderProject={getProjectWorkspaceCapabilities({ projectId }).isProviderProject}
             canUpload={canUploadSources}
             syncLink={<OrgNavLink href={buildProjectPath(organizationSlug, projectId, "sync")} />}
@@ -456,7 +457,7 @@ export function ProjectFilesTreePanel({
             fileProgress={progressQuery.data}
             doneLabelAt={doneLabelAt}
             progressFailure={
-              progressQuery.isError && files.length > 0
+              progressQuery.isLoadingError && files.length > 0
                 ? {
                     retrying: progressQuery.isFetching,
                     onRetry: () => void progressQuery.refetch(),

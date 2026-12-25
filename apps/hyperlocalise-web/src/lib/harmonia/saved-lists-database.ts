@@ -13,13 +13,19 @@
 import { hasIndexedDb, rowsOfOthers } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 
-/** Where the editor keeps the first page of the lists a person opened. */
+/** Where the browser keeps the lists that a person opened: the editor's, and what REST answered. */
 export const SAVED_LISTS_DATABASE = "content-editor";
+/**
+ * Holds every kind of saved list. Another kind goes in here too, and not in a store of its own: that
+ * needs a new version of the database, which a tab with an older build cannot open. Signing out there
+ * would leave the lists in the browser.
+ */
 export const SAVED_LISTS_STORE = "queues";
 
+/** Opens the database at the version it has, also when a newer version of the app changed it. */
 export function openSavedLists(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SAVED_LISTS_DATABASE, 1);
+    const request = indexedDB.open(SAVED_LISTS_DATABASE);
     request.onupgradeneeded = () => {
       request.result.createObjectStore(SAVED_LISTS_STORE).createIndex("savedAt", "savedAt");
     };
@@ -31,18 +37,26 @@ export function openSavedLists(): Promise<IDBDatabase> {
   });
 }
 
-/** Drops the saved lists of everyone, or of everyone else. */
+/**
+ * Drops the saved lists of everyone, or of everyone else, from every store there is: a tab that
+ * runs an older version of the app must clear what a newer one saved. Every store has the owner
+ * first in its keys.
+ */
 export async function clearSavedLists(except?: Owner) {
   if (!(await hasIndexedDb(SAVED_LISTS_DATABASE))) return;
   const db = await openSavedLists();
   try {
+    const stores = [...db.objectStoreNames];
+    if (stores.length === 0) return;
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(SAVED_LISTS_STORE, "readwrite");
+      const tx = db.transaction(stores, "readwrite");
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      const store = tx.objectStore(SAVED_LISTS_STORE);
-      if (!except) store.clear();
-      else for (const range of rowsOfOthers(except)) store.delete(range);
+      for (const name of stores) {
+        const store = tx.objectStore(name);
+        if (!except) store.clear();
+        else for (const range of rowsOfOthers(except)) store.delete(range);
+      }
     });
   } finally {
     db.close();

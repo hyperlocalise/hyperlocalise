@@ -753,6 +753,7 @@ async function resolveSyncConnection(input: {
         providerFolder: "",
         projectFolder: config.projectFolder,
         contentTypeIds,
+        syncOnPush: config.syncOnPush,
         importExistingTranslations: config.importExistingTranslations,
         existingTranslationStatus: config.existingTranslationStatus,
       });

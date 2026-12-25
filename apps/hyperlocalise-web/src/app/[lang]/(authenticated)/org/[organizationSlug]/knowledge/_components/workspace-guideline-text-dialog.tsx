@@ -86,17 +86,24 @@ export function WorkspaceGuidelineTextDialog({
     onSaved?.(document.id);
   };
 
-  const update = async ({ id, title, locales, isGlobal }: Guideline, next: GuidelineChange) => {
-    const metadata = { title: next.title, locales, isGlobal };
+  const update = async (listed: Guideline, next: GuidelineChange) => {
+    const { id, title } = listed;
     if (next.file) {
+      // The list can come from an earlier visit, so where it applies is what was just loaded.
+      const { locales, isGlobal } = saved ?? listed;
       await client.guidelines.replaceDocument(
         organizationSlug,
         id,
-        { file: next.file, filename: next.file.name, ...metadata },
+        { file: next.file, filename: next.file.name, title: next.title, locales, isGlobal },
         projectId,
       );
     } else if (next.title !== title) {
-      await client.guidelines.updateDocument(organizationSlug, id, metadata, projectId);
+      await client.guidelines.updateDocument(
+        organizationSlug,
+        id,
+        { title: next.title },
+        projectId,
+      );
     }
     queryClient.removeQueries({ queryKey: contentQueryKey });
     // The dialog closes meanwhile.

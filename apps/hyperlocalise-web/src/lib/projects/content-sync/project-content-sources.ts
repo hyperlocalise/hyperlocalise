@@ -88,6 +88,7 @@ export type ContentSourceTrigger =
   | "daily"
   | "weekly"
   | "push"
+  | "publish"
   | "service_change"
   | "file_added"
   | "chat"
@@ -395,7 +396,12 @@ async function projectSyncSources(input: {
         fileCount: null,
         bringsIn: true,
         sendsBack: true,
-        trigger: row.schedule === "manual" && contentSyncRunsOnPush(config) ? "push" : row.schedule,
+        trigger:
+          row.schedule === "manual" && contentSyncRunsOnPush(config)
+            ? config.provider === "contentful"
+              ? "publish"
+              : "push"
+            : row.schedule,
         alsoOnPush: row.schedule !== "manual" && contentSyncRunsOnPush(config),
         nextRunAt: row.nextRunAt?.toISOString() ?? null,
         newContent: input.newContent,

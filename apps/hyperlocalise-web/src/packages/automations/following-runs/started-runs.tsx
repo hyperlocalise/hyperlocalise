@@ -146,7 +146,7 @@ export function AutomationStartedRuns({
           ) : null}
         </Box>
         {onShowRuns && state.count > 0 ? (
-          <Button type="button" variant="outline" size="sm" onClick={onShowRuns}>
+          <Button type="button" variant="outline" size="sm" tone="content" onClick={onShowRuns}>
             <FormattedMessage {...messages.showRuns} values={{ count: state.count }} />
           </Button>
         ) : null}

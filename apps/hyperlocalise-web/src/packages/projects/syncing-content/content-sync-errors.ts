@@ -32,6 +32,7 @@ const requestErrorMessages: Record<string, PanelMessage> = {
   content_sync_content_type_missing: messages.errorContentTypeMissing,
   content_sync_contentful_connection_removed: messages.errorContentfulConnectionRemoved,
   content_sync_contentful_unavailable: messages.contentfulUnavailable,
+  content_sync_contentful_webhook_failed: messages.errorContentfulWebhookFailed,
   content_sync_automation_overlap: messages.errorAutomationOverlap,
   content_sync_in_progress: messages.syncInProgress,
   content_sync_not_found: messages.errorSyncRemoved,

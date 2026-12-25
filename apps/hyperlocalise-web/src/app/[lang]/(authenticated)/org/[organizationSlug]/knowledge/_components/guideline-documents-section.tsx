@@ -16,6 +16,7 @@ import Link from "next/link";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadingError } from "@/lib/loading-error";
 import {
   GuidelineList,
   type ListedGuideline,
@@ -96,7 +97,7 @@ export function GuidelineDocumentsSection({
           documents,
           projectId,
           assignedIdsByDocument,
-          assignmentsQuery.isSuccess,
+          assignmentsQuery.data !== undefined,
         );
   const toListedGuideline = (document: GuidelineDocument): ListedGuideline => {
     const assignedIds = assignedIdsByDocument.get(document.id) ?? [];
@@ -117,7 +118,7 @@ export function GuidelineDocumentsSection({
   const hasAssignable =
     projectId != null &&
     canAssignGuideline &&
-    assignmentsQuery.isSuccess &&
+    assignmentsQuery.data !== undefined &&
     assignableGuidelinesForProject(orgDocumentsQuery.data ?? [], assignedIdsByDocument, projectId)
       .length > 0;
 
@@ -137,8 +138,10 @@ export function GuidelineDocumentsSection({
           query.isPending ||
           (projectId != null && (assignmentsQuery.isPending || orgDocumentsQuery.isPending)),
         error:
-          query.error ??
-          (projectId == null ? null : (assignmentsQuery.error ?? orgDocumentsQuery.error)),
+          loadingError(query) ??
+          (projectId == null
+            ? null
+            : (loadingError(assignmentsQuery) ?? loadingError(orgDocumentsQuery))),
         onRetry: () => {
           void query.refetch();
           if (projectId) {

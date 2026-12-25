@@ -21,7 +21,8 @@ var queryStatuses = []string{"open", "in_progress", "resolved", "wont_fix"}
 
 func changesQueries(mutation *pb.Mutation) bool {
 	switch mutation.GetIntent().(type) {
-	case *pb.Mutation_CreateQuery, *pb.Mutation_AddQueryReply, *pb.Mutation_SetQueryStatus:
+	case *pb.Mutation_CreateQuery, *pb.Mutation_AddQueryReply, *pb.Mutation_SetQueryStatus,
+		*pb.Mutation_UpdateQuery, *pb.Mutation_SetQueryValue:
 		return true
 	default:
 		return false
@@ -94,6 +95,31 @@ func (m Mutator) editQueries(ctx context.Context, tx pgx.Tx, identity harmoniaga
 			return 0, err
 		}
 		return queryVersion(ctx, tx, queryID)
+	case *pb.Mutation_UpdateQuery:
+		update := intent.UpdateQuery
+		queryID, actor, project, err := m.queryTarget(ctx, tx, identity, update.GetQueryId(), mutation, run)
+		if err != nil {
+			return 0, err
+		}
+		if err := rules.Update(ctx, actor, project, queryID, queries.Change{
+			Title: update.Title, Description: update.Description, IssueType: update.IssueType, Status: update.Status,
+			TargetLocale: changed(update.TargetLocale), SourcePath: changed(update.SourcePath), SegmentID: changed(update.SegmentId),
+			TranslationKeyID: changed(update.TranslationKeyId), AssigneeUserID: changed(update.AssigneeUserId),
+			LinkKind: changed(update.LinkKind), LinkLabel: changed(update.LinkLabel), LinkURL: changed(update.LinkUrl),
+		}); err != nil {
+			return 0, err
+		}
+		return queryVersion(ctx, tx, queryID)
+	case *pb.Mutation_SetQueryValue:
+		set := intent.SetQueryValue
+		queryID, actor, project, err := m.queryTarget(ctx, tx, identity, set.GetQueryId(), mutation, run)
+		if err != nil {
+			return 0, err
+		}
+		if err := rules.SetValue(ctx, actor, project, queryID, set.GetColumnKey(), json.RawMessage(set.GetValue())); err != nil {
+			return 0, err
+		}
+		return queryVersion(ctx, tx, queryID)
 	default:
 		return 0, invalid
 	}
@@ -109,12 +135,13 @@ func validQueryIntent(mutation *pb.Mutation) bool {
 	text := func(texts ...string) bool {
 		return !slices.ContainsFunc(texts, func(text string) bool { return strings.ContainsRune(text, 0) })
 	}
+	// jsonb cannot hold a NUL, not even an escaped one.
+	jsonText := func(column, value string) bool { return text(column, value) && !strings.Contains(value, `\u0000`) }
 	switch intent := mutation.GetIntent().(type) {
 	case *pb.Mutation_CreateQuery:
 		c := intent.CreateQuery
 		for column, value := range c.GetValues() {
-			// jsonb cannot hold a NUL, not even an escaped one.
-			if !text(column, value) || strings.Contains(value, `\u0000`) {
+			if !jsonText(column, value) {
 				return false
 			}
 		}
@@ -130,6 +157,17 @@ func validQueryIntent(mutation *pb.Mutation) bool {
 			ids(r.GetMentionedQueryIds()...) && text(r.GetBody())
 	case *pb.Mutation_SetQueryStatus:
 		return ids(intent.SetQueryStatus.GetQueryId()) && slices.Contains(queryStatuses, intent.SetQueryStatus.GetStatus())
+	case *pb.Mutation_UpdateQuery:
+		u := intent.UpdateQuery
+		if u.Status != nil && !slices.Contains(queryStatuses, u.GetStatus()) {
+			return false
+		}
+		return ids(u.GetQueryId()) && optional(u.GetTranslationKeyId()) && optional(u.GetAssigneeUserId()) &&
+			text(u.GetTitle(), u.GetDescription(), u.GetIssueType(), u.GetTargetLocale(), u.GetSourcePath(), u.GetSegmentId(),
+				u.GetLinkKind(), u.GetLinkLabel(), u.GetLinkUrl())
+	case *pb.Mutation_SetQueryValue:
+		v := intent.SetQueryValue
+		return ids(v.GetQueryId()) && jsonText(v.GetColumnKey(), v.GetValue()) && json.Valid([]byte(v.GetValue()))
 	default:
 		return false
 	}
@@ -154,8 +192,14 @@ func (m Mutator) queryTarget(ctx context.Context, tx pgx.Tx, identity harmoniaga
 	if err != nil {
 		return fail(err)
 	}
+	// A change of the query takes the full lock at once. With the weaker one first, two people who
+	// change a query at the same time would wait for each other.
+	lock := "for update"
+	if _, isReply := mutation.GetIntent().(*pb.Mutation_AddQueryReply); isReply {
+		lock = "for key share"
+	}
 	// The access check can call out, so hold the query only now, and see that it is still there.
-	err = tx.QueryRow(ctx, `select project_id from issue_sheet_issues where id = $1 and project_id = $2 for key share`,
+	err = tx.QueryRow(ctx, `select project_id from issue_sheet_issues where id = $1 and project_id = $2 `+lock,
 		queryID, projectID).Scan(&projectID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fail(queries.Missing())
@@ -191,8 +235,16 @@ func (m Mutator) queryAccess(ctx context.Context, tx pgx.Tx, identity harmoniaga
 
 func queryVersion(ctx context.Context, tx pgx.Tx, queryID string) (int64, error) {
 	var version int64
-	err := tx.QueryRow(ctx, `select (extract(epoch from updated_at) * 1000000)::bigint from issue_sheet_issues where id = $1`, queryID).Scan(&version)
+	err := tx.QueryRow(ctx, `select `+queryVersionSQL+` from issue_sheet_issues i where i.id = $1`, queryID).Scan(&version)
 	return version, err
+}
+
+// changed is a field of a change: left alone when the client did not set it, cleared when empty.
+func changed(value *string) queries.Nullable {
+	if value == nil {
+		return queries.Nullable{}
+	}
+	return queries.Nullable{Present: true, Value: filled(*value)}
 }
 
 // filled is a field the client set, or nil.

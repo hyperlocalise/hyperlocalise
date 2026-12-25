@@ -112,7 +112,7 @@ export function DomainsPageContent({
           existingDomains={domains}
           projects={projectsQuery.data ?? []}
           projectsLoading={projectsQuery.isPending}
-          projectsFailed={projectsQuery.isError}
+          projectsFailed={projectsQuery.isLoadingError}
           onComplete={() => {
             reloadDomains();
             if (!editing) {

@@ -64,6 +64,39 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "e+fUJS8rqe",
     description: "Help under the checkbox that runs a GitLab sync on every push",
   },
+  syncOnPublishLabel: {
+    defaultMessage: "Sync on publish",
+    id: "t3oL+kJf1H",
+    description: "Label of the row with the checkbox that runs a Contentful sync on every publish",
+  },
+  syncOnPublishHelp: {
+    defaultMessage: "Run each time someone publishes an entry",
+    id: "40FJ8vt5gK",
+    description:
+      "Checkbox that runs a Contentful sync when an entry of its content types is published",
+  },
+  syncOnPublishTokenHelp: {
+    defaultMessage:
+      "The Contentful connection's token needs permission to manage webhooks in the space.",
+    id: "nvFf1lDl1X",
+    description: "Help under the checkbox that runs a Contentful sync on every publish",
+  },
+  runOnPublish: {
+    defaultMessage: "On publish",
+    id: "PCAouT3Hdx",
+    description: "Label for a sync run started by an entry that was published in Contentful",
+  },
+  notePublish: {
+    defaultMessage: "First sync when the next entry is published.",
+    id: "imYqVQElX0",
+    description: "Note beside the buttons of a new Contentful sync that runs on a publish",
+  },
+  errorContentfulWebhookFailed: {
+    defaultMessage:
+      "Contentful didn't let Hyperlocalise run this sync on publish. The connection's token needs permission to manage webhooks in the space; turn off Sync on publish to save without it.",
+    id: "2fz46rWYjh",
+    description: "Error when Contentful refused to add the publish webhook while saving a sync",
+  },
   loadError: {
     defaultMessage: "Couldn't load the sync settings.",
     id: "R+xz3tZj99",

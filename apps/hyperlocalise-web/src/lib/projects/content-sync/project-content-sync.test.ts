@@ -44,6 +44,7 @@ import {
   runDueProjectContentSyncs,
   saveProjectContentSync,
   STALE_CONTENT_SYNC_RUN_MS,
+  startContentfulPublishContentSyncs,
   startGithubPushContentSyncs,
   startProjectContentSyncRun,
   startWaitingProjectContentSyncRun,
@@ -304,6 +305,52 @@ describe("startGithubPushContentSyncs", () => {
     expect(await push("release")).toEqual({ started: 1 });
     expect(await startedSyncs()).toContainEqual([release.id, "push"]);
     expect(enqueue).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("startContentfulPublishContentSyncs", () => {
+  it("starts the syncs that bring in the published content type", async () => {
+    const { organization, project, user } = await createSync();
+    const connectionId = randomUUID();
+    const add = (projectFolder: string, config: Partial<ContentSyncConfig>) =>
+      mustSave({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncConfig: {
+          provider: "contentful",
+          connectionId,
+          resourceKey: "Marketing site",
+          providerFolder: "",
+          projectFolder,
+          syncOnPush: true,
+          ...config,
+        },
+        schedule: "manual",
+        userId: user.id,
+      });
+    const articles = await add("articles", { contentTypeIds: ["article", "page"] });
+    await add("by-hand", { contentTypeIds: ["banner"], syncOnPush: false });
+    await add("elsewhere", { contentTypeIds: ["article"], connectionId: randomUUID() });
+
+    const { queue, enqueue } = recordingQueue();
+    const publish = (contentTypeId: string | null) =>
+      startContentfulPublishContentSyncs({
+        organizationId: organization.id,
+        connectionId,
+        contentTypeId,
+        queue,
+      });
+
+    expect(await publish("banner")).toEqual({ started: 0 });
+    expect(await publish("article")).toEqual({ started: 1 });
+    // The run is still going, so this publish waits for it to end.
+    expect(await publish(null)).toEqual({ started: 0 });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    const [saved] = await db
+      .select()
+      .from(schema.projectContentSyncs)
+      .where(eq(schema.projectContentSyncs.id, articles.id));
+    expect(saved?.pushWaitingAt).not.toBeNull();
   });
 });
 

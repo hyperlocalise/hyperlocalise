@@ -556,7 +556,7 @@ describe("GuidelineDocumentsSection", () => {
       expect(mocks.updateDocument).toHaveBeenCalledWith(
         "acme",
         "doc-1",
-        { title: "Voice", locales: ["fr-FR"], isGlobal: true },
+        { title: "Voice" },
         undefined,
       ),
     );

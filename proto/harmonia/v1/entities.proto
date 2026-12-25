@@ -19,6 +19,7 @@ enum EntityKind {
   ENTITY_KIND_QUERY_REPLY = 9;
   ENTITY_KIND_GLOSSARY_CONCEPT = 10;
   ENTITY_KIND_LANGUAGE_RESOURCES = 11;
+  ENTITY_KIND_LIST_STATUS = 12;
 }
 
 // Record is one synced row.
@@ -35,6 +36,7 @@ message Record {
     QueryReply query_reply = 9;
     GlossaryConcept glossary_concept = 10;
     LanguageResources language_resources = 11;
+    ListStatus list_status = 12;
   }
 }
 
@@ -199,9 +201,21 @@ message SourceImportStatus {
   string state = 3;
 }
 
+// ListStatus is the one row of a scope that follows a list: the workspace's
+// projects, tasks or guidelines, a project's files or their progress, or a
+// person's tasks. It says
+// that the list changed, and nothing about what is in it: the page reads the
+// list again over REST, which decides what the person may see.
+message ListStatus {
+  // "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
+  string id = 1;
+  // Another value after each change. Only compare it.
+  string mark = 2;
+}
+
 // The two messages below are the rows of a project queries scope. The last one
-// received is the newest: a query's version does not move when only one of its
-// column values changes.
+// received is the newest: a query's version can go back when a column is
+// deleted with its values.
 
 // Query is a question or problem raised in a project, with its column values.
 // Fields that REST gives as null are empty here.

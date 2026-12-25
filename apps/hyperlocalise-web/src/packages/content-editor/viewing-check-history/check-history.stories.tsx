@@ -127,6 +127,35 @@ export const Default: Story = {
   },
 };
 
+/** What someone fixed or chose to ignore keeps its status, as a circle and a word. */
+export const Settled: Story = {
+  args: {
+    history: {
+      ...loaded,
+      pages: [
+        {
+          ...page,
+          runs: page.runs.map((run) =>
+            run.id === "run-1"
+              ? {
+                  ...run,
+                  findings: [
+                    { ...missingName, status: "resolved" },
+                    { ...missingName, id: "finding-2", status: "ignored" },
+                  ],
+                }
+              : run,
+          ),
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Resolved")).toBeVisible();
+    await expect(canvas.getByText("Ignored")).toBeVisible();
+  },
+};
+
 export const Loading: Story = {
   args: { history: { ...loaded, pages: undefined, isPending: true } },
 };

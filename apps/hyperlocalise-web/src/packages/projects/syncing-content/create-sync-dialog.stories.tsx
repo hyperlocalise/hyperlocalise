@@ -82,11 +82,18 @@ export const Contentful: Story = {
     await userEvent.click(await body.findByRole("option", { name: /Landing page/ }));
     await userEvent.click(body.getByRole("option", { name: /Blog post/ }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(await dialog.findByRole("button", { name: "Add sync" }));
+    await userEvent.click(
+      await dialog.findByRole("checkbox", { name: "Run each time someone publishes an entry" }),
+    );
+    await expect(
+      dialog.getByText("First sync when the next entry is published."),
+    ).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
     await waitFor(() =>
       expect(args.onCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           provider: "contentful",
+          syncOnPush: true,
           connectionId: "space-1",
           projectFolder: "contentful/Marketing-site",
           contentTypeIds: ["landingPage", "blogPost"],

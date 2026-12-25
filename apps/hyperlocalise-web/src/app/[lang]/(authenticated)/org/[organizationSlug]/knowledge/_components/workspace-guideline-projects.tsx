@@ -64,7 +64,7 @@ export function WorkspaceGuidelineProjects({
       assigned={assignedIds.map((id) => ({ id, name: names.get(id) ?? id }))}
       available={projects.filter((project) => !assignedIds.includes(project.id))}
       loading={loading || assignmentsQuery.isPending}
-      loadFailed={assignmentsQuery.isError}
+      loadFailed={assignmentsQuery.isLoadingError}
       onRetry={() => void assignmentsQuery.refetch()}
       canUpdate={canUpdate}
       renderProjectLink={(project, className) => (

@@ -2448,8 +2448,15 @@
     {
       "idx": 350,
       "version": "7",
-      "when": 1798192033258,
-      "tag": "0350_live_preview_urls",
+      "when": 1798193366691,
+      "tag": "0350_pretranslation_memory_examples",
+      "breakpoints": true
+    },
+    {
+      "idx": 351,
+      "version": "7",
+      "when": 1798195615583,
+      "tag": "0351_live_preview_urls",
       "breakpoints": true
     }
   ]

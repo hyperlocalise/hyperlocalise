@@ -220,6 +220,10 @@ export const projects = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /** Whether the model sees approved translations of similar strings from the project's memories. */
+    pretranslationMemoryExamples: boolean("pretranslation_memory_examples")
+      .notNull()
+      .default(false),
     /**
      * When the whole project is due. New jobs start with it, and open jobs due on the same moment
      * move along when it changes. Native projects only.
