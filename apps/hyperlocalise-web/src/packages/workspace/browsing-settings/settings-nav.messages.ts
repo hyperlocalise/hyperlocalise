@@ -50,6 +50,11 @@ export const settingsNavMessages = defineMessages({
     id: "y63jFiOQdg",
     description: "Settings nav item for workspace members and teams",
   },
+  signIn: {
+    defaultMessage: "Sign-in & user sync",
+    id: "T/plYVccop",
+    description: "Settings nav item for single sign-on and directory sync",
+  },
   integrations: {
     defaultMessage: "Integrations",
     id: "jzgZ33edcY",
