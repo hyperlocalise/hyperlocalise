@@ -24,7 +24,7 @@ import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/d
 import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
 import { dictionaryWordsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel.messages";
 import { dictionaryStatusMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-status.messages";
-import { contentEditorAddToDictionaryMessages } from "@/components/content-editor/editor/content-editor-add-to-dictionary.messages";
+import { contentEditorAddToDictionaryMessages } from "@/packages/content-editor/showing-checks/add-to-dictionary.messages";
 import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 

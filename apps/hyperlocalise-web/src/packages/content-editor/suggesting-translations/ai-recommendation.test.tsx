@@ -15,16 +15,16 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-recommendation";
+import { ContentEditorEditorAiRecommendation } from "./ai-recommendation";
 
 const intelligence: ContentEditorSegmentIntelligence = { glossaryTerms: [] };
 
 describe("ContentEditorEditorAiRecommendation", () => {
   it("does not offer a new recommendation after a refusal for used-up AI credit", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorEditorAiRecommendation
         intelligence={intelligence}
         isLoading={false}
@@ -39,7 +39,7 @@ describe("ContentEditorEditorAiRecommendation", () => {
   });
 
   it("still offers a new recommendation after other failures", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorEditorAiRecommendation
         intelligence={intelligence}
         isLoading={false}

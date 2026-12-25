@@ -56,6 +56,7 @@ import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
@@ -65,12 +66,12 @@ import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
-import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";
-import { ContentEditorSideBySideInlineQa } from "../side-by-side/content-editor-side-by-side-inline-qa";
+import { GenerateAiSuggestionButton } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
+import { ContentEditorSideBySideInlineQa } from "@/packages/content-editor/showing-checks/row-checks";
 import {
   qaHighlightTokens,
   replacesQaTermAsWholeWord,
-} from "../side-by-side/content-editor-side-by-side-qa";
+} from "@/packages/content-editor/showing-checks/check-fixes";
 import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 import { groupMessages as m } from "./content-editor-groups.messages";
@@ -439,11 +440,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 
   const hasEditableVariant = group.variants.some((variant) => variant.canEdit);
   const onRegenerate = group.canEdit ? ai.onGenerateAiRecommendation : undefined;
-  const regenerateLabel = intl.formatMessage(contentEditorEditorPanelMessages.regenerate);
+  const regenerateLabel = intl.formatMessage(suggestionsMessages.regenerate);
 
   return (
     <aside
-      aria-label={intl.formatMessage(contentEditorEditorPanelMessages.aiRecommendation)}
+      aria-label={intl.formatMessage(suggestionsMessages.aiRecommendation)}
       aria-busy={ai.isLoading}
       className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
@@ -466,7 +467,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
             </Text>
           ) : (
             <Text tone="subtle" size="xsmall">
-              <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+              <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
             </Text>
           )}
         </Row>

@@ -21,7 +21,6 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -31,9 +30,8 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { suggestionsMessages } from "./suggestions.messages";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 export function GenerateAiSuggestionButton({
@@ -44,7 +42,7 @@ export function GenerateAiSuggestionButton({
   onClick?: () => void;
 }) {
   const intl = useIntl();
-  const label = intl.formatMessage(contentEditorEditorPanelMessages.generateAiSuggestion);
+  const label = intl.formatMessage(suggestionsMessages.generateAiSuggestion);
 
   return (
     <Tooltip>
@@ -102,7 +100,10 @@ export function ContentEditorSideBySideAiSuggestion({
   onGenerateAiRecommendation,
   renderToolbar,
   pluralTarget,
+  upgradeButton,
 }: {
+  /** Shown in place of the suggestion where the plan has no AI. */
+  upgradeButton?: ReactNode;
   /** The plural the suggestion is for, to say which forms it fills. */
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   intelligence: ContentEditorSegmentIntelligence;
@@ -114,7 +115,6 @@ export function ContentEditorSideBySideAiSuggestion({
   onGenerateAiRecommendation?: () => void;
   renderToolbar?: (trigger: ReactNode) => ReactNode;
 }) {
-  const upgradeHref = useAiFeaturesUpgradeHref();
   const [hasRequested, setHasRequested] = useState(false);
   const suggestion = intelligence.aiSuggestion?.trim() ?? "";
   const isOpen = hasRequested || isLoading;
@@ -123,16 +123,8 @@ export function ContentEditorSideBySideAiSuggestion({
     setHasRequested(true);
   }
 
-  if (upgradeHref) {
-    return wrapAiSuggestion(
-      <UpgradePlanButton
-        organizationSlug={upgradeHref.organizationSlug}
-        variant="ghost"
-        size="xs"
-      />,
-      null,
-      renderToolbar,
-    );
+  if (upgradeButton) {
+    return wrapAiSuggestion(upgradeButton, null, renderToolbar);
   }
 
   if (!isOpen) {
@@ -161,7 +153,7 @@ export function ContentEditorSideBySideAiSuggestion({
         <Row spacing="0.5u" alignY="center" aria-busy>
           <Spinner size="xs" />
           <Text size="xsmall" tone="subtle">
-            <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+            <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
           </Text>
         </Row>
       </Box>,
@@ -186,7 +178,7 @@ export function ContentEditorSideBySideAiSuggestion({
           {onGenerateAiRecommendation ? (
             <Column width="content">
               <Button type="button" variant="ghost" size="xs" onClick={onGenerateAiRecommendation}>
-                <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                <FormattedMessage {...suggestionsMessages.regenerate} />
               </Button>
             </Column>
           ) : null}
@@ -237,7 +229,7 @@ export function ContentEditorSideBySideAiSuggestion({
               disabled={isLoading}
             >
               <CheckIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+              <FormattedMessage {...suggestionsMessages.use} />
             </Button>
             {onGenerateAiRecommendation ? (
               <Button
@@ -247,7 +239,7 @@ export function ContentEditorSideBySideAiSuggestion({
                 onClick={onGenerateAiRecommendation}
                 pending={isLoading}
               >
-                <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                <FormattedMessage {...suggestionsMessages.regenerate} />
               </Button>
             ) : null}
           </Row>

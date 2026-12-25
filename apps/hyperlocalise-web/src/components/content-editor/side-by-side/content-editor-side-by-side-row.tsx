@@ -115,6 +115,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
@@ -130,8 +131,8 @@ import type {
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
-import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
-import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
+import { ContentEditorWorkspaceRowAiSuggestion } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
+import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
@@ -151,13 +152,13 @@ import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaLines,
   ContentEditorSideBySideQaChecking,
-} from "./content-editor-side-by-side-inline-qa";
+} from "@/packages/content-editor/showing-checks/row-checks";
 import {
   actionableFormatChecks,
   qaHighlightTokens,
   replacesQaTermAsWholeWord,
-} from "./content-editor-side-by-side-qa";
-import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-qa-status";
+} from "@/packages/content-editor/showing-checks/check-fixes";
+import { ContentEditorSideBySideQaStatus } from "@/packages/content-editor/showing-checks/row-check-status";
 
 // Comfortable only: matches the compact target editor so source and translation line up.
 // Compact rows drop the box and the footer and show plain cells between column rules.
@@ -797,7 +798,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       isAiSuggestionLoading ? (
         <DropdownMenuItem disabled>
           <Spinner />
-          <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+          <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
@@ -807,7 +808,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ) : onGenerateAiRecommendation ? (
         <DropdownMenuItem onClick={onGenerateAiRecommendation}>
           <UnicornIcon className="size-4 text-success" aria-hidden />
-          <FormattedMessage {...contentEditorEditorPanelMessages.generateAiSuggestion} />
+          <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
         </DropdownMenuItem>
       ) : null
     ) : null;
@@ -1336,7 +1337,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     />
                   ) : null}
                   {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                    <ContentEditorSideBySideAiSuggestion
+                    <ContentEditorWorkspaceRowAiSuggestion
                       key={segment.id}
                       intelligence={intelligence}
                       isLoading={isAiSuggestionLoading}
@@ -1538,7 +1539,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         />
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                        <ContentEditorSideBySideAiSuggestion
+                        <ContentEditorWorkspaceRowAiSuggestion
                           key={segment.id}
                           pluralTarget={pluralSuggestionTarget}
                           intelligence={intelligence}

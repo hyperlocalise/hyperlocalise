@@ -20,10 +20,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { formatChecksSectionMessages } from "./format-checks-section.messages";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorFormatChecks } from "./content-editor-format-checks";
+import { ContentEditorFormatChecks } from "./format-checks";
 
 function FormatChecksSkeleton() {
   return (
@@ -66,7 +66,7 @@ export function ContentEditorEditorFormatChecksSection({
       {showHeading ? (
         <Row spacing="1u" alignY="center" width="auto">
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
-            <FormattedMessage {...contentEditorEditorPanelMessages.formatQaChecks} />
+            <FormattedMessage {...formatChecksSectionMessages.formatQaChecks} />
           </Title>
           {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
         </Row>

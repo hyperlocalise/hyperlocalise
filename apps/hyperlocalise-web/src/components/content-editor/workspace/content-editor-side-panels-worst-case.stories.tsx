@@ -19,7 +19,7 @@ import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
 } from "@/components/content-editor/editor/content-editor-editor-comments-section.fixture";
-import { ContentEditorFormatChecks } from "@/components/content-editor/editor/content-editor-format-checks";
+import { ContentEditorFormatChecks } from "@/packages/content-editor/showing-checks/format-checks";
 import {
   matchedGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
@@ -35,7 +35,7 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import { ContentEditorSideBySideInlineQa } from "@/components/content-editor/side-by-side/content-editor-side-by-side-inline-qa";
+import { ContentEditorSideBySideInlineQa } from "@/packages/content-editor/showing-checks/row-checks";
 
 type PanelData = {
   checks: ContentEditorFormatCheck[];

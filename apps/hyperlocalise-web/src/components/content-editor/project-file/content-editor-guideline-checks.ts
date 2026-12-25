@@ -12,6 +12,10 @@
  */
 
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
+import {
+  GUIDELINE_FORMAT_CHECK_PREFIX,
+  isGuidelineFormatCheck,
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type {
   GuidelineCheckFinding,
@@ -21,12 +25,7 @@ import { isQaCheckDismissible, type QaCheckSetting } from "@/packages/qa/setting
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;
-export const GUIDELINE_FORMAT_CHECK_PREFIX = "guideline-";
 const GUIDELINE_LIMIT_CHECK_ID = "guideline-limit";
-
-export function isGuidelineFormatCheck(check: ContentEditorFormatCheck) {
-  return check.id.startsWith(GUIDELINE_FORMAT_CHECK_PREFIX);
-}
 
 /** Keeps live format checks and replaces any previous guideline rows. */
 export function mergeGuidelineFormatChecks(
@@ -94,13 +93,6 @@ function guidelineFormatCheck(
       ...(finding.reasoningAvailable ? { reasoningAvailable: true } : {}),
     },
   ];
-}
-
-/** Classifier rows that have not been explained yet. */
-export function guidelineCheckNeedsExplain(check: ContentEditorFormatCheck) {
-  return (
-    isGuidelineFormatCheck(check) && Boolean(check.reasoningAvailable) && Boolean(check.passageId)
-  );
 }
 
 /** Replaces one guideline row with Luna findings. Empty replacements keep the original row. */

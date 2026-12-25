@@ -23,10 +23,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { MatchScore } from "@/components/ui/match-score";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { rowMemorySuggestionMessages } from "./row-memory-suggestion.messages";
+import { suggestionsMessages } from "./suggestions.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -56,7 +54,7 @@ export function ContentEditorSideBySideTmSuggestion({
       paddingX="1.5u"
       paddingY="1u"
       role="group"
-      aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.bestTmMatchLabel)}
+      aria-label={intl.formatMessage(rowMemorySuggestionMessages.bestTmMatchLabel)}
       data-side-by-side-tm-suggestion=""
     >
       <Columns spacing="0.5u" alignY="start">
@@ -84,7 +82,7 @@ export function ContentEditorSideBySideTmSuggestion({
         <Column width="content">
           <Button type="button" variant="ghost" size="xs" onClick={onUse}>
             <CheckIcon className="size-3" aria-hidden />
-            <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+            <FormattedMessage {...suggestionsMessages.use} />
             <ContentEditorShortcutHint shortcut="useSuggestion1" />
           </Button>
         </Column>

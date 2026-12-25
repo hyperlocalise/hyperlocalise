@@ -18,7 +18,7 @@ import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-st
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorEditorAiRecommendation } from "@/components/content-editor/editor/content-editor-editor-ai-recommendation";
+import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
 import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorEditorSourceSection } from "@/components/content-editor/editor/content-editor-editor-source-section";
@@ -221,7 +221,7 @@ export function ContentEditorVisualEditorDetailPanel({
             onClearTarget={onClearTarget}
           />
 
-          <ContentEditorEditorAiRecommendation
+          <ContentEditorWorkspaceAiRecommendation
             intelligence={intelligence}
             isLoading={false}
             onUseAiSuggestion={onUseAiSuggestion}

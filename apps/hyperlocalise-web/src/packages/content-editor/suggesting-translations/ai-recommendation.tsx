@@ -21,13 +21,11 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { suggestionsMessages } from "./suggestions.messages";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
-import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -43,7 +41,10 @@ export function ContentEditorEditorAiRecommendation({
   useActions,
   className,
   pluralTarget,
+  upgradeButton,
 }: {
+  /** Shown in place of the buttons that ask for a suggestion, where the plan has no AI. */
+  upgradeButton?: ReactNode;
   /** The plural the suggestion is for, to say which forms it fills. */
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   intelligence: ContentEditorSegmentIntelligence;
@@ -57,10 +58,9 @@ export function ContentEditorEditorAiRecommendation({
   useActions?: ReactNode;
   className?: string;
 }) {
-  const upgradeHref = useAiFeaturesUpgradeHref();
   const hasSuggestion = Boolean(intelligence.aiSuggestion);
   const canGenerate = Boolean(onGenerateAiRecommendation) && !(error && aiCreditExhausted);
-  const showActions = hasSuggestion || canGenerate || Boolean(upgradeHref);
+  const showActions = hasSuggestion || canGenerate || Boolean(upgradeButton);
 
   return (
     <aside
@@ -74,7 +74,7 @@ export function ContentEditorEditorAiRecommendation({
       <Row spacing="1u" alignY="center" width="auto">
         <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
         <Text size="xsmall" weight="medium" tone="subtle">
-          <FormattedMessage {...contentEditorEditorPanelMessages.aiRecommendation} />
+          <FormattedMessage {...suggestionsMessages.aiRecommendation} />
         </Text>
       </Row>
 
@@ -95,7 +95,7 @@ export function ContentEditorEditorAiRecommendation({
             {intelligence.aiReasoning ? (
               <Text size="small" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
-                  {...contentEditorEditorPanelMessages.aiReasoning}
+                  {...suggestionsMessages.aiReasoning}
                   values={{
                     reasoning: intelligence.aiReasoning,
                     b: (chunks) => (
@@ -110,7 +110,7 @@ export function ContentEditorEditorAiRecommendation({
           </Rows>
         ) : (
           <Text size="small" lineHeight="relaxed" tone="subtle">
-            <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
+            <FormattedMessage {...suggestionsMessages.aiSuggestionEmpty} />
           </Text>
         )}
       </Box>
@@ -131,15 +131,11 @@ export function ContentEditorEditorAiRecommendation({
             ) : (
               <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
                 <CheckIcon className="size-3" aria-hidden />
-                <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+                <FormattedMessage {...suggestionsMessages.use} />
               </Button>
             )}
-            {upgradeHref ? (
-              <UpgradePlanButton
-                organizationSlug={upgradeHref.organizationSlug}
-                variant="outline"
-                size="xs"
-              />
+            {upgradeButton ? (
+              upgradeButton
             ) : canGenerate ? (
               <Button
                 variant={hasSuggestion ? "ghost" : "outline"}
@@ -149,9 +145,9 @@ export function ContentEditorEditorAiRecommendation({
               >
                 <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
                 {hasSuggestion ? (
-                  <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                  <FormattedMessage {...suggestionsMessages.regenerate} />
                 ) : (
-                  <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
+                  <FormattedMessage {...suggestionsMessages.getRecommendation} />
                 )}
               </Button>
             ) : null}

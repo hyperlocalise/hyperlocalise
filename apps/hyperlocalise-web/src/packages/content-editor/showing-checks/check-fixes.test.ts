@@ -18,7 +18,7 @@ import {
   presentQaIssue,
   qaHighlightTokens,
   worstActionableFormatCheckStatus,
-} from "./content-editor-side-by-side-qa";
+} from "./check-fixes";
 
 describe("content-editor-side-by-side-qa", () => {
   it("keeps only actionable checks and prefers fail over warn", () => {

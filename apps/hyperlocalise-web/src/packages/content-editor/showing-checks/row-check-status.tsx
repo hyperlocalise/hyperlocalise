@@ -22,9 +22,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
+import { ContentEditorFormatCheckStatusIcon } from "./format-check-status-icon";
 import { formatCheckTone } from "@/packages/strings/describing-strings/format-check-tone";
-import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { rowChecksMessages } from "./row-checks.messages";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import {
@@ -32,7 +32,7 @@ import {
   errorsFirst,
   presentQaIssue,
   worstActionableFormatCheckStatus,
-} from "./content-editor-side-by-side-qa";
+} from "./check-fixes";
 
 const FORMAT_CHECK_TEXT_TONES = {
   safe: "positive",
@@ -45,11 +45,9 @@ const FORMAT_CHECK_TEXT_TONES = {
 export function useQaStatusLabel(issues: ContentEditorFormatCheck[]) {
   const intl = useIntl();
   const status = worstActionableFormatCheckStatus(issues);
-  if (!status) return intl.formatMessage(contentEditorSideBySidePanelMessages.qaStatusClear);
+  if (!status) return intl.formatMessage(rowChecksMessages.qaStatusClear);
   return intl.formatMessage(
-    status === "fail"
-      ? contentEditorSideBySidePanelMessages.formatCheckFail
-      : contentEditorSideBySidePanelMessages.formatCheckWarn,
+    status === "fail" ? rowChecksMessages.formatCheckFail : rowChecksMessages.formatCheckWarn,
     { count: issues.length },
   );
 }
@@ -73,7 +71,7 @@ export function ContentEditorSideBySideQaStatus({
       <span
         className="inline-flex size-6 items-center justify-center"
         role="status"
-        aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
+        aria-label={intl.formatMessage(rowChecksMessages.formatCheckLoading)}
       >
         <Spinner size="xs" />
       </span>

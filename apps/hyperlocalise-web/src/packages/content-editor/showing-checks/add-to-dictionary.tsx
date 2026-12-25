@@ -20,7 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
+import { useSpellcheckDictionaryContext } from "./spellcheck-dictionary";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,7 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Language } from "@/components/ui/language";
 
-import { contentEditorAddToDictionaryMessages as messages } from "./content-editor-add-to-dictionary.messages";
+import { contentEditorAddToDictionaryMessages as messages } from "./add-to-dictionary.messages";
 
 /** "Add to dictionary" for a flagged word: pick the dictionary and whether every locale gets it. */
 export function ContentEditorAddToDictionary({ word }: { word: string }) {

@@ -24,10 +24,10 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
-import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
-import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
-import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { ContentEditorFormatCheckStatusIcon } from "./format-check-status-icon";
+import { contentEditorGuidelineCheckMessages } from "./guideline-checks.messages";
+import { guidelineCheckNeedsExplain } from "./guideline-check-rules";
+import { rowChecksMessages } from "./row-checks.messages";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import {
@@ -37,8 +37,8 @@ import {
   presentQaIssue,
   qaProblemTokenMatches,
   replacesQaTermAsWholeWord,
-} from "./content-editor-side-by-side-qa";
-import { useQaStatusLabel } from "./content-editor-side-by-side-qa-status";
+} from "./check-fixes";
+import { useQaStatusLabel } from "./row-check-status";
 
 export function ContentEditorSideBySideInlineQa({
   formatChecks,
@@ -149,7 +149,7 @@ function InlineQaIssue({
               );
             }}
           >
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.qaIssueFix} />
+            <FormattedMessage {...rowChecksMessages.qaIssueFix} />
           </Button>
         ) : null}
       </Row>
@@ -162,7 +162,7 @@ function InlineQaIssue({
         <>
           {" · "}
           <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
+            {...rowChecksMessages.qaIssueSuggested}
             values={{ suggestion: presented.suggestion }}
           />
         </>
@@ -249,12 +249,12 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
   return (
     <div
       role="status"
-      aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
+      aria-label={intl.formatMessage(rowChecksMessages.formatCheckLoading)}
       className={cn("flex items-center gap-1", className)}
     >
       <Spinner size="xs" />
       <Text size="xsmall" tone="subtle">
-        <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
+        <FormattedMessage {...rowChecksMessages.formatCheckLoading} />
       </Text>
     </div>
   );

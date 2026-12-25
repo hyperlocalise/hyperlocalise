@@ -392,29 +392,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
   },
 });
 
-export const contentEditorFormatChecksMessages = defineMessages({
-  emptyChecks: {
-    defaultMessage: "No format or QA checks for this segment yet.",
-    id: "UAby6HY7Nw",
-    description: "Empty state when a CAT segment has no format or QA checks",
-  },
-  statusPass: {
-    defaultMessage: "Passed",
-    id: "pV6OSYt6fC",
-    description: "Label for a CAT format check that passed",
-  },
-  statusWarn: {
-    defaultMessage: "Check",
-    id: "92YYrAXEnO",
-    description: "Label for a CAT format check that needs attention",
-  },
-  statusFail: {
-    defaultMessage: "Issue",
-    id: "deD7TAf/DJ",
-    description: "Label for a CAT format check that failed",
-  },
-});
-
 export const contentEditorWorkspaceContainerMessages = defineMessages({
   saveFailedLabel: {
     defaultMessage: "Save failed",
@@ -533,12 +510,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "{matchPercent}% match",
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
-  },
-  bestTmMatchLabel: {
-    defaultMessage: "Translation memory",
-    id: "t+oFsbXP9M",
-    description:
-      "Accessible label of the best translation memory match shown inline in a side-by-side row",
   },
   matchKindExact: {
     defaultMessage: "100% match",
@@ -688,41 +659,11 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "4R0gB8zCuT",
     description: "Desktop navigation button to the next segment",
   },
-  aiRecommendation: {
-    defaultMessage: "AI recommendation",
-    id: "nkxYJYYDTw",
-    description: "Heading for the AI translation recommendation panel",
-  },
-  use: {
-    defaultMessage: "Use",
-    id: "fp+BAxQben",
-    description: "Button to apply the AI recommendation to the target translation",
-  },
-  regenerate: {
-    defaultMessage: "Regenerate",
-    id: "oghE756t99",
-    description: "Button to regenerate an existing AI translation recommendation",
-  },
-  getRecommendation: {
-    defaultMessage: "Get recommendation",
-    id: "MN2GW5Szxo",
-    description: "Button to request an AI translation recommendation",
-  },
-  generateAiSuggestion: {
-    defaultMessage: "Generate AI suggestion",
-    id: "uvpc5HKX9c",
-    description: "Compact action to request an AI translation suggestion in side-by-side review",
-  },
   useAiSuggestion: {
     defaultMessage: "Use AI suggestion",
     id: "CGYIg0J4PD",
     description:
       "Menu item on a content editor string that puts the generated AI suggestion into the translation",
-  },
-  generatingAiSuggestion: {
-    defaultMessage: "Generating…",
-    id: "8DoP8wQIRZ",
-    description: "Loading label while an AI translation suggestion is generated",
   },
   draftAction: {
     defaultMessage: "Save draft",
@@ -733,21 +674,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Manage queries",
     id: "Pn9lHJsKF0",
     description: "Secondary action to manage queries for the current CAT segment",
-  },
-  aiReasoning: {
-    defaultMessage: "<b>Reasoning:</b> {reasoning}",
-    id: "TE3bLZyBSZ",
-    description: "AI recommendation reasoning with bold label prefix; b wraps the label",
-  },
-  aiSuggestionEmpty: {
-    defaultMessage: "Generate a translation suggestion for this string.",
-    id: "8yJ9TkhoZy",
-    description: "Empty state when no AI recommendation has been generated yet",
-  },
-  formatQaChecks: {
-    defaultMessage: "Format & QA checks",
-    id: "ubk8Jr6n+B",
-    description: "Section heading for format and quality assurance checks",
   },
   comments: {
     defaultMessage: "Comments",
@@ -1058,35 +984,5 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "Click to localize video",
     id: "mz+/0gx1Ho",
     description: "Placeholder when a side-by-side video row has no localized video yet",
-  },
-  formatCheckFail: {
-    defaultMessage: "Format & QA failed: {count, plural, one {# issue} other {# issues}}",
-    id: "UuLGfkwp2R",
-    description: "Accessible label for side-by-side format check failure icon",
-  },
-  formatCheckWarn: {
-    defaultMessage: "Format & QA warning: {count, plural, one {# issue} other {# issues}}",
-    id: "cdDl4Pymz/",
-    description: "Accessible label for side-by-side format check warning icon",
-  },
-  formatCheckLoading: {
-    defaultMessage: "Checking format & QA",
-    id: "StSqQpNlpj",
-    description: "Accessible label while side-by-side format checks are loading",
-  },
-  qaStatusClear: {
-    defaultMessage: "No QA issues",
-    id: "l5Sl5JTMnt",
-    description: "Accessible label when a side-by-side row has no QA issues",
-  },
-  qaIssueSuggested: {
-    defaultMessage: "Suggested: “{suggestion}”",
-    id: "opC1K5h0/W",
-    description: "Inline suggested replacement for the first QA issue",
-  },
-  qaIssueFix: {
-    defaultMessage: "Fix",
-    id: "uuh4ULLgCz",
-    description: "Button to apply the suggested QA replacement",
   },
 });
