@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -24,13 +24,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import type {
   WorkspaceAutomationFieldErrors,
@@ -40,15 +33,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { WebflowConnectionSummary, WebflowLocale } from "@/lib/webflow/types";
 import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
+import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-const WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-} as const;
-
-type WebflowExistingTranslationPolicy = keyof typeof WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS;
 
 function applyWebflowConnection(
   form: WorkspaceAutomationFormState,
@@ -205,59 +193,21 @@ export function WorkspaceAutomationWebflowSettings({
       flexDirection="column"
       spacing="2u"
     >
-      <Rows spacing="1u">
-        <Label htmlFor="webflow-connection">
-          <FormattedMessage {...connectorSettingsMessages.connection} />
-        </Label>
-        {connections.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.connectWebflowFirst} />
-          </Text>
-        ) : (
-          <Select
-            value={form.webflowConnectionId || undefined}
-            onValueChange={(connectionId) => {
-              if (!connectionId) {
-                return;
-              }
-              const connection = connections.find((entry) => entry.id === connectionId);
-              if (!connection) {
-                return;
-              }
-              onChange(applyWebflowConnection(form, connection, primaryTag));
-            }}
-            disabled={!webflowConnected}
-          >
-            <SelectTrigger
-              id="webflow-connection"
-              width="full"
-              aria-invalid={Boolean(errors.webflowConnectionId)}
-            >
-              <SelectValue
-                placeholder={intl.formatMessage(connectorSettingsMessages.selectWebflowConnection)}
-              >
-                {selectedConnection?.displayName}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {connections.map((connection) => (
-                <SelectItem
-                  key={connection.id}
-                  value={connection.id}
-                  label={connection.displayName}
-                >
-                  {connection.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {errors.webflowConnectionId ? (
-          <Text data-slot="field-error" size="small" tone="critical">
-            {errors.webflowConnectionId}
-          </Text>
-        ) : null}
-      </Rows>
+      <ConnectionField
+        id="webflow-connection"
+        value={form.webflowConnectionId}
+        connections={connections}
+        placeholder={intl.formatMessage(connectorSettingsMessages.selectWebflowConnection)}
+        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectWebflowFirst} />}
+        error={errors.webflowConnectionId}
+        disabled={!webflowConnected}
+        onChange={(connectionId) => {
+          const connection = connections.find((entry) => entry.id === connectionId);
+          if (connection) {
+            onChange(applyWebflowConnection(form, connection, primaryTag));
+          }
+        }}
+      />
 
       <Rows spacing="1u">
         <Label>
@@ -366,43 +316,13 @@ export function WorkspaceAutomationWebflowSettings({
         ) : null}
       </Rows>
 
-      <Rows spacing="1u">
-        <Label htmlFor="webflow-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingWebflowTranslations} />
-        </Label>
-        <Select
-          value={form.webflowExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            const next = policy as WebflowExistingTranslationPolicy;
-            if (next !== "seed_empty" && next !== "refresh_imported" && next !== "overwrite_all") {
-              return;
-            }
-            onChange({ ...form, webflowExistingTranslationPolicy: next });
-          }}
-        >
-          <SelectTrigger id="webflow-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS[form.webflowExistingTranslationPolicy],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [WebflowExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />
-        </Text>
-      </Rows>
+      <ExistingTranslationsField
+        id="webflow-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingWebflowTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />}
+        value={form.webflowExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, webflowExistingTranslationPolicy: policy })}
+      />
 
       <Rows spacing="1u">
         <label className="flex items-center gap-2 text-sm">
