@@ -18,10 +18,13 @@ export function propertyField(dialog: Locator, name: string) {
   return dialog.getByRole("button", { name: `${name}:` });
 }
 
-/** Picks one value of a field, which closes its list. `text` is a part of the row, such as "fr-FR". */
+/**
+ * Picks one value of a field, which closes its list. `text` is a part of the row, such as "fr-FR".
+ * The first row that has it is taken: the explanation of a later one can name it too.
+ */
 export async function chooseProperty(dialog: Locator, name: string, text: string) {
   await propertyField(dialog, name).click();
-  const option = dialog.page().getByRole("option").filter({ hasText: text });
+  const option = dialog.page().getByRole("option").filter({ hasText: text }).first();
   await option.click();
   await option.waitFor({ state: "hidden" });
 }
