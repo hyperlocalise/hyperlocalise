@@ -29,7 +29,7 @@ import { generateImageMessages } from "../../packages/content-editor/generating-
 import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
 import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
 import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorLottieContextPanelMessages as lottieMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";
 import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
 import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { db, schema } from "@/lib/database/client";

@@ -31,17 +31,16 @@ import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
 import { InboxPageStoreProvider, useInboxPageStore } from "../store/inbox-page-store-context";
-import { conversationPanelMessages } from "./conversation-panel.messages";
-import { createInboxApi, type ChatComposerSendOptions, type InboxApi } from "./inbox-api";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { createInboxApi, type InboxApi } from "./inbox-api";
+import { buildInboxIndexItems } from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
 import {
-  buildInboxIndexItems,
   inboxSelectionsEqual,
   resolveInboxSelection,
   rowSelection,
-  type InboxItemHref,
   type InboxListItemSelection,
   type InboxSelection,
-} from "./inbox-list";
+} from "@/packages/inbox/browsing-inbox/inbox-selection";
 import {
   createInboxNotificationsApi,
   notificationsQueryKey,
@@ -52,10 +51,14 @@ import {
   groupInboxIndexItems,
   relatedJobNotifications,
   sectionInboxRows,
-} from "./inbox-list-grouping";
-import { InboxPageView } from "./inbox-page-view";
+} from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
+import { InboxPageView, type InboxItemHref } from "./inbox-page-view";
 import { InboxSavedViews } from "./inbox-saved-views";
-import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
+import type {
+  InboxCurrentUser,
+  SendMessageOptions,
+  StreamedAssistantMessage,
+} from "@/packages/inbox/following-conversations/conversation";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
 const MARK_READ_CONCURRENCY = 4;
@@ -318,7 +321,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       input: {
         text: string;
         files: File[];
-      } & ChatComposerSendOptions,
+      } & SendMessageOptions,
     ) => injectedInboxApi.sendMessage(organizationSlug, selectedConversationId, input),
     onSuccess: () => {
       void messagesQuery.refetch();
@@ -331,7 +334,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       input: {
         text: string;
         files: File[];
-      } & ChatComposerSendOptions,
+      } & SendMessageOptions,
     ) => injectedInboxApi.createConversation(organizationSlug, input),
   });
 
@@ -393,7 +396,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   const mutateAsync = sendMessageMutation.mutateAsync;
   const createConversationAsync = createConversationMutation.mutateAsync;
   const onSendMessage = useCallback(
-    async (text: string, files: File[], options?: ChatComposerSendOptions) => {
+    async (text: string, files: File[], options?: SendMessageOptions) => {
       clearFailure();
       // The agent is still answering: hold the message and send it when the turn ends.
       if (

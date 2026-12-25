@@ -18,23 +18,24 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
   approvalConversationFixture,
   approvalNotificationFixture,
-  approvalRequestFixture,
-  conversationsFixture,
-  createConversation,
-  createStreamedAssistantMessage,
-  currentUserFixture,
   issueNotificationsFixture,
   glossaryProposalsWaitingFixture,
   guidelineSourceFailedNotificationFixture,
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
+} from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
+import {
+  conversationsFixture,
+  createConversation,
+  createStreamedAssistantMessage,
+  currentUserFixture,
   linkedJobsFixture,
   longTranscriptFixture,
   messagesFixture,
-} from "./inbox.fixture";
-import { InboxPageView } from "./inbox-page-view";
-import type { InboxItemHref } from "./inbox-list";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
+import { approvalRequestFixture } from "@/packages/inbox/reading-updates/approval-request.fixture";
+import { InboxPageView, type InboxItemHref } from "./inbox-page-view";
 import {
   issueSheetIssuesFixture,
   issueSheetProjectId,

@@ -45,7 +45,7 @@ import {
   jobDetailTaskLayoutFromLiveJob,
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
 import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
 import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
 import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
@@ -62,7 +62,7 @@ import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
-import { JobSourceFilesPanel } from "./tms/job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 
 const meta = {
   title: "App/Project/Jobs/Detail",
@@ -195,7 +195,7 @@ function liveCrowdinHeaderActions() {
 
 function liveFilesSection() {
   return (
-    <JobSourceFilesPanel
+    <WorkspaceJobSourceFiles
       organizationSlug={organizationSlug}
       projectId={projectId}
       encodedJobId={liveJob.id}

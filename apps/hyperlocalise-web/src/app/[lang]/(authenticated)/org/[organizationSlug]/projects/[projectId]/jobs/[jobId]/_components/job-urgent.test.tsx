@@ -122,7 +122,8 @@ describe("urgent jobs and files", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", { urgent: true });
     expect(await screen.findByRole("button", { name: "Urgent, remove the mark" })).toBeTruthy();
-    expect(await screen.findByText("Saved")).toBeVisible();
+    // Screen readers get the same word from an element of its own, so look for the mark.
+    expect(await screen.findByText("Saved", { selector: "[data-slot=done-mark]" })).toBeVisible();
   });
 
   it("lets a manager mark one file, and counts it beside the job", async () => {
@@ -134,7 +135,7 @@ describe("urgent jobs and files", () => {
 
     await openFilesTab();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Mark locales/home.json as urgent" }),
+      await screen.findByRole("button", { name: "Mark as urgent: locales/home.json" }),
     );
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", {
       urgent: true,

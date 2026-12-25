@@ -114,7 +114,7 @@ import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
 import { WorkspaceJobComesAfterField } from "./workspace-job-comes-after-field";
 import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
-import { JobFilesSection } from "./job-files-section";
+import { WorkspaceJobFiles } from "./workspace-job-files";
 import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
 import { NativeJobDueDateField } from "./native-job-due-date-field";
 import {
@@ -131,7 +131,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
-import { JobReferenceFiles } from "./job-reference-files";
+import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
 import { workspaceJobLink } from "./workspace-job-link";
@@ -1231,7 +1231,7 @@ export function NativeJobDetailContent({
         }
         referenceFiles={
           job && !isProviderBacked && job.projectId ? (
-            <JobReferenceFiles
+            <WorkspaceJobReferenceFiles
               organizationSlug={organizationSlug}
               projectId={projectId}
               jobId={jobId}
@@ -1254,7 +1254,7 @@ export function NativeJobDetailContent({
               )
             : files.length > 1
               ? () => (
-                  <JobFilesSection
+                  <WorkspaceJobFiles
                     organizationSlug={organizationSlug}
                     jobId={jobId}
                     files={files}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
@@ -18,8 +19,7 @@ import { contentEditorIntelligenceFixture } from "@/components/content-editor/sh
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
-import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
-import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
+import { ContentEditorKeyDetailsEditingContext } from "@/packages/content-editor/describing-keys/key-details";
 
 const BASE: ContentEditorSegmentIntelligence = {
   ...contentEditorIntelligenceFixture,
@@ -161,7 +161,7 @@ function WorstCaseKeySection() {
   return (
     <>
       <ContentEditorKeyDetailsEditingContext.Provider value={EDITING}>
-        <ContentEditorDetailsSectionsProvider key={dataset} resetKey={dataset} standalone>
+        <ContentEditorWorkspaceDetailsSections key={dataset} resetKey={dataset} standalone>
           <div className="w-77 max-w-full bg-background p-4 text-foreground">
             <ContentEditorDetailsKeySection
               segmentId={dataset}
@@ -177,7 +177,7 @@ function WorstCaseKeySection() {
               onRefreshContext={fn()}
             />
           </div>
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ContentEditorKeyDetailsEditingContext.Provider>
       <div
         role="radiogroup"

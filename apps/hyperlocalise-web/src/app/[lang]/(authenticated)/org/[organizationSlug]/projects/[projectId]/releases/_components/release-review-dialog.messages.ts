@@ -52,11 +52,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "VrPV7kb5u+",
     description: "Error when the release review cannot load",
   },
-  summaryLabel: {
-    defaultMessage: "Release summary",
-    id: "mFW5W0j2bN",
-    description: "Accessible name of the release summary counts",
-  },
   summaryPublishes: {
     defaultMessage: "Publishes {strings} in {files}",
     id: "0xiyp/4wD0",
@@ -72,31 +67,6 @@ export const releaseReviewDialogMessages = defineMessages({
     defaultMessage: "{count, plural, one {# file} other {# files}}",
     id: "MVMHDV9CPt",
     description: "Number of files a release publishes",
-  },
-  summaryAdded: {
-    defaultMessage: "{count, plural, one {# added} other {# added}}",
-    id: "Lko3zPo3fx",
-    description: "Count of strings the release adds",
-  },
-  summaryUpdated: {
-    defaultMessage: "{count, plural, one {# updated} other {# updated}}",
-    id: "55+R74wVXL",
-    description: "Count of strings the release changes",
-  },
-  summaryRemoved: {
-    defaultMessage: "{count, plural, one {# removed} other {# removed}}",
-    id: "INnUMPJFQd",
-    description: "Count of live strings the release removes",
-  },
-  summaryLostApproval: {
-    defaultMessage: "{count, plural, one {# lost approval} other {# lost approval}}",
-    id: "ay4NORpoEm",
-    description: "Count of live strings removed because their translation is no longer approved",
-  },
-  summaryExcluded: {
-    defaultMessage: "{count, plural, one {# never published} other {# never published}}",
-    id: "jTp9H3zcps",
-    description: "Count of strings that are not approved and have never been live",
   },
   blockedNoSelection: {
     defaultMessage: "Select at least one file and one locale in settings before releasing.",
@@ -178,11 +148,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "Aflgg631Ow",
     description: "Locale filter option that shows every locale",
   },
-  localeOption: {
-    defaultMessage: "{locale} · {count, plural, one {# change} other {# changes}}",
-    id: "Y6OxNh9Ah1",
-    description: "Locale filter option with its change count",
-  },
   sourceLocale: {
     defaultMessage: "{locale} (source)",
     id: "nBgyPdS/4A",
@@ -240,8 +205,8 @@ export const releaseReviewDialogMessages = defineMessages({
   },
   truncated: {
     defaultMessage:
-      "Showing the first {count, plural, one {# change} other {# changes}}. The summary counts every change.",
-    id: "/8xvsypA4m",
+      "Showing the first {count, plural, one {# change} other {# changes}}. The filters above count every change.",
+    id: "lyOLRvi1Hf",
     description: "Shown when the review lists only part of the changes",
   },
   fileRemoved: {
@@ -329,11 +294,6 @@ export const releaseReviewDialogMessages = defineMessages({
     defaultMessage: "Open {key} in the Content Editor",
     id: "hTe75hM8w4",
     description: "Accessible name of the link that opens a string in the Content Editor",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "LpAevTMzPS",
-    description: "Button that closes the release review",
   },
   publish: {
     defaultMessage: "Publish {count, plural, one {# string} other {# strings}}",
@@ -524,5 +484,26 @@ export const releaseReviewDialogMessages = defineMessages({
       "The file format changes. Apps that read the live format cannot read this release, and versions of one experiment must share a format.",
     id: "a/MC1U5M4g",
     description: "Added to the running-experiments alert when the release changes the file format",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "UF3rS24oR1",
+    description: "Button that closes a release review for members who can't publish",
+  },
+  lostApprovalWarning: {
+    defaultMessage:
+      "{count, plural, one {# live string lost its approval, so apps stop getting it.} other {# live strings lost their approval, so apps stop getting them.}}",
+    id: "UuKJU6LXHS",
+    description: "Warning in a release review about strings that go away with this release",
+  },
+  searchLocales: {
+    defaultMessage: "Search locales…",
+    id: "ERaFCVLoNJ",
+    description: "Search field of the locale filter in a release review",
+  },
+  localeChanges: {
+    defaultMessage: "{count, plural, one {# change} other {# changes}}",
+    id: "WA+npQgiED",
+    description: "How many changes one locale has, in the locale filter of a release review",
   },
 });

@@ -810,7 +810,7 @@ Reports that count by week (`activity`, `words`, `word-series`, `ai-usage` and t
 }
 ```
 
-- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes); ask again for final numbers.
+- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes), or up to about an hour while a large job is running in the project; ask again for final numbers.
 - Money is in USD, as decimal strings.
 - `429 rate_limited`: a workspace may ask for 30 reports a minute, in bursts of 10. Wait for `Retry-After` seconds.
 - `503 reports_busy` or `503 report_timed_out`: try again after `Retry-After`, or ask for fewer days.

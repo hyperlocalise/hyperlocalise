@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
+import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { ContentEditorIntelligencePanel } from "./content-editor-intelligence-panel";
 import { matchedGlossaryConceptFixture } from "@/packages/content-editor/using-glossaries/glossary-concept-card.fixture";
 import { requestCatGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance-event";

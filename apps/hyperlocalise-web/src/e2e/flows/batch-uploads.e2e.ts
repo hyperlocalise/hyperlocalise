@@ -20,8 +20,9 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
-import { PROJECT_FILES_MAX_UPLOAD } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/store/project-files-page-store";
+import { MAX_PICKED_FILES } from "@/packages/files/uploading-files/picked-files";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -149,9 +150,9 @@ function pickedFiles(page: Page) {
 async function expectPickedFiles(page: Page, names: string[]) {
   await page
     .getByText(
-      uiText(projectFilesPageContentMessages.filesSelected, {
+      uiText(filesToUploadMessages.filesSelected, {
         count: names.length,
-        max: PROJECT_FILES_MAX_UPLOAD,
+        max: MAX_PICKED_FILES,
       }),
       { exact: true },
     )
@@ -284,11 +285,11 @@ describe("uploading several files, and files that cannot be read", () => {
     "keeps the first 10 of 12 files",
     async () => {
       const page = getE2ePage();
-      const files = Array.from({ length: PROJECT_FILES_MAX_UPLOAD + 2 }, (_, index) => {
+      const files = Array.from({ length: MAX_PICKED_FILES + 2 }, (_, index) => {
         const number = String(index + 1).padStart(2, "0");
         return { name: `part-${number}.json`, strings: { title: `Part ${number}` } };
       });
-      const kept = files.slice(0, PROJECT_FILES_MAX_UPLOAD);
+      const kept = files.slice(0, MAX_PICKED_FILES);
       expect(kept).toHaveLength(10);
 
       await gotoFilesPage(page, project);

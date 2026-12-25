@@ -18,9 +18,11 @@ import {
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import type {
-  ContentEditorSegmentConcordanceResult,
   ContentEditorVisualContextPreviewError,
   ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
+import type {
+  ContentEditorSegmentConcordanceResult,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";

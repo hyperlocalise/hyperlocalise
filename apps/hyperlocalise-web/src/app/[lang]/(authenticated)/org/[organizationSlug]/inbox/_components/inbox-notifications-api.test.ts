@@ -16,7 +16,7 @@ import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { createInboxNotificationsApi } from "./inbox-notifications-api";
-import { issueNotificationsFixture } from "./inbox.fixture";
+import { issueNotificationsFixture } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 
 function apiWith(getNotification: () => Promise<unknown>) {
   return createInboxNotificationsApi({

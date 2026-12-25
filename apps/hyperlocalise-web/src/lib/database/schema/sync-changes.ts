@@ -116,7 +116,7 @@ export const syncChanges = pgTable(
     index("idx_sync_changes_org_reset")
       .on(table.organizationId, table.txid, table.seq)
       .where(sql`${table.projectId} IS NULL`),
-    // Retention. Rows arrive in created_at order, so a BRIN range index stays tiny.
+    // Not used by retention, which walks the primary key: see migration 0343.
     index("idx_sync_changes_created_at").using("brin", table.createdAt),
     check(
       "sync_changes_entity_kind_check",

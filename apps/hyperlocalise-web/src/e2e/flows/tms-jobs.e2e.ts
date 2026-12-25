@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
+import { jobAssigneesFieldMessages as assigneeMessages } from "@/packages/jobs/editing-jobs/job-assignees-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobDueDateInputMessages as dueDateMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";

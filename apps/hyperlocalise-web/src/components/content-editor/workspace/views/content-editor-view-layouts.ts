@@ -13,7 +13,7 @@
 import {
   CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   type ContentEditorDetailsSectionId,
-} from "../store/content-editor-details-sections-store";
+} from "@/packages/content-editor/describing-keys/details-sections-store";
 import type { ContentEditorViewId } from "./content-editor-view-registry";
 
 /**

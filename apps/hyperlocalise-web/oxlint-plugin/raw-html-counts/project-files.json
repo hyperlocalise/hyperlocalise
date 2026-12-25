@@ -1,4 +1,3 @@
 {
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-error-boundary.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.tsx": 1
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-error-boundary.tsx": 2
 }

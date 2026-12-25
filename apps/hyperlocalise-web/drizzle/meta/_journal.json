@@ -2399,8 +2399,15 @@
     {
       "idx": 343,
       "version": "7",
-      "when": 1798163515862,
-      "tag": "0343_work_ledger_partitions_app_grant",
+      "when": 1798162920103,
+      "tag": "0343_prune_sync_changes_oldest_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1798168424029,
+      "tag": "0344_work_ledger_partitions_app_grant",
       "breakpoints": true
     }
   ]
