@@ -51,6 +51,11 @@ export const guidelineTextDialogMessages = defineMessages({
     id: "SrKX6ML4pu",
     description: "Label for the guideline title field",
   },
+  titlePlaceholder: {
+    defaultMessage: "Guideline title",
+    id: "5qQmO3VBVZ",
+    description: "Placeholder of the title in the dialog that writes or edits a guideline",
+  },
   contentLabel: {
     defaultMessage: "Content",
     id: "UC1OAjERlk",
@@ -90,11 +95,6 @@ export const guidelineTextDialogMessages = defineMessages({
     defaultMessage: "Couldn't save the guideline.",
     id: "O7u0xXxxMU",
     description: "Error when saving the typed guideline document fails",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "vNi51CeSyQ",
-    description: "Cancel button in the guideline dialog",
   },
   save: {
     defaultMessage: "Save guideline",

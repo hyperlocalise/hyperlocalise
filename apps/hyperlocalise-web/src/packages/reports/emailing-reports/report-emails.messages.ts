@@ -32,6 +32,21 @@ export const reportEmailsMessages = defineMessages({
       "Hyperlocalise sends you the open report with its filters, the main figures and a CSV file. Only you get it.",
     description: "Text under the title of the dialog that schedules a report as an email",
   },
+  report: {
+    defaultMessage: "Report",
+    id: "t5KfVtslOW",
+    description: "Label of the report that will be sent by email, with its filters",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't schedule the email",
+    id: "etA8rWLHur",
+    description: "Title of the notice when a report email could not be scheduled or changed",
+  },
+  stopFailed: {
+    defaultMessage: "Couldn't stop the email",
+    id: "UcPbn+ymEP",
+    description: "Title of the notice when a report email could not be stopped",
+  },
   frequency: {
     id: "bKda5iYGWi",
     defaultMessage: "How often",
@@ -86,16 +101,6 @@ export const reportEmailsMessages = defineMessages({
     id: "3uBgHzSOC3",
     defaultMessage: "Save schedule",
     description: "Button that changes when the open report comes by email",
-  },
-  saving: {
-    id: "+rj94wQcAM",
-    defaultMessage: "Saving…",
-    description: "Shown on the button while the schedule of a report email is saved",
-  },
-  close: {
-    id: "tAShPS61pF",
-    defaultMessage: "Close",
-    description: "Button that closes the dialog of report emails",
   },
   scheduled: {
     defaultMessage: "Scheduled for {date}",

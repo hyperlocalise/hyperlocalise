@@ -256,7 +256,8 @@ export function FormDialog({
               </Button>
             ) : closeOnly ? (
               // It takes the place of the button that was just pressed, so it takes the focus too.
-              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+              // With a search or a choice in `top`, that comes first.
+              <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
                 {closeOnly}
               </Button>
             ) : (

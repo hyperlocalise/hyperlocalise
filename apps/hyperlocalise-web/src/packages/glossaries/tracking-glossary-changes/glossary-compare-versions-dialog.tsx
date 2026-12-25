@@ -13,21 +13,11 @@
  * Version 2.0 or later.
  */
 import { ChangedText } from "@/components/ui/changed-text";
-import { Grid } from "@/components/ui/layout/grid";
-import { useId, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
@@ -40,13 +30,8 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
@@ -74,43 +59,151 @@ type CompareProps = {
 export function GlossaryCompareVersionsDialog({
   open,
   onOpenChange,
-  ...props
-}: CompareProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="3xl" scroll="body">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.compare} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.compareDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <CompareVersions {...props} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CompareVersions({
   events,
   compared,
   onComparedChange,
+  ...props
+}: CompareProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { formatMessage: t } = useIntl();
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="3xl"
+      title={<FormattedMessage {...messages.compare} />}
+      description={<FormattedMessage {...messages.compareDescription} />}
+      top={
+        <Box>
+          <VersionRow
+            label={t(messages.olderVersion)}
+            value={compared.before}
+            events={events}
+            onChange={(before) => onComparedChange({ ...compared, before })}
+          />
+          <VersionRow
+            label={t(messages.newerVersion)}
+            value={compared.after}
+            events={events}
+            onChange={(after) => onComparedChange({ ...compared, after })}
+          />
+        </Box>
+      }
+      closeOnly={<FormattedMessage {...messages.compareClose} />}
+    >
+      <ComparedFields {...props} />
+    </FormDialog>
+  );
+}
+
+function ComparedFields({
   versions,
   loadError,
   retrying,
   onRetry,
-}: CompareProps) {
+}: Pick<CompareProps, "versions" | "loadError" | "retrying" | "onRetry">) {
   const intl = useIntl();
-  const id = useId();
+  const rows = versions ? compareGlossaryVersions(versions.before, versions.after, intl) : null;
+
+  return (
+    <Box display="grid" spacing="2u">
+      {loadError !== undefined ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.compareFailed} />}
+          description={loadError}
+          onRetry={onRetry}
+          retrying={retrying}
+        />
+      ) : !rows ? (
+        <Skeleton height={64} width="full" />
+      ) : (
+        <>
+          {rows.every((row) => !row.changed) ? (
+            <Text role="status" size="small" tone="subtle">
+              <FormattedMessage {...messages.compareSame} />
+            </Text>
+          ) : null}
+
+          <Table layout="fixed" minWidth="medium" frame="outline">
+            <TableHeader>
+              <TableRow>
+                <TableHead width="medium">
+                  <FormattedMessage {...messages.fieldColumn} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.olderVersion} />
+                </TableHead>
+                <TableHead>
+                  <FormattedMessage {...messages.newerVersion} />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
+                  <TableRowHeader weight="regular" tone="subtle">
+                    <span className="inline-block first-letter:uppercase">{row.label}</span>
+                    {row.changed ? (
+                      <VisuallyHidden>
+                        {" "}
+                        <FormattedMessage {...messages.compareChanged} />
+                      </VisuallyHidden>
+                    ) : null}
+                  </TableRowHeader>
+                  <TableCell overflow="anywhere">
+                    {row.before === null ? (
+                      "—"
+                    ) : (
+                      <ChangedText
+                        show="before"
+                        before={row.before}
+                        after={row.after}
+                        whole={!row.isText}
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell overflow="anywhere">
+                    {row.after === null ? (
+                      "—"
+                    ) : (
+                      <ChangedText
+                        show="after"
+                        before={row.before}
+                        after={row.after}
+                        whole={!row.isText}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </>
+      )}
+    </Box>
+  );
+}
+
+/** Picks a change by when it was made and by whom. */
+function VersionRow({
+  label,
+  value,
+  events,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  events: readonly GlossaryHistoryEvent[];
+  onChange: (value: string) => void;
+}) {
+  const intl = useIntl();
   const options = events.map((event) => ({
-    id: event.id,
+    value: event.id,
     label: intl.formatMessage(messages.versionOption, {
       date: intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "medium" }),
       actor: event.actorDisplayName,
     }),
-    avatar: (
+    icon: (
       <PersonAvatar
         size="2xs"
         userId={event.actorUserId}
@@ -118,143 +211,22 @@ function CompareVersions({
         avatarUrl={event.actorAvatarUrl}
       />
     ),
+    checked: event.id === value,
+    onSelect: () => onChange(event.id),
   }));
-  const rows = versions ? compareGlossaryVersions(versions.before, versions.after, intl) : null;
-
+  const chosen = options.find((option) => option.checked);
   return (
-    <ScrollArea overscroll="contain" height="fill">
-      <Box display="grid" spacing="2u">
-        <Box paddingX="0.25u">
-          <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
-            <VersionSelect
-              id={`${id}-before`}
-              label={intl.formatMessage(messages.olderVersion)}
-              value={compared.before}
-              versions={options}
-              onChange={(before) => onComparedChange({ ...compared, before })}
-            />
-            <VersionSelect
-              id={`${id}-after`}
-              label={intl.formatMessage(messages.newerVersion)}
-              value={compared.after}
-              versions={options}
-              onChange={(after) => onComparedChange({ ...compared, after })}
-            />
-          </Grid>
-        </Box>
-        {loadError !== undefined ? (
-          <LoadError
-            size="compact"
-            title={<FormattedMessage {...messages.compareFailed} />}
-            description={loadError}
-            onRetry={onRetry}
-            retrying={retrying}
-          />
-        ) : !rows ? (
-          <Skeleton height={64} width="full" />
-        ) : (
-          <>
-            {rows.every((row) => !row.changed) ? (
-              <Text role="status" size="small" tone="subtle">
-                <FormattedMessage {...messages.compareSame} />
-              </Text>
-            ) : null}
-
-            <Table layout="fixed" minWidth="medium" frame="outline">
-              <TableHeader>
-                <TableRow>
-                  <TableHead width="medium">
-                    <FormattedMessage {...messages.fieldColumn} />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.olderVersion} />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.newerVersion} />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.key} data-changed={row.changed || undefined} alignY="top">
-                    <TableRowHeader weight="regular" tone="subtle">
-                      <span className="inline-block first-letter:uppercase">{row.label}</span>
-                      {row.changed ? (
-                        <VisuallyHidden>
-                          {" "}
-                          <FormattedMessage {...messages.compareChanged} />
-                        </VisuallyHidden>
-                      ) : null}
-                    </TableRowHeader>
-                    <TableCell overflow="anywhere">
-                      {row.before === null ? (
-                        "—"
-                      ) : (
-                        <ChangedText
-                          show="before"
-                          before={row.before}
-                          after={row.after}
-                          whole={!row.isText}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell overflow="anywhere">
-                      {row.after === null ? (
-                        "—"
-                      ) : (
-                        <ChangedText
-                          show="after"
-                          before={row.before}
-                          after={row.after}
-                          whole={!row.isText}
-                        />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </>
-        )}
-      </Box>
-    </ScrollArea>
-  );
-}
-
-function VersionSelect({
-  id,
-  label,
-  value,
-  versions,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  versions: { id: string; label: string; avatar: ReactNode }[];
-  onChange: (value: string) => void;
-}) {
-  const chosen = versions.find((version) => version.id === value);
-  return (
-    <Field density="compact">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select value={value} onValueChange={(next) => next && onChange(next)}>
-        <SelectTrigger id={id} width="full" leading={chosen?.avatar}>
-          <SelectValue>{chosen?.label}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {versions.map((version) => (
-            <SelectItem
-              key={version.id}
-              value={version.id}
-              label={version.label}
-              leading={version.avatar}
-            >
-              {version.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
+    <OptionRow label={label}>
+      <PropertyMenu
+        name={label}
+        value={chosen?.label ?? intl.formatMessage(messages.chooseVersion)}
+        icon={chosen?.icon}
+        empty={!chosen}
+        searchPlaceholder={intl.formatMessage(messages.chooseVersion)}
+        groups={[{ id: "versions", options }]}
+        showCaret
+        width="lg"
+      />
+    </OptionRow>
   );
 }
