@@ -1,11 +1,13 @@
 # Harmonia client
 
-The web editor reads through `HarmoniaProvider`, which owns one client for the signed-in person
-and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The provider opens
-the connection on first use, and `ContentEditorLiveSync` writes what arrives into the editor's
-TanStack Query caches. Saves, approvals, comments, replies and resolves of the strings it follows go
-back through the same client. Everything else, such as issues, locks, tags, images, undo and restoring
-a revision, goes over REST, and its result arrives through the feed.
+The web app reads through `HarmoniaProvider`, which owns one client for the signed-in person
+and workspace. It is on for workspaces with the `workspace-harmonia-reads` flag. The connection opens
+with the app: `SyncedLists`, in the app shell, follows the workspace's lists on every page. In the
+editor, `ContentEditorLiveSync` writes what arrives into the TanStack Query caches. Saves, approvals,
+comments, replies and resolves of the strings it follows go back through the same client, and so do
+replies to queries and changes of their fields and column values. Everything else, such as new queries,
+locks, tags, images, undo and restoring a revision, goes over REST, and its result arrives through the
+feed.
 
 Create one `HarmoniaClient` per signed-in user and active organization. Pass the
 internal user and organization IDs used by go-svc, the build's semantic version,
@@ -196,8 +198,8 @@ again.
 `WORKSPACE_PROJECTS`, `PROJECT_FILES`, `WORKSPACE_TASKS`, `PERSON_TASKS` and `WORKSPACE_GUIDELINES` say
 when a list changed. A vendor may follow only `PERSON_TASKS`, their own. Each holds one row with a mark,
 which is another one after every change and says nothing else, so REST goes on deciding what a person
-sees. `SyncedLists` in the app shell follows them for every page, so the connection now opens with the app
-and not first in the editor. Harmonia compares the marks every two seconds (`internal/harmoniaservice/lists.go`), over a WebSocket only.
+sees. `SyncedLists` follows them for every page. Harmonia compares the marks every two seconds
+(`internal/harmoniaservice/lists.go`), over a WebSocket only.
 
 `SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
 next visit until REST answers again. To keep another query, add the first part of its key to

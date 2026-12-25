@@ -56,7 +56,7 @@ const LIST_SCOPES = {
   progress: ScopeKind.PROJECT_PROGRESS,
   /** All of the workspace's. Vendors may not follow it. */
   tasks: ScopeKind.WORKSPACE_TASKS,
-  /** Those that this person has, or can take. */
+  /** Those that this person has, can take, or manages for their vendor team. */
   "person-tasks": ScopeKind.PERSON_TASKS,
   guidelines: ScopeKind.WORKSPACE_GUIDELINES,
 };
@@ -68,7 +68,7 @@ export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
   userName: string;
-  /** Follows one file in one locale. The connection opens with the first one. */
+  /** Follows one file in one locale. The connection opens with the first thing that is followed. */
   subscribe: (
     scope: HarmoniaScopeInput,
     listener: (view: ScopeView) => void,

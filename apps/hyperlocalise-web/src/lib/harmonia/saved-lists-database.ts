@@ -13,36 +13,27 @@
 import { hasIndexedDb, rowsOfOthers } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 
-/** Where the editor keeps the first page of the lists a person opened. */
+/** Where the browser keeps the lists that a person opened: the editor's, and what REST answered. */
 export const SAVED_LISTS_DATABASE = "content-editor";
+/**
+ * Holds every kind of saved list. Another kind goes in here too, and not in a store of its own: that
+ * needs a new version of the database, which a tab with an older build cannot open. Signing out there
+ * would leave the lists in the browser.
+ */
 export const SAVED_LISTS_STORE = "queues";
-/** What REST last answered for the lists outside the editor. */
-export const SAVED_ANSWERS_STORE = "answers";
-const STORES = [SAVED_LISTS_STORE, SAVED_ANSWERS_STORE];
 
+/** Opens the database at the version it has, also when a newer version of the app changed it. */
 export function openSavedLists(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SAVED_LISTS_DATABASE, 2);
+    const request = indexedDB.open(SAVED_LISTS_DATABASE);
     request.onupgradeneeded = () => {
-      const db = request.result;
-      for (const name of STORES)
-        if (!db.objectStoreNames.contains(name))
-          db.createObjectStore(name).createIndex("savedAt", "savedAt");
+      request.result.createObjectStore(SAVED_LISTS_STORE).createIndex("savedAt", "savedAt");
     };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
       resolve(request.result);
     };
-  });
-}
-
-/** Opens the database as it is, also one that a newer version of the app has changed since. */
-function openSavedListsAsTheyAre(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SAVED_LISTS_DATABASE);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
   });
 }
 
@@ -53,7 +44,7 @@ function openSavedListsAsTheyAre(): Promise<IDBDatabase> {
  */
 export async function clearSavedLists(except?: Owner) {
   if (!(await hasIndexedDb(SAVED_LISTS_DATABASE))) return;
-  const db = await openSavedListsAsTheyAre();
+  const db = await openSavedLists();
   try {
     const stores = [...db.objectStoreNames];
     if (stores.length === 0) return;

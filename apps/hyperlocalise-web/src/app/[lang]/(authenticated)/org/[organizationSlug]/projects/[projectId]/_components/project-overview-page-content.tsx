@@ -821,7 +821,7 @@ export function ProjectOverviewPageContent({
         projectId={projectId}
         project={project}
         isProjectLoading={projectQuery.isLoading}
-        isProjectError={projectQuery.isError}
+        isProjectError={projectQuery.isLoadingError}
         isProjectRetrying={projectQuery.isFetching}
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
@@ -829,10 +829,10 @@ export function ProjectOverviewPageContent({
         jobs={jobs}
         openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
-        isJobsError={jobsQuery.isError}
+        isJobsError={jobsQuery.isLoadingError}
         locales={locales}
         isLocaleProgressLoading={localeProgressQuery.isLoading}
-        isLocaleProgressError={localeProgressQuery.isError}
+        isLocaleProgressError={localeProgressQuery.isLoadingError}
         isLocaleProgressRetrying={localeProgressQuery.isFetching}
         onRetryLocaleProgress={() => void localeProgressQuery.refetch()}
         branches={branchesQuery.data ?? []}

@@ -150,13 +150,33 @@ const managedTaskSQL = `exists (
                 where e.job_id = j.id and m.user_id = w.user_id and m.role = 'manager'
                     and t.is_vendor and t.organization_id = w.organization_id)`
 
-// offeredTaskSQL matches a task (the job j) that nobody has and that names the person w or a team of
-// theirs, for a role that they have.
-const offeredTaskSQL = `(j.owner_user_id is null and j.assignment_mode = 'claim' and exists (
-                select 1 from job_audience_entries e
+// offeredTaskSQL matches a task (the job j) that nobody has and that an entry of its audience offers
+// to the person w, for a role that they have. to picks the entry e by whom it names.
+func offeredTaskSQL(to string) string {
+	return `j.owner_user_id is null and j.assignment_mode = 'claim' and j.id in (
+                select e.job_id from job_audience_entries e
                 join organization_memberships o on o.organization_id = w.organization_id and o.user_id = w.user_id
-                where e.job_id = j.id and (e.roles is null or o.role = any(e.roles)) and (e.user_id = w.user_id or e.team_id in (
-                    select m.team_id from team_memberships m where m.user_id = w.user_id))))`
+                where ` + to + ` and (e.roles is null or o.role = any(e.roles)))`
+}
+
+// personTasksSQL is the open tasks that the person w has, can take, or manages, each once. Every way
+// to a task is a lookup of its own, so that it can use the index on its owner or on whom its audience
+// names. One condition with "or" can use none of them, and reads every open task of the workspace.
+var personTasksSQL = func() string {
+	var ways []string
+	for _, way := range []string{
+		`j.owner_user_id = w.user_id`,
+		offeredTaskSQL(`e.user_id = w.user_id`),
+		offeredTaskSQL(`e.team_id in (select m.team_id from team_memberships m where m.user_id = w.user_id)`),
+		managedTaskSQL,
+	} {
+		ways = append(ways, `
+            select j.id, j.xmin::text as version from jobs j
+            where j.organization_id = w.organization_id and j.status in ('queued', 'waiting_for_review') and `+way)
+	}
+	return strings.Join(ways, `
+            union`)
+}()
 
 // listMarksSQL reads the marks of lists, by kind: those of the organizations $1, for files those of
 // the projects $1, and for a person's tasks those of the people $2 in the organizations $1, pair by
@@ -213,10 +233,9 @@ select pg_current_snapshot()::text, o.id::text, md5(concat_ws('|',
 from unnest($1::uuid[]) o(id)`,
 	personTasksList: `
 select pg_current_snapshot()::text, concat(w.organization_id, '/', w.user_id), md5(concat_ws('|',
-    (select concat(count(*), ':', sum(hashtextextended(concat(j.id, ' ', j.xmin), 0)))
-        from jobs j where j.organization_id = w.organization_id and j.status in ('queued', 'waiting_for_review')
-            and not exists (select 1 from external_job_details x where x.job_id = j.id)
-            and (j.owner_user_id = w.user_id or ` + offeredTaskSQL + ` or ` + managedTaskSQL + `)),
+    (select concat(count(*), ':', sum(hashtextextended(concat(t.id, ' ', t.version), 0)))
+        from (` + personTasksSQL + `) t
+        where not exists (select 1 from external_job_details x where x.job_id = t.id)),
     (select concat(count(*), ':', sum(hashtextextended(concat(a.job_id, ' ', a.user_id, ' ', a.xmin), 0)))
         from jobs j join job_task_answers a on a.job_id = j.id
         where j.organization_id = w.organization_id and j.status in ('queued', 'waiting_for_review') and ` + managedTaskSQL + `),

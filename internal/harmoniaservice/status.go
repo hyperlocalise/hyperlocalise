@@ -91,7 +91,9 @@ func (a StatusAuthorizer) Authorize(ctx context.Context, identity harmoniagatewa
 
 // nativeProject is a native project that the person can open, or ErrNotFound.
 func (a Authorizer) nativeProject(ctx context.Context, actor contenteditor.Actor, projectID string) (contenteditor.Project, error) {
-	project, err := (&contenteditor.Editor{Pool: a.Pool}).OwnedProject(ctx, actor, projectID)
+	project, err := harmoniagateway.SharedInPass(ctx, projectKey{actor.OrganizationID, projectID}, func() (contenteditor.Project, error) {
+		return (&contenteditor.Editor{Pool: a.Pool}).OwnedProject(ctx, actor, projectID)
+	})
 	var missing *contenteditor.Error
 	switch {
 	case errors.As(err, &missing) && missing.Code == "project_not_found":

@@ -17,6 +17,8 @@ import { render } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
 import { SyncedLists } from "./synced-lists";
 
 const page = vi.hoisted(() => ({
@@ -26,7 +28,7 @@ const page = vi.hoisted(() => ({
     list: string;
     projectId?: string;
     enabled?: boolean;
-    onChange: () => Promise<unknown>;
+    onChange: (liveSince?: number) => Promise<unknown>;
   }[],
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.pathname }));
@@ -114,6 +116,38 @@ describe("SyncedLists", () => {
     await done;
     expect(queryClient.getQueryData(KEYS[0])).toEqual(["After the change"]);
     expect(queryFn).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("does not repeat a read that began after the list went live", async () => {
+    const { projects, readAgain, queryClient } = open("/org/acme/projects");
+    const liveSince = Date.now();
+    queryClient.setQueryData(KEYS[0], [], { updatedAt: liveSince + 1 });
+    queryClient.setQueryData(KEYS[2], [], { updatedAt: liveSince - 1 });
+    await projects.onChange(liveSince);
+    expect(readAgain()).toEqual([KEYS[2]]);
+    await projects.onChange();
+    expect(readAgain()).toEqual([KEYS[0], KEYS[2]]);
+  });
+
+  it.each([
+    [503, false],
+    [403, true],
+    [404, true],
+  ])("a read that fails with %i counts as read: %s", async (status, isRead) => {
+    const { projects, queryClient } = open("/org/acme/projects");
+    const error = new Error("No", {
+      cause: new GoSvcClientError({ code: "no", message: "No", status }),
+    });
+    const queryFn = () => Promise.reject<string[]>(error);
+    const stop = new QueryObserver<string[]>(queryClient, {
+      queryKey: KEYS[0],
+      queryFn,
+      retry: false,
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    if (isRead) await projects.onChange();
+    else await expect(projects.onChange()).rejects.toBe(error);
     stop();
   });
 

@@ -380,7 +380,7 @@ export function TranslateConfirmDialog({
           </Rows>
         </Box>
       </OptionRow>
-      {filesQuery.isError ? (
+      {filesQuery.isLoadingError ? (
         <LoadError
           size="compact"
           title={filesQuery.error.message}

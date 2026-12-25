@@ -188,8 +188,9 @@ export enum ScopeKind {
   WORKSPACE_TASKS = 6,
 
   /**
-   * Whether a task that was given or offered to one person changed. Only that
-   * person may follow it, a vendor included. It sets user_id, not project_id.
+   * Whether a task that one person has, can take, or manages for their vendor
+   * team changed. Only that person may follow it, a vendor included. It sets
+   * user_id, not project_id.
    *
    * @generated from enum value: SCOPE_KIND_PERSON_TASKS = 7;
    */

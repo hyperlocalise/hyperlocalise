@@ -18,7 +18,12 @@ import { useEffect } from "react";
 import { useIntl } from "react-intl";
 
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
-import { isProviderQuery, keepAnswers, SavedAnswers } from "@/lib/harmonia/saved-answers";
+import {
+  isProviderQuery,
+  isRefused,
+  keepAnswers,
+  SavedAnswers,
+} from "@/lib/harmonia/saved-answers";
 import { useListChanges } from "@/lib/harmonia/use-list-changes";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
@@ -69,24 +74,33 @@ export function SyncedLists({
     });
   }, [organizationSlug, queryClient, reads, uiLocale]);
 
+  /** Rejects when a list that a page shows could not be read. */
   const readAgain = async (
     queryKey: QueryKey,
-    predicate: (query: Query) => boolean = (query) => !isProviderQuery(query.queryKey),
+    liveSince: number | undefined,
+    isIncluded: (query: Query) => boolean = (query) => !isProviderQuery(query.queryKey),
   ) => {
-    const queries = { queryKey, predicate };
+    const isDue = ({ state }: Query) => liveSince === undefined || state.dataUpdatedAt <= liveSince;
+    const queries = { queryKey, predicate: (query: Query) => isIncluded(query) && isDue(query) };
     // A read that is under way may have missed the change, so it finishes and another follows.
     const wasReading = queryClient.isFetching(queries) > 0;
     await queryClient.invalidateQueries(queries, { cancelRefetch: false });
     if (wasReading) await queryClient.invalidateQueries(queries, { cancelRefetch: false });
+    // Invalidating succeeds also when the read fails. A refusal is an answer: asking again is no use.
+    const failed = queryClient
+      .getQueryCache()
+      .findAll({ ...queries, type: "active" })
+      .find(({ state }) => state.status === "error" && !isRefused(state.error));
+    if (failed) throw failed.state.error;
   };
   useListChanges({
     list: "projects",
     enabled: !isVendor,
-    onChange: () =>
+    onChange: (liveSince) =>
       Promise.all([
-        readAgain(["translation-projects", organizationSlug]),
-        readAgain(["translation-project", organizationSlug]),
-        readAgain(["guideline-assignment-projects", organizationSlug]),
+        readAgain(["translation-projects", organizationSlug], liveSince),
+        readAgain(["translation-project", organizationSlug], liveSince),
+        readAgain(["guideline-assignment-projects", organizationSlug], liveSince),
       ]),
   });
   const hasNativeProject =
@@ -95,26 +109,33 @@ export function SyncedLists({
     list: "files",
     projectId,
     enabled: hasNativeProject,
-    onChange: () =>
-      Promise.all(FILE_QUERIES.map((root) => readAgain([root, organizationSlug, projectId]))),
+    onChange: (liveSince) =>
+      Promise.all(
+        FILE_QUERIES.map((root) => readAgain([root, organizationSlug, projectId], liveSince)),
+      ),
   });
   useListChanges({
     list: "progress",
     projectId,
     enabled: hasNativeProject,
-    onChange: () =>
-      Promise.all(PROGRESS_QUERIES.map((root) => readAgain([root, organizationSlug, projectId]))),
+    onChange: (liveSince) =>
+      Promise.all(
+        PROGRESS_QUERIES.map((root) => readAgain([root, organizationSlug, projectId], liveSince)),
+      ),
   });
   useListChanges({
     list: isVendor ? "person-tasks" : "tasks",
-    onChange: () => Promise.all(TASK_QUERIES.map((root) => readAgain([root, organizationSlug]))),
+    onChange: (liveSince) =>
+      Promise.all(TASK_QUERIES.map((root) => readAgain([root, organizationSlug], liveSince))),
   });
   useListChanges({
     list: "guidelines",
     enabled: !isVendor,
     // A project of another system has its guidelines here all the same.
-    onChange: () =>
-      Promise.all(GUIDELINE_QUERIES.map((root) => readAgain([root, organizationSlug], () => true))),
+    onChange: (liveSince) =>
+      Promise.all(
+        GUIDELINE_QUERIES.map((root) => readAgain([root, organizationSlug], liveSince, () => true)),
+      ),
   });
 
   return null;

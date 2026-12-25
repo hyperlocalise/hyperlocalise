@@ -10,14 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryCache, QueryClient, QueryKey } from "@tanstack/react-query";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { Owner } from "./replica";
 import { SavedLists } from "./saved-lists";
-import { SAVED_ANSWERS_STORE } from "./saved-lists-database";
 
 /**
  * Raise this when the data of a query in {@link SAVED_QUERIES} changes its shape. What browsers
@@ -56,14 +55,26 @@ export type SavedAnswer = { data: unknown };
 
 export class SavedAnswers extends SavedLists<SavedAnswer> {
   constructor(owner: Owner) {
-    super(owner, SAVED_ANSWERS_STORE, MAX_SAVED_ANSWERS);
+    super(owner, MAX_SAVED_ANSWERS, "answer");
   }
 }
 
 /** Whether REST said that the person may not read this, or that it is gone. */
-function isRefused(error: unknown): boolean {
+export function isRefused(error: unknown): boolean {
   if (error instanceof GoSvcClientError) return error.status === 403 || error.status === 404;
   return error instanceof Error && error.cause !== undefined && isRefused(error.cause);
+}
+
+/** Queries that show an earlier visit's answer, which REST has not confirmed. */
+const unconfirmed = new WeakSet<Query>();
+
+/**
+ * Whether a query shows an earlier visit's answer while REST is asked for the present one. The query
+ * itself cannot tell: to it, a saved answer is as good as one that it fetched.
+ */
+export function isUnconfirmed(cache: QueryCache, queryHash: string) {
+  const query = cache.get(queryHash);
+  return query !== undefined && query.state.fetchStatus === "fetching" && unconfirmed.has(query);
 }
 
 /**
@@ -84,8 +95,6 @@ export function keepAnswers({
   uiLocale: string;
 }) {
   let isStopped = false;
-  /** Queries that show an earlier visit's answer, which REST has not confirmed. */
-  const unconfirmed = new WeakSet<Query>();
   const isKept = ({ queryKey }: Query) =>
     SAVED_QUERIES.has(queryKey[0]) &&
     queryKey[1] === organizationSlug &&

@@ -12,7 +12,7 @@
  */
 import { hasIndexedDb, ownerRange } from "./indexed-db-replica";
 import type { Owner } from "./replica";
-import { openSavedLists, SAVED_LISTS_DATABASE } from "./saved-lists-database";
+import { openSavedLists, SAVED_LISTS_DATABASE, SAVED_LISTS_STORE } from "./saved-lists-database";
 import { hasSignedOut } from "./saved-rows";
 
 /** A list with when it was saved, in milliseconds since 1970. */
@@ -27,9 +27,10 @@ export class SavedLists<List extends object> {
 
   constructor(
     private readonly owner: Owner,
-    private readonly store: string,
-    /** Lists kept per browser. The one saved longest ago goes first. */
+    /** Lists of this kind kept per browser. The one saved longest ago goes first. */
     private readonly limit: number,
+    /** Sets these lists apart from the others in the store. The editor's have no kind. */
+    private readonly kind?: string,
   ) {}
 
   private open() {
@@ -38,14 +39,24 @@ export class SavedLists<List extends object> {
   }
 
   private key(listId: string) {
-    return [this.owner.userId, this.owner.organizationId, listId];
+    const { userId, organizationId } = this.owner;
+    return [userId, organizationId, ...(this.kind ? [this.kind] : []), listId];
+  }
+
+  /** Whether a key is of a list of this kind, anyone's. */
+  private isOfKind(key: IDBValidKey) {
+    if (!Array.isArray(key)) return false;
+    return this.kind ? key.length === 4 && key[2] === this.kind : key.length === 3;
   }
 
   async load(listId: string): Promise<Saved<List> | undefined> {
     try {
       const db = await this.open();
       return await new Promise((resolve, reject) => {
-        const request = db.transaction(this.store).objectStore(this.store).get(this.key(listId));
+        const request = db
+          .transaction(SAVED_LISTS_STORE)
+          .objectStore(SAVED_LISTS_STORE)
+          .get(this.key(listId));
         request.onsuccess = () => resolve(request.result as Saved<List> | undefined);
         request.onerror = () => reject(request.error);
       });
@@ -60,17 +71,10 @@ export class SavedLists<List extends object> {
     await this.write((store) => {
       const record: Saved<List> = { ...list, savedAt: Date.now() };
       store.put(record, this.key(listId));
-      const count = store.count();
-      count.onsuccess = () => {
-        let extra = count.result - this.limit;
-        if (extra <= 0) return;
-        const oldest = store.index("savedAt").openCursor();
-        oldest.onsuccess = () => {
-          const cursor = oldest.result;
-          if (!cursor || extra-- <= 0) return;
-          cursor.delete();
-          cursor.continue();
-        };
+      const oldestFirst = store.index("savedAt").getAllKeys();
+      oldestFirst.onsuccess = () => {
+        const keys = oldestFirst.result.filter((key) => this.isOfKind(key));
+        for (const key of keys.slice(0, Math.max(0, keys.length - this.limit))) store.delete(key);
       };
     });
   }
@@ -80,7 +84,7 @@ export class SavedLists<List extends object> {
     await this.write((store) => void store.delete(this.key(listId)));
   }
 
-  /** Forgets every list of this person in this workspace. */
+  /** Forgets every list of this person in this workspace, of every kind. */
   async clear() {
     if (await hasIndexedDb(SAVED_LISTS_DATABASE)) {
       await this.write((store) => void store.delete(ownerRange(this.owner)));
@@ -91,10 +95,10 @@ export class SavedLists<List extends object> {
     try {
       const db = await this.open();
       await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(this.store, "readwrite");
+        const tx = db.transaction(SAVED_LISTS_STORE, "readwrite");
         tx.oncomplete = () => resolve();
         tx.onabort = () => reject(tx.error);
-        change(tx.objectStore(this.store));
+        change(tx.objectStore(SAVED_LISTS_STORE));
       });
     } catch {
       // The list still loads from the server.

@@ -24,6 +24,7 @@ import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-con
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadingError } from "@/lib/loading-error";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -118,7 +119,12 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       links={links}
       provider={provider}
       nativeProjects={nativeProjectsQuery.data ?? EMPTY_PROJECTS}
-      nativeQuery={nativeProjectsQuery}
+      nativeQuery={{
+        isLoading: nativeProjectsQuery.isLoading,
+        isError: nativeProjectsQuery.isLoadingError,
+        isSuccess: nativeProjectsQuery.data !== undefined,
+        error: loadingError(nativeProjectsQuery),
+      }}
       tms={{
         isKnown: activeTmsProviderQuery.isSuccess,
         isConnected: Boolean(activeTmsProvider),

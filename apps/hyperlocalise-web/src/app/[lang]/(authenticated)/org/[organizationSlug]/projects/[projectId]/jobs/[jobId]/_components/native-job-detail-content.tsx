@@ -45,6 +45,7 @@ import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-ap
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadingError } from "@/lib/loading-error";
 import {
   buildJobContentEditorHref,
   canOpenJobContentEditor,
@@ -1035,7 +1036,7 @@ export function NativeJobDetailContent({
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}
         isLoading={jobQuery.isLoading || taskNoLongerOpen}
-        error={jobQuery.isError ? jobQuery.error : undefined}
+        error={loadingError(jobQuery) ?? undefined}
         description={description}
         canEditDescription={isNativeEditable}
         renderDescriptionField={

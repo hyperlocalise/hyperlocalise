@@ -22,6 +22,7 @@ import { emptyCache } from "./replica";
 import {
   LIST_REFRESH_INTERVAL_MS,
   LIST_REFRESH_SPREAD_MS,
+  LIST_RETRY_MAX_MS,
   PROGRESS_REFRESH_INTERVAL_MS,
   useListChanges,
 } from "./use-list-changes";
@@ -161,6 +162,53 @@ describe("useListChanges", () => {
     finish();
     await wait(3 * LIST_REFRESH_INTERVAL_MS);
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again after a failure, less and less often, until it succeeds", async () => {
+    const onChange = vi.fn().mockRejectedValue(new Error("away"));
+    renderHook(() => useListChanges({ list: "projects", onChange }));
+    publish("", "1");
+    await wait(0);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    let pause = LIST_REFRESH_INTERVAL_MS;
+    for (let reads = 1; reads < 9; reads++) {
+      pause = Math.min(2 * pause, LIST_RETRY_MAX_MS);
+      await wait(pause - 1);
+      expect(onChange).toHaveBeenCalledTimes(reads);
+      await wait(1);
+      expect(onChange).toHaveBeenCalledTimes(reads + 1);
+    }
+    expect(pause).toBe(LIST_RETRY_MAX_MS);
+
+    onChange.mockResolvedValue(undefined);
+    await wait(LIST_RETRY_MAX_MS);
+    expect(onChange).toHaveBeenCalledTimes(10);
+    await wait(2 * LIST_RETRY_MAX_MS);
+    expect(onChange).toHaveBeenCalledTimes(10);
+    // It is as quick as before.
+    publish("", "2");
+    await wait(0);
+    expect(onChange).toHaveBeenCalledTimes(11);
+  });
+
+  it("says since when the list is unchanged, and only while it is", async () => {
+    const onChange = vi.fn();
+    renderHook(() => useListChanges({ list: "projects", onChange }));
+    const liveSince = Date.now();
+    publish("", "1");
+    await wait(0);
+    expect(onChange).toHaveBeenLastCalledWith(liveSince);
+    publish("", "2");
+    await wait(LIST_REFRESH_INTERVAL_MS);
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+
+    // Away and back, it may have changed while nobody told this page.
+    publish("", "2", "unavailable");
+    await wait(60_000);
+    const liveAgain = Date.now();
+    publish("", "3");
+    await wait(0);
+    expect(onChange).toHaveBeenLastCalledWith(liveAgain);
   });
 
   it("waits a random time, so that not every page reads at once", async () => {

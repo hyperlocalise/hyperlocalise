@@ -15,13 +15,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fakeLists is a database whose reads take as long as the slowest list in them.
+// fakeLists is a database whose reads take as long as the slowest list in them, and each for every list.
 type fakeLists struct {
 	mu    sync.Mutex
 	marks map[string]string
 	takes map[string]time.Duration
+	each  time.Duration
 	err   error
 	reads [][]string
+	// timeouts counts the reads that were given up.
+	timeouts int
 }
 
 func (f *fakeLists) change(run func()) {
@@ -38,11 +41,13 @@ func (f *fakeLists) read(ctx context.Context, _ string, lists []string) (statusR
 		reading.marks[list] = map[statusKey]string{{kindList, list}: f.marks[list]}
 		takes = max(takes, f.takes[list])
 	}
+	takes += time.Duration(len(lists)) * f.each
 	f.mu.Unlock()
 	select {
 	case <-time.After(takes):
 		return reading, err
 	case <-ctx.Done():
+		f.change(func() { f.timeouts++ })
 		return statusReading{}, fmt.Errorf("read: %w", ctx.Err())
 	}
 }
@@ -178,5 +183,42 @@ func TestListsAreNotSplitWhenTheDatabaseIsAway(t *testing.T) {
 		})
 		require.True(t, changedWithin(one, defaultListTiming.poll))
 		require.True(t, changedWithin(two, 0))
+	})
+}
+
+// A group that is slow for its size, and not for one list, must not time out again in every poll.
+func TestALargeGroupKeepsTheSizeThatFits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const count = 100
+		lists := &fakeLists{marks: map[string]string{}, takes: map[string]time.Duration{}}
+		w := watchLists(t, lists)
+		var last harmoniagateway.FeedSubscription
+		for i := range count {
+			last = followList(t, w, projectFiles(fmt.Sprintf("p%d", i)))
+		}
+		// All of them take 3 s, half of them 1.5 s.
+		lists.change(func() { lists.each = 30 * time.Millisecond })
+		time.Sleep(20 * time.Second) // finds the size
+		lists.change(func() {
+			require.Positive(t, lists.timeouts)
+			lists.reads, lists.timeouts = nil, 0
+		})
+		time.Sleep(time.Minute)
+		lists.change(func() {
+			require.Zero(t, lists.timeouts, "the next polls start with the size that fitted")
+			require.NotEmpty(t, lists.reads)
+			for _, read := range lists.reads {
+				require.Greater(t, len(read), 1, "no list is slow by itself")
+			}
+			lists.marks[fmt.Sprintf("files/p%d", count-1)] = "new"
+		})
+		require.True(t, changedWithin(last, 2*(defaultListTiming.poll+3*time.Second)), "every list is still read")
+
+		lists.change(func() { lists.each = time.Millisecond })
+		time.Sleep(time.Minute)
+		lists.change(func() {
+			require.Len(t, lists.reads[len(lists.reads)-1], count, "quick again, they are read together")
+			require.Zero(t, lists.timeouts)
+		})
 	})
 }

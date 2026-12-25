@@ -43,8 +43,9 @@ const (
 	// Whether any of the workspace's tasks changed. It leaves out project_id too.
 	// Vendors are refused.
 	ScopeKind_SCOPE_KIND_WORKSPACE_TASKS ScopeKind = 6
-	// Whether a task that was given or offered to one person changed. Only that
-	// person may follow it, a vendor included. It sets user_id, not project_id.
+	// Whether a task that one person has, can take, or manages for their vendor
+	// team changed. Only that person may follow it, a vendor included. It sets
+	// user_id, not project_id.
 	ScopeKind_SCOPE_KIND_PERSON_TASKS ScopeKind = 7
 	// Whether the workspace's guidelines, or the projects they apply to, changed.
 	// It leaves out project_id too.

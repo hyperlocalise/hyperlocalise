@@ -1563,7 +1563,6 @@ function isCorrected(cached: Target, record: Translation) {
   );
 }
 
-/** Whether a change can move the percentages, which weigh the source words by status. */
 function changedCommentKeys(
   previous: ReadonlyMap<string, Comment> | undefined,
   next: ReadonlyMap<string, Comment>,

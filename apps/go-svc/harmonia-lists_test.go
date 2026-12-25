@@ -185,6 +185,27 @@ func TestHarmoniaTaskMarks(t *testing.T) {
 	check("taken by someone else", true, true, func() { exec(`update jobs set owner_user_id = $2 where id = $1`, nobody, other) })
 	check("then changed by them", true, false, func() { exec(`update jobs set due_at = now() where id = $1`, nobody) })
 	check("a project renamed", true, false, func() { exec(`update projects set name = 'Renamed' where id = $1`, f.scope.ProjectID) })
+
+	// Offered to a team, and then to a vendor team that the person manages.
+	team, vendors := f.scope.MustTeam(t, "design", "Design", "member"), f.scope.MustTeam(t, "acme", "Acme", "member")
+	exec(`update teams set is_vendor = true where id = $1`, vendors)
+	var offered, managed string
+	check("a task that others can take", true, false, func() {
+		offered, managed = f.mustTask(t, taskSeed{owner: &other}), f.mustTask(t, taskSeed{owner: &other})
+		exec(`update jobs set owner_user_id = null, assignment_mode = 'claim' where id = $1`, offered)
+	})
+	check("offered to their team for another role", true, false, func() {
+		exec(`insert into job_audience_entries (organization_id, job_id, kind, team_id, roles) values ($1, $2, 'team', $3, '{translator}')`,
+			f.scope.OrganizationID, offered, team)
+	})
+	check("offered to their team", true, true, func() { exec(`update job_audience_entries set roles = null where job_id = $1`, offered) })
+	check("a vendor team's task", true, false, func() {
+		exec(`insert into job_audience_entries (organization_id, job_id, kind, team_id) values ($1, $2, 'team', $3)`, f.scope.OrganizationID, managed, vendors)
+	})
+	check("whose manager they become", false, true, func() {
+		exec(`update team_memberships set role = 'manager' where team_id = $1 and user_id = $2`, vendors, f.scope.UserID)
+	})
+	check("a due date of it", true, true, func() { exec(`update jobs set due_at = now() where id = $1`, managed) })
 	check("done", true, true, func() { exec(`update jobs set status = 'succeeded' where id = $1`, mine) })
 	check("a copy of another system's job", false, false, func() {
 		tx, err := f.scope.Pool.Begin(t.Context())

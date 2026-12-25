@@ -39,6 +39,7 @@ go_library(
 go_test(
     name = "harmoniaservice_test",
     srcs = [
+        "access_test.go",
         "language_test.go",
         "list-watch_test.go",
         "lists_test.go",
@@ -47,6 +48,7 @@ go_test(
     ],
     embed = [":harmoniaservice"],
     deps = [
+        "//internal/contenteditor",
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
         "//proto/harmonia/v1:harmonia",

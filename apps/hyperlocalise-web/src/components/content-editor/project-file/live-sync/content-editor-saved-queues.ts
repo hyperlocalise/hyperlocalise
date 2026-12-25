@@ -13,7 +13,6 @@
 import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
 import type { Owner } from "@/lib/harmonia/replica";
 import { SavedLists } from "@/lib/harmonia/saved-lists";
-import { SAVED_LISTS_STORE } from "@/lib/harmonia/saved-lists-database";
 
 import type { ProjectFileContentEditorQueuePage } from "../project-file-content-editor-api";
 
@@ -29,6 +28,6 @@ export type ContentEditorSavedQueue = {
 /** Keeps the first page of each list a person opened in the editor. */
 export class ContentEditorSavedQueues extends SavedLists<ContentEditorSavedQueue> {
   constructor(owner: Owner) {
-    super(owner, SAVED_LISTS_STORE, MAX_SAVED_QUEUES);
+    super(owner, MAX_SAVED_QUEUES);
   }
 }

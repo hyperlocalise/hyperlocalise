@@ -916,12 +916,12 @@ export function JobContentEditorPageContent({
     );
   }
 
-  if (targetFileQuery.isError || projectQuery.isError) {
+  if (targetFileQuery.isError || projectQuery.isLoadingError) {
     return (
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
-            {projectQuery.error instanceof Error
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : targetFileQuery.error instanceof Error
                 ? targetFileQuery.error.message

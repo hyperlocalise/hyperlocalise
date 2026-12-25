@@ -10,14 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { QueryClient } from "@tanstack/react-query";
+import { hashKey, QueryClient } from "@tanstack/react-query";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import type { Owner } from "./replica";
-import { keepAnswers, SavedAnswers } from "./saved-answers";
+import { isUnconfirmed, keepAnswers, SavedAnswers } from "./saved-answers";
 import { clearSavedRows } from "./saved-rows";
 
 const alice: Owner = { userId: "alice", organizationId: "org" };
@@ -73,8 +73,10 @@ describe("saved answers", () => {
     const state = page.getQueryState(PROJECTS);
     expect(state).toMatchObject({ status: "success", fetchStatus: "fetching" });
     expect(state?.dataUpdatedAt).toBeLessThan(Date.now());
+    expect(isUnconfirmed(page.getQueryCache(), hashKey(PROJECTS))).toBe(true);
     answer(["Website", "App"]);
     await read;
+    expect(isUnconfirmed(page.getQueryCache(), hashKey(PROJECTS))).toBe(false);
     expect(shown(page)).toEqual(["Website", "App"]);
   });
 

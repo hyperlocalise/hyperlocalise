@@ -114,7 +114,7 @@ function savedAnswers(page: Page, { organizationId }: { organizationId: string }
       opening.onerror = () => reject(opening.error);
       opening.onsuccess = () => {
         const database = opening.result;
-        const reading = database.transaction("answers").objectStore("answers").getAllKeys();
+        const reading = database.transaction("queues").objectStore("queues").getAllKeys();
         reading.onerror = () => reject(reading.error);
         reading.onsuccess = () => {
           database.close();
@@ -122,11 +122,11 @@ function savedAnswers(page: Page, { organizationId }: { organizationId: string }
         };
       };
     });
-    // A key is [user, workspace, id], and an id is [version, language, query].
+    // An answer's key is [user, workspace, "answer", id], and an id is [version, language, query].
     return (keys as string[][])
-      .filter((key) => key[1] === workspace)
+      .filter((key) => key[1] === workspace && key[2] === "answer")
       .map((key) => {
-        const [, , query] = JSON.parse(key[2]!) as string[];
+        const [, , query] = JSON.parse(key[3]!) as string[];
         return (JSON.parse(query!) as string[])[0]!;
       });
   }, organizationId);

@@ -60,6 +60,7 @@ import {
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useIsUnconfirmed } from "@/lib/harmonia/use-is-unconfirmed";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -88,7 +89,11 @@ import type {
   ContentEditorQueueSort,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 
-import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
+import {
+  ProjectPageShell,
+  translationProjectQueryKey,
+  useProjectPageQuery,
+} from "../../_components/project-page-shell";
 import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";
 import {
   fetchProjectFiles,
@@ -209,8 +214,14 @@ function ProjectFileContentEditorPageContentInner({
     highlightLocale,
   });
 
+  const filesQueryKey = projectFilesQueryKey(
+    organizationSlug,
+    projectId,
+    PROJECT_FILES_MAX_LIMIT,
+    branch,
+  );
   const filesQuery = useQuery({
-    queryKey: projectFilesQueryKey(organizationSlug, projectId, PROJECT_FILES_MAX_LIMIT, branch),
+    queryKey: filesQueryKey,
     queryFn: () =>
       fetchProjectFiles(
         goSvcClient,
@@ -242,12 +253,16 @@ function ProjectFileContentEditorPageContentInner({
 
   const canUseAllFiles = contentEditorAllFilesEnabled;
   // With Harmonia, a page starts with what an earlier visit loaded. That is good to look at, but not
-  // to choose a file or a language by, or to say that a file is missing.
+  // to choose a file or a language by, or to say that a file is missing. The same goes for what
+  // another page loaded, and for the files of another list that stand in for these.
   const keepsAnswers = useHarmoniaReads() !== null;
+  const isProjectSaved = useIsUnconfirmed(translationProjectQueryKey(organizationSlug, projectId));
+  const areFilesSaved = useIsUnconfirmed(filesQueryKey);
   const isProjectUnconfirmed =
-    keepsAnswers && projectQuery.isFetching && !projectQuery.isFetchedAfterMount;
+    isProjectSaved ||
+    (keepsAnswers && projectQuery.isFetching && !projectQuery.isFetchedAfterMount);
   const areFilesUnconfirmed =
-    keepsAnswers && filesQuery.isFetching && !filesQuery.isFetchedAfterMount;
+    areFilesSaved || (keepsAnswers && filesQuery.isFetching && !filesQuery.isFetchedAfterMount);
 
   useEffect(() => {
     if (!allFiles || canUseAllFiles || !projectQuery.data) {
@@ -381,12 +396,13 @@ function ProjectFileContentEditorPageContentInner({
     );
   }
 
-  if (projectQuery.isError || (!canOpenFromUrlIdentity && filesQuery.isError)) {
+  // Not when a read in the background fails: that must not close the editor on someone who types.
+  if (projectQuery.isLoadingError || (!canOpenFromUrlIdentity && filesQuery.isLoadingError)) {
     return (
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
-            {projectQuery.error instanceof Error
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : filesQuery.error instanceof Error
                 ? filesQuery.error.message

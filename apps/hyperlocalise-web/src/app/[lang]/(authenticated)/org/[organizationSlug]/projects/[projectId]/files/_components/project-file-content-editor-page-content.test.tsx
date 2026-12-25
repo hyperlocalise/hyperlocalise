@@ -12,11 +12,13 @@
  */
 // @vitest-environment happy-dom
 
+import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { keepAnswers } from "@/lib/harmonia/saved-answers";
 
 import { createProjectFileRecord } from "./project-files.fixture";
 
@@ -27,7 +29,9 @@ const {
   ProjectFileContentEditorWorkspaceMock,
   projectFilesTreeMock,
   routerPushMock,
+  harmonia,
 } = vi.hoisted(() => ({
+  harmonia: { reads: null as object | null },
   routerPushMock: vi.fn(),
   useProjectPageQueryMock: vi.fn(),
   fetchProjectFilesMock: vi.fn(),
@@ -94,7 +98,7 @@ vi.mock("../../_components/project-page-shell", async (importOriginal) => {
 vi.mock("./project-files-tree-panel", () => ({
   fetchProjectFiles: (...args: unknown[]) => fetchProjectFilesMock(...args),
   findCachedProjectFiles: vi.fn(() => undefined),
-  projectFilesQueryKey: () => ["project-files"],
+  projectFilesQueryKey: () => ["project-files", "acme"],
   fetchProjectFileProgress: vi.fn(async () => []),
   projectFileProgressQueryKey: () => ["project-file-progress"],
   fetchProjectHiddenFileIds: vi.fn(async () => new Set()),
@@ -102,6 +106,11 @@ vi.mock("./project-files-tree-panel", () => ({
   markHiddenProjectFiles: (files: unknown[]) => files,
   sortFilesByPath: (files: unknown[]) => files,
   PROJECT_FILES_MAX_LIMIT: 1000,
+}));
+
+vi.mock("@/lib/harmonia/harmonia-provider", async (load) => ({
+  ...(await load<typeof import("@/lib/harmonia/harmonia-provider")>()),
+  useHarmoniaReads: () => harmonia.reads,
 }));
 
 vi.mock("next/navigation", async () => {
@@ -674,5 +683,107 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
     expect(localStorage.getItem("job-content-editor-repository:acme:proj_1:en-US.json")).toBe(
       "github:acme/docs",
     );
+  });
+});
+
+describe("ProjectFileContentEditorPageContent with lists that are read again", () => {
+  const MISSING = "This source file is not in the project file list anymore.";
+  let queryClient: QueryClient;
+  const open = () =>
+    render(
+      <ContentEditorTestProviders queryClient={queryClient}>
+        <ProjectFileContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          sourcePath="en-US.json"
+          highlightLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockReadyProjectQuery();
+    mockRepositories([]);
+    vi.stubGlobal("localStorage", createLocalStorageMock());
+  });
+  afterEach(() => {
+    harmonia.reads = null;
+    vi.unstubAllGlobals();
+  });
+
+  it("does not call a new file missing because an earlier visit's list lacks it", async () => {
+    harmonia.reads = {};
+    let showSaved: (saved: { data: unknown; savedAt: number }) => void = () => {};
+    const answers = {
+      load: (id: string) =>
+        id.includes("project-files")
+          ? new Promise<{ data: unknown; savedAt: number }>((resolve) => (showSaved = resolve))
+          : Promise.resolve(undefined),
+      save: async () => {},
+      remove: async () => {},
+    };
+    const stop = keepAnswers({ queryClient, answers, organizationSlug: "acme", uiLocale: "en" });
+    let answer: (files: unknown[]) => void = () => {};
+    fetchProjectFilesMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    open();
+    // The saved list comes after the page has mounted, while REST has not answered.
+    await act(async () => {
+      showSaved({ data: [pricingFile], savedAt: 1 });
+      // The page hears of it in a later task.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(queryClient.getQueryData(["project-files", "acme"])).toEqual([pricingFile]);
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+
+    await act(async () => answer([pricingFile, enUsFile]));
+    expect(await screen.findByTestId("content-editor-workspace")).toHaveAttribute(
+      "data-source-path",
+      "en-US.json",
+    );
+    stop();
+  });
+
+  it("says that a file is missing once REST confirms it", async () => {
+    harmonia.reads = {};
+    fetchProjectFilesMock.mockResolvedValue([pricingFile]);
+    open();
+    expect(await screen.findByText(MISSING)).toBeInTheDocument();
+  });
+
+  it("stays open when a read in the background fails", async () => {
+    fetchProjectFilesMock.mockResolvedValueOnce([enUsFile]);
+    const { rerender } = open();
+    const editor = await screen.findByTestId("content-editor-workspace");
+    fetchProjectFilesMock.mockRejectedValue(new Error("Files are away"));
+    await act(() => queryClient.invalidateQueries({ queryKey: ["project-files", "acme"] }));
+    expect(queryClient.getQueryState(["project-files", "acme"])?.status).toBe("error");
+
+    // The project's query failed in the same way: it has its data, and an error.
+    useProjectPageQueryMock.mockReturnValue({
+      ...useProjectPageQueryMock(),
+      isError: true,
+      isLoadingError: false,
+      isSuccess: false,
+      error: new Error("The project is away"),
+    });
+    rerender(
+      <ContentEditorTestProviders queryClient={queryClient}>
+        <ProjectFileContentEditorPageContent
+          organizationSlug="acme"
+          projectId="proj_1"
+          sourcePath="en-US.json"
+          highlightLocale="vi"
+        />
+      </ContentEditorTestProviders>,
+    );
+    expect(screen.getByTestId("content-editor-workspace")).toBe(editor);
+    expect(screen.queryByText(/ away$/)).not.toBeInTheDocument();
+  });
+
+  it("shows the error when the files never loaded", async () => {
+    fetchProjectFilesMock.mockRejectedValue(new Error("Files are away"));
+    open();
+    expect(await screen.findByText("Files are away")).toBeInTheDocument();
   });
 });

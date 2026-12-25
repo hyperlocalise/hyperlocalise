@@ -1,6 +1,7 @@
 package harmoniaservice
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -104,6 +105,9 @@ type listReader struct {
 	read          func(ctx context.Context, lists []string) (statusReading, error)
 	timing        listTiming
 	groups, alone chan struct{} // one place for each read that may run, shared by every kind
+	// groupSize is how many lists fit in one read, or 0 when all of them do. Only readAll uses it,
+	// and one poll runs at a time.
+	groupSize int
 
 	mu   sync.Mutex
 	slow map[string]*slowList
@@ -150,37 +154,56 @@ func (r *listReader) readAll(ctx context.Context, lists []string) (statusReading
 	if len(quick) == 0 {
 		return out, nil
 	}
-	return out, r.readGroup(ctx, quick, &out, now.Add(r.timing.search))
+	return out, r.readGroups(ctx, quick, &out, now.Add(r.timing.search))
 }
 
-// readGroup adds the lists' marks to out. A group that takes too long is read in halves, one after
-// the other, down to the lists that are slow. When the search takes too long as well, the next
-// poll goes on without those that were found.
-func (r *listReader) readGroup(ctx context.Context, lists []string, out *statusReading, until time.Time) error {
-	reading, isTimeout, err := r.timed(ctx, r.groups, r.timing.group, lists)
-	switch {
-	case err == nil:
-		maps.Copy(out.marks, reading.marks)
-		out.cursor = reading.cursor
-		return nil
-	case !isTimeout:
-		return err
-	case len(lists) == 1:
-		kind, owner, _ := strings.Cut(lists[0], "/")
-		slog.WarnContext(ctx, "harmonia_list_slow", "list", kind, "owner_id", owner)
-		out.failed[lists[0]] = err
-		r.mu.Lock()
-		r.slow[lists[0]] = &slowList{err: err, followed: time.Now()}
-		r.mu.Unlock()
-		return nil
-	case time.Now().After(until):
-		return err
+// readGroups adds the lists' marks to out. It reads as many lists together as fitted in the limit
+// before. A group that takes too long is tried again at half the size, down to the lists that are slow
+// by themselves. When that search takes too long as well, the next poll goes on from the size it
+// came to, without the slow lists that were found.
+func (r *listReader) readGroups(ctx context.Context, lists []string, out *statusReading, until time.Time) error {
+	count := len(lists)
+	started := cmp.Or(r.groupSize, count)
+	size, fitted := started, 0
+	var longest time.Duration
+	hasTimeout := false
+	for len(lists) > 0 {
+		n := min(size, len(lists))
+		reading, isTimeout, err := r.timed(ctx, r.groups, r.timing.group, lists[:n])
+		switch {
+		case err == nil:
+			maps.Copy(out.marks, reading.marks)
+			out.cursor = reading.cursor
+			fitted, longest = max(fitted, n), max(longest, reading.took)
+			lists = lists[n:]
+			continue
+		case !isTimeout:
+			return err
+		}
+		hasTimeout = true
+		if n > 1 {
+			size = n / 2
+		} else {
+			kind, owner, _ := strings.Cut(lists[0], "/")
+			slog.WarnContext(ctx, "harmonia_list_slow", "list", kind, "owner_id", owner)
+			out.failed[lists[0]] = err
+			r.mu.Lock()
+			r.slow[lists[0]] = &slowList{err: err, followed: time.Now()}
+			r.mu.Unlock()
+			lists = lists[1:]
+			// The groups may have been too slow because of this list, and not because of their size.
+			size = cmp.Or(fitted, started)
+		}
+		r.groupSize = size
+		if len(lists) > 0 && time.Now().After(until) {
+			return err
+		}
 	}
-	half := len(lists) / 2
-	if err := r.readGroup(ctx, lists[:half], out, until); err != nil {
-		return err
+	// Twice as many should take less than half the limit, so growing does not lead to a timeout.
+	if !hasTimeout && r.groupSize > 0 && r.groupSize < count && longest < r.timing.group/4 {
+		r.groupSize *= 2
 	}
-	return r.readGroup(ctx, lists[half:], out, until)
+	return nil
 }
 
 // readAlone reads a slow list. One that has become quick again goes back to the others.

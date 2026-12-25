@@ -21,11 +21,14 @@ export const LIST_REFRESH_INTERVAL_MS = 5_000;
 export const PROGRESS_REFRESH_INTERVAL_MS = 10_000;
 /** Every open page hears of a change at the same moment. Each waits up to this long, at random. */
 export const LIST_REFRESH_SPREAD_MS = 2_000;
+/** While reads fail, each waits twice as long as the one before it, up to this. */
+export const LIST_RETRY_MAX_MS = 5 * 60_000;
 
 /**
  * Calls back when a list should be read again over REST: after a change, and the first time the list
  * goes live, since it may have changed while nobody told this page. A list that comes back unchanged
- * is not read again. One read runs at a time, and none starts while the page is hidden.
+ * is not read again. One read runs at a time, and none starts while the page is hidden. One that
+ * fails is repeated, less and less often.
  */
 export function useListChanges({
   list,
@@ -37,8 +40,12 @@ export function useListChanges({
   /** The project whose files or progress to follow. The other lists need none. */
   projectId?: string;
   enabled?: boolean;
-  /** Reads the list again. Settles once it has. */
-  onChange: () => Promise<unknown>;
+  /**
+   * Reads the list again. Resolves once it has, and rejects when it could not. What was read after
+   * `liveSince`, in milliseconds since 1970, needs no second read: nothing changed since then. It is
+   * undefined when something did.
+   */
+  onChange: (liveSince?: number) => Promise<unknown>;
 }) {
   const reads = useHarmoniaReads();
   /** The mark of each list when it was last read, by project. */
@@ -58,15 +65,21 @@ export function useListChanges({
     let isReading = false;
     let isStopped = false;
     let refreshedAt = 0;
+    let failures = 0;
     let mark: string | undefined;
+    /** When the list last went live, and its mark then. */
+    let live: { since: number; mark: string } | undefined;
     const isWaiting = () =>
       mark !== undefined &&
       readMarks.current.get(id) !== mark &&
       document.visibilityState !== "hidden";
     const schedule = () => {
       if (isStopped || isReading || timer !== undefined || !isWaiting()) return;
-      const rest = Math.max(0, refreshedAt + interval - Date.now());
-      timer = setTimeout(refresh, rest + Math.random() * LIST_REFRESH_SPREAD_MS);
+      const pause = failures > 0 ? Math.min(interval * 2 ** failures, LIST_RETRY_MAX_MS) : interval;
+      const rest = Math.max(0, refreshedAt + pause - Date.now());
+      // Pages that failed together must not all come back together.
+      const spread = failures > 0 ? pause / 2 : LIST_REFRESH_SPREAD_MS;
+      timer = setTimeout(refresh, rest + Math.random() * spread);
     };
     const refresh = async () => {
       timer = undefined;
@@ -75,8 +88,12 @@ export function useListChanges({
       isReading = true;
       refreshedAt = Date.now();
       try {
-        await latest.current();
+        await latest.current(live?.mark === reading ? live.since : undefined);
         readMarks.current.set(id, reading);
+        failures = 0;
+      } catch {
+        failures += 1;
+        refreshedAt = Date.now();
       } finally {
         isReading = false;
         // What changed during the read may not be in it.
@@ -85,7 +102,11 @@ export function useListChanges({
     };
     const listener = (view: ScopeView) => {
       const now = view.status === "live" ? view.lists.get(list)?.mark : undefined;
-      if (!now) return;
+      if (!now) {
+        live = undefined;
+        return;
+      }
+      live ??= { since: Date.now(), mark: now };
       mark = now;
       schedule();
     };
