@@ -12,9 +12,8 @@ import (
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
-// domainResearchCache stores keyword-idea response caches. Usage entitlement for
-// research mutations is enforced by workspace-domains on each route; there is no
-// per-organization daily quota in this layer.
+// domainResearchCache stores keyword-idea response caches. Research mutations are
+// limited by role on each route; there is no per-organization daily quota.
 type domainResearchCache interface {
 	Get(context.Context, string) (string, error)
 	Set(context.Context, string, string, time.Duration) error

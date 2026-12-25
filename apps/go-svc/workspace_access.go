@@ -14,10 +14,8 @@ import (
 )
 
 const (
-	workspaceDomainsFlag  = "workspace-domains"
-	workspaceHyperlabFlag = "workspace-hyperlab"
-	gscPipesSlug          = "google-search-console"
-	workspaceBodyLimit    = 1 << 20
+	gscPipesSlug       = "google-search-console"
+	workspaceBodyLimit = 1 << 20
 )
 
 type workspaceAPI struct {
@@ -105,19 +103,8 @@ func (api *workspaceAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 	}, nil
 }
 
-func (api *workspaceAPI) requireFlag(ctx context.Context, actor workspaceActor, slug, message string) error {
-	if api.flags == nil {
-		return workspaceFailure(403, "feature_unavailable", message)
-	}
-	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
-	if err != nil || !enabled {
-		return workspaceFailure(403, "feature_unavailable", message)
-	}
-	return nil
-}
-
 func (h *handler) workspaceHandle(
-	flagSlug, flagMessage, deniedMessage string,
+	deniedMessage string,
 	allow func(workspaceActor) bool,
 	fn func(*http.Request, workspaceActor) (any, int, error),
 ) http.Handler {
@@ -141,10 +128,6 @@ func (h *handler) workspaceHandle(
 		}
 		actor, err := h.workspace.actor(ctx, claims, r.PathValue("organizationSlug"))
 		if err != nil {
-			writeWorkspaceError(w, r, err)
-			return
-		}
-		if err := h.workspace.requireFlag(ctx, actor, flagSlug, flagMessage); err != nil {
 			writeWorkspaceError(w, r, err)
 			return
 		}

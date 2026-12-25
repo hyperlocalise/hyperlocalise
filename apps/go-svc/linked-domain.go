@@ -86,10 +86,6 @@ func (api *workspaceAPI) handleWithWorkspace(fn func(*http.Request, workspaceAct
 			writeWorkspaceError(w, r, err)
 			return
 		}
-		if err = api.requireFlag(ctx, actor, workspaceDomainsFlag, "Workspace domains is not enabled for this organization"); err != nil {
-			writeWorkspaceError(w, r, err)
-			return
-		}
 		if !allow(actor) {
 			writeWorkspaceError(w, r, workspaceFailure(403, "forbidden", "Insufficient permissions"))
 			return

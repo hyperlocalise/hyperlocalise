@@ -35,9 +35,8 @@ import {
   setOtaObjectStoreFactoryForTests,
 } from "@/lib/ota/release";
 
-const { enqueueConfigurationActivityMock, hyperlabFlagMock, resolveApiAuthContextFromSessionMock } =
-  vi.hoisted(() => ({
-    hyperlabFlagMock: vi.fn(async () => true),
+const { enqueueConfigurationActivityMock, resolveApiAuthContextFromSessionMock } = vi.hoisted(
+  () => ({
     enqueueConfigurationActivityMock: vi.fn(async (_event: { eventType: string }) => undefined),
     resolveApiAuthContextFromSessionMock: vi.fn(
       (options) =>
@@ -45,12 +44,8 @@ const { enqueueConfigurationActivityMock, hyperlabFlagMock, resolveApiAuthContex
         globalThis.__testApiAuthContext ??
         null,
     ),
-  }));
-
-vi.mock("@/lib/flags/workspace-flags", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/flags/workspace-flags")>()),
-  workspaceHyperlabFlag: { run: hyperlabFlagMock },
-}));
+  }),
+);
 
 vi.mock("@/lib/activity-log/configuration-events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/activity-log/configuration-events")>()),
@@ -1473,12 +1468,6 @@ describe("otaDistributionRoutes", () => {
         { experiment: { id: experiment!.id, name: "Checkout copy" }, status: "active" },
       ]);
       expect(kinds(await activity({ category: "experiments", limit: "1" }))).toHaveLength(1);
-
-      hyperlabFlagMock.mockResolvedValueOnce(false);
-      expect(await activity({ category: "experiments" })).toMatchObject({
-        activity: [],
-        experimentsIncluded: false,
-      });
 
       const reader = {
         ...fixture.createWorkosIdentityWithRole("member"),

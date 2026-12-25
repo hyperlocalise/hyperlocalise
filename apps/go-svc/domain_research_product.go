@@ -18,7 +18,7 @@ func (h *handler) registerDomainResearch(mux *http.ServeMux, verifier SessionVer
 	read := func(actor workspaceActor) bool { return actor.canReadProjects() }
 	write := func(actor workspaceActor) bool { return actor.canWriteProjects() }
 	route := func(pattern string, allow func(workspaceActor) bool, fn func(*http.Request, workspaceActor) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(workspaceDomainsFlag, "Workspace domains is not enabled for this organization", "Insufficient permissions", allow, fn))
+		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle("Insufficient permissions", allow, fn))
 	}
 	route("GET "+base, read, h.getDomainResearch)
 	route("GET "+base+"/overview", read, h.getDomainOverview)

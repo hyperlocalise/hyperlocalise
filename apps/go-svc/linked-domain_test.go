@@ -116,14 +116,9 @@ func TestLinkedDomainCreateListAndCancel(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, cancel.Code, cancel.Body.String())
 }
 
-func TestLinkedDomainCreateRejectsPrivateHostsInvalidMarketsAndDisabledFlag(t *testing.T) {
+func TestLinkedDomainCreateRejectsPrivateHostsInvalidMarkets(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	path := scope.OrgPath("/domains/linked-domains")
-
-	disabled := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: false})
-	flagged := workspaceRequest(t, disabled, scope, http.MethodPost, path, `{"domain":"example.com","marketIds":["france-fr"]}`)
-	require.Equal(t, http.StatusForbidden, flagged.Code, flagged.Body.String())
-	require.Contains(t, flagged.Body.String(), `"feature_unavailable"`)
 
 	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: true})
 	private := workspaceRequest(t, h, scope, http.MethodPost, path, `{"domain":"http://127.0.0.1/","marketIds":["france-fr"]}`)

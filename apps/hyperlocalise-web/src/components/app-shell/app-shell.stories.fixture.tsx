@@ -84,9 +84,7 @@ export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   visualMock: true,
   visualWorkflows: true,
   queriesBoard: true,
-  domains: true,
   glossarySearch: true,
-  hyperlab: true,
 };
 
 export function buildAppShellStoryNavigationGroups(locale: string = "en") {

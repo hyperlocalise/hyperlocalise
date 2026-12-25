@@ -111,8 +111,6 @@ Go service calls use `NEXT_PUBLIC_API_BASE_URL`. Set it to
 `http://127.0.0.1:8080` for local development; production uses
 `https://api.hyperlocalise.com`.
 
-3. Enable the `workspace-domains` WorkOS feature flag for your test org.
-
 Without `go-svc`, Domains UI still loads but research mutations return provider errors.
 
 ### Browser E2E (WorkOS emulator)

@@ -28,11 +28,9 @@ import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
@@ -59,25 +57,11 @@ export const workspaceVisualMockFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceDomainsFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_DOMAINS_FLAG,
-  defaultValue: false,
-  description: "Workspace domains for claimed sites and localisation audit reports.",
-  adapter: workosAdapter(),
-});
-
 export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_GLOSSARY_SEARCH_FLAG,
   defaultValue: false,
   description:
     "Conversational agent glossary search (native and Crowdin) for terminology-safe advice.",
-  adapter: workosAdapter(),
-});
-
-export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_HYPERLAB_FLAG,
-  defaultValue: false,
-  description: "Hyperlab experiments and feature flags for customer applications.",
   adapter: workosAdapter(),
 });
 
@@ -155,9 +139,7 @@ export async function evaluateWorkspaceFeatureFlags(
     automations,
     knowledge,
     visualMock,
-    domains,
     glossarySearch,
-    hyperlab,
     visualWorkflows,
     queriesBoard,
     aiDisabledBy,
@@ -175,9 +157,7 @@ export async function evaluateWorkspaceFeatureFlags(
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
-    workspaceDomainsFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
-    workspaceHyperlabFlag.run({ identify }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
@@ -197,9 +177,7 @@ export async function evaluateWorkspaceFeatureFlags(
     visualMock,
     visualWorkflows,
     queriesBoard,
-    domains,
     glossarySearch,
-    hyperlab,
   };
 }
 
@@ -367,22 +345,4 @@ export async function getWorkspaceFeatureFlagEnabled(
   } catch {
     return false;
   }
-}
-
-export async function requireWorkspaceFeatureFlag(
-  workspaceFlag: Flag<boolean, WorkosFlagEntities>,
-  auth: Pick<AppAuthContext, "activeOrganization" | "user">,
-) {
-  const enabled = await workspaceFlag.run({ identify: () => createWorkosIdentify(auth) });
-
-  if (enabled) {
-    return;
-  }
-
-  const organizationSlug = auth.activeOrganization.slug;
-  if (organizationSlug) {
-    redirect(`/org/${organizationSlug}/dashboard?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`);
-  }
-
-  redirect("/auth/select-organization");
 }

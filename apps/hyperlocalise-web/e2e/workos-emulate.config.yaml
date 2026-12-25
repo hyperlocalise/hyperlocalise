@@ -59,14 +59,8 @@ organizations:
 # Off for every workspace. A test turns it on for its own with enableWorkspaceFlag
 # (src/e2e/helpers/workspace-flags.ts). The emulator has no call that creates a flag.
 featureFlags:
-  - slug: workspace-domains
-    name: Domains
-    default_value: false
   - slug: workspace-file-translation-pipeline
     name: File translation pipeline
-    default_value: false
-  - slug: workspace-hyperlab
-    name: Hyperlab
     default_value: false
   - slug: workspace-lara-translation
     name: Lara translation

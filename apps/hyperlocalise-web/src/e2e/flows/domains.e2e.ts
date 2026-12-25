@@ -52,7 +52,6 @@ import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
-import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 300_000;
 const FRANCE = { id: "france-fr", label: "French (France)" };
@@ -70,7 +69,6 @@ async function signInWithDomains() {
   const page = getE2ePage();
   await page.context().clearCookies();
   const admin = await loginAsAdmin(page);
-  await enableWorkspaceFlag(admin, "workspace-domains");
   await openDomains(page, admin);
   return { page, admin };
 }
@@ -268,7 +266,6 @@ describe("a domain that two workspaces want", () => {
       const other = await openSecondBrowser(page);
       try {
         const rival: EmulatorIdentity = await loginAsAdmin(other.page);
-        await enableWorkspaceFlag(rival, "workspace-domains");
         await openDomains(other.page, rival);
         const loser = await startLinkingDomain(other.page, domain);
         await chooseMethod(loser, "dns_txt");
