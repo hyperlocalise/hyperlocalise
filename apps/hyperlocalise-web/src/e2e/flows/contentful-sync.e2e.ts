@@ -47,6 +47,8 @@ import { uiText } from "../helpers/ui-text";
 const FLOW_TIMEOUT_MS = 600_000;
 /** The page asks for a run's result every five seconds. */
 const RUN_SHOWN_TIMEOUT_MS = 30_000;
+/** It looks once a minute for runs that started by themselves. */
+const SELF_STARTED_RUN_TIMEOUT_MS = 90_000;
 
 const LINK = { nodeType: "hyperlink", data: { uri: "https://example.com/guide" } };
 const words = (value: string) => ({ nodeType: "text", value, marks: [], data: {} });
@@ -160,7 +162,7 @@ describe("Contentful sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     expect((await readStrings(project.projectId)).title?.text).toBe("Harbour is busy");
     await newestSyncRun(page, syncMessages.runOnPublish).waitFor({
       state: "visible",
-      timeout: RUN_SHOWN_TIMEOUT_MS,
+      timeout: SELF_STARTED_RUN_TIMEOUT_MS,
     });
   });
 });
