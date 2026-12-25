@@ -13,6 +13,7 @@
 import { render } from "@react-email/render";
 import { describe, expect, it } from "vite-plus/test";
 
+import { createEmailCopy } from "./issue-inbox-notifications-copy";
 import {
   IssueInboxNotificationsEmail,
   issueInboxNotificationsPlainText,
@@ -37,9 +38,9 @@ function qaItem(overrides: Partial<EmailNotificationItem>): EmailNotificationIte
 
 function props(notifications: EmailNotificationItem[]): IssueInboxNotificationsEmailProps {
   return {
-    unreadCount: notifications.length,
     notifications,
     inboxUrl: "https://app.example/org/acme/inbox",
+    inboxLabel: "Open your Inbox",
     unsubscribeUrl: "https://app.example/org/acme/settings/account#notifications",
     brandLogoUrl: "https://app.example/logo.png",
   };
@@ -213,5 +214,43 @@ describe("issue inbox notifications email approval requests", () => {
     expect(
       issueInboxNotificationsPlainText(props([{ ...approval, type: "approval_due_soon" }])),
     ).toContain("This workflow is still waiting for your approval.");
+  });
+});
+
+describe("issue inbox notifications email subject and reader", () => {
+  const task = qaItem({
+    type: "job_assigned",
+    subjectKind: "job",
+    issueTitle: "Proofread the cart",
+  });
+  const subjectOf = (...items: EmailNotificationItem[]) => createEmailCopy().subject(items);
+
+  it("names what one notification is about, and counts several", () => {
+    expect(subjectOf(task)).toBe("New task: Proofread the cart");
+    expect(
+      subjectOf(qaItem({ type: "sent_back", issueTitle: "checkout.cta", actorName: "Riley" })),
+    ).toBe("Riley sent a string back to you: checkout.cta");
+    expect(subjectOf(task, qaItem({}))).toBe("You have 2 unread notifications on Hyperlocalise.");
+  });
+
+  it("keeps a long title of several lines to one short line, without cutting a character in two", () => {
+    const subject = subjectOf({ ...task, issueTitle: `Is this\r\na greeting? ${"👩‍👩‍👧".repeat(90)}` });
+    expect(subject).toMatch(/^New task: Is this a greeting\? (👩‍👩‍👧)+…$/u);
+  });
+
+  it("does not read braces or tags in a title as part of the message", () => {
+    expect(subjectOf({ ...task, issueTitle: "{count} <b>items</b>" })).toBe(
+      "New task: {count} <b>items</b>",
+    );
+  });
+
+  it("writes dates in the reader's language, time zone and clock", async () => {
+    const item = qaItem({ type: "job_due_changed", dueAt: "2026-12-28T17:00:00Z" });
+    const email = {
+      ...props([item]),
+      reader: { locale: "de-DE", timeZone: "Europe/Berlin", hourCycle: "h23" },
+    } as const;
+    expect(issueInboxNotificationsPlainText(email)).toContain("28. Dez., 18:00 MEZ");
+    expect(await render(IssueInboxNotificationsEmail(email))).toContain('lang="de-DE"');
   });
 });

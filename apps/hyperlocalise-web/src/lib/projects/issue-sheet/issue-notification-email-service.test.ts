@@ -179,7 +179,7 @@ describe("IssueNotificationEmailService", () => {
       to: assignee.email,
       notificationIds: [notification!.id],
     });
-    expect(event!.subject).toContain("1 unread notification");
+    expect(event!.subject).toMatch(/ assigned Email me to you$/);
     expect(event!.html).toContain("Open your Inbox");
     expect(event!.text).toContain("Open your Inbox");
 
@@ -190,6 +190,25 @@ describe("IssueNotificationEmailService", () => {
       .where(eq(schema.issueNotifications.id, notification!.id))
       .limit(1);
     expect(updated?.emailedAt).toBeNull();
+  });
+
+  it("writes to people in the language and time zone of their Preferences", async () => {
+    const { notification, assigneeUserId } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db.insert(schema.userPreferences).values({
+      userId: assigneeUserId,
+      theme: "light",
+      locale: "vi-VN",
+      timezone: "Not/AZone",
+      hourCycle: "h23",
+    });
+
+    await emailService.deliverImmediate([notification!.id]);
+    // A time zone that this server does not know does not stop the email.
+    expect(enqueueMock.mock.calls[0]?.[0].html).toContain('lang="vi-VN"');
   });
 
   it("links a vendor to the task and My jobs, since the Inbox is closed to them", async () => {
