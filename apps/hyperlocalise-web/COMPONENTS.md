@@ -208,6 +208,6 @@ These support other components or one screen. Don't import them into new feature
 | `ul`, `ol`, `li`                                                        | [`List` and `ListItem`](src/components/ui/list.tsx)                                                        |
 
 - **Elements placed on top of other content stay raw.** The rule skips tags with `absolute` or `fixed` in their `className`.
-- **Older files keep what they had.** [`raw-html-counts.json`](oxlint-plugin/raw-html-counts.json) says how many raw tags each one may have. Never raise a number. If you rename or split a file, move its number along.
+- **Older files keep what they had.** [`raw-html-counts`](oxlint-plugin/raw-html-counts) says how many raw tags each one may have, in one list per area, such as `packages-jobs.json`. Never raise a number. If you rename, move or split a file, move its number along, to the list of its new area. A test says which list that is.
 - **After you replace raw tags, run `vp run lint:lower-raw-html-counts`** and commit the result, so the file can't go back up.
 - **If no component fits, extend one first.** For a real exception, such as an element a library needs, put `oxlint-disable-next-line hyperlocalise/no-raw-html -- <why>` above the tag.

@@ -1,0 +1,12 @@
+{
+  "src/packages/ai/chatting-with-ai/agent-todo-progress.tsx": 2,
+  "src/packages/ai/chatting-with-ai/ai-element-error-boundary.tsx": 2,
+  "src/packages/ai/chatting-with-ai/attachments.tsx": 4,
+  "src/packages/ai/chatting-with-ai/conversation-empty-state.tsx": 1,
+  "src/packages/ai/chatting-with-ai/explore-tool-activity.tsx": 1,
+  "src/packages/ai/chatting-with-ai/prompt-input.tsx": 2,
+  "src/packages/ai/chatting-with-ai/showing-activity/task.tsx": 1,
+  "src/packages/ai/chatting-with-ai/showing-code/code-block.tsx": 4,
+  "src/packages/ai/chatting-with-ai/tool.tsx": 4,
+  "src/packages/ai/choosing-models/provider-logo.tsx": 1
+}

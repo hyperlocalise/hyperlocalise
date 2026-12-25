@@ -1,0 +1,7 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-story-decorators.tsx": 3,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guidelines-empty-state.tsx": 4,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.tsx": 5,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload-content.tsx": 2
+}

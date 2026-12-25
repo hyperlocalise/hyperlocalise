@@ -19,7 +19,7 @@ import type { DummyRuleMap } from "vite-plus/lint";
 
 import packageImports from "./oxlint-plugin/package-imports.json" with { type: "json" };
 import pageImports from "./oxlint-plugin/page-imports.json" with { type: "json" };
-import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
+import { readRawHtmlCounts } from "./oxlint-plugin/raw-html-counts";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -190,7 +190,10 @@ export default defineConfig({
       // to have every one of them reported.
       "hyperlocalise/no-raw-html": [
         "error",
-        { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
+        {
+          counts: process.env.RAW_HTML_REPORT_ALL ? {} : readRawHtmlCounts(rootDir),
+          root: rootDir,
+        },
       ],
       "hyperlocalise/failure-message-opening": "error",
       "hyperlocalise/no-em-dash-copy": "error",

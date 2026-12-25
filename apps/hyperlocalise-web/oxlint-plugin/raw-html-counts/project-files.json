@@ -1,0 +1,7 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-error-boundary.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-translation-as-source-dialog.tsx": 1
+}
