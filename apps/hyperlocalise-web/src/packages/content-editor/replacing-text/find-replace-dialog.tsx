@@ -15,9 +15,8 @@
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +34,16 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import {
+  SelectionResultNotice,
+  useSelectionResult,
+  type SelectionResult,
+} from "@/components/ui/selection-result";
+import {
+  failureReason,
+  useContentEditorFailures,
+} from "@/packages/content-editor/showing-failures/failures";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import {
   Select,
   SelectContent,
@@ -104,9 +113,20 @@ export function ContentEditorFindReplaceDialog({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
+  const done = useSelectionResult();
+  const results = useContentEditorResults();
+  const failures = useContentEditorFailures();
 
+  const isOpen = useRef(open);
+  const onClosed = useEffectEvent(() => {
+    // A replace can still be undone once the dialog is closed, so the list says it from then on.
+    if (done.shown) results.showOnPage(done.shown);
+    done.clear();
+  });
   useEffect(() => {
+    isOpen.current = open;
     if (!open) {
+      onClosed();
       setPreview(null);
       setPreviewInput(null);
       setConfirming(false);
@@ -125,6 +145,7 @@ export function ContentEditorFindReplaceDialog({
     setConfirming(false);
     setError(null);
     setIndex(0);
+    done.clear();
   };
 
   const errorMessage = (caught: unknown, fallback: MessageDescriptor) => {
@@ -156,28 +177,40 @@ export function ContentEditorFindReplaceDialog({
   };
 
   const undo = handlers.undo;
-  const announceReplace = (replacedCount: number, skipped: number, operationId?: string) => {
-    const parts = [intl.formatMessage(messages.replaced, { count: replacedCount })];
-    if (skipped > 0) {
-      parts.push(intl.formatMessage(messages.replacedSkipped, { count: skipped }));
-    }
-    const action =
-      operationId && undo
-        ? {
-            label: intl.formatMessage(messages.undo),
-            onClick: () => {
-              undo(operationId)
-                .then(() => toast.success(intl.formatMessage(messages.undone)))
-                .catch(() => toast.error(intl.formatMessage(messages.undoFailed)));
-            },
-          }
-        : undefined;
-    if (skipped > 0) {
-      toast.warning(parts.join(" "), action ? { action } : undefined);
-    } else {
-      toast.success(parts.join(" "), action ? { action } : undefined);
+  /** From this dialog or, once it is closed, from the list. */
+  const undoReplace = async (operationId: string) => {
+    if (!undo) return;
+    const say = (result: SelectionResult) =>
+      isOpen.current ? done.show(result) : results.showOnPage(result);
+    done.clear();
+    results.clear();
+    setError(null);
+    try {
+      await undo(operationId);
+      say({ title: intl.formatMessage(messages.undone) });
+      // The strings match again.
+      if (isOpen.current && previewInput) await runFind(previewInput);
+    } catch (caught) {
+      const title = intl.formatMessage(messages.undoFailed);
+      if (isOpen.current) setError(title);
+      else failures.showOnPage({ title, reason: failureReason(caught) });
     }
   };
+  const showReplaced = (replacedCount: number, skipped: number, operationId?: string) =>
+    done.show({
+      title: intl.formatMessage(messages.replaced, { count: replacedCount }),
+      reasons:
+        skipped > 0
+          ? [intl.formatMessage(messages.replacedSkipped, { count: skipped })]
+          : undefined,
+      action:
+        operationId && undo
+          ? {
+              label: intl.formatMessage(messages.undo),
+              onClick: () => void undoReplace(operationId),
+            }
+          : undefined,
+    });
 
   const replaceIds = async (ids: string[]) => {
     if (!previewInput || ids.length === 0 || busy) {
@@ -187,7 +220,7 @@ export function ContentEditorFindReplaceDialog({
     setError(null);
     try {
       const result = await handlers.apply(previewInput, ids);
-      announceReplace(
+      showReplaced(
         result.replacedCount,
         countContentEditorReplaceSkipped(result.skipped),
         result.operationId,
@@ -268,6 +301,7 @@ export function ContentEditorFindReplaceDialog({
           className="grid gap-3"
           onSubmit={(event) => {
             event.preventDefault();
+            done.clear();
             void runFind({ ...input, scope });
           }}
         >
@@ -490,6 +524,8 @@ export function ContentEditorFindReplaceDialog({
             />
           </Text>
         ) : null}
+
+        {done.shown ? <SelectionResultNotice result={done.shown} onDismiss={done.clear} /> : null}
 
         <DialogFooter wrap>
           {confirming ? (

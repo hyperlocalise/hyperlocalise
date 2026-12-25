@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
+import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
@@ -316,6 +317,9 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               targetLocale={segment.targetLocale}
               formatChecks={formatChecks}
             />
+            <Box position="relative">
+              <ContentEditorStringResult segmentId={segment.id} />
+            </Box>
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>

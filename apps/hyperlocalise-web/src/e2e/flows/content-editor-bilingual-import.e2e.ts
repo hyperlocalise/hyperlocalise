@@ -15,17 +15,12 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import {
-  editTargets,
-  exportXliff,
-  importResult,
-  importXliff,
-  toast,
-} from "../helpers/bilingual-files";
+import { editTargets, exportXliff, importResult, importXliff } from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -95,7 +90,10 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       expect(xliff).not.toContain(">Merci</target>");
       await importXliff(page, editTargets(xliff, { Bonjour: "Salut", "Au revoir": "A bientot" }));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       const after = await readTranslations(project.projectId);

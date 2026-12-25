@@ -22,6 +22,7 @@ import { downloadTranslationsDialogMessages } from "@/packages/files/downloading
 import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
@@ -83,11 +84,6 @@ async function readSourceTexts(projectId: string) {
     .from(schema.projectTranslationKeys)
     .where(eq(schema.projectTranslationKeys.projectId, projectId));
   return Object.fromEntries(rows.map(({ key, sourceText }) => [key, sourceText]));
-}
-
-/** The toast sonner shows for this text. */
-function toast(page: Page, text: RegExp) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
 }
 
 describe("downloading translations", () => {
@@ -668,7 +664,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({
@@ -693,7 +692,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({

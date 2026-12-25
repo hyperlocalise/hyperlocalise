@@ -632,8 +632,8 @@ export function ContentEditorSideBySideVirtualList({
               key={virtualRow.key}
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
-              // A failure floats from its row over the rows after it.
-              className="absolute top-0 start-0 w-full has-data-[slot=string-failure]:z-20"
+              // A failure or a result floats from its row over the rows after it.
+              className="absolute top-0 start-0 w-full has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
               onMouseDown={
                 onRowSelectGesture

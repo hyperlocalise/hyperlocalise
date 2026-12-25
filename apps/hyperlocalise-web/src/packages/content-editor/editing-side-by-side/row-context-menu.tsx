@@ -26,7 +26,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
-import { useCopy } from "@/components/ui/use-copy";
+import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
 import {
@@ -235,9 +235,7 @@ const RowMenuItems = observer(function RowMenuItems({
       ? row.targetChange
       : undefined;
 
-  const { copy: copyLink } = useCopy({
-    successToast: intl.formatMessage(contentEditorSegmentActionsMessages.linkCopied),
-  });
+  const copyLink = useCopyStringLink();
 
   const reviewItems = [
     selection.approveSource && selected.some((item) => item.sourceReviewPending) ? (
@@ -314,7 +312,7 @@ const RowMenuItems = observer(function RowMenuItems({
               key="link"
               icon={<LinkIcon aria-hidden />}
               label={intl.formatMessage(contentEditorSegmentActionsMessages.copyLink)}
-              onSelect={() => void copyLink(shareUrl)}
+              onSelect={() => void copyLink(segmentId, shareUrl)}
             />
           ) : null,
           row.addToIssueSheet ? (

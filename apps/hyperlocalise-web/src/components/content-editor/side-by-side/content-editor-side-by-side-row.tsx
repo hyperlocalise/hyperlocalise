@@ -25,6 +25,7 @@ import {
 } from "@phosphor-icons/react";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
+import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
@@ -1677,6 +1678,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Row>
         {rowToolbar}
         {isCompact ? stringFailure : null}
+        <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (
           <span
             className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"

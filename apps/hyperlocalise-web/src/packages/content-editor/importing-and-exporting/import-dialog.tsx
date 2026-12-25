@@ -15,8 +15,8 @@
 import { useEffect, useState } from "react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { contentEditorImportDialogMessages as messages } from "./import-dialog.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
@@ -132,6 +132,7 @@ export function ContentEditorImportDialog({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const results = useContentEditorResults();
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
@@ -169,8 +170,9 @@ export function ContentEditorImportDialog({
         setResultLines(lines);
         return;
       }
-      toast.success(lines.map((line) => line.text).join(" "));
       onOpenChange(false);
+      const [title, ...rest] = lines.map((line) => line.text);
+      results.showOnPage({ title, detail: rest.join(" ") || undefined });
     } catch (error) {
       failure.show(
         intl.formatMessage(messages.importFailed),

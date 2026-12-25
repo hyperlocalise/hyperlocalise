@@ -23,6 +23,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { projectFileCatApiMessages } from "@/components/content-editor/project-file/project-file-content-editor-api.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
@@ -120,7 +121,7 @@ async function importReview(
     mimeType: REVIEW_FILE_TYPES[format],
     content,
   });
-  const result = toast(
+  const result = selectionResult(
     page,
     uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
   ).first();

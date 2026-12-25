@@ -23,7 +23,6 @@ import {
 } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -39,6 +38,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Textarea } from "@/components/ui/textarea";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 
 import { contentEditorSegmentSendBackMessages as messages } from "./send-back.messages";
 
@@ -87,8 +87,8 @@ export function isSendBackTarget(segment: SendBackTarget): boolean {
   );
 }
 
-/** The toast after a send back: who was told, and whether their done task opened again. */
-export function sentBackToastMessage(response: SendBackResult) {
+/** What the string says after a send back: who was told, and whether their done task opened again. */
+export function sentBackMessage(response: SendBackResult) {
   if (response.notifiedUserIds.length === 0) {
     return messages.sentBackNobodyNotified;
   }
@@ -164,6 +164,7 @@ export function ContentEditorSegmentSendBackDialog({
   const [reason, setReason] = useState("");
   const trimmed = reason.trim();
   const failure = useFailureNotice();
+  const results = useContentEditorResults();
   const canSubmit = trimmed !== "" && !isPending;
 
   const submit = async () => {
@@ -173,8 +174,10 @@ export function ContentEditorSegmentSendBackDialog({
     failure.clear();
     try {
       const response = await onSendBack({ externalStringId, reason: trimmed });
-      toast.success(intl.formatMessage(sentBackToastMessage(response)));
       onClose();
+      results.showOnString(externalStringId, {
+        title: intl.formatMessage(sentBackMessage(response)),
+      });
     } catch (error) {
       failure.show(intl.formatMessage(messages.failedToSendBack), error);
     }
