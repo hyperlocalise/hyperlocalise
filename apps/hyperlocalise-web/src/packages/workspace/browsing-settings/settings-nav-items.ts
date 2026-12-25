@@ -22,6 +22,7 @@ import {
 import {
   ArticleIcon,
   CreditCardIcon,
+  FingerprintIcon,
   FlaskIcon,
   GlobeIcon,
   KeyIcon,
@@ -47,6 +48,7 @@ export const settingsItemIcons = {
   preferences: SlidersHorizontalIcon,
   general: WorkspaceIcon,
   members: MembersIcon,
+  "sign-in": FingerprintIcon,
   "project-templates": ProjectsIcon,
   "job-templates": ArticleIcon,
   billing: CreditCardIcon,
@@ -64,6 +66,7 @@ export const settingsItemMessages = {
   "project-templates": messages.projectTemplates,
   "job-templates": messages.jobTemplates,
   members: messages.members,
+  "sign-in": messages.signIn,
   integrations: messages.integrations,
   "ai-engine": messages.aiEngine,
   domains: messages.domains,

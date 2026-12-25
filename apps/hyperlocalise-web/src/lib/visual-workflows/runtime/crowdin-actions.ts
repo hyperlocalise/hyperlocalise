@@ -13,14 +13,18 @@
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { createLogger } from "@/lib/log";
 import {
   CrowdinApiClient,
   CrowdinApiError,
   extractCrowdinApiErrorSummary,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { VisualCrowdinPreTranslateMethod, VisualCrowdinTaskType } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowDueAt, parseWorkflowList } from "./localization-actions";
+
+const logger = createLogger("visual-workflow-crowdin");
 
 /** Crowdin task statuses after which no one works on the task. */
 const DONE_TASK_STATUSES = new Set(["done", "closed"]);
@@ -91,7 +95,11 @@ async function openCrowdinSession(
     context = await tryLoadActiveTmsProviderContext(input.organizationId, {
       actorUserId: actor.id,
     });
-  } catch {
+  } catch (error) {
+    logger.error(
+      { organizationId: input.organizationId, ...safeErrorLogFields(error) },
+      "Crowdin connection could not be loaded",
+    );
     return notConnected;
   }
   if (!context || context.providerKind !== "crowdin") return notConnected;

@@ -144,6 +144,7 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 
@@ -170,6 +171,7 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 
@@ -229,6 +231,7 @@ describe("CreateTranslationJobDialog", () => {
         lockExactMatches: false,
         aiFill: true,
         strictTerminology: false,
+        memoryExamples: false,
       },
     });
 

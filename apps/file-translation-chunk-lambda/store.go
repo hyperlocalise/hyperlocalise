@@ -11,6 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,6 +34,8 @@ type chunkWork struct {
 	SourceLocale      string
 	SourceExtension   string
 	StrictTerminology bool
+	// MemoryExamples is whether the model sees similar translations from the project's memories.
+	MemoryExamples bool
 	// Which project and file the chunk belongs to, for the logs. StoredFileID is the uploaded file,
 	// SourceFileID the project file it is a version of. Each may be "".
 	ProjectID    string
@@ -104,6 +107,8 @@ type chunkStore interface {
 	LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error)
 	MarkReceived(ctx context.Context, chunkID string) error
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
+	// Examples are approved translations similar to each string, in the order of items.
+	Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error)
 	// AIDisabledBy reads the switches again, before each call to the model.
 	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
@@ -121,6 +126,8 @@ var loadChunkSQL = `
 select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
        r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
        r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
+       coalesce((r.plan->'pretranslation'->>'memoryExamples')::boolean, false)
+         and not coalesce((r.plan->>'ignoreTranslationMemory')::boolean, false),
        coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', ''),
        coalesce(` + aipolicy.Level("o", "t", "p") + `, '')
 from file_translation_chunks c
@@ -139,7 +146,7 @@ func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWor
 	err := s.pool.QueryRow(ctx, loadChunkSQL, chunkID).Scan(
 		&work.JobID, &work.ChunkID, &work.Locale, &work.Status, &promptRaw, &feedbackRaw,
 		&work.RunID, &work.RunStatus, &work.JobStatus, &work.JobRunID,
-		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology,
+		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology, &work.MemoryExamples,
 		&work.ProjectID, &work.StoredFileID, &work.SourceFileID, &work.AIDisabledBy,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -179,6 +186,17 @@ func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]p
 		var item pendingString
 		err := row.Scan(&item.Key, &item.SourceText, &item.Attempts, &item.GlossaryRetried)
 		return item, err
+	})
+}
+
+func (s *postgresStore) Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error) {
+	texts := make([]string, len(items))
+	for i, item := range items {
+		texts[i] = item.SourceText
+	}
+	return projecttm.SimilarTranslations(ctx, s.pool, projecttm.ExampleSearch{
+		ProjectID: work.ProjectID, SourceLocale: work.SourceLocale, TargetLocale: work.Locale,
+		Texts: texts, Limit: projecttm.JobExamples,
 	})
 }
 

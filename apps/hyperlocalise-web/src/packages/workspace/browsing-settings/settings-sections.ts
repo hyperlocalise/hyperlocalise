@@ -16,6 +16,7 @@ export const settingsNavItemIds = [
   "job-templates",
   "activity-logs",
   "members",
+  "sign-in",
   "integrations",
   "ai-engine",
   "domains",

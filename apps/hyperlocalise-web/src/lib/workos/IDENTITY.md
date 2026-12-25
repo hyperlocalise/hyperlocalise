@@ -54,7 +54,11 @@ It runs:
 
 1. During session bootstrap (`resolveApiAuthContextFromSession`) before loading active memberships
 2. After admin member role updates and removals. `go-svc` `/v1/orgs/{slug}/members` writes the local membership and the matching WorkOS membership or invitation directly.
-3. Via WorkOS webhooks for incremental updates (with live membership verification on create events)
+3. Via WorkOS webhooks for incremental updates (with live membership verification on create and update events)
+
+A person deactivated by their company's directory (SCIM) keeps an `inactive` WorkOS membership, so there is an `organization_membership.updated` event and no deleted one. The webhook reads the status from WorkOS and revokes local access as it does for a deleted membership. If WorkOS can't be read then, the webhook fails so that WorkOS sends the event again.
+
+Admins of Enterprise workspaces set up domains, SSO and directories in **Settings → Sign-in & user sync**, which opens WorkOS's Admin Portal (`apps/go-svc/settings-sign-in.go`). Members come from directories only when directory provisioning is on in the WorkOS dashboard.
 
 `user.created` also sends a one-time getting-started email after the local user
 row is synced. `users.onboarding_email_sent_at` is written only after Resend
