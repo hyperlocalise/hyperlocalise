@@ -15,7 +15,7 @@ import type { Locator, Page, Request, Route } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";

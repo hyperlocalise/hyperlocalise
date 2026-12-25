@@ -15,10 +15,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentEditsMessages } from "@/components/content-editor/segment/content-editor-segment-edits.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { segmentJoinText } from "@/lib/projects/files/segment-edits";
 

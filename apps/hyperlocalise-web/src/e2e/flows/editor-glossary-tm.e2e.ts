@@ -18,7 +18,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
-import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
+import { wordCompletionMessages } from "@/packages/content-editor/writing-translations/completing-words/word-completion.messages";
 import {
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,

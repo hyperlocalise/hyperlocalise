@@ -26,7 +26,7 @@ import type {
 import {
   actionableFormatChecks,
   worstActionableFormatCheckStatus,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
+} from "@/packages/content-editor/showing-checks/check-fixes";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
 import {

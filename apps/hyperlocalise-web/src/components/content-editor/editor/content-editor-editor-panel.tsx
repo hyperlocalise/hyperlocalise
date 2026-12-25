@@ -31,9 +31,9 @@ import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/w
 import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorEditorActions } from "./content-editor-editor-actions";
-import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-recommendation";
+import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
 import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
-import { ContentEditorEditorFormatChecksSection } from "./content-editor-editor-format-checks-section";
+import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
 import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
 import {
@@ -339,7 +339,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               section="editor.aiRecommendation"
               resetKeys={sectionResetKeys}
             >
-              <ContentEditorEditorAiRecommendation
+              <ContentEditorWorkspaceAiRecommendation
                 intelligence={intelligence}
                 isLoading={isAiSuggestionLoading}
                 error={aiRecommendationError}

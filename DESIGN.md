@@ -88,7 +88,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In grid surfaces (Side by side, Grid + context, Review, All languages), an editor for a message with parts (plural forms, `select` cases) never replaces the row with stacked cards. It shows one line per part: the source part in the source cell and its field in the target cell, with each pair lined up. Stacked cards, with the source above each field, are only for the Edit string panel.**
   Why: translators compare the source and translation line by line in the grid. Stacked cards break that comparison and make the row much taller.
-  Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-stacked.tsx) (Edit string panel).
+  Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/packages/content-editor/translating-plurals/showing-forms/plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/packages/content-editor/translating-plurals/showing-forms/plural-forms-stacked.tsx) (Edit string panel).
   <!-- 2026-12-19: "how about side-by-side condense?", then picked "Condensed + Stacked" over Ledger and Focus (HL-1374) -->
 
 - **In Compact rows of the content editor, extra information never makes a row taller or moves other rows. It opens in the side panel or floats over the text. Only the source and the translation themselves, including plural forms, set the height of a row.**
@@ -260,7 +260,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A failure is explained once, on a red tint with a red icon and title, and the reason and the way to fix it in dark text. A warning looks the same in amber.**
   Why: translators work through many strings and must not miss a problem, and dark text keeps the reason and the fix easy to read.
-  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-format-checks.tsx).
+  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/packages/content-editor/showing-checks/format-checks.tsx).
   <!-- 2026-12-24: "The error is too muted", which replaces the neutral card approved on 2026-12-23 -->
 
 - **A failure message starts with "Couldn't" and what was not done: "Couldn't save the glossary". Then it says why, when we know, and what to do about it. Never "Could not", "Failed to" or "Unable to". When something else did work, say that first: "The file was saved, but its edits couldn't be written back to segments".**
@@ -351,7 +351,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In a text box with several lines, a list that opens by itself while someone types never takes Enter until they have moved through it with the arrow keys. Tab takes the highlighted item. Lists people open themselves, such as with @, keep Enter.**
   Why: Enter should not insert a word nobody asked for.
-  Example: [`word-completion-extension.ts`](apps/hyperlocalise-web/src/components/content-editor/editor/word-completion/word-completion-extension.ts).
+  Example: [`word-completion-extension.ts`](apps/hyperlocalise-web/src/packages/content-editor/writing-translations/completing-words/word-completion-extension.ts).
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**

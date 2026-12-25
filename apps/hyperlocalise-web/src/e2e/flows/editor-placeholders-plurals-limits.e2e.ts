@@ -27,11 +27,11 @@ import { projectFileCatWorkspaceMessages } from "@/components/content-editor/pro
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
@@ -177,7 +177,7 @@ function escapeRegExp(text: string) {
 /** The row's "checking" status, while it checks the text in it. */
 function checking(row: Locator) {
   return row.getByRole("status", {
-    name: uiText(contentEditorSideBySidePanelMessages.formatCheckLoading),
+    name: uiText(rowChecksMessages.formatCheckLoading),
   });
 }
 
@@ -225,7 +225,7 @@ async function typeFailingTranslation(page: Page, row: Locator, text: string) {
   // Save once the check of the typed text is in: a check that ends after the save replaces the
   // reason for the refusal with its own result.
   await waitForCheckToStart(row);
-  await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+  await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
     timeout: EDITOR_TIMEOUT_MS,
   });
 }
@@ -476,7 +476,7 @@ describe("placeholders and tags in the editor", () => {
 
       await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await filterQaIssues(page);
@@ -551,12 +551,10 @@ describe("whitespace and ending punctuation", () => {
       const spaced = " Bon retour";
       await typeTranslation(page, row, spaced);
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckWarn).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
-      expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(
-        0,
-      );
+      expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
@@ -569,12 +567,10 @@ describe("whitespace and ending punctuation", () => {
       const trailing = "Bon retour.\n";
       await typeTranslation(page, row, trailing);
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckWarn).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
-      expect(await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).count()).toBe(
-        0,
-      );
+      expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
       await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
@@ -754,7 +750,7 @@ describe("placeholders used more or fewer times than in the source", () => {
 
       await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await filterQaIssues(page);
@@ -799,7 +795,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       await fillPluralForms(row, PLURAL_POLISH_FORMS);
       await fillPluralForms(row, { few: "{name} i {name} mają # elementy" });
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       const dialog = await saveIntoOverrideDialog(page, row);
@@ -891,7 +887,7 @@ describe("ICU plurals in the editor", () => {
       await fillPluralForms(row, { one: "# element", many: "# elementów", other: "# elementu" });
       expect(await pluralField(row, "few").inputValue()).toBe("");
       await waitForCheckToStart(row);
-      await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(row, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       await expectMustFixRefusal(page, row);
@@ -1245,7 +1241,7 @@ describe("character limits in the editor", () => {
         expect(await readMaxLength(file.keyIds["promo.shipping"]!)).toBe(15);
       }, SAVED);
       await openContentEditor(page, project, file.sourcePath);
-      await qaBadge(shipping, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
+      await qaBadge(shipping, rowChecksMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
       });
       expect((await readTranslations(project.projectId))["promo.shipping"]).toEqual({
