@@ -28,6 +28,7 @@ import { GitLabEgressAddresses } from "@/packages/integrations/connecting-reposi
 import { GitLabServerConnectionPanel } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel";
 import { gitlabServerConnectionPanelMessages as messages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { gitlabConnectionsQueryKey, useGitLabConnections } from "./use-gitlab-server-connection";
 
 const connectionsApi = createApiClient().api.orgs[":organizationSlug"].gitlab.connections;
@@ -119,6 +120,7 @@ export function WorkspaceGitLabServerConnectionPanel({
   organizationSlug: string;
   disabled?: boolean;
 }) {
+  const syncs = useAccountSyncs(organizationSlug, "gitlab");
   const intl = useIntl();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -131,6 +133,7 @@ export function WorkspaceGitLabServerConnectionPanel({
 
   return (
     <GitLabServerConnectionPanel
+      syncs={syncs}
       connections={connections}
       isLoading={connectionsQuery.isLoading}
       isError={connectionsQuery.isError}

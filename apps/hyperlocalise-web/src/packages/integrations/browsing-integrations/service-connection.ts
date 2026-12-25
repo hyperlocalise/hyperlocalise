@@ -12,6 +12,8 @@
  */
 import type { ReactNode } from "react";
 
+import type { AccountSyncs } from "./connection-state";
+
 /** A product we connect to, as its row shows it. */
 export type ConnectedService = { name: string; detail: string; logo: ReactNode };
 
@@ -30,6 +32,8 @@ export type ServiceConnection = {
 export type ConnectionPanelProps = {
   service: ConnectedService;
   connection: ServiceConnection;
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   /** False shows the connection without a way to change it. */
   canManage: boolean;
   expanded: boolean;

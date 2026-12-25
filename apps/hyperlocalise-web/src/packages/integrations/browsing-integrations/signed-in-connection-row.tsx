@@ -61,6 +61,7 @@ export function SignedInConnectionRow({
   onExpandedChange,
   onConnect,
   onDisconnect,
+  syncs,
 }: SignedInConnectionProps & {
   messages: SignedInConnectionMessages;
   iconMuted?: boolean;
@@ -98,6 +99,7 @@ export function SignedInConnectionRow({
 
   return (
     <IntegrationRow
+      syncs={syncs}
       name={service.name}
       description={
         connection.isError

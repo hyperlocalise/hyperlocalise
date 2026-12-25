@@ -40,7 +40,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
-import { ConnectionState, needsReconnecting, type ConnectionStateName } from "./connection-state";
+import {
+  ConnectionState,
+  needsReconnecting,
+  type AccountSyncs,
+  type ConnectionStateName,
+} from "./connection-state";
 import { integrationRowMessages } from "./integration-row.messages";
 
 export type IntegrationRowAction = "connect" | "manage" | "coming-soon" | "view-only" | "open";
@@ -53,6 +58,8 @@ type IntegrationRowProps = {
   action: IntegrationRowAction;
   /** How the account is doing. Left out, a row to manage is connected and any other has no state. */
   state?: ConnectionStateName | null;
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   /** Where Open goes. */
   openLink?: ReactElement;
   expanded?: boolean;
@@ -77,6 +84,7 @@ export function IntegrationRowFrame({
   description,
   nameExtra,
   state,
+  syncs,
   action,
   showPanel,
   loadFailed = false,
@@ -94,6 +102,8 @@ export function IntegrationRowFrame({
   nameExtra?: ReactNode;
   /** How the account is doing. Nothing for a service that nobody connected. */
   state?: ConnectionStateName | null;
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   action: ReactNode;
   showPanel: boolean;
   /** The description says that the connection did not load. */
@@ -142,7 +152,7 @@ export function IntegrationRowFrame({
           </ItemContent>
           {state ? (
             <ItemStatus>
-              <ConnectionState state={state} />
+              <ConnectionState state={state} syncs={syncs} />
             </ItemStatus>
           ) : null}
           <ItemActions>{action}</ItemActions>
@@ -171,6 +181,7 @@ export function IntegrationRow({
   iconMuted = false,
   action,
   state = action === "manage" ? "connected" : null,
+  syncs,
   openLink,
   expanded = false,
   onExpandedChange,
@@ -198,6 +209,7 @@ export function IntegrationRow({
       failure={failure}
       done={done}
       state={isLoading || loadFailed ? null : state}
+      syncs={syncs}
       showPanel={showPanel}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
@@ -265,6 +277,8 @@ type CollapsibleIntegrationRowProps = {
   isConnected: boolean;
   /** How the account is doing. Left out, a connected row says Connected. */
   state?: ConnectionStateName | null;
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   userIsAdmin: boolean;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -282,6 +296,7 @@ export function CollapsibleIntegrationRow({
   icon,
   isConnected,
   state = isConnected ? "connected" : null,
+  syncs,
   userIsAdmin,
   expanded,
   onExpandedChange,
@@ -307,6 +322,7 @@ export function CollapsibleIntegrationRow({
       failure={failure}
       done={done}
       state={isLoading || loadFailed ? null : state}
+      syncs={syncs}
       showPanel={showPanel}
       action={
         isLoading && showPanel ? (

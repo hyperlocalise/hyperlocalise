@@ -45,4 +45,27 @@ export const connectionStateMessages = defineMessages({
     id: "H8nNT+hkyH",
     description: "Status of an integration that is connected, but that someone switched off",
   },
+  syncsNeedALook: {
+    defaultMessage: "{count, plural, one {# sync needs a look} other {# syncs need a look}}",
+    id: "eH8iw3b8+g",
+    description:
+      "Status of an integration that works, while some of the syncs that use it failed or left files out",
+  },
+  syncsStopped: {
+    defaultMessage: "{count, plural, one {# sync stopped} other {# syncs stopped}}",
+    id: "pYnnLK2Rot",
+    description: "Under the status of an integration that no longer works: the syncs that use it",
+  },
+  syncedAt: {
+    defaultMessage: "Synced {time}",
+    id: "S3jD/0n/i6",
+    description:
+      "Under the status of an integration that works: when a sync last used it, such as Synced 2 minutes ago",
+  },
+  lastSyncedAt: {
+    defaultMessage: "Last synced {time}",
+    id: "d4cZwJlyVo",
+    description:
+      "Under the status of an integration that no longer works or is off: when a sync last worked with it",
+  },
 });

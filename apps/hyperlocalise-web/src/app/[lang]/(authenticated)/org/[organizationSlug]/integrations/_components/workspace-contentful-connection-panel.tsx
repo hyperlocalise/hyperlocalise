@@ -25,6 +25,7 @@ import {
 } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel";
 import { contentfulConnectionPanelMessages as messages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";
 import { readApiFailure } from "./read-api-failure";
 
@@ -38,6 +39,7 @@ export function WorkspaceContentfulConnectionPanel({
   organizationSlug: string;
   disabled?: boolean;
 }) {
+  const syncs = useAccountSyncs(organizationSlug, "contentful");
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { name, detail, logo } = resolveContentfulIntegrationConfig(intl);
@@ -101,6 +103,7 @@ export function WorkspaceContentfulConnectionPanel({
 
   return (
     <ContentfulConnectionPanel
+      syncs={syncs}
       service={{ name, detail, logo: <IntegrationLogo src={logo} /> }}
       connection={connection}
       isLoading={connectionsQuery.isLoading}

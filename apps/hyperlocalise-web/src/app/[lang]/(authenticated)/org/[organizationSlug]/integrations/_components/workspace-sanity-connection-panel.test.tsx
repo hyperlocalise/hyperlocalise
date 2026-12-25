@@ -46,6 +46,8 @@ const mocks = vi.hoisted(() => ({
   projectsGet: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("./pipes-connection-panel", () => ({
   usePipesProviderAvailability: () => ({
     data: mocks.availability,

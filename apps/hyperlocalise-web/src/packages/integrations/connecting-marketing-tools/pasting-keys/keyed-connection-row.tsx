@@ -72,6 +72,7 @@ type ServerChoice<Server extends string> = {
 export function KeyedConnectionRow<Server extends string = never>({
   service,
   connection,
+  syncs,
   canManage,
   isReady,
   expanded,
@@ -147,6 +148,7 @@ export function KeyedConnectionRow<Server extends string = never>({
       failure={failure.notice}
       done={done.markAt()}
       icon={service.logo}
+      syncs={syncs}
       isConnected={isConnected}
       state={needsReauthorization ? "key-refused" : isConnected ? "connected" : null}
       userIsAdmin={canManage}

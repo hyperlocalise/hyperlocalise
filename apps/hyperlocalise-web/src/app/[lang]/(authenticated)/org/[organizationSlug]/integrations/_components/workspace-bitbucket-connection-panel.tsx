@@ -23,6 +23,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { BitbucketConnectionPanel } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel";
 import { bitbucketConnectionPanelMessages as messages } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { useSignInWindow } from "./use-sign-in-window";
 
 export function WorkspaceBitbucketConnectionPanel({
@@ -32,6 +33,7 @@ export function WorkspaceBitbucketConnectionPanel({
   organizationSlug: string;
   disabled?: boolean;
 }) {
+  const syncs = useAccountSyncs(organizationSlug, "bitbucket");
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
@@ -66,6 +68,7 @@ export function WorkspaceBitbucketConnectionPanel({
 
   return (
     <BitbucketConnectionPanel
+      syncs={syncs}
       connection={connectionQuery.data ?? null}
       isLoading={connectionQuery.isPending}
       isError={connectionQuery.isError}

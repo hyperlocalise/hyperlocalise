@@ -33,6 +33,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
   const client = {
     cms: {

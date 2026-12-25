@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 import { useDisconnectQuestion } from "@/packages/integrations/listing-connections/use-disconnect-question";
@@ -43,6 +44,8 @@ export type ContentConnection = {
 export type ContentConnectionProps<Connection extends ContentConnection> = {
   service: ConnectedService;
   connection: Connection | null;
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   isLoading: boolean;
   isError: boolean;
   /** False shows the connection without a way to change it. */
@@ -57,6 +60,7 @@ export type ContentConnectionProps<Connection extends ContentConnection> = {
 export function ContentConnectionRow<Connection extends ContentConnection>({
   service,
   connection,
+  syncs,
   isLoading,
   isError,
   canManage,
@@ -116,6 +120,7 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
       failure={failure.notice}
       done={done.markAt()}
       icon={service.logo}
+      syncs={syncs}
       isConnected={isConnected}
       state={
         isConnected
