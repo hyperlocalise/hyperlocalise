@@ -56,7 +56,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-api";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewPanelsMessages as messages } from "./project-overview-panels.messages";

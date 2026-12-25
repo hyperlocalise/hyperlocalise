@@ -12,30 +12,31 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
-import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 
 import type { ProjectListRow } from "./project-list";
 
+/** The logo or icon of a project, with the logo of the TMS it comes from. */
 export function ProjectAvatar({
   project,
+  providerMark,
   className,
   compact = false,
 }: {
-  project: Pick<ProjectListRow, "id" | "name" | "logoUrl" | "source" | "icon"> & {
-    externalProviderKind: string | null;
-  };
+  project: Pick<ProjectListRow, "id" | "name" | "logoUrl" | "icon">;
+  /** The logo of its TMS, for a TMS's project. There is no room for it when `compact`. */
+  providerMark?: ReactNode;
   className?: string;
   compact?: boolean;
 }) {
   const icon = resolveProjectIcon(project.icon, project.id);
   const size = compact ? "xs" : "sm";
-  const showProviderMark =
-    !compact && project.source === "external_tms" && Boolean(project.externalProviderKind);
 
   return (
     <Tooltip>
@@ -57,14 +58,9 @@ export function ProjectAvatar({
         ) : (
           <ProjectIconTile icon={icon} size={size} />
         )}
-        {showProviderMark ? (
+        {providerMark && !compact ? (
           <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
-            <TmsProviderBrandMark
-              providerKind={project.externalProviderKind}
-              compact
-              colored
-              className="size-4 rounded-md border-0 bg-transparent p-0"
-            />
+            {providerMark}
           </span>
         ) : null}
       </TooltipTrigger>

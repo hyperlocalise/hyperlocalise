@@ -39,7 +39,7 @@ import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-temp
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { List, ListItem } from "@/components/ui/list";
 
-import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { ProjectTemplateDialog } from "./project-template-dialog";
 import {
   createEmptyProjectTemplateForm,

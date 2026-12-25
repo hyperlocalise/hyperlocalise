@@ -15,17 +15,16 @@ import { expect, screen, userEvent } from "storybook/test";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
 
-import type { ProjectListRow } from "./project-list";
 import { SaveAsTemplateDialog } from "./save-as-template-dialog";
 
 const meta = {
-  title: "App/Projects/Save as template dialog",
+  title: "Packages/Projects/Editing projects/Save as template dialog",
   component: SaveAsTemplateDialog,
   args: {
     project: {
       id: "project_1",
       name: "Northwind storefront, help center and transactional emails",
-    } as ProjectListRow,
+    },
     isSaving: false,
     onOpenChange: () => undefined,
     onSave: () => undefined,

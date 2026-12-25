@@ -45,7 +45,7 @@ import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
 import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
 import { createJobDialogMessages } from "../../../jobs/_components/create-job-dialog.messages";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 

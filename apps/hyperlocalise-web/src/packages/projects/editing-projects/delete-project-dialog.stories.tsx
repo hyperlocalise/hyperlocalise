@@ -13,14 +13,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import { DeleteProjectDialog } from "./delete-project-dialog";
-import { mapProjectToListRow } from "./project-list";
 
 const meta = {
-  title: "App/Projects/DeleteProjectDialog",
+  title: "Packages/Projects/Editing projects/Delete project dialog",
   component: DeleteProjectDialog,
   args: {
-    project: mapProjectToListRow({ id: "project_1", name: "Product website" }),
+    project: { id: "project_1", name: "Product website" },
     isDeleting: false,
     onOpenChange: fn(),
     onDelete: fn(),
@@ -47,6 +48,11 @@ export const Default: Story = {
 
 export const NotDeleted: Story = {
   args: {
-    error: "Its glossary Brand terms needs at least one project. Delete that glossary first.",
+    failure: (
+      <FailureNotice
+        title="Couldn't delete the project"
+        reason="Its glossary Brand terms needs at least one project. Delete that glossary first."
+      />
+    ),
   },
 };

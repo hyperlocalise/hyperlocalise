@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 
-import type { ProjectListRow } from "./project-list";
 import { saveAsTemplateDialogMessages as messages } from "./save-as-template-dialog.messages";
 
 const TEMPLATE_NAME_MAX = 200;
@@ -31,7 +30,7 @@ export function SaveAsTemplateDialog({
   onOpenChange,
   onSave,
 }: {
-  project: ProjectListRow | null;
+  project: { id: string; name: string } | null;
   isSaving: boolean;
   /** Why the template wasn't saved. The dialog stays open, so people can choose another name. */
   failure?: ReactNode;

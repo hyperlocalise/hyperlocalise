@@ -36,6 +36,8 @@ const FOUNDATION = [
   /^src\/lib\/markdown\/strip-markdown$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What the short code of a project, such as WEB in WEB-12, can be.
+  /^src\/lib\/projects\/issue-identifier\/project-issue-identifier$/,
   // Which locales there are, and their names.
   /^src\/lib\/i18n\/locales$/,
   // What counts as a dictionary word, by the same rules as go-svc.

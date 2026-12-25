@@ -25,7 +25,7 @@ import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-d
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { settingsItemMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items";
 import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { appShellCommandMenuMessages as messages } from "@/components/app-shell/app-shell-command-menu.messages";
@@ -170,7 +170,7 @@ async function expectFindsWhatOpens(
 
 /** The dialog each Create command opens, by the page it opens it on. */
 const CREATE_DIALOGS = {
-  projects: { command: messages.newProject, title: projectsPageContentMessages.createProjectTitle },
+  projects: { command: messages.newProject, title: projectsPageViewMessages.createProjectTitle },
   issues: { command: messages.newQuery, title: issueSheetCreateIssueDialogMessages.title },
   glossaries: {
     command: messages.newGlossary,
@@ -289,7 +289,7 @@ describe("command menu: find and open", () => {
       await page.keyboard.press("Enter");
       await page
         .getByRole("dialog", {
-          name: uiText(projectsPageContentMessages.createProjectTitle),
+          name: uiText(projectsPageViewMessages.createProjectTitle),
           exact: true,
         })
         .waitFor({ timeout: UI_TIMEOUT_MS });

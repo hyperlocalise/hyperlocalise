@@ -17,10 +17,12 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
-
 import { ProjectDialog } from "./project-dialog";
-import { createEmptyProjectForm, type ProjectFormValues } from "./project-form";
+import {
+  createEmptyProjectForm,
+  type ProjectFormValues,
+  type ProjectTemplateChoice,
+} from "./project-form";
 
 afterEach(cleanup);
 
@@ -34,7 +36,7 @@ function renderDialog({
   onSubmit = vi.fn(),
 }: {
   isSaving?: boolean;
-  templates?: ProjectTemplateRecord[];
+  templates?: ProjectTemplateChoice[];
   values?: ProjectFormValues;
   canCopyAccess?: boolean;
   onSubmit?: (values: ProjectFormValues) => void;
@@ -120,7 +122,7 @@ describe("ProjectDialog", () => {
           targetLocales: ["it-IT"],
           projectDescription: "",
           translationContext: "",
-        } as ProjectTemplateRecord,
+        } as ProjectTemplateChoice,
       ],
     });
     const picker = await screen.findByRole("button", { name: /^Start from:/ });
@@ -150,7 +152,7 @@ describe("ProjectDialog", () => {
       values: copyValues,
       canCopyAccess: true,
       onSubmit,
-      templates: [{ id: "template", name: "App UI strings" } as ProjectTemplateRecord],
+      templates: [{ id: "template", name: "App UI strings" } as ProjectTemplateChoice],
     });
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("Checkout (copy)");
     expect(screen.queryByRole("button", { name: /^Start from:/ })).not.toBeInTheDocument();
