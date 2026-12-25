@@ -43,7 +43,7 @@ import {
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
 
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { automationEditorMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 
 type TriggerSettingsProps = {
   automationId?: string;
@@ -168,9 +168,7 @@ function useTriggerParts({
             timeZoneField={
               <AutomationTimeZoneSelect
                 size="sm"
-                aria-label={intl.formatMessage(
-                  workspaceAutomationFormMessages.scheduleTimezoneAriaLabel,
-                )}
+                aria-label={intl.formatMessage(automationEditorMessages.scheduleTimezoneAriaLabel)}
                 value={form.scheduledTimezone}
                 disabled={disabled}
                 width="shrink"
