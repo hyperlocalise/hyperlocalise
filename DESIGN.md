@@ -54,6 +54,32 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: the code font looks larger than the text font at the same size.
   <!-- 2026-12-24: same request as the type pairs -->
 
+- **Text in another language than the page says which: `lang={contentLang(locale)}` on every source and translation, and `lang=""` on text people wrote in any language, such as a name.**
+  Why: the size, the line breaks and the voice of a screen reader all follow `lang`. Without it, a Thai translation on an English page is treated as English.
+  Lint: `hyperlocalise/require-text-language` asks for `lang` wherever text has `dir="auto"`.
+  Example: [`string-row.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-side-by-side/string-row.tsx) and [`content-language.ts`](apps/hyperlocalise-web/src/lib/i18n/content-language.ts).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Scripts with tall or detailed letters, such as Thai, Arabic, Hindi, Chinese, Japanese and Korean, are one pixel larger in small text and in the content editor, with a higher line. Both sides of a row share that line height.**
+  Why: at 12px and 13px their vowels, tones and strokes run together, and translators read them all day. Latin, Cyrillic and Greek letters don't need it, so their rows stay as short as they are.
+  Check: `content-language.test.ts` keeps the list of languages the same in the code and in the styles.
+  Example: [`content-editor-side-by-side-scripts.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side-scripts.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Lines break the way the language does: Korean between words, Japanese between phrases. Never add a hyphen to a source or a translation.**
+  Why: a translator can't tell a hyphen we added from one in the text.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Text that is cut off is cut at its end, never above or below. Use `lineClamp={1}` or `truncate`, not `overflow-hidden` with a tight line.**
+  Why: Vietnamese, Thai and Arabic carry meaning in marks above and below their letters. A mark that is cut makes another word.
+  Not covered: a clamp of two or more lines still hides what is outside its lines, so give it the normal line height.
+  Example: `CutOffKeepsMarks` in [`text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/text.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Capitals, letter spacing and slanted text are for scripts that have them. The styles switch spacing and slant off for the others.**
+  Why: spacing pulls Arabic and Hindi letters apart, and a slanted Chinese or Thai letter is only a bent one.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
 ## Spacing & layout
 
 - **Space shows what belongs together. The space around a group is at least twice the space inside it.**

@@ -211,6 +211,7 @@ export default defineConfig({
       "hyperlocalise/message-text-chips": "error",
       "hyperlocalise/require-language-cue": "error",
       "hyperlocalise/require-plural": "error",
+      "hyperlocalise/require-text-language": "error",
       "hyperlocalise/require-title-role": "error",
       "hyperlocalise/title-pairs": "error",
       "hyperlocalise/spacing-steps": "error",
@@ -303,7 +304,10 @@ export default defineConfig({
           "src/components/marketing/**",
           "src/emails/**",
         ],
-        rules: { "hyperlocalise/require-language-cue": "off" },
+        rules: {
+          "hyperlocalise/require-language-cue": "off",
+          "hyperlocalise/require-text-language": "off",
+        },
       },
       {
         files: [

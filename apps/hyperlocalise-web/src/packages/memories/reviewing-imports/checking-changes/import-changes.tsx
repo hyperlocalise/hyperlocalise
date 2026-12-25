@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -96,7 +97,7 @@ function SampleTranslation({ sample }: { sample: MemoryImportSampleChange }) {
         tagName="span"
         size="small"
         dir="auto"
-        lang={sample.targetLocale}
+        lang={contentLang(sample.targetLocale)}
         breakBehavior="anywhere"
       >
         <RevisionDiffText

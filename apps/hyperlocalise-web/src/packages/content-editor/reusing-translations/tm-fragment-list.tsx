@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -33,7 +34,12 @@ import { Text } from "@/components/ui/typography";
 export function ContentEditorTmFragmentList({
   fragments,
   onInsert,
+  sourceLocale,
+  targetLocale,
 }: {
+  /** The languages of the string and of its translation. */
+  sourceLocale?: string;
+  targetLocale?: string;
   fragments: ContentEditorTranslationMemoryFragment[];
   /** Adds text at the end when no target field is open. Left out where the string can't be edited. */
   onInsert?: (text: string) => void;
@@ -56,10 +62,24 @@ export function ContentEditorTmFragmentList({
               <Columns spacing="1.5u" alignY="start">
                 <Column width="fluid">
                   <Rows spacing="0.25u" align="start">
-                    <Text size="small" tone="content" wrapStyle="pretty" breakBehavior="anywhere">
+                    <Text
+                      size="small"
+                      tone="content"
+                      wrapStyle="pretty"
+                      breakBehavior="anywhere"
+                      dir="auto"
+                      lang={contentLang(targetLocale)}
+                    >
                       <MessageText text={fragment.targetText} />
                     </Text>
-                    <Text size="xsmall" tone="subtle" wrapStyle="pretty" breakBehavior="anywhere">
+                    <Text
+                      size="xsmall"
+                      tone="subtle"
+                      wrapStyle="pretty"
+                      breakBehavior="anywhere"
+                      dir="auto"
+                      lang={contentLang(sourceLocale)}
+                    >
                       <MessageText text={fragment.sourceText} />
                     </Text>
                     {fragment.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}

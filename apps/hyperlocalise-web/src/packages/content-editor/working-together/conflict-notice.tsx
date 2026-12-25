@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert } from "@/components/ui/alert";
 import { Rows } from "@/components/ui/layout/rows";
@@ -145,7 +146,7 @@ function ChangedNotice({
           <ScrollArea maxHeight="small">
             <Text
               dir="auto"
-              lang={notice.targetLocale}
+              lang={contentLang(notice.targetLocale)}
               size="small"
               breakBehavior="word"
               preserveWhitespace

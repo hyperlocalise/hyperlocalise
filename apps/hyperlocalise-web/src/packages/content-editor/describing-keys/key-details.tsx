@@ -363,7 +363,7 @@ function KeyTags({
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
+                <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto" lang="">
                   {tag}
                 </Text>
               )}
@@ -631,7 +631,7 @@ function DesignLink({
   const href = sanitizeExternalUrl(designUrl);
   const target = describeDesignUrl(href ?? designUrl);
   const name = (
-    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
+    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto" lang="">
       {target.name}
     </Text>
   );

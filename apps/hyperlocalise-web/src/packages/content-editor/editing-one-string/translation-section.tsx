@@ -159,6 +159,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             onChange={onTargetChange}
             renderRaw={() => (
               <ContentEditorTargetEditor
+                locale={segment.targetLocale}
                 key={segment.id}
                 sourceText={segment.sourceText}
                 sourcePath={segment.sourcePath}
