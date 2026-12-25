@@ -178,16 +178,20 @@ export async function nextPreview(page: Page): Promise<{
  */
 export async function runFind(page: Page, dialog: Locator, options: FindOptions) {
   if (options.in) {
-    await dialog
-      .getByRole("button", {
+    await dialog.getByRole("combobox", { name: uiText(messages.findInLabel) }).click();
+    await page
+      .getByRole("option", {
         name: uiText(options.in === "source" ? messages.findInSource : messages.findInTarget),
-        exact: true,
       })
       .click();
   }
-  await dialog.getByLabel(uiText(messages.findLabel), { exact: true }).fill(options.find);
+  await dialog
+    .getByRole("textbox", { name: uiText(messages.findLabel), exact: true })
+    .fill(options.find);
   if (options.replace !== undefined) {
-    await dialog.getByLabel(uiText(messages.replaceLabel)).fill(options.replace);
+    await dialog
+      .getByRole("textbox", { name: uiText(messages.replaceLabel) })
+      .fill(options.replace);
   }
   for (const [option, label] of [
     ["matchCase", messages.matchCase],
@@ -204,7 +208,7 @@ export async function runFind(page: Page, dialog: Locator, options: FindOptions)
     }
   }
   if (options.scope) {
-    await dialog.getByLabel(uiText(messages.scopeLabel)).click();
+    await dialog.getByRole("combobox", { name: uiText(messages.scopeLabel) }).click();
     await page.getByRole("option", { name: uiText(SCOPE_LABELS[options.scope]) }).click();
   }
   const [preview] = await Promise.all([
@@ -231,7 +235,10 @@ export async function replaceAll(page: Page, dialog: Locator, count: number) {
       { timeout: REPLACE_TIMEOUT_MS },
     ),
     nextPreview(page),
-    dialog.getByRole("button", { name: uiText(messages.confirm), exact: true }).click(),
+    page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: uiText(messages.confirm), exact: true })
+      .click(),
   ]);
   return again;
 }

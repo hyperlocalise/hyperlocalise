@@ -69,6 +69,11 @@ const FOUNDATION = [
   /^src\/lib\/(outbound-webhooks\/webhook-event-types|(job|content)-change-events\/(job|content)-change-events-contract)$/,
   // Readable names of AI models and time zones.
   /^src\/lib\/(models\/format-model-name|agents\/automation-time-zones)$/,
+  // How a repository's translations can run by themselves, by the same rules as the server.
+  /^src\/lib\/agents\/github\/github-repository-automation-settings$/,
+  /^src\/components\/automation\/automation-time-zone-select$/,
+  // The kinds of files Google Drive has.
+  /^src\/lib\/google-drive\/constants$/,
   // The names of the light and dark theme.
   /^src\/components\/theme-toggle\/theme-toggle\.messages$/,
   // Whether the text of an uploaded file has been read, which imports no app code.

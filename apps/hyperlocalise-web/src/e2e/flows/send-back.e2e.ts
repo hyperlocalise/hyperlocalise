@@ -309,7 +309,7 @@ describe("a string sent back", () => {
       const row = editorRow(page, PAY.sourceText);
       await openRow(row);
       await chooseStringAction(page, row, sendBackMessages.sendBackAction);
-      const dialog = page.getByTestId("content-editor-send-back-dialog");
+      const dialog = page.getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) });
       const confirm = dialog.getByRole("button", {
         name: uiText(sendBackMessages.confirm),
         exact: true,

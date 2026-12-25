@@ -81,7 +81,7 @@ import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group
 import {
   qaHistoryQueryKey,
   qaHistoryQueryKeyRoot,
-} from "../qa-history/content-editor-qa-history-model";
+} from "../qa-history/content-editor-qa-history-query-key";
 import {
   CONTENT_EDITOR_QUEUE_QUERY_ROOT,
   type ContentEditorPendingRowMutationHandle,

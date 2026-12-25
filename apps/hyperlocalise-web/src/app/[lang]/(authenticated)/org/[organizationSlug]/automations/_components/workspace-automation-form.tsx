@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,13 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { IntegrationsIcon } from "@/components/ui/app-icons";
-import { Column } from "@/components/ui/layout/column";
-import { Grid } from "@/components/ui/layout/grid";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import Link from "next/link";
+"use client";
+
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   ArrowClockwiseIcon,
   BinocularsIcon,
@@ -40,7 +35,6 @@ import {
   UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import type { SimpleIcon } from "simple-icons";
@@ -65,16 +59,13 @@ import {
   siGoogledrive,
 } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text, Title } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ComingSoonBadge,
   DropdownMenu,
@@ -89,8 +80,16 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Language } from "@/components/ui/language";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Grid } from "@/components/ui/layout/grid";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -109,43 +108,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { FieldError } from "@/components/ui/field";
-import { AHREFS_PIPES_SLUG } from "@/lib/ahrefs/constants";
-import { BRAZE_PIPES_SLUG } from "@/lib/braze/constants";
-import { CUSTOMER_IO_PIPES_SLUG } from "@/lib/customer-io/constants";
-import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
-import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
-import { ITERABLE_PIPES_SLUG } from "@/lib/iterable/constants";
-import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
-import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
-import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
-import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
-import type { ContentfulConnectionOption } from "@/packages/automations/choosing-triggers/contentful-content-types";
-import {
-  formatRepositoryOptionLabel,
-  selectedRepositoryLabel,
-  type GithubRepositoryOption,
-} from "@/packages/automations/choosing-triggers/github-repository";
-import { WorkspaceAutomationGoogleDriveSettings } from "./workspace-automation-google-drive-settings";
-import type { WorkspaceAutomationEditorTab } from "@/lib/navigation/workspace-automation-editor-tab";
-import { GITLAB_PIPES_SLUG } from "@/lib/gitlab/constants";
-import { useGitLabServerConnection } from "../../integrations/_components/use-gitlab-server-connection";
-import { createApiClient } from "@/lib/api-client";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useActiveTmsProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider";
 import { useTmsLiveProjects } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects";
+import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import {
   collectCrowdinProjects,
   isCrowdinAutomationConnected,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-crowdin";
-import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-import {
-  WORKSPACE_AUTOMATION_MODELS,
-  type WorkspaceAutomationRunRecord,
-} from "@/lib/agents/workspace-automation-types";
+import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 import {
   addSkillToWorkspaceAutomationForm,
   removeSkillFromWorkspaceAutomationForm,
@@ -171,50 +146,75 @@ import {
   type WorkspaceAutomationSuggestedToolId,
   type WorkspaceAutomationSuggestion,
 } from "@/lib/agents/workspace-automation-suggestions";
+import {
+  WORKSPACE_AUTOMATION_MODELS,
+  type WorkspaceAutomationRunRecord,
+} from "@/lib/agents/workspace-automation-types";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import {
   applyWorkspaceAutomationProjectSelection,
   selectableAutomationRepositories,
   workspaceAutomationFormCanActivate,
 } from "@/lib/agents/workspace-automation-view-model";
+import { AHREFS_PIPES_SLUG } from "@/lib/ahrefs/constants";
+import { createApiClient } from "@/lib/api-client";
+import { BRAZE_PIPES_SLUG } from "@/lib/braze/constants";
+import { CUSTOMER_IO_PIPES_SLUG } from "@/lib/customer-io/constants";
+import { GITLAB_PIPES_SLUG } from "@/lib/gitlab/constants";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
+import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
+import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
+import { ITERABLE_PIPES_SLUG } from "@/lib/iterable/constants";
+import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
+import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
+import type { WorkspaceAutomationEditorTab } from "@/lib/navigation/workspace-automation-editor-tab";
+import { NOTION_PIPES_SLUG } from "@/lib/notion/constants";
 import { cn } from "@/lib/primitives/cn";
-import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
-
-import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
+import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
+import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import type { WebflowConnectionSummary } from "@/lib/webflow/types";
+import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
+import type { ContentfulConnectionOption } from "@/packages/automations/choosing-triggers/contentful-content-types";
 import {
-  AutomationAssistantLayout,
-  AutomationAssistantOpenButton,
-} from "./automation-assistant-panel";
-import type { AutomationAssistantApi } from "./automation-assistant-api";
-import { AutomationAssistantProvider } from "./automation-assistant-provider";
-import { AutomationAssistantSummary } from "./automation-assistant-summary";
+  formatRepositoryOptionLabel,
+  selectedRepositoryLabel,
+  type GithubRepositoryOption,
+} from "@/packages/automations/choosing-triggers/github-repository";
+import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
 import {
   AUTOMATION_ICON_GLYPH_TONES,
   AutomationIconTile,
   type AutomationIconTone,
 } from "@/packages/automations/tracking-automations/automation-icon-tile";
+import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
+
+import { useGitLabServerConnection } from "../../integrations/_components/use-gitlab-server-connection";
+import type { AutomationAssistantApi } from "./automation-assistant-api";
+import {
+  AutomationAssistantLayout,
+  AutomationAssistantOpenButton,
+} from "./automation-assistant-panel";
+import { AutomationAssistantProvider } from "./automation-assistant-provider";
+import { AutomationAssistantSummary } from "./automation-assistant-summary";
 import { AutomationOwnerField } from "./automation-owner-field";
-import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
-import { TriggerSettings } from "./workspace-automation-trigger-settings";
-import { WorkspaceAutomationBrazeCampaignsSettings } from "./workspace-automation-braze-campaigns-settings";
-import { WorkspaceAutomationCustomerIoSettings } from "./workspace-automation-customer-io-settings";
-import { WorkspaceAutomationBrazeSettings } from "./workspace-automation-braze-settings";
-import { WorkspaceAutomationHubspotSettings } from "./workspace-automation-hubspot-settings";
-import { WorkspaceAutomationMailchimpSettings } from "./workspace-automation-mailchimp-settings";
-import { WorkspaceAutomationIterableSettings } from "./workspace-automation-iterable-settings";
-import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
-import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity-settings";
-import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
-import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
-import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
-import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
-import { WorkspaceAutomationNotionSettings } from "./workspace-automation-notion-settings";
-import { NOTION_PIPES_SLUG } from "@/lib/notion/constants";
-import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
-import type { WebflowConnectionSummary } from "@/lib/webflow/types";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Language } from "@/components/ui/language";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
+import { WorkspaceAutomationBrazeCampaignsSettings } from "./workspace-automation-braze-campaigns-settings";
+import { WorkspaceAutomationBrazeSettings } from "./workspace-automation-braze-settings";
+import { WorkspaceAutomationCustomerIoSettings } from "./workspace-automation-customer-io-settings";
+import { WorkspaceAutomationGoogleDriveSettings } from "./workspace-automation-google-drive-settings";
+import { WorkspaceAutomationHubspotSettings } from "./workspace-automation-hubspot-settings";
+import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
+import { WorkspaceAutomationIterableSettings } from "./workspace-automation-iterable-settings";
+import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
+import { WorkspaceAutomationMailchimpSettings } from "./workspace-automation-mailchimp-settings";
+import { WorkspaceAutomationNotionSettings } from "./workspace-automation-notion-settings";
+import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity-settings";
+import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
+import { TriggerSettings } from "./workspace-automation-trigger-settings";
+import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
+import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
 
 const api = createApiClient();
 

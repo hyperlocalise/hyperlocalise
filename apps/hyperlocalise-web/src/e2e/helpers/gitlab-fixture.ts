@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
+import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 
 import { e2eUrl } from "../constants";

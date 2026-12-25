@@ -82,6 +82,9 @@ export const OnString: Story = {
     const tops = () => rows(canvasElement).map((row) => row.getBoundingClientRect().top);
     const second = within(rows(canvasElement)[1] as HTMLElement);
     await waitFor(() => expect(second.getByText("Link copied")).toBeVisible(), { timeout: 4000 });
+    // Text wraps differently once its font has loaded, and then the rows after it move.
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const withResultShown = tops();
     await waitFor(() => expect(second.queryByText("Link copied")).toBeNull(), { timeout: 6000 });
     await expect(tops()).toEqual(withResultShown);

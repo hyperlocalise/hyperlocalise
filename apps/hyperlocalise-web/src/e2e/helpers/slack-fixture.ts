@@ -17,7 +17,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
-import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
+import { slackIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/slack-integration-row.messages";
 import { slackConnectChannelPurpose } from "@/lib/agents/slack/connect-channel-name";
 
 import { e2eUrl } from "../constants";

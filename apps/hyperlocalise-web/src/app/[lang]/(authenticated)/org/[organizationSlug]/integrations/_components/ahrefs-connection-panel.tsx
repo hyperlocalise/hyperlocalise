@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { AHREFS_PIPES_SLUG } from "@/lib/ahrefs/constants";
 
 import { PipesConnectionPanel, usePipesStatus } from "./pipes-connection-panel";
@@ -23,18 +23,15 @@ export function useAhrefsPipesStatus(organizationSlug: string, refetchWhileOpen 
 export function AhrefsConnectionPanel({
   organizationSlug,
   disabled,
-  isLast = false,
 }: {
   organizationSlug: string;
   disabled?: boolean;
-  isLast?: boolean;
 }) {
   return (
     <PipesConnectionPanel
       organizationSlug={organizationSlug}
       provider={AHREFS_PIPES_SLUG}
       disabled={disabled}
-      isLast={isLast}
     />
   );
 }

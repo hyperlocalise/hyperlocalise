@@ -157,10 +157,13 @@ describe("editor changes that reach many strings", () => {
         uiText(contentEditorFindReplaceMessages.title),
       );
       await dialog
-        .getByLabel(uiText(contentEditorFindReplaceMessages.findLabel), { exact: true })
+        .getByRole("textbox", {
+          name: uiText(contentEditorFindReplaceMessages.findLabel),
+          exact: true,
+        })
         .fill("panier");
       await dialog
-        .getByLabel(uiText(contentEditorFindReplaceMessages.replaceLabel))
+        .getByRole("textbox", { name: uiText(contentEditorFindReplaceMessages.replaceLabel) })
         .fill("chariot");
       await dialog
         .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.find), exact: true })
@@ -192,7 +195,8 @@ describe("editor changes that reach many strings", () => {
           name: uiText(contentEditorFindReplaceMessages.replaceAll, { count: 2 }),
         })
         .click();
-      await dialog
+      await page
+        .getByRole("alertdialog")
         .getByRole("button", {
           name: uiText(contentEditorFindReplaceMessages.confirm),
           exact: true,

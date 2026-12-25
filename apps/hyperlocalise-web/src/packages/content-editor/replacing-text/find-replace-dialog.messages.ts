@@ -92,11 +92,6 @@ export const contentEditorFindReplaceMessages = defineMessages({
     id: "sEZQ6XElb1",
     description: "Button that lists the strings matching the find text",
   },
-  finding: {
-    defaultMessage: "Finding…",
-    id: "7CnatLEtUK",
-    description: "Find button label while matches load",
-  },
   summary: {
     defaultMessage: "{stringCount, plural, one {# string matches.} other {# strings match.}}",
     id: "iAKjlV0FUm",
@@ -107,12 +102,6 @@ export const contentEditorFindReplaceMessages = defineMessages({
       "{count, plural, =0 {None can be replaced.} one {# string can be replaced.} other {# strings can be replaced.}}",
     id: "jkWnZX96/E",
     description: "How many matching strings a Replace all would change",
-  },
-  skippedSummary: {
-    defaultMessage:
-      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, waiting for source review, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
-    id: "D/jKXbO0FY",
-    description: "Why some matching strings would not be replaced",
   },
   truncated: {
     defaultMessage:
@@ -183,13 +172,6 @@ export const contentEditorFindReplaceMessages = defineMessages({
     id: "9iOcViVbp8",
     description: "Button that replaces every replaceable match. {count} is the number of strings.",
   },
-  confirmReplaceAll: {
-    defaultMessage:
-      "Replace in {count, plural, one {# string} other {# strings}}? Approved strings stay approved. The others go back to needs review.",
-    id: "hb+4TxcXHR",
-    description:
-      "Confirmation before Replace all. Only people who can approve reach approved strings; for others they are left alone.",
-  },
   confirm: {
     defaultMessage: "Replace",
     id: "2Md7ivMMzu",
@@ -199,11 +181,6 @@ export const contentEditorFindReplaceMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "CN1y9QWC/4",
     description: "Button that cancels Replace all, or closes the dialog",
-  },
-  close: {
-    defaultMessage: "Close",
-    id: "r2OC5uaiTK",
-    description: "Button that closes the find and replace dialog",
   },
   replaced: {
     defaultMessage:
@@ -245,5 +222,33 @@ export const contentEditorFindReplaceMessages = defineMessages({
     defaultMessage: "Couldn't undo the replace.",
     id: "mbSTOS6R/F",
     description: "Error when undoing a replace failed",
+  },
+  leftAlone: {
+    defaultMessage: "{count, plural, one {# string is} other {# strings are}} left alone.",
+    id: "sPCflHyJu8",
+    description:
+      "Find and replace: how many matching strings a replace doesn't change. The reasons follow",
+  },
+  skipReasonCount: {
+    defaultMessage: "{reason}: {count, number}",
+    id: "Ba18sYdtIi",
+    description:
+      "Find and replace: how many strings are left alone for one reason, such as Locked: 3",
+  },
+  optionsLabel: {
+    defaultMessage: "Options",
+    id: "dZj1jJcpe0",
+    description: "Label of the row with Match case, Whole word and Regular expression",
+  },
+  confirmReplaceAllTitle: {
+    defaultMessage: "Replace in {count, plural, one {# string} other {# strings}}?",
+    id: "I7iev16Fy0",
+    description: "Question before Replace all changes the strings",
+  },
+  confirmReplaceAllDescription: {
+    defaultMessage: "Approved strings stay approved. The others go back to needs review.",
+    id: "x5tljdoxUR",
+    description:
+      "What Replace all does. Only people who can approve reach approved strings; for others they are left alone.",
   },
 });

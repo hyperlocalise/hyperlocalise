@@ -35,10 +35,10 @@ import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorEditorActions } from "./content-editor-editor-actions";
 import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
-import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
+import { ContentEditorEditorMqmErrorSection } from "@/packages/content-editor/showing-checks/mark-error-section";
 import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
 import {

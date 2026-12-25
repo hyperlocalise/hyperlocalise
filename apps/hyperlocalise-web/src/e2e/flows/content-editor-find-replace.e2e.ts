@@ -274,7 +274,9 @@ describe("find and replace in the editor", () => {
       expect(listedKeys(preview.body)).toEqual(["cart.open"]);
       expect(preview.body.canReplace).toBe(false);
       await dialog.getByText(uiText(messages.sourceOnly)).waitFor({ state: "visible" });
-      expect(await dialog.getByLabel(uiText(messages.replaceLabel)).isDisabled()).toBe(true);
+      expect(
+        await dialog.getByRole("textbox", { name: uiText(messages.replaceLabel) }).isDisabled(),
+      ).toBe(true);
       // Replace all is not offered at all: with nothing replaceable it would read "(0)".
       expect(
         await dialog
@@ -410,10 +412,7 @@ describe("find and replace in the editor", () => {
       const dialog = await openFindReplace(page);
       const preview = await runFind(page, dialog, { find: "(", replace: "x", regex: true });
       expect(preview.status).toBe(400);
-      await dialog
-        .getByRole("alert")
-        .getByText(uiText(messages.invalidPattern))
-        .waitFor({ state: "visible" });
+      await dialog.getByText(uiText(messages.invalidPattern)).waitFor({ state: "visible" });
       expect(applies).toEqual([]);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },

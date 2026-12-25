@@ -58,6 +58,8 @@ export const SplitAJoinedSegment: Story = {
   },
 };
 
+export const NoPlaceToSplit: Story = { args: { sourceText: "Checkout" } };
+
 function SplitButton({ sourceText }: { sourceText: string }) {
   const editing = useContentEditorSegmentEditing();
   return (

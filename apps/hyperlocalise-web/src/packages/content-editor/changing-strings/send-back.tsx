@@ -12,32 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useId,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { isComposing } from "@ui-sdk/core";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { ArrowUUpLeftIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Rows } from "@/components/ui/layout/rows";
-import { Textarea } from "@/components/ui/textarea";
+import { CommentIcon } from "@/components/ui/app-icons";
+import { FormDialog, FormDialogTextFrame } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 
 import { contentEditorSegmentSendBackMessages as messages } from "./send-back.messages";
@@ -160,7 +145,6 @@ export function ContentEditorSegmentSendBackDialog({
   onSendBack: (input: ContentEditorSendBackInput) => Promise<SendBackResult>;
 }) {
   const intl = useIntl();
-  const reasonId = useId();
   const [reason, setReason] = useState("");
   const trimmed = reason.trim();
   const failure = useFailureNotice();
@@ -184,63 +168,42 @@ export function ContentEditorSegmentSendBackDialog({
   };
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open && !isPending) {
           onClose();
         }
       }}
+      title={<FormattedMessage {...messages.dialogTitle} />}
+      description={<FormattedMessage {...messages.dialogDescription} />}
+      showDescription
+      failure={failure.notice}
+      submitIcon={<ArrowUUpLeftIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.confirm} />}
+      submitDisabled={trimmed === ""}
+      pending={isPending}
+      onSubmit={() => void submit()}
     >
-      <DialogContent size="lg" data-testid="content-editor-send-back-dialog">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.dialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.dialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Rows spacing="1u">
-            <Label htmlFor={reasonId}>
-              <FormattedMessage {...messages.reasonLabel} />
-            </Label>
-            <Textarea
-              id={reasonId}
-              autoFocus
-              required
-              rows={4}
-              maxLength={SEND_BACK_REASON_MAX_LENGTH}
-              value={reason}
-              placeholder={intl.formatMessage(messages.reasonPlaceholder)}
-              onChange={(event) => setReason(event.target.value)}
-              onKeyDown={(event) => {
-                if (isComposing(event)) return;
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault();
-                  void submit();
-                }
-              }}
-            />
-          </Rows>
-          {failure.notice}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isPending} disabled={!canSubmit}>
-              <FormattedMessage {...messages.confirm} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormDialogTextFrame
+        heading={
+          <Box paddingX="1u">
+            <Row spacing="1u" alignY="center" width="auto">
+              <CommentIcon aria-hidden className="size-3.5 text-muted-foreground" />
+              <Text tagName="span" size="small" weight="medium">
+                <FormattedMessage {...messages.reasonLabel} />
+              </Text>
+            </Row>
+          </Box>
+        }
+        label={intl.formatMessage(messages.reasonLabel)}
+        placeholder={intl.formatMessage(messages.reasonPlaceholder)}
+        autoFocus
+        maxLength={SEND_BACK_REASON_MAX_LENGTH}
+        value={reason}
+        disabled={isPending}
+        onValueChange={setReason}
+      />
+    </FormDialog>
   );
 }

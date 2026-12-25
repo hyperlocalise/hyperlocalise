@@ -1,9 +1,0 @@
-{
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-tree.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/model-provider-card.tsx": 3,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-panel.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/tms-provider-credential-panel.tsx": 1
-}

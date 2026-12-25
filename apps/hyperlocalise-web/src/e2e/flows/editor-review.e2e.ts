@@ -18,7 +18,7 @@ import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/f
 import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
 import { contentEditorSegmentActivityListMessages } from "@/packages/content-editor/viewing-activity/activity-list.messages";
-import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
@@ -26,10 +26,8 @@ import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
@@ -282,7 +280,7 @@ describe("reviewer in the editor", () => {
       await page.keyboard.type(note);
       // The approve shortcut does nothing while typing a comment.
       await page.keyboard.press("ControlOrMeta+Enter");
-      await button(page, uiText(contentEditorEditorPanelMessages.addComment)).click();
+      await button(page, uiText(commentsMessages.addComment)).click();
       const comments = schema.projectTranslationComments;
       await vi.waitFor(async () => {
         const saved = await db

@@ -42,11 +42,6 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     id: "uUUX5R6cCl",
     description: "Placeholder in the send back reason field",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "zg6girBUQ+",
-    description: "Closes the send back dialog without sending the string back",
-  },
   confirm: {
     defaultMessage: "Send back",
     id: "fl0cBo5bMP",

@@ -19,7 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { slackInviteCardMessages } from "@/packages/workspace/connecting-slack/slack-invite-card.messages";
-import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
+import { slackIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/slack-integration-row.messages";
 import { slackConnectChannelName } from "@/lib/agents/slack/connect-channel-name";
 import { db, schema } from "@/lib/database/client";
 
