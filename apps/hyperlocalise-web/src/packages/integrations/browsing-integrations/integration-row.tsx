@@ -34,8 +34,10 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedIcon, LockedNote } from "@/components/ui/locked";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyMuted } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 import { integrationRowMessages } from "./integration-row.messages";
@@ -293,7 +295,10 @@ export function CollapsibleIntegrationRow({
                     <FormattedMessage {...integrationRowMessages.connect} />
                   )
                 ) : (
-                  <FormattedMessage {...integrationRowMessages.viewOnly} />
+                  <>
+                    <LockedIcon kind="viewOnly" size="sm" />
+                    <FormattedMessage {...integrationRowMessages.viewOnly} />
+                  </>
                 )}
                 <CaretDownIcon
                   className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
@@ -308,7 +313,12 @@ export function CollapsibleIntegrationRow({
         )
       }
     >
-      {children}
+      {userIsAdmin ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...integrationRowMessages.askToChange} />
+        </LockedNote>
+      )}
+      <ViewOnlyFields when={!userIsAdmin}>{children}</ViewOnlyFields>
     </IntegrationRowFrame>
   );
 }

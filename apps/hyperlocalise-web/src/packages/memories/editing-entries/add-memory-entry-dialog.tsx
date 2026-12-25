@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { StatusMark } from "@/components/ui/status-badge";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { localeDirection } from "@/lib/i18n/locales";
 
@@ -174,17 +175,21 @@ export function AddMemoryEntryDialog({
           label={reviewLabel}
           help={<FormattedMessage {...memoryEntryEffectMessage(reviewStatus)} />}
         >
-          <OptionSelect
-            label={reviewLabel}
-            value={reviewStatus}
-            options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
-              value: status,
-              label: intl.formatMessage(MEMORY_ENTRY_STATUS_MESSAGES[status]),
-              icon: <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />,
-            }))}
-            disabled={!canReview || addition.isPending}
-            onValueChange={(status) => onEntryChange({ reviewStatus: status })}
-          />
+          <ViewOnlyFields when={!canReview}>
+            <OptionSelect
+              label={reviewLabel}
+              value={reviewStatus}
+              options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
+                value: status,
+                label: intl.formatMessage(MEMORY_ENTRY_STATUS_MESSAGES[status]),
+                icon: (
+                  <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />
+                ),
+              }))}
+              disabled={addition.isPending}
+              onValueChange={(status) => onEntryChange({ reviewStatus: status })}
+            />
+          </ViewOnlyFields>
         </OptionRow>
         <OptionRow label={keyLabel} help={<FormattedMessage {...messages.keyHint} />}>
           <OptionInput

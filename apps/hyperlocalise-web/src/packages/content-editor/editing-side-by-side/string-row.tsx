@@ -571,7 +571,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showMediaSourceEditor = isFocused && canEdit && isAssetSegment;
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const treatAsImageButton =
-    showTreatAsImageAction && !showMediaSourceEditor ? (
+    showTreatAsImageAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -579,7 +579,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsImage ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsImage?.(!treatAsImage)}
             />
           }
@@ -597,7 +597,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </Tooltip>
     ) : null;
   const treatAsVideoButton =
-    showTreatAsVideoAction && !showMediaSourceEditor ? (
+    showTreatAsVideoAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -605,7 +605,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsVideo ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsVideo?.(!treatAsVideo)}
             />
           }

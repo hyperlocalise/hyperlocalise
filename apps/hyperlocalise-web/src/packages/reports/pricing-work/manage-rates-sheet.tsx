@@ -47,6 +47,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Language } from "@/components/ui/language";
+import { LockedNote } from "@/components/ui/locked";
 import { useAction } from "@/hooks/use-action";
 import { failureCode } from "@/packages/reports/showing-figures/report-read";
 import {
@@ -251,6 +252,9 @@ export function ManageRatesSheet({
         </SheetHeader>
         <Box paddingX="3u" paddingBottom="3u">
           <Grid columns={1} spacing="3u">
+            {canManage ? null : (
+              <LockedNote kind="viewOnly">{intl.formatMessage(messages.viewOnly)}</LockedNote>
+            )}
             {cards.isError && cards.data && !cards.isRefused ? (
               <ReportLoadFailed kept retry={cards.refetch} />
             ) : null}

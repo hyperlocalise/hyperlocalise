@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
@@ -137,7 +138,6 @@ export function McpServerConnectionPanel({
   const intl = useIntl();
   const failure = useFailureNotice();
   const done = useDoneMark();
-  const disabled = !canManage;
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<McpServerConnectionForm>(emptyForm);
@@ -246,35 +246,33 @@ export function McpServerConnectionPanel({
                   ) : null}
                   <Box paddingTop="1u">{renderTools(connection)}</Box>
                 </Box>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  disabled={disabled || disconnect.isPending}
-                  aria-label={intl.formatMessage(disconnectMessages.label, {
-                    name: connection.displayName,
-                  })}
-                  onClick={() => disconnect.ask(connection)}
-                >
-                  <LinkBreakIcon />
-                </Button>
+                <EditOnly>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={disconnect.isPending}
+                    aria-label={intl.formatMessage(disconnectMessages.label, {
+                      name: connection.displayName,
+                    })}
+                    onClick={() => disconnect.ask(connection)}
+                  >
+                    <LinkBreakIcon />
+                  </Button>
+                </EditOnly>
               </Box>
             ))}
           </List>
         ) : null}
 
         {isConnected && !adding ? (
-          <Row spacing="0" alignX="end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled}
-              onClick={() => setAdding(true)}
-            >
-              <FormattedMessage {...mcpServerConnectionPanelMessages.addServer} />
-            </Button>
-          </Row>
+          <EditOnly>
+            <Row spacing="0" alignX="end">
+              <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+                <FormattedMessage {...mcpServerConnectionPanelMessages.addServer} />
+              </Button>
+            </Row>
+          </EditOnly>
         ) : null}
 
         {showForm ? (
@@ -285,7 +283,7 @@ export function McpServerConnectionPanel({
               </FieldLabel>
               <Input
                 value={form.displayName}
-                disabled={disabled || save.isPending}
+                disabled={save.isPending}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, displayName: event.target.value }))
                 }
@@ -297,7 +295,7 @@ export function McpServerConnectionPanel({
               </FieldLabel>
               <Input
                 value={form.serverUrl}
-                disabled={disabled || save.isPending}
+                disabled={save.isPending}
                 placeholder="https://example.com/mcp"
                 onChange={(event) =>
                   setForm((current) => ({ ...current, serverUrl: event.target.value }))
@@ -311,7 +309,7 @@ export function McpServerConnectionPanel({
                 </FieldLabel>
                 <Select
                   value={form.transport}
-                  disabled={disabled || save.isPending}
+                  disabled={save.isPending}
                   onValueChange={(value) => {
                     if (value !== "http" && value !== "sse") {
                       return;
@@ -344,7 +342,7 @@ export function McpServerConnectionPanel({
                 </FieldLabel>
                 <Select
                   value={form.authKind}
-                  disabled={disabled || save.isPending}
+                  disabled={save.isPending}
                   onValueChange={(value) => {
                     if (value !== "none" && value !== "bearer" && value !== "headers") {
                       return;
@@ -386,7 +384,7 @@ export function McpServerConnectionPanel({
                 <Input
                   type="password"
                   value={form.bearerToken}
-                  disabled={disabled || save.isPending}
+                  disabled={save.isPending}
                   onChange={(event) =>
                     setForm((current) => ({ ...current, bearerToken: event.target.value }))
                   }
@@ -400,7 +398,7 @@ export function McpServerConnectionPanel({
                 </FieldLabel>
                 <Textarea
                   value={form.headersJson}
-                  disabled={disabled || save.isPending}
+                  disabled={save.isPending}
                   placeholder={intl.formatMessage(
                     mcpServerConnectionPanelMessages.headersPlaceholder,
                   )}
@@ -428,7 +426,7 @@ export function McpServerConnectionPanel({
               <Button
                 type="button"
                 size="sm"
-                disabled={disabled || save.isPending}
+                disabled={save.isPending}
                 onClick={() => save.start(form)}
               >
                 <FloppyDiskIcon />

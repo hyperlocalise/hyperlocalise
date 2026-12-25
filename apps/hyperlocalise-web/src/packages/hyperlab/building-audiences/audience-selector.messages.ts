@@ -28,4 +28,9 @@ export const audienceSelectorMessages = defineMessages({
     id: "Q3VYIeO77d",
     description: "Label for an optional audience selector",
   },
+  viewAudience: {
+    defaultMessage: "View audience",
+    id: "yH4TlcNXMB",
+    description: "Link to the chosen audience of an experiment, for people who can't change it",
+  },
 });

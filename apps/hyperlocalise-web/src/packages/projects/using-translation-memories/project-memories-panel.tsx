@@ -27,8 +27,10 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LockedNote } from "@/components/ui/locked";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
@@ -150,6 +152,11 @@ export function ProjectMemoriesPanel({
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
+      {canManage || attachments.length === 0 ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      )}
       {isLoading ? <Spinner /> : null}
       {loadError ? <LoadError size="compact" title={loadError} onRetry={onRetry} /> : null}
       {memories?.length === 0 && !loadError ? (
@@ -207,32 +214,34 @@ export function ProjectMemoriesPanel({
                       constrainChildren={false}
                       width="auto"
                     >
-                      {/* Penalties work on the memories we store, not on a connected TMS's. */}
-                      {attachment.source === "native" ? (
-                        <MemoryPenaltySelect
-                          id={`project-memory-penalty-${attachment.memoryId}`}
-                          penalty={attachment.matchPenalty}
-                          disabled={!canManage || update.isPending}
-                          onPenaltyChange={(matchPenalty) =>
-                            update.start({ memoryId: attachment.memoryId, matchPenalty })
+                      <ViewOnlyFields when={!canManage}>
+                        {/* Penalties work on the memories we store, not on a connected TMS's. */}
+                        {attachment.source === "native" ? (
+                          <MemoryPenaltySelect
+                            id={`project-memory-penalty-${attachment.memoryId}`}
+                            penalty={attachment.matchPenalty}
+                            disabled={update.isPending}
+                            onPenaltyChange={(matchPenalty) =>
+                              update.start({ memoryId: attachment.memoryId, matchPenalty })
+                            }
+                          />
+                        ) : null}
+                        <MemoryRoleSelect
+                          id={`project-memory-role-${attachment.memoryId}`}
+                          role={attachment.role}
+                          autoPromote={attachment.autoPromote}
+                          disabled={update.isPending}
+                          masterDisabled={
+                            attachment.source !== "native" || attachment.status !== "active"
+                          }
+                          onRoleChange={(role) =>
+                            update.start({ memoryId: attachment.memoryId, role })
+                          }
+                          onAutoPromoteChange={(autoPromote) =>
+                            update.start({ memoryId: attachment.memoryId, autoPromote })
                           }
                         />
-                      ) : null}
-                      <MemoryRoleSelect
-                        id={`project-memory-role-${attachment.memoryId}`}
-                        role={attachment.role}
-                        autoPromote={attachment.autoPromote}
-                        disabled={!canManage || update.isPending}
-                        masterDisabled={
-                          attachment.source !== "native" || attachment.status !== "active"
-                        }
-                        onRoleChange={(role) =>
-                          update.start({ memoryId: attachment.memoryId, role })
-                        }
-                        onAutoPromoteChange={(autoPromote) =>
-                          update.start({ memoryId: attachment.memoryId, autoPromote })
-                        }
-                      />
+                      </ViewOnlyFields>
                     </Row>
                   </Row>
                   {failedMemoryId === attachment.memoryId ? failure.notice : null}

@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import {
   isSanityAuthMode,
@@ -340,28 +341,30 @@ export function SanityConnectionPanel({
                     <FormattedMessage {...messages.apiTokenConnectIntro} />
                   </Text>
                 ) : null}
-                <Field density="compact">
-                  <FieldLabel htmlFor={apiTokenFieldId}>
-                    {intl.formatMessage(messages.apiTokenLabel)}
-                  </FieldLabel>
-                  <PasswordInput
-                    id={apiTokenFieldId}
-                    data-testid="sanity-api-token-input"
-                    autoComplete="off"
-                    value={apiToken}
-                    disabled={!canManage || saveApiToken.isPending}
-                    onChange={(event) => setApiToken(event.target.value)}
-                    showLabel={intl.formatMessage(messages.showApiTokenAriaLabel)}
-                    hideLabel={intl.formatMessage(messages.hideApiTokenAriaLabel)}
-                  />
-                  <FieldDescription>
-                    <FormattedMessage
-                      {...(isApiTokenConnected
-                        ? messages.apiTokenRotateHint
-                        : messages.apiTokenHint)}
+                <EditOnly>
+                  <Field density="compact">
+                    <FieldLabel htmlFor={apiTokenFieldId}>
+                      {intl.formatMessage(messages.apiTokenLabel)}
+                    </FieldLabel>
+                    <PasswordInput
+                      id={apiTokenFieldId}
+                      data-testid="sanity-api-token-input"
+                      autoComplete="off"
+                      value={apiToken}
+                      disabled={saveApiToken.isPending}
+                      onChange={(event) => setApiToken(event.target.value)}
+                      showLabel={intl.formatMessage(messages.showApiTokenAriaLabel)}
+                      hideLabel={intl.formatMessage(messages.hideApiTokenAriaLabel)}
                     />
-                  </FieldDescription>
-                </Field>
+                    <FieldDescription>
+                      <FormattedMessage
+                        {...(isApiTokenConnected
+                          ? messages.apiTokenRotateHint
+                          : messages.apiTokenHint)}
+                      />
+                    </FieldDescription>
+                  </Field>
+                </EditOnly>
               </>
             ) : null}
           </>

@@ -96,7 +96,7 @@ export const ContentEditorEditorImageSourceSection = observer(
         )}
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {showTreatToggle ? (
+          {showTreatToggle && canEdit ? (
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -104,7 +104,7 @@ export const ContentEditorEditorImageSourceSection = observer(
                     type="button"
                     variant={treatAsImage ? "secondary" : "outline"}
                     size="xs"
-                    disabled={!canEdit || isBusy}
+                    disabled={isBusy}
                     onClick={() => onTreatAsImage?.(!treatAsImage)}
                   />
                 }
@@ -122,13 +122,12 @@ export const ContentEditorEditorImageSourceSection = observer(
             </Tooltip>
           ) : null}
 
-          {isImageMode(segment) && onRegenerate ? (
+          {isImageMode(segment) && onRegenerate && canEdit ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
               pending={isBusy}
-              disabled={!canEdit}
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
@@ -214,13 +213,12 @@ export const ContentEditorEditorImageTargetSection = observer(
         )}
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {onRegenerate ? (
+          {onRegenerate && canEdit ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
               pending={isBusy}
-              disabled={!canEdit}
               onClick={onRegenerate}
             >
               <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
@@ -228,10 +226,10 @@ export const ContentEditorEditorImageTargetSection = observer(
             </Button>
           ) : null}
 
-          {onUpload ? (
+          {onUpload && canEdit ? (
             <label
               className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
+                isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >
               <UploadSimpleIcon className="size-3" aria-hidden />
@@ -240,7 +238,7 @@ export const ContentEditorEditorImageTargetSection = observer(
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
-                disabled={!canEdit || isBusy}
+                disabled={isBusy}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {

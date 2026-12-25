@@ -22,6 +22,7 @@ import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon
 import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
@@ -145,7 +146,9 @@ export function PipesConnectionPanel({
             <FormattedMessage {...reconnectHintMessages.reconnectHint} values={{ providerName }} />
           </Text>
         ) : null}
-        <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
+        <EditOnly>
+          <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
+        </EditOnly>
       </Rows>
     </CollapsibleIntegrationRow>
   );

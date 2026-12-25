@@ -21,8 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { projectScreenshotsFixture } from "./screenshots.fixture";
 import { DEFAULT_PROJECT_SCREENSHOTS_QUERY, ScreenshotsPage } from "./screenshots-page";
 
-const READ_ONLY_NOTICE =
-  "You can view screenshots. Ask a project manager to upload or change them.";
+const READ_ONLY_NOTICE = "Ask an admin or localization manager to upload or change screenshots.";
 
 function view(overrides: Partial<ComponentProps<typeof ScreenshotsPage>> = {}) {
   return (
@@ -70,7 +69,6 @@ const loading = { ...unknownPermissions, isLoading: true };
 
 const slot = (name: string) => document.querySelectorAll(`[data-slot="${name}"]`);
 const uploadButton = () => screen.queryByRole("button", { name: "Upload screenshots" });
-const viewOnlyButton = () => screen.queryByRole("button", { name: "View only" });
 
 describe("ScreenshotsPage", () => {
   it("reserves the header action, selection row and cards while loading", () => {
@@ -80,7 +78,6 @@ describe("ScreenshotsPage", () => {
     expect(screen.queryAllByTestId("screenshots-selection-skeleton")).toHaveLength(1);
     expect(slot("screenshot-card-skeleton")).toHaveLength(6);
     expect(uploadButton()).toBeNull();
-    expect(viewOnlyButton()).toBeNull();
     expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
   });
 
@@ -89,29 +86,27 @@ describe("ScreenshotsPage", () => {
     rerender(view());
 
     expect(slot("screenshots-header-action")[0]).toContainElement(uploadButton());
-    expect(viewOnlyButton()).toBeNull();
+    expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
     expect(screen.queryAllByTestId("screenshots-selection-skeleton")).toHaveLength(0);
     expect(slot("screenshot-card-skeleton")).toHaveLength(0);
     expect(screen.getByText("4 screenshots")).toBeVisible();
   });
 
-  it("opens the read-only explanation from the reserved space for viewers", async () => {
-    const user = userEvent.setup();
+  it("tells viewers in the reserved space who can upload", () => {
     const { rerender } = render(view(loading));
     rerender(view({ canManage: false }));
 
     expect(uploadButton()).toBeNull();
-    expect(slot("screenshots-header-action")[0]).toContainElement(viewOnlyButton());
-    expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
-    await user.click(viewOnlyButton()!);
-    expect(await screen.findByText(READ_ONLY_NOTICE)).toBeVisible();
+    expect(slot("screenshots-header-action")[0]).toContainElement(
+      screen.getByText(READ_ONLY_NOTICE),
+    );
   });
 
   it("does not call people viewers when the list fails before permissions are known", () => {
     render(view({ ...unknownPermissions, isError: true }));
 
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-    expect(viewOnlyButton()).toBeNull();
+    expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
     expect(uploadButton()).toBeNull();
   });
 

@@ -228,12 +228,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "dWlyJzszXO",
     description: "Error shown when removing the project sync settings fails",
   },
-  readOnly: {
-    defaultMessage: "You can see these settings but not change them.",
-    id: "2BDMq4KV+/",
-    description:
-      "Note shown in the project Sync panel to people who cannot change project settings",
-  },
   runsTitle: {
     defaultMessage: "Recent syncs",
     id: "4oWir+lPBP",
@@ -1003,5 +997,11 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "s0AxLyocPY",
     description:
       "Summary of the strings a sync run hid because their Contentful entry or text is gone",
+  },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this sync.",
+    id: "eVXPplkYOx",
+    description:
+      "Follows 'View only.' under the title of a project's sync, for people who can't change it",
   },
 });

@@ -65,8 +65,8 @@ export const experimentPageMessages = defineMessages({
       "Bold start of the line under the title of an archived experiment, which can't be changed",
   },
   readOnlyNotice: {
-    defaultMessage: "Ask a workspace admin to change this experiment.",
-    id: "1VSuLWsmqU",
+    defaultMessage: "Ask an admin or localization manager to change this experiment.",
+    id: "oBCq+KypJw",
     description:
       "Follows 'View only.' under the title of an experiment, for members who can't edit it",
   },

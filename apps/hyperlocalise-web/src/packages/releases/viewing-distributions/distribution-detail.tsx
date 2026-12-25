@@ -23,6 +23,7 @@ import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import {} from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Title } from "@/components/ui/typography";
@@ -150,6 +151,12 @@ export function DistributionDetail({
           )}
         </Row>
       </Row>
+
+      {canManage || isRevoked ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      )}
 
       <Tabs
         spacing="3u"

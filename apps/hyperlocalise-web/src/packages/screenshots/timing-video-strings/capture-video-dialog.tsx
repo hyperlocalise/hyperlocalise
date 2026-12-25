@@ -12,11 +12,10 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { InfoIcon, SubtitlesSlashIcon } from "@phosphor-icons/react";
+import { SubtitlesSlashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadError } from "@/components/ui/load-error";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -34,7 +33,9 @@ import type {
 import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { LockedNote } from "@/components/ui/locked";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 
 import { StringSearch } from "@/packages/screenshots/managing-captures/capture-bindings-dialog";
 import { SectionHeading } from "./laying-out/section-heading";
@@ -100,15 +101,14 @@ export function CaptureVideoDialog(props: CaptureVideoDialogProps) {
         ) : (
           <>
             {!canChange ? (
-              <Alert intent="info" size="compact">
-                <InfoIcon weight="fill" />
-                <AlertDescription>
-                  <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                </AlertDescription>
-              </Alert>
+              <LockedNote kind="viewOnly">
+                <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
+              </LockedNote>
             ) : null}
             <VideoStrings {...props} key={video.revisionId} video={video} />
-            <VideoCaptions {...props} video={video} />
+            <ViewOnlyFields when={!canChange}>
+              <VideoCaptions {...props} video={video} />
+            </ViewOnlyFields>
           </>
         )}
       </Rows>
@@ -272,7 +272,7 @@ function RangeRow({
   );
 }
 
-function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProps) {
+function VideoCaptions({ video, isSaving, onSetCaptions }: LoadedProps) {
   const intl = useIntl();
   const { captions } = video;
   // The chosen file stays an option when it is hidden from Files.
@@ -307,7 +307,7 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
             }
             empty={!captions}
             searchPlaceholder={intl.formatMessage(messages.captionsSearch)}
-            disabled={!canChange || isSaving}
+            disabled={isSaving}
             onClear={captions ? () => onSetCaptions(null) : undefined}
             width="2xl"
             showCaret

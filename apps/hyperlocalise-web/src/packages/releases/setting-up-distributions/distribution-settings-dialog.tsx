@@ -26,9 +26,11 @@ import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { OptionRow, OptionSection } from "@/components/ui/option-row";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type {
   DistributionFormat,
@@ -106,7 +108,7 @@ export function DistributionSettingsDialog({
   const isRevoked = distribution.revokedAt !== null;
   const isEditable = canManage && !isRevoked;
   // Locked while saving so nothing typed after Save is dropped when the dialog closes.
-  const fieldsDisabled = !isEditable || isSaving;
+  const fieldsDisabled = isSaving;
   const patch = settingsPatch(saved, draft);
   const isDirty = isEditable && Object.keys(patch).length > 0;
   const destinationLocked = isDestinationLocked(distribution);
@@ -235,6 +237,11 @@ export function DistributionSettingsDialog({
         closeOnly={isEditable ? undefined : <FormattedMessage {...messages.close} />}
         onSubmit={() => void handleSave()}
       >
+        {canManage || isRevoked ? null : (
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.viewOnly} />
+          </LockedNote>
+        )}
         {isRevoked ? (
           <Alert announce="static" intent="neutral" size="compact">
             <ProhibitIcon />
@@ -265,72 +272,74 @@ export function DistributionSettingsDialog({
           </Alert>
         ) : null}
 
-        <FormDialogName
-          label={intl.formatMessage(fieldMessages.nameLabel)}
-          placeholder={intl.formatMessage(fieldMessages.nameLabel)}
-          value={draft.name}
-          disabled={fieldsDisabled}
-          error={nameError}
-          onValueChange={(name) => update({ name })}
-        />
-        <OptionRow
-          label={<FormattedMessage {...fieldMessages.branchLabel} />}
-          help={isEditable ? <FormattedMessage {...messages.branchLockedHint} /> : null}
-        >
-          <PropertyPill disabled icon={<BranchesIcon />}>
-            {distribution.branchName}
-          </PropertyPill>
-        </OptionRow>
-        <OptionRow
-          label={<FormattedMessage {...distributionsMessages.filesLabel} />}
-          error={filesError}
-          help={
-            missingCount > 0 ? (
-              <FormattedMessage {...messages.missingFiles} values={{ count: missingCount }} />
-            ) : null
-          }
-        >
-          <DistributionFilesMenu
-            files={branchFiles}
-            value={draft.fileIds}
+        <ViewOnlyFields when={!isEditable}>
+          <FormDialogName
+            label={intl.formatMessage(fieldMessages.nameLabel)}
+            placeholder={intl.formatMessage(fieldMessages.nameLabel)}
+            value={draft.name}
             disabled={fieldsDisabled}
-            onValueChange={(fileIds) => update({ fileIds })}
+            error={nameError}
+            onValueChange={(name) => update({ name })}
           />
-        </OptionRow>
-        <OptionRow
-          label={<FormattedMessage {...distributionsMessages.localesLabel} />}
-          error={localesError}
-        >
-          <DistributionLocalesMenu
-            locales={localeOptions}
-            value={draft.locales}
-            disabled={fieldsDisabled}
-            onValueChange={(next) => update({ locales: next })}
-          />
-        </OptionRow>
-        <OptionRow label={<FormattedMessage {...fieldMessages.formatLabel} />}>
-          <DistributionFormatSelect
-            value={draft.format}
-            disabled={fieldsDisabled}
-            onValueChange={(format) => update({ format })}
-          />
-        </OptionRow>
-        <OptionRow
-          label={<FormattedMessage {...distributionsMessages.destinationLabel} />}
-          help={
-            destinationLocked && !isRevoked ? (
-              <FormattedMessage {...messages.destinationLockedHint} />
-            ) : null
-          }
-        >
-          <DistributionDestinationMenu
-            destinations={destinations}
-            value={draft.destinationId}
-            valueName={distribution.destinationName}
-            disabled={fieldsDisabled || destinationLocked}
-            onValueChange={(destinationId) => update({ destinationId })}
-          />
-        </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...fieldMessages.branchLabel} />}
+            help={isEditable ? <FormattedMessage {...messages.branchLockedHint} /> : null}
+          >
+            <PropertyPill disabled icon={<BranchesIcon />}>
+              {distribution.branchName}
+            </PropertyPill>
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...distributionsMessages.filesLabel} />}
+            error={filesError}
+            help={
+              missingCount > 0 ? (
+                <FormattedMessage {...messages.missingFiles} values={{ count: missingCount }} />
+              ) : null
+            }
+          >
+            <DistributionFilesMenu
+              files={branchFiles}
+              value={draft.fileIds}
+              disabled={fieldsDisabled}
+              onValueChange={(fileIds) => update({ fileIds })}
+            />
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...distributionsMessages.localesLabel} />}
+            error={localesError}
+          >
+            <DistributionLocalesMenu
+              locales={localeOptions}
+              value={draft.locales}
+              disabled={fieldsDisabled}
+              onValueChange={(next) => update({ locales: next })}
+            />
+          </OptionRow>
+          <OptionRow label={<FormattedMessage {...fieldMessages.formatLabel} />}>
+            <DistributionFormatSelect
+              value={draft.format}
+              disabled={fieldsDisabled}
+              onValueChange={(format) => update({ format })}
+            />
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...distributionsMessages.destinationLabel} />}
+            help={
+              destinationLocked && !isRevoked ? (
+                <FormattedMessage {...messages.destinationLockedHint} />
+              ) : null
+            }
+          >
+            <DistributionDestinationMenu
+              destinations={destinations}
+              value={draft.destinationId}
+              valueName={distribution.destinationName}
+              disabled={fieldsDisabled || destinationLocked}
+              onValueChange={(destinationId) => update({ destinationId })}
+            />
+          </OptionRow>
+        </ViewOnlyFields>
 
         <OptionSection
           title={<FormattedMessage {...messages.publishedTitle} />}

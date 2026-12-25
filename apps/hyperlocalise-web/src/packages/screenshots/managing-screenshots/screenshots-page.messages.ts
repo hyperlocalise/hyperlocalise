@@ -27,15 +27,10 @@ export const screenshotsPageMessages = defineMessages({
     description: "Intro text on the project Screenshots page",
   },
   viewOnly: {
-    defaultMessage: "View only",
-    id: "+GKhE92ki+",
+    defaultMessage: "Ask an admin or localization manager to upload or change screenshots.",
+    id: "cCBmVMxkIj",
     description:
-      "Button on the Screenshots page for people who cannot upload; opens an explanation of what they can do",
-  },
-  readOnlyNotice: {
-    defaultMessage: "You can view screenshots. Ask a project manager to upload or change them.",
-    id: "rf9TAE4cgJ",
-    description: "Notice on the Screenshots page for people who cannot upload screenshots",
+      "Follows 'View only.' under the title of the Screenshots page, for people who can't change them",
   },
   providerUnavailable: {
     defaultMessage: "Screenshots are only available in Hyperlocalise projects.",

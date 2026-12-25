@@ -39,6 +39,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { LockedNote } from "@/components/ui/locked";
 import { useAction } from "@/hooks/use-action";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
@@ -381,11 +382,18 @@ export function MemoryEntrySheet({
                 ) : null}
 
                 {!canEdit ? (
-                  <TypographyP size="small" tone="subtle">
+                  <LockedNote
+                    kind="viewOnly"
+                    title={canReview ? <FormattedMessage {...messages.textViewOnly} /> : undefined}
+                  >
                     <FormattedMessage
-                      {...(canReview ? messages.reviewOnlyNotice : messages.readOnlyNotice)}
+                      {...(canReview
+                        ? messages.canStillReview
+                        : detail.capabilities.readOnlyReason === "external_tms"
+                          ? messages.changeInTms
+                          : messages.askToChange)}
                     />
-                  </TypographyP>
+                  </LockedNote>
                 ) : null}
 
                 <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">

@@ -20,6 +20,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 
 import type { JsonProblem, JsonResult } from "./flag-json";
 import { jsonEditorMessages as messages } from "./json-editor.messages";
@@ -40,7 +41,6 @@ export function HyperlabJsonEditor({
   labelledBy,
   value,
   result,
-  disabled,
   onChange,
   onFormat,
 }: {
@@ -48,16 +48,16 @@ export function HyperlabJsonEditor({
   labelledBy: string;
   value: string;
   result: JsonResult;
-  disabled: boolean;
   onChange: (value: string) => void;
   onFormat: () => void;
 }) {
   const lines = Math.max(value.split("\n").length, MIN_EDITOR_LINES);
+  const viewOnly = useViewOnly();
   const statusId = `${id}-status`;
   return (
     <Rows spacing="1u">
       <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false}>
-        {disabled ? null : (
+        {viewOnly ? null : (
           <Button
             type="button"
             size="sm"
@@ -89,14 +89,14 @@ export function HyperlabJsonEditor({
           aria-labelledby={labelledBy}
           aria-describedby={statusId}
           aria-invalid={!result.ok}
-          className="min-w-0 flex-1 resize-none overflow-x-auto overflow-y-hidden bg-transparent px-3 py-2 outline-none disabled:opacity-70"
+          className="min-w-0 flex-1 resize-none overflow-x-auto overflow-y-hidden bg-transparent px-3 py-2 outline-none"
           rows={lines}
           wrap="off"
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
           value={value}
-          disabled={disabled}
+          readOnly={viewOnly}
           onChange={(event) => onChange(event.target.value)}
         />
       </div>

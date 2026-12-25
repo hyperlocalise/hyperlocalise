@@ -16,7 +16,6 @@ import { useState, type ComponentProps, type ReactElement, type ReactNode } from
 import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -26,6 +25,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
@@ -199,11 +199,9 @@ export function StoragePageView({
               }
             />
             {canManage ? null : (
-              <Alert announce="static" intent="info">
-                <AlertDescription>
-                  <FormattedMessage {...messages.selectOnly} />
-                </AlertDescription>
-              </Alert>
+              <LockedNote kind="viewOnly">
+                <FormattedMessage {...messages.selectOnly} />
+              </LockedNote>
             )}
             <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
               {destinations.length === 0 ? (

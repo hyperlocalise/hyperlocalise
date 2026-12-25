@@ -31,7 +31,6 @@ import {
   CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
-  EyeIcon,
   FunnelSimpleIcon,
   GitBranchIcon,
   LinkIcon,
@@ -74,7 +73,6 @@ import {
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -104,6 +102,7 @@ import {
 } from "@/packages/screenshots/describing-screenshots/screenshot";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -392,7 +391,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
                 ) : isLoading ? (
                   <Skeleton shape="control" />
                 ) : isError ? null : (
-                  <ViewOnlyButton />
+                  <LockedNote kind="viewOnly">
+                    <FormattedMessage {...messages.viewOnly} />
+                  </LockedNote>
                 )}
               </HeaderActionSlot>
             )}
@@ -744,22 +745,6 @@ function HeaderActionSlot({ children }: { children: ReactNode }) {
       </span>
       {children}
     </div>
-  );
-}
-
-function ViewOnlyButton() {
-  return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" />}>
-        <EyeIcon />
-        <FormattedMessage {...messages.viewOnly} />
-      </PopoverTrigger>
-      <PopoverContent align="end">
-        <Text size="inherit">
-          <FormattedMessage {...messages.readOnlyNotice} />
-        </Text>
-      </PopoverContent>
-    </Popover>
   );
 }
 

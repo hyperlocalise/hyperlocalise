@@ -29,6 +29,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { EditOnly, useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
@@ -124,7 +125,6 @@ export function ContentfulConnectionPanel({
     onFail: (_input: void, error) =>
       setDisconnectError(error instanceof Error ? error.message : ""),
   });
-  const disabled = !canManage;
   const tokenRequired = !connection || isReplacingToken;
   const canDiscoverContentTypes =
     form.spaceId.trim().length > 0 && (form.accessToken.trim().length > 0 || connection !== null);
@@ -190,7 +190,6 @@ export function ContentfulConnectionPanel({
             <FieldLabel>{intl.formatMessage(messages.displayNameLabel)}</FieldLabel>
             <Input
               value={form.displayName}
-              disabled={disabled}
               placeholder={intl.formatMessage(messages.displayNamePlaceholder)}
               onChange={(event) => onFormChange({ ...form, displayName: event.target.value })}
             />
@@ -200,7 +199,6 @@ export function ContentfulConnectionPanel({
               <FieldLabel>{intl.formatMessage(messages.spaceIdLabel)}</FieldLabel>
               <Input
                 value={form.spaceId}
-                disabled={disabled}
                 onChange={(event) => onFormChange({ ...form, spaceId: event.target.value })}
               />
             </Field>
@@ -208,61 +206,58 @@ export function ContentfulConnectionPanel({
               <FieldLabel>{intl.formatMessage(messages.environmentIdLabel)}</FieldLabel>
               <Input
                 value={form.environmentId}
-                disabled={disabled}
                 placeholder={intl.formatMessage(messages.environmentIdPlaceholder)}
                 onChange={(event) => onFormChange({ ...form, environmentId: event.target.value })}
               />
             </Field>
           </Grid>
-          {!connection || isReplacingToken ? (
-            <Field density="compact">
-              <FieldLabel>{intl.formatMessage(messages.cmaTokenLabel)}</FieldLabel>
-              <ContentfulTokenGuidance />
-              <Row spacing="1u" width="auto">
-                <Input
-                  type="password"
-                  value={form.accessToken}
-                  disabled={disabled}
-                  autoComplete="off"
-                  onChange={(event) => onFormChange({ ...form, accessToken: event.target.value })}
-                />
-                {connection ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() => {
-                      setIsReplacingToken(false);
-                      onFormChange({ ...form, accessToken: "" });
-                    }}
-                  >
-                    {intl.formatMessage(messages.cancel)}
-                  </Button>
-                ) : null}
-              </Row>
-            </Field>
-          ) : (
-            <Field density="compact">
-              <FieldLabel>{intl.formatMessage(messages.cmaTokenLabel)}</FieldLabel>
-              <ContentfulTokenGuidance />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={disabled}
-                align="start"
-                onClick={() => setIsReplacingToken(true)}
-              >
-                {intl.formatMessage(messages.replaceToken)}
-              </Button>
-            </Field>
-          )}
+          <EditOnly>
+            {!connection || isReplacingToken ? (
+              <Field density="compact">
+                <FieldLabel>{intl.formatMessage(messages.cmaTokenLabel)}</FieldLabel>
+                <ContentfulTokenGuidance />
+                <Row spacing="1u" width="auto">
+                  <Input
+                    type="password"
+                    value={form.accessToken}
+                    autoComplete="off"
+                    onChange={(event) => onFormChange({ ...form, accessToken: event.target.value })}
+                  />
+                  {connection ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setIsReplacingToken(false);
+                        onFormChange({ ...form, accessToken: "" });
+                      }}
+                    >
+                      {intl.formatMessage(messages.cancel)}
+                    </Button>
+                  ) : null}
+                </Row>
+              </Field>
+            ) : (
+              <Field density="compact">
+                <FieldLabel>{intl.formatMessage(messages.cmaTokenLabel)}</FieldLabel>
+                <ContentfulTokenGuidance />
+                <Button
+                  type="button"
+                  variant="outline"
+                  align="start"
+                  onClick={() => setIsReplacingToken(true)}
+                >
+                  {intl.formatMessage(messages.replaceToken)}
+                </Button>
+              </Field>
+            )}
+          </EditOnly>
           <Field density="compact">
             <FieldLabel id={contentTypesFieldId}>
               {intl.formatMessage(messages.contentTypesLabel)}
             </FieldLabel>
             <ContentTypePicker
               contentTypes={discoveredContentTypes}
-              disabled={disabled}
               isLoading={contentTypes.isLoading}
               loadError={contentTypes.error?.message ?? null}
               labelledBy={contentTypesFieldId}
@@ -345,29 +340,31 @@ export function ContentfulConnectionPanel({
           </Text>
         ) : null}
 
-        <Row spacing="1u" alignX="end" constrainChildren={false}>
-          {connection ? (
+        <EditOnly>
+          <Row spacing="1u" alignX="end" constrainChildren={false}>
+            {connection ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={save.isPending}
+                onClick={() => setIsAskingToDisconnect(true)}
+              >
+                <FormattedMessage {...messages.disconnect} />
+              </Button>
+            ) : null}
             <Button
               type="button"
-              variant="outline"
-              disabled={disabled || save.isPending}
-              onClick={() => setIsAskingToDisconnect(true)}
+              pending={save.isPending}
+              done={done.labelAt("save")}
+              pendingLabel={intl.formatMessage(messages.saving)}
+              disabled={!canSaveContentfulConnection}
+              onClick={() => save.start()}
             >
-              <FormattedMessage {...messages.disconnect} />
+              <FloppyDiskIcon data-icon="inline-start" />
+              {intl.formatMessage(connection ? messages.updateConnection : messages.saveConnection)}
             </Button>
-          ) : null}
-          <Button
-            type="button"
-            pending={save.isPending}
-            done={done.labelAt("save")}
-            pendingLabel={intl.formatMessage(messages.saving)}
-            disabled={disabled || !canSaveContentfulConnection}
-            onClick={() => save.start()}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(connection ? messages.updateConnection : messages.saveConnection)}
-          </Button>
-        </Row>
+          </Row>
+        </EditOnly>
       </Rows>
       <DeleteDialog
         open={isAskingToDisconnect}
@@ -410,7 +407,6 @@ function ContentfulTokenGuidance() {
 
 function ContentTypePicker({
   contentTypes,
-  disabled,
   isLoading,
   loadError,
   labelledBy,
@@ -419,7 +415,6 @@ function ContentTypePicker({
   requiresCredentials,
 }: {
   contentTypes: readonly ContentfulContentType[];
-  disabled: boolean;
   isLoading: boolean;
   loadError: string | null;
   labelledBy: string;
@@ -427,6 +422,8 @@ function ContentTypePicker({
   onChange: (contentTypeIds: string[]) => void;
   requiresCredentials: boolean;
 }) {
+  const intl = useIntl();
+  const viewOnly = useViewOnly();
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   function toggleContentType(contentTypeId: string) {
@@ -469,6 +466,17 @@ function ContentTypePicker({
     );
   }
 
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue>
+        {intl.formatList(
+          contentTypes.filter(({ id }) => selected.has(id)).map(({ name }) => name),
+          { type: "unit" },
+        )}
+      </ViewOnlyValue>
+    );
+  }
+
   return (
     <Row
       spacing="1u"
@@ -486,7 +494,6 @@ function ContentTypePicker({
             type="button"
             size="compact"
             variant={isSelected ? "default" : "outline"}
-            disabled={disabled}
             onClick={() => toggleContentType(contentType.id)}
           >
             {contentType.name}

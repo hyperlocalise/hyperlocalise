@@ -23,6 +23,7 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { LockedLabel } from "@/components/ui/locked";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyMuted } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -229,7 +230,7 @@ function TranslationSystemRow({
           <Button type="button" variant="outline" size="sm" disabled>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
           </Button>
-        ) : isBlockedByActiveProvider ? (
+        ) : isBlockedByActiveProvider && canManage ? (
           <Button
             type="button"
             variant="outline"
@@ -254,9 +255,9 @@ function TranslationSystemRow({
             }
           />
         ) : isConnected ? (
-          <Badge variant="outline">
+          <LockedLabel kind="viewOnly">
             <FormattedMessage {...integrationRowMessages.viewOnly} />
-          </Badge>
+          </LockedLabel>
         ) : (
           <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.adminsCanConnect} />

@@ -92,7 +92,8 @@ export const ReadOnly: Story = {
   args: { connection: connectedFixture, canManage: false },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await expect(await canvas.findByLabelText("API key")).toBeDisabled();
+    await expect(await canvas.findByText("View only.")).toBeInTheDocument();
+    await expect(canvas.queryByLabelText("API key")).toBeNull();
   },
 };
 

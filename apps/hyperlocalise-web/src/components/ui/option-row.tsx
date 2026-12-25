@@ -35,7 +35,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SwitchValue } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
@@ -158,7 +160,17 @@ export function OptionSelect<T extends string>({
   disabled?: boolean;
   onValueChange: (value: T) => void;
 }) {
+  const viewOnly = useViewOnly();
   const chosenIcon = options.find((option) => option.value === value)?.icon;
+  if (viewOnly) {
+    return (
+      <span className="flex min-w-0 ps-2">
+        <ViewOnlyValue label={label} icon={chosenIcon}>
+          {options.find((option) => option.value === value)?.label ?? value}
+        </ViewOnlyValue>
+      </span>
+    );
+  }
   return (
     <Select
       value={value}
@@ -221,7 +233,22 @@ export function OptionMultiSelect<T extends string>({
   onValueChange: (value: ReadonlySet<T>) => void;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const chosen = options.filter((option) => value.has(option.value));
+  if (viewOnly) {
+    return (
+      <span className="flex min-w-0 ps-2">
+        <ViewOnlyValue label={label} icon={icon}>
+          {chosen.length > 0
+            ? intl.formatList(
+                chosen.map((option) => option.label),
+                { type: "unit" },
+              )
+            : empty}
+        </ViewOnlyValue>
+      </span>
+    );
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -276,6 +303,15 @@ export function OptionCheckbox({
   children: ReactNode;
 }) {
   const id = useId();
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 ps-2">
+        <SwitchValue checked={checked} />
+        <span className="min-w-0 text-pretty wrap-anywhere">{children}</span>
+      </span>
+    );
+  }
   return (
     <span className="flex min-w-0 items-start gap-2 ps-2">
       <Checkbox
@@ -319,6 +355,7 @@ export function OptionEntry({
   /** An `OptionSelect` or `OptionMultiSelect` for this entry alone. */
   children?: ReactNode;
 }) {
+  const viewOnly = useViewOnly();
   return (
     <div className="flex w-full min-w-0 items-start gap-1">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
@@ -333,16 +370,18 @@ export function OptionEntry({
         {/* At the end of its line, so the values of all entries line up. */}
         {children ? <span className="ms-auto flex min-w-0">{children}</span> : null}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        disabled={disabled}
-        aria-label={removeLabel}
-        onClick={onRemove}
-      >
-        <XIcon />
-      </Button>
+      {viewOnly ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={disabled}
+          aria-label={removeLabel}
+          onClick={onRemove}
+        >
+          <XIcon />
+        </Button>
+      )}
     </div>
   );
 }
