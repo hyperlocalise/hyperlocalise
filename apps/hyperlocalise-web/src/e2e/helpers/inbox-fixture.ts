@@ -16,10 +16,10 @@ import { asc, eq, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { inboxListMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { appShellNavigationMessages } from "@/components/app-shell/app-shell-navigation.messages";
-import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 

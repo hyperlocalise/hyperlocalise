@@ -24,10 +24,10 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
-import { inboxListMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
-import { inboxNotificationsMessages as noticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { inboxListMessages as listMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import { inboxNotificationsMessages as noticeMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
