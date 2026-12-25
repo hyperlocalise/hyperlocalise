@@ -1099,6 +1099,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/contenteditor/project-access.go",
 		// Presence: a vendor sees only the people in their own vendor team.
 		"../../internal/harmoniaservice/access.go",
+		// Task lists: a vendor's own list follows only their tasks and those of a vendor team they
+		// manage. The rule is taskaudience.ManagedTeamEntrySQL, for many people in one query.
+		"../../internal/harmoniaservice/lists.go",
 		// A lost Notion page's notice leaves out localization managers who are vendors.
 		"guideline-document-sources.go",
 		"issue-sheet-issues.go",
