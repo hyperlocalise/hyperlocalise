@@ -19,18 +19,17 @@ import {
   useId,
   useMemo,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
-import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorDetailsSectionsStore,
   type ContentEditorDetailsSectionId,
-} from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+} from "./details-sections-store";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Title } from "@/components/ui/typography";
@@ -38,11 +37,25 @@ import { Box } from "@/components/ui/layout/box";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 
-import { contentEditorDetailsSectionsMessages as messages } from "./content-editor-details-sections.messages";
+import { contentEditorDetailsSectionsMessages as messages } from "./details-sections.messages";
 
 export type { ContentEditorDetailsSectionId };
 
+/** Keeps an error in one section from taking the others away. The app gives one that reports it. */
+export type DetailsSectionBoundary = ComponentType<{
+  /** Stable name used in logs, for example `intelligence.tm`. */
+  section: string;
+  className?: string;
+  resetKeys?: unknown[];
+  children: ReactNode;
+}>;
+
+function NoBoundary({ children }: { children: ReactNode }) {
+  return children;
+}
+
 type DetailsSectionsState = {
+  Boundary: DetailsSectionBoundary;
   /** Prefix for section element ids, so jump chips can find them. */
   idPrefix: string;
   /** Resets each section's error boundary when the string changes. */
@@ -54,26 +67,27 @@ type DetailsSectionsState = {
 
 const DetailsSectionsContext = createContext<DetailsSectionsState | null>(null);
 
-/**
- * Shares the workspace's collapsed-sections store with the sections below. Outside a
- * workspace it keeps its own store, which still remembers sections in this browser.
- */
+/** Shares which sections are collapsed with the sections below. */
 export function ContentEditorDetailsSectionsProvider({
   resetKey,
   standalone = false,
+  store: sharedStore,
+  Boundary = NoBoundary,
   children,
 }: {
   resetKey: string | null;
+  /** Left out, the provider keeps its own store. */
+  store?: ContentEditorDetailsSectionsStore;
+  Boundary?: DetailsSectionBoundary;
   standalone?: boolean;
   children: ReactNode;
 }) {
   const idPrefix = useId();
-  const workspaceStore = useOptionalCatWorkspace()?.ui.detailsSections;
   const [ownStore] = useState(() => new ContentEditorDetailsSectionsStore());
-  const store = workspaceStore ?? ownStore;
+  const store = sharedStore ?? ownStore;
   const value = useMemo<DetailsSectionsState>(
-    () => ({ idPrefix, resetKey, store, standalone }),
-    [idPrefix, resetKey, store, standalone],
+    () => ({ Boundary, idPrefix, resetKey, store, standalone }),
+    [Boundary, idPrefix, resetKey, store, standalone],
   );
   return (
     <DetailsSectionsContext.Provider value={value}>{children}</DetailsSectionsContext.Provider>
@@ -115,6 +129,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
   const sections = useDetailsSections();
   const bodyId = useId();
   const standalone = sections?.standalone ?? false;
+  const Boundary = sections?.Boundary ?? NoBoundary;
   const collapsible = Boolean(sections && sectionId) && !standalone;
   const collapsed = Boolean(
     collapsible && sections && sectionId && sections.store.isCollapsed(sectionId),
@@ -133,12 +148,12 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             {action}
           </Box>
         ) : null}
-        <ContentEditorSectionErrorBoundary
+        <Boundary
           section={`intelligence.${sectionId ?? title}`}
           resetKeys={[sections?.resetKey ?? null]}
         >
           {children}
-        </ContentEditorSectionErrorBoundary>
+        </Boundary>
       </Box>
     );
   }
@@ -205,13 +220,13 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
       </div>
       {collapsed ? null : (
         <div id={bodyId} className={padded ? "px-3.5 py-3" : undefined}>
-          <ContentEditorSectionErrorBoundary
+          <Boundary
             section={`intelligence.${sectionId ?? title}`}
             className={padded ? undefined : "m-3"}
             resetKeys={[sections?.resetKey ?? null]}
           >
             {children}
-          </ContentEditorSectionErrorBoundary>
+          </Boundary>
         </div>
       )}
     </section>

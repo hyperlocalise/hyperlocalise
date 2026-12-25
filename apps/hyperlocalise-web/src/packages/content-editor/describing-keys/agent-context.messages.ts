@@ -68,3 +68,21 @@ export const contentEditorAgentContextMessages = defineMessages({
       "Label in the context panel above the text that says where in the product the string shows",
   },
 });
+
+export const agentContextLabelMessages = defineMessages({
+  agentContextTitle: {
+    defaultMessage: "Context found by AI",
+    id: "ubUnIApAec",
+    description: "Section heading for repository context discovered by an agent",
+  },
+  agentContextAria: {
+    defaultMessage: "Agent context",
+    id: "4lhHg5n2pX",
+    description: "Accessible label for agent-discovered context markdown content",
+  },
+  translationIntentAria: {
+    defaultMessage: "Translation intent",
+    id: "cQwXYuUd6c",
+    description: "Accessible label for translation intent markdown content",
+  },
+});

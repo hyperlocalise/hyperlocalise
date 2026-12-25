@@ -45,10 +45,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
-import { contentEditorKeyDetailsMessages as messages } from "./content-editor-key-details.messages";
+import { contentEditorKeyDetailsMessages as messages } from "./key-details.messages";
 import { useUndoToast } from "@/packages/content-editor/changing-strings/use-undo-toast";
 
 export type ContentEditorKeyDetailsEditing = {

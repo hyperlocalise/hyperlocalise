@@ -19,8 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
-import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorFindContextMessages } from "./find-context-button.messages";
+import { findContextButtonMessages } from "./find-context-button.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIsMac } from "@/hooks/use-is-mac";
 
@@ -65,8 +65,8 @@ export function ContentEditorFindContextButton({
   const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
-      ? contentEditorEditorPanelMessages.refreshContextTitle
-      : contentEditorEditorPanelMessages.findContextTitle,
+      ? findContextButtonMessages.refreshContextTitle
+      : findContextButtonMessages.findContextTitle,
   );
 
   return (
@@ -80,7 +80,7 @@ export function ContentEditorFindContextButton({
             width={width}
             onClick={isRefreshMode ? onRefreshContext : onFindContext}
             pending={isLookingUpContext}
-            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
+            pendingLabel={<FormattedMessage {...findContextButtonMessages.findingContext} />}
             disabled={!canTriggerFindContext}
             focusableWhenDisabled={isUnavailable}
           />
@@ -98,7 +98,7 @@ export function ContentEditorFindContextButton({
         ) : (
           <>
             <UnicornIcon className="size-3.5" />
-            <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
+            <FormattedMessage {...findContextButtonMessages.findContext} />
             {showShortcut ? (
               <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
             ) : null}
@@ -109,8 +109,8 @@ export function ContentEditorFindContextButton({
         {isUnavailable
           ? intl.formatMessage(
               isRepositoryMissing
-                ? contentEditorEditorPanelMessages.findContextNoRepositoryTitle
-                : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+                ? findContextButtonMessages.findContextNoRepositoryTitle
+                : findContextButtonMessages.findContextUnavailableTitle,
             )
           : title}
       </TooltipContent>

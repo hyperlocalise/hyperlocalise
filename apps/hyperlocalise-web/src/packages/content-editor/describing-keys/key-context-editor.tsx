@@ -27,10 +27,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { countRunes } from "@/lib/qa/count-runes";
 
-import { useKeyDetailsEditingFor } from "./content-editor-key-details";
-import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
+import { useKeyDetailsEditingFor } from "./key-details";
+import { contentEditorKeyDetailsMessages } from "./key-details.messages";
 import { useUndoToast } from "@/packages/content-editor/changing-strings/use-undo-toast";
-import { contentEditorKeyContextEditorMessages as messages } from "./content-editor-key-context-editor.messages";
+import { contentEditorKeyContextEditorMessages as messages } from "./key-context-editor.messages";
 
 /** The longest context note, in characters; go-svc checks the same limit (keymeta.MaxContextLength). */
 export const KEY_CONTEXT_MAX_LENGTH = 4000;

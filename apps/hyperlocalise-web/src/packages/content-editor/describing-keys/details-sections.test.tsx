@@ -14,15 +14,15 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
 import {
   ContentEditorDetailsSection,
   ContentEditorDetailsSectionsProvider,
-} from "./content-editor-details-sections";
+} from "./details-sections";
 
 function renderSection({ standalone }: { standalone: boolean }) {
-  renderWithContentEditorProviders(
+  renderWithIntl(
     <ContentEditorDetailsSectionsProvider resetKey="k1" standalone={standalone}>
       <ContentEditorDetailsSection
         sectionId="tm"

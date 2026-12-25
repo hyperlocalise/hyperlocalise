@@ -16,8 +16,8 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import type { ContentEditorVisualContextPreviewLoader } from "./preview-loaders";
 import { err, ok } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import {
@@ -26,7 +26,7 @@ import {
   type HtmlPreviewFile,
 } from "@/lib/visual-context/html-preview-bundle";
 
-import { ContentEditorHtmlPreview } from "./content-editor-html-preview";
+import { ContentEditorHtmlPreview } from "./html-preview";
 
 function bundle(body: string): HtmlPreviewBundle {
   const files = new Map<string, HtmlPreviewFile>();
@@ -83,7 +83,7 @@ const assets = [
 ];
 
 function renderPreview(loadPreview: ContentEditorVisualContextPreviewLoader) {
-  return renderWithContentEditorProviders(
+  return renderWithIntl(
     <ContentEditorHtmlPreview
       assets={assets}
       sourceText="Buy now"
@@ -163,7 +163,7 @@ describe("ContentEditorHtmlPreview", () => {
       .fn<ContentEditorVisualContextPreviewLoader>()
       .mockResolvedValueOnce(err({ code: "load_failed" }))
       .mockResolvedValue(ok(bundle(`<b data-hl-node="n1">Card</b>`)));
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorHtmlPreview
         assets={[assets[2]!]}
         sourceText="Buy now"

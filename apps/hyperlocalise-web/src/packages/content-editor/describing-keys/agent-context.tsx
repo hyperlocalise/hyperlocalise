@@ -23,7 +23,7 @@ import {
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { agentContextLabelMessages } from "./agent-context.messages";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
@@ -34,8 +34,8 @@ import { StatusPanelGroup, StatusPanelRow } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
-import { useDetailsHeadingTag } from "./content-editor-details-sections";
+import { contentEditorAgentContextMessages as messages } from "./agent-context.messages";
+import { useDetailsHeadingTag } from "./details-sections";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import type { AgentContextAnswer } from "./split-agent-context";
 
@@ -70,7 +70,7 @@ function WholeAnswer({
         <MarkdownContent
           value={agentContext}
           contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
-          ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextAria)}
+          ariaLabel={intl.formatMessage(agentContextLabelMessages.agentContextAria)}
         />
       </ExpandableContent>
       <TranslationIntent intent={intent} />
@@ -84,7 +84,7 @@ function TranslationIntent({ intent }: Pick<AgentContextIntelligence, "intent">)
     <MarkdownContent
       value={intent}
       contentClassName="px-0 py-0 text-sm leading-relaxed text-muted-foreground"
-      ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.translationIntentAria)}
+      ariaLabel={intl.formatMessage(agentContextLabelMessages.translationIntentAria)}
     />
   ) : null;
 }
@@ -226,7 +226,7 @@ export function ContentEditorAgentContext({
   return (
     <Rows ref={rootRef} tabIndex={-1} spacing="1u">
       <StatusPanelGroup
-        title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
+        title={intl.formatMessage(agentContextLabelMessages.agentContextTitle)}
         titleTagName={headingTag}
         titleStrong
       >

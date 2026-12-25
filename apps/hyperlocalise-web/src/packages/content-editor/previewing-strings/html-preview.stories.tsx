@@ -15,7 +15,7 @@ import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { Textarea } from "@/components/ui/textarea";
-import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorVisualContextPreviewLoader } from "./preview-loaders";
 import { err, ok } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import {
@@ -23,9 +23,9 @@ import {
   type HtmlPreviewBundle,
   type HtmlPreviewFile,
 } from "@/lib/visual-context/html-preview-bundle";
-import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-upload";
+import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-manifest";
 
-import { ContentEditorHtmlPreview } from "./content-editor-html-preview";
+import { ContentEditorHtmlPreview } from "./html-preview";
 
 // A 4×4 blue PNG, standing in for a captured image.
 const PATTERN_PNG = Uint8Array.from(

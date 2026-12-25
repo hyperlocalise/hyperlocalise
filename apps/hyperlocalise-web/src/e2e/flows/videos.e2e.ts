@@ -28,7 +28,7 @@ import { captureVideoDialogMessages as dialogMessages } from "@/packages/screens
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
-import { contentEditorVideoPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-video-preview.messages";
+import { contentEditorVideoPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/video-preview.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
