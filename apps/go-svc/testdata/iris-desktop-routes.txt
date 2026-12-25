@@ -143,6 +143,9 @@ POST /v1/orgs/{}/members/leave
 DELETE /v1/orgs/{}/members/{}
 PATCH /v1/orgs/{}/members/{}
 GET /v1/orgs/{}/mentions
+GET /v1/orgs/{}/notification-preferences
+PUT /v1/orgs/{}/notification-preferences
+PUT /v1/orgs/{}/notification-preferences/projects/{}
 GET /v1/orgs/{}/notifications
 POST /v1/orgs/{}/notifications/read-all
 GET /v1/orgs/{}/notifications/unread-count
