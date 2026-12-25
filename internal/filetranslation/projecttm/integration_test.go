@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
@@ -456,4 +457,51 @@ func TestStringsWaitingForSourceReviewAreHeld(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, saved.SavedCount)
 	require.Equal(t, []string{"waiting", "translated"}, saved.UnsavedKeys)
+}
+
+func TestSimilarTranslations(t *testing.T) {
+	pool := integrationPool(t)
+	s := seedProject(t, pool, nil)
+	attach := func(status, reference string) string {
+		var id string
+		require.NoError(t, pool.QueryRow(t.Context(), `insert into memories (organization_id, name, status) values ($1, 'Other', $2::asset_status) returning id::text`, s.orgID, status).Scan(&id))
+		mustExec(t, pool, `insert into project_memories (organization_id, project_id, memory_id, priority, writable) values ($1, $2, $3, 1, false)`, s.orgID, s.projectID, id)
+		addMemoryEntry(t, pool, id, "Order number is new", reference, "")
+		return id
+	}
+	addMemoryEntry(t, pool, s.memoryID, "Order number is new", "Le numéro de commande est nouveau", "")
+	addMemoryEntry(t, pool, s.memoryID, "Order number is", "Le numéro de commande est", "")
+	addMemoryEntry(t, pool, s.memoryID, "Unrelated greeting", "Bonjour", "")
+	addMemoryEntry(t, pool, s.memoryID, "Order number is draft", "BROUILLON", "")
+	mustExec(t, pool, `update memory_entries set review_status = 'draft' where memory_id = $1 and target_text = 'BROUILLON'`, s.memoryID)
+	attach("archived", "ARCHIVÉ")
+	attach("active", "Le numéro de commande est nouveau") // The same pair is shown once.
+
+	search := ExampleSearch{
+		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR",
+		Texts: []string{"Order number is newer", "Nothing alike"}, Limit: JobExamples,
+	}
+	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau"}
+	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est"}
+	found, err := SimilarTranslations(t.Context(), pool, search)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{newest, shorter}, nil}, found)
+
+	limited := search
+	limited.Limit = 1
+	found, err = SimilarTranslations(t.Context(), pool, limited)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{newest}, nil}, found)
+
+	without := search
+	without.LeaveOut = []string{memoryinterchange.NormalizeSourceText("Order number is new")}
+	found, err = SimilarTranslations(t.Context(), pool, without)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{shorter}, nil}, found)
+
+	other := search
+	other.TargetLocale = "de-DE"
+	found, err = SimilarTranslations(t.Context(), pool, other)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{nil, nil}, found)
 }
