@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   ContentEditorAddToGlossary,
@@ -232,5 +232,16 @@ export const NotAdded: Story = {
       "Someone locked this glossary",
     );
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
+  },
+};
+
+/** The form chooses the new glossary, and says that it was created. */
+export const GlossaryCreated: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Create new" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Create" }));
+    const mark = await canvas.findByText("Created", { selector: "[data-slot=done-mark]" });
+    await waitFor(() => expect(mark).toBeVisible());
   },
 };

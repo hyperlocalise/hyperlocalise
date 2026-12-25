@@ -88,9 +88,4 @@ export const removeLimitMessages = defineMessages({
     id: "9X1i4ss+Uf",
     description: "Button that removes the string's character limit",
   },
-  limitRemoved: {
-    defaultMessage: "Limit removed.",
-    id: "ckV00vEXPT",
-    description: "Toast after removing a string's character limit",
-  },
 });

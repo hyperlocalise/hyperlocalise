@@ -25,12 +25,14 @@ import {
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { createContext, useContext, useId, useRef, useState } from "react";
-import { isComposing } from "@ui-sdk/core";
+import { createContext, Fragment, useContext, useId, useRef, useState } from "react";
+import { announce, isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -49,7 +51,10 @@ import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { contentEditorKeyDetailsMessages as messages } from "./key-details.messages";
-import { useUndoToast } from "@/packages/content-editor/changing-strings/use-undo-toast";
+import {
+  useRemovedValue,
+  type RemovedValueState,
+} from "@/packages/content-editor/changing-strings/use-removed-value";
 
 export type ContentEditorKeyDetailsEditing = {
   isSaving: boolean;
@@ -75,6 +80,8 @@ export function useContentEditorKeyDetailsEditing() {
 
 /** Set on native projects: filters the queue to strings carrying a tag clicked in the panel. */
 export const ContentEditorKeyTagFilterContext = createContext<((tag: string) => void) | null>(null);
+
+const tagKey = (tag: string) => tag;
 
 /** Splits typed tags on commas and spaces; the caller checks each against the tag rule. */
 export function parseTagInput(value: string) {
@@ -171,6 +178,8 @@ export function ContentEditorKeyDetails({
 }) {
   const editing = useKeyDetailsEditingFor(segmentId);
   const href = sanitizeExternalUrl(designUrl);
+  // Kept here, because the link starts over whenever its address changes.
+  const removedDesign = useRemovedValue({ scope: segmentId ?? "", hasValue: Boolean(designUrl) });
   const { location, component, filePath } = places;
   if (tags.length === 0 && !href && !editing && !hasKeyPlaces(places)) {
     return null;
@@ -197,6 +206,7 @@ export function ContentEditorKeyDetails({
             segmentId={segmentId}
             designUrl={designUrl}
             editing={editing}
+            removed={removedDesign}
           />
         </StatusPanelProperty>
       ) : null}
@@ -254,13 +264,18 @@ function KeyTags({
   // Blur also fires while a save runs or as the field closes; only a real click-away commits.
   const ignoreBlurRef = useRef(false);
 
-  const showUndo = useUndoToast();
+  const removed = useRemovedRow(tags, tagKey, segmentId);
 
   async function remove(tag: string) {
-    if (editing && segmentId && (await change([], [tag]))) {
-      showUndo(messages.tagRemoved, () =>
-        editing.onSetTags({ segmentIds: [segmentId], addTags: [tag], removeTags: [] }),
-      );
+    if (await change([], [tag])) {
+      removed.remove(tag, intl.formatMessage(doneMarkMessages.removed), { canUndo: true });
+    }
+  }
+
+  async function undoRemove(tag: string) {
+    if (await change([tag], [])) {
+      removed.clear();
+      announce(intl.formatMessage(doneMarkMessages.restored));
     }
   }
 
@@ -298,6 +313,8 @@ function KeyTags({
     const fresh = typed.filter((tag) => !tags.includes(tag));
     const saved = fresh.length === 0 || (await change(fresh, []));
     if (saved) {
+      // The removed tag may be the one that was just added again.
+      removed.clear();
       setDraft("");
       if (close) {
         ignoreBlurRef.current = true;
@@ -323,43 +340,66 @@ function KeyTags({
   return (
     <Box>
       <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-        {tags.map((tag) => (
-          <span key={tag} className={chipClassName}>
-            {filterByTag ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                      aria-label={intl.formatMessage(messages.filterByTag, { tag })}
-                      onClick={() => filterByTag(tag)}
-                    />
-                  }
-                >
+        {removed.rows.map((tag) => {
+          const mark = removed.markAt(tag);
+          const chip = (
+            <span className={chipClassName}>
+              {filterByTag && !mark ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        aria-label={intl.formatMessage(messages.filterByTag, { tag })}
+                        onClick={() => filterByTag(tag)}
+                      />
+                    }
+                  >
+                    {tag}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {intl.formatMessage(messages.filterByTag, { tag })}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
                   {tag}
-                </TooltipTrigger>
-                <TooltipContent>{intl.formatMessage(messages.filterByTag, { tag })}</TooltipContent>
-              </Tooltip>
-            ) : (
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
-                {tag}
-              </Text>
-            )}
-            {editing ? (
-              <Button
-                variant="quiet"
-                size="icon-2xs"
+                </Text>
+              )}
+              {editing && !mark ? (
+                <Button
+                  variant="quiet"
+                  size="icon-2xs"
 
-                aria-label={intl.formatMessage(messages.removeTag, { tag })}
+                  aria-label={intl.formatMessage(messages.removeTag, { tag })}
+                  disabled={isSaving}
+                  onClick={() => void remove(tag)}
+                >
+                  <XIcon />
+                </Button>
+              ) : null}
+            </span>
+          );
+          return mark ? (
+            <Row key={tag} spacing="0.5u" alignY="center" width="auto" minWidth="0">
+              {chip}
+              {mark}
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                pending={isPending}
                 disabled={isSaving}
-                onClick={() => void remove(tag)}
+                onClick={() => void undoRemove(tag)}
               >
-                <XIcon />
+                <FormattedMessage {...doneMarkMessages.undo} />
               </Button>
-            ) : null}
-          </span>
-        ))}
+            </Row>
+          ) : (
+            <Fragment key={tag}>{chip}</Fragment>
+          );
+        })}
         {editing && isAdding ? (
           <form
             className="inline-flex"
@@ -435,10 +475,12 @@ function DesignLink({
   segmentId,
   designUrl,
   editing,
+  removed,
 }: {
   segmentId?: string;
   designUrl?: string;
   editing: ContentEditorKeyDetailsEditing | null;
+  removed: RemovedValueState;
 }) {
   const intl = useIntl();
   const inputId = useId();
@@ -446,7 +488,6 @@ function DesignLink({
   const [isEditing, setIsEditing] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [draft, setDraft] = useState(designUrl ?? "");
-  const showUndo = useUndoToast();
   const [error, setError] = useState<string | null>(null);
   // Blur also fires while a save runs or as the field closes; only a real click-away commits.
   const ignoreBlurRef = useRef(false);
@@ -466,7 +507,7 @@ function DesignLink({
       await editing.onSetDesignUrl({ segmentId, designUrl: next });
       setIsEditing(false);
       if (next === null && designUrl) {
-        showUndo(messages.designUrlRemoved, () => editing.onSetDesignUrl({ segmentId, designUrl }));
+        removed.show(() => editing.onSetDesignUrl({ segmentId, designUrl }));
       }
     } catch (saveError) {
       setError(errorMessage(saveError, intl.formatMessage(messages.designUrlFailed)));
@@ -571,16 +612,19 @@ function DesignLink({
       return null;
     }
     return (
-      <Button
-        variant="quiet"
-        size="xs"
-        flushStart
-        weight="regular"
-        disabled={isSaving}
-        onClick={startEditing}
-      >
-        <FormattedMessage {...messages.addDesignUrl} />
-      </Button>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {removed.notice}
+        <Button
+          variant="quiet"
+          size="xs"
+          flushStart={!removed.notice}
+          weight="regular"
+          disabled={isSaving}
+          onClick={startEditing}
+        >
+          <FormattedMessage {...messages.addDesignUrl} />
+        </Button>
+      </Row>
     );
   }
 
