@@ -1,22 +1,22 @@
 ---
-title: "Sync content with a repository"
-description: "Move source files into Platform from a GitHub, GitLab or Bitbucket repository and return translations."
+title: "Sync content into a project"
+description: "Bring source text into Platform from GitHub, GitLab, Bitbucket or Contentful, and return translations."
 ---
 
-Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch. A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
+Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch, or its own [Contentful content types](#sync-with-contentful). A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
 
 Connecting GitHub, GitLab or Bitbucket gives Platform access to repositories. It does not start a file sync or generate translations.
 
 ## See everything that feeds a project
 
-A project's **Sync** page, under **Files** in the project sidebar, lists each place that content comes from or goes back to: the project's repository syncs, GitHub repositories set up in **Integrations**, automations, **Content sync** steps of active visual workflows, and files that people, plugins, the CLI and the API added. Each row shows the project folder, what goes back, when it runs, what happens to new content and how the last run went. The **CLI and API** row names the API keys that sent files. Select a row's name to change it where it was set up, **Sync now** to run a repository sync, or **Add content** to add another place.
+A project's **Sync** page, under **Files** in the project sidebar, lists each place that content comes from or goes back to: the project's own syncs, GitHub repositories set up in **Integrations**, automations, **Content sync** steps of active visual workflows, and files that people, plugins, the CLI and the API added. Each row shows the project folder, what goes back, when it runs, what happens to new content and how the last run went. The **CLI and API** row names the API keys that sent files. Select a row's name to change it where it was set up, **Sync now** to run a sync, or **Add content** to add another place.
 
 Everyone with access to the project can open the page. Only admins and localization managers see repositories set up in **Integrations**, automations, workflows and API key names on it. The page is for native projects.
 
 ## Configure content sync
 
 1. Connect [GitHub](/platform/connections/github), [GitLab](/platform/integrations#connect-gitlab-for-the-workspace) or [Bitbucket](/platform/connections/bitbucket) under **Integrations**.
-2. Open the project’s **Sync** page and select **Add content** → **GitHub, GitLab or Bitbucket repository**.
+2. Open the project’s **Sync** page and select **Add content** → **GitHub, GitLab, Bitbucket or Contentful**.
 3. Choose the repository, the repository folder that holds the source files, the project folder they should appear in, and the language file paths described [below](#pull-from-gitlab).
 4. Choose a schedule: only when you select **Sync now**, every hour, or every day. For GitHub and Bitbucket, you can also turn on **Sync on push**. Then select **Save**.
 5. Select **Sync now** for the first run.
@@ -34,7 +34,7 @@ Add a sync for each repository, folder or branch that belongs to the project, fo
 
 Admins, localization managers, and developers can change the sync and start it. Other members with access to the project can see its settings and runs. Sync is available on every plan.
 
-Content sync automations created on the project's **Automations** page before project syncs keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. Each step keeps one pull request of its own and updates it on every run. Content sync runs only with GitHub, GitLab and Bitbucket; Contentful and Intercom have their own connectors under **Integrations**.
+Content sync automations created on the project's **Automations** page before project syncs keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. Each step keeps one pull request of its own and updates it on every run. The step runs only with GitHub, GitLab and Bitbucket. Contentful syncs run from a project's **Sync** page, and Intercom has its own connector under **Integrations**.
 
 ## Pull from GitLab
 
@@ -78,6 +78,24 @@ A workspace connected to Bitbucket Cloud can pull a repository's source files in
 4. Optionally turn on **Sync on push** to run the sync each time someone pushes to that branch, as well as on its schedule or with **Sync now**. Hyperlocalise adds a webhook to the repository for this, so the connected Bitbucket account needs admin access to the repository; turning the option off, choosing another repository or removing the sync removes the webhook. Runs started this way show **On push** under **Recent syncs**. A push that arrives during a sync starts one more sync when that one ends.
 
 Everything described for GitLab above applies: which files are imported, keys the repository dropped being hidden, and what goes back. Bitbucket calls the review a pull request. The sync's branch is made again on the current target whenever what it carries changes; if Bitbucket declines the open pull request when that happens, the run opens a new one. A pull request you decline stays declined until the translations to send change.
+
+## Sync with Contentful
+
+A Contentful sync brings the published entries of the content types you choose into the project as files, so people can translate and review them like any other file. It then sends approved translations back into the entries.
+
+1. An admin [connects the Contentful space](/platform/connections/contentful) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **GitHub, GitLab, Bitbucket or Contentful**, and choose **Contentful** as the service.
+3. Choose the connection and the content types. Two syncs of one project can't bring in the same content type of a connection.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Each entry becomes one file, named after its title, in a folder for its content type. Each text field is one string, and each item of a list and each paragraph of a rich text field is a string of its own. Formatting and links in a paragraph show as tags such as `<b>` and `<a>`, which the translation must keep. The sync reads only localized fields, and leaves out images, JSON objects and fields with a fixed list of values.
+
+An entry must be published once to come in. The sync reads the text that editors see in Contentful, which includes edits made since the entry was last published. The strings of an entry that is unpublished, archived or deleted are hidden in the project, not deleted, and show again when it is published. A large space can take several runs to come in, and **Recent syncs** says how many entries are left.
+
+Approved translations go into the entry as a draft. Hyperlocalise never publishes. A field with several strings is sent once all of them are approved. A translation that someone wrote or changed in Contentful is never replaced, and **Recent syncs** counts those. To work on the translations Contentful already has, turn on **Import existing translations** before the first run. Languages that the space has no locale for are listed and skipped.
+
+If you also have a Contentful automation, don't use it for the same content types and languages as a sync.
+
 ## Connect the translation step
 
 Content sync itself does not create translation jobs. Add a [Source upload automation](/platform/automation/create-automation) or [request a translation](/platform/translation/start) after the source arrives. Review the translations before the next outbound sync.

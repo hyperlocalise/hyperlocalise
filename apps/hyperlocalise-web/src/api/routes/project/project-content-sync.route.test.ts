@@ -85,6 +85,7 @@ import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { contentSyncFingerprintFromConfig } from "@/lib/agents/content-sync/content-sync-config";
+import { createContentfulConnection } from "@/lib/contentful/connections";
 import { db, schema } from "@/lib/database/client";
 import type { GitLabProject } from "@/lib/gitlab/types";
 import { gitlabWebhookSecret, gitlabWebhookUrl } from "@/lib/gitlab/webhooks";
@@ -239,6 +240,7 @@ describe("project content sync routes", () => {
           branch: "main",
         },
       ],
+      contentful: { connections: [], connectionId: null, contentTypes: null },
       gitlab: { connected: false, available: false, connectionId: null, tokenCanSend: null },
       gitlabConnections: [],
       bitbucket: { connected: false, needsReconnect: false, available: false },
@@ -444,19 +446,19 @@ describe("project content sync routes", () => {
     );
     expect(disabled.status).toBe(400);
 
-    const contentful = await routeFor().$put(
+    const intercom = await routeFor().$put(
       {
         query: {},
         param,
         json: {
           ...syncBody(repository.id),
-          syncConfig: { ...syncBody(repository.id).syncConfig, provider: "contentful" },
+          syncConfig: { ...syncBody(repository.id).syncConfig, provider: "intercom" },
         },
       },
       { headers },
     );
-    expect(contentful.status).toBe(400);
-    expect(await contentful.json()).toMatchObject({ error: "content_sync_provider_not_ready" });
+    expect(intercom.status).toBe(400);
+    expect(await intercom.json()).toMatchObject({ error: "content_sync_provider_not_ready" });
 
     const noFolder = await routeFor().$put(
       {
@@ -837,6 +839,122 @@ describe("project content sync routes", () => {
     });
   });
 
+  describe("Contentful", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function seedContentful() {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string | URL) =>
+          new URL(url).pathname.endsWith("/environments/master/content_types")
+            ? Response.json({
+                total: 2,
+                items: [
+                  { sys: { id: "article" }, name: "Article", fields: [] },
+                  { sys: { id: "page" }, name: "Landing page", fields: [] },
+                ],
+              })
+            : Response.json({ message: "Not found" }, { status: 404 }),
+        ),
+      );
+      const { admin, organization, project } = await seedWorkspace();
+      const { connection } = await createContentfulConnection({
+        organizationId: organization.id,
+        userId: project.createdByUserId!,
+        displayName: "Marketing site",
+        spaceId: "space",
+        environmentId: "master",
+        contentTypeIds: [],
+        fieldConfig: {},
+        accessToken: "token",
+      });
+      const headers = await projectFixture.authHeadersFor(admin);
+      const param = paramFor(admin, project.id);
+      const save = (config: Record<string, unknown> = {}) =>
+        routeFor().$put(
+          {
+            query: {},
+            param,
+            json: {
+              schedule: "daily",
+              syncConfig: {
+                provider: "contentful",
+                connectionId: connection.id,
+                resourceKey: "Another name",
+                providerFolder: "",
+                projectFolder: "contentful/site",
+                contentTypeIds: ["page", "article"],
+                branch: "main",
+                ...config,
+              },
+            },
+          },
+          { headers },
+        );
+      return { connection, headers, param, save };
+    }
+
+    it("lists the connections with the content types of one, and saves a sync", async () => {
+      const { connection, headers, param, save } = await seedContentful();
+      const listed = await routeFor().connections.$get({ param, query: {} }, { headers });
+      expect(await listed.json()).toMatchObject({
+        contentful: {
+          connections: [
+            {
+              id: connection.id,
+              name: "Marketing site",
+              spaceId: "space",
+              environmentId: "master",
+            },
+          ],
+          connectionId: connection.id,
+          contentTypes: [
+            { id: "article", name: "Article" },
+            { id: "page", name: "Landing page" },
+          ],
+        },
+      });
+
+      const saved = await save();
+      expect(saved.status).toBe(200);
+      const { sync } = (await saved.json()) as { sync: { syncConfig: Record<string, unknown> } };
+      expect(sync.syncConfig).toMatchObject({
+        provider: "contentful",
+        resourceKey: "Marketing site",
+        contentTypeIds: ["article", "page"],
+      });
+      expect(sync.syncConfig).not.toHaveProperty("branch");
+    });
+
+    it.each([
+      [{ contentTypeIds: [] }, "content_sync_content_types_required"],
+      [{ contentTypeIds: ["article", "gone"] }, "content_sync_content_type_missing"],
+      [{ connectionId: randomUUID() }, "content_sync_contentful_connection_removed"],
+    ])("refuses %o", async (config, error) => {
+      const { save } = await seedContentful();
+      const refused = await save(config);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error });
+    });
+
+    it("says that Contentful can't be reached, with the connections still listed", async () => {
+      const { headers, param, save } = await seedContentful();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ message: "Expired" }, { status: 401 })),
+      );
+      expect(await (await save()).json()).toMatchObject({
+        error: "content_sync_contentful_unavailable",
+      });
+      const listed = await routeFor().connections.$get({ param, query: {} }, { headers });
+      expect(await listed.json()).toMatchObject({
+        contentful: { connections: [{ name: "Marketing site" }], contentTypes: null },
+      });
+    });
+  });
+
   describe("GitLab", () => {
     const access = {
       id: "33333333-3333-4333-8333-333333333333",
@@ -1089,6 +1207,7 @@ describe("project content sync routes", () => {
             canRead: true,
           },
         ],
+        contentful: { connections: [], connectionId: null, contentTypes: null },
         gitlab: { connected: true, available: true, connectionId: access.id, tokenCanSend: null },
         gitlabConnections: [],
         bitbucket: { connected: false, needsReconnect: false, available: false },

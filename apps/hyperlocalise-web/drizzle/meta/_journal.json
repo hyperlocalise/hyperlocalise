@@ -2441,8 +2441,15 @@
     {
       "idx": 349,
       "version": "7",
-      "when": 1798187347987,
-      "tag": "0349_live_preview_urls",
+      "when": 1798188793881,
+      "tag": "0349_contentful_content_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 350,
+      "version": "7",
+      "when": 1798192033258,
+      "tag": "0350_live_preview_urls",
       "breakpoints": true
     }
   ]

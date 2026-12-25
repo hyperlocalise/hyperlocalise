@@ -15,7 +15,7 @@ import { useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { ContentSyncPage } from "./content-sync-page";
-import { connections, contentSync, unusualRuns } from "./content-sync.fixture";
+import { connections, contentfulSync, contentSync, unusualRuns } from "./content-sync.fixture";
 
 const meta = {
   title: "Packages/Projects/Syncing content/Content Sync Page",
@@ -87,6 +87,19 @@ export const PullOnly: Story = {
 /** What each of the last runs did, in full. */
 export const EveryResult: Story = {
   args: { contentSync: { ...contentSync, runs: unusualRuns } },
+};
+
+/** Contentful has no branch or language files, and its runs count entries. */
+export const Contentful: Story = {
+  args: { contentSync: contentfulSync },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("textbox", { name: "Branch" })).not.toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Content types: Landing page, Blog post" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Translations sent to 18 entries as drafts")).toBeInTheDocument();
+    await expect(canvas.getByText("Kept 2 translations written in Contentful")).toBeInTheDocument();
+  },
 };
 
 export const NoRuns: Story = { args: { contentSync: { ...contentSync, runs: [] } } };

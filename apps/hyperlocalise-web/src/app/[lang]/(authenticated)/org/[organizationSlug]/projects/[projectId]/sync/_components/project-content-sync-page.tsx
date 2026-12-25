@@ -79,12 +79,13 @@ export function ProjectContentSyncPage({
     },
     refetchOnWindowFocus: true,
   });
+  const chosen = draft ?? initialSyncDraft(syncQuery.data?.sync ?? null);
   const connections = useSyncConnections({
     organizationSlug,
     projectId,
     syncId,
-    gitlabConnectionId:
-      (draft ?? initialSyncDraft(syncQuery.data?.sync ?? null)).gitlabConnectionId || null,
+    gitlabConnectionId: chosen.gitlabConnectionId || null,
+    contentfulConnectionId: (chosen.provider === "contentful" && chosen.connectionId) || null,
     enabled: canManage,
   });
 

@@ -207,6 +207,33 @@ describe("project content sync settings", () => {
     ]);
   });
 
+  it("lets one sync of a Contentful space bring in a content type", async () => {
+    const { organization, project, user } = await createSync();
+    const connectionId = randomUUID();
+    const add = (projectFolder: string, contentTypeIds: string[], connection = connectionId) =>
+      saveProjectContentSync({
+        organizationId: organization.id,
+        projectId: project.id,
+        syncConfig: {
+          provider: "contentful",
+          connectionId: connection,
+          resourceKey: "Marketing site",
+          providerFolder: "",
+          projectFolder,
+          contentTypeIds,
+        },
+        schedule: "manual",
+        userId: user.id,
+      });
+    expect(await add("articles", ["article", "page"])).toMatchObject({ ok: true });
+    expect(await add("banners", ["banner"])).toMatchObject({ ok: true });
+    expect(await add("pages", ["banner-large", "page"])).toMatchObject({
+      ok: false,
+      error: { code: "content_sync_content_types_taken" },
+    });
+    expect(await add("other", ["page"], randomUUID())).toMatchObject({ ok: true });
+  });
+
   it("lets only one of two people take a folder", async () => {
     const { organization, project, user, sync } = await createSync();
     const saved = await Promise.all(

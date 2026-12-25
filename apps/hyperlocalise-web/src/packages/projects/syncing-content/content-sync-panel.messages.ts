@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const projectContentSyncPanelMessages = defineMessages({
   title: {
-    defaultMessage: "Repository sync",
-    id: "ThACx3S3gc",
+    defaultMessage: "Sync",
+    id: "kNzPwDjtB/",
     description: "Heading of the project settings panel that syncs files with a repository",
   },
   newTitle: {
-    defaultMessage: "New repository sync",
-    id: "ciaeoiadAa",
+    defaultMessage: "New sync",
+    id: "gwktwVJXo1",
     description: "Title of the page that sets up a repository sync for a project",
   },
   backToSync: {
@@ -321,8 +321,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Example repository folder shown in the empty repository folder field of the project Sync panel",
   },
   loadConnectionsError: {
-    defaultMessage: "Couldn't load the repositories. Reload the page to try again.",
-    id: "npX0TC/Ktj",
+    defaultMessage: "Couldn't load the connected services. Reload the page to try again.",
+    id: "efrGfpbW9i",
     description:
       "Error shown when the list of repositories for the project Sync panel fails to load",
   },
@@ -333,8 +333,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Error shown when the project sync settings are saved with a missing repository or folder",
   },
   errorFolderUnsafe: {
-    defaultMessage: "Use a folder path inside the repository, such as locales.",
-    id: "dSbL+8m8KU",
+    defaultMessage: "Use a plain folder path, such as locales or app/locales.",
+    id: "skM8rPF5D7",
     description:
       "Error shown when a folder in the project sync settings is not a safe relative path",
   },
@@ -724,14 +724,14 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Heading above the settings on the page of a saved repository sync",
   },
   newDescription: {
-    defaultMessage: "Choose a repository, which files to bring in, and when it runs.",
-    id: "DYISoO1L9A",
+    defaultMessage: "Choose a service, what to bring in from it, and when it runs.",
+    id: "rmbjPs/YNR",
     description: "Read to screen readers when the dialog of a new repository sync opens",
   },
   nothingConnected: {
     defaultMessage:
-      "No service is connected yet. Connect GitHub, GitLab or Bitbucket in Integrations, then add a sync here.",
-    id: "XVAYN9WORf",
+      "No service is connected yet. Connect GitHub, GitLab, Bitbucket or Contentful in Integrations, then add a sync here.",
+    id: "42T0BHKKtf",
     description:
       "Shown in the dialog of a new repository sync when the workspace has no repository service",
   },
@@ -815,5 +815,160 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "Keep editing",
     id: "XHe4jOlaEb",
     description: "Button that goes back to an unfinished new sync",
+  },
+  contentfulBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the entries as drafts. Entries unpublished there are hidden here.",
+    id: "U/FDfsG+XY",
+    description: "Help under the service picker of a sync while Contentful is chosen",
+  },
+  contentfulConnectionLabel: {
+    defaultMessage: "Connection",
+    id: "S/gVUtEx43",
+    description: "Label of the picker of the workspace's Contentful connection that a sync uses",
+  },
+  contentfulConnectionPlaceholder: {
+    defaultMessage: "Choose a connection",
+    id: "s4rTF22Tgc",
+    description: "Placeholder of the Contentful connection picker of a sync",
+  },
+  contentfulConnectionRequired: {
+    defaultMessage: "Choose a connection.",
+    id: "ZLdQLkphXH",
+    description: "Error under the Contentful connection picker of a new sync",
+  },
+  searchContentfulConnections: {
+    defaultMessage: "Search connections…",
+    id: "a/sUhkdq2c",
+    description: "Search field of the Contentful connection picker of a sync",
+  },
+  contentfulSpace: {
+    defaultMessage: "Space {spaceId}, environment {environmentId}",
+    id: "cbIXv/BSit",
+    description: "Second line of a Contentful connection in a picker; both values are ids",
+  },
+  errorContentfulConnectionRemoved: {
+    defaultMessage:
+      "This Contentful connection was removed or turned off in Integrations. Choose another connection.",
+    id: "fwHZ2sspYK",
+    description: "Shown when the Contentful connection of a sync can no longer be used",
+  },
+  contentfulUnavailable: {
+    defaultMessage: "Couldn't reach Contentful. Try again or check the connection in Integrations.",
+    id: "NoHE8p8zy9",
+    description: "Shown when the content types of a Contentful connection can't be read",
+  },
+  contentTypesLabel: {
+    defaultMessage: "Content types",
+    id: "HZDFSLSPFf",
+    description: "Label of the picker of the Contentful content types that a sync brings in",
+  },
+  contentTypesHelp: {
+    defaultMessage:
+      "Every published entry comes in as a file of its own, with its localized fields.",
+    id: "Xy0YqwL0vW",
+    description: "Help under the picker of Contentful content types",
+  },
+  contentTypesPlaceholder: {
+    defaultMessage: "Choose content types",
+    id: "G/3G+N14XG",
+    description: "Placeholder of the picker of Contentful content types",
+  },
+  contentTypesRequired: {
+    defaultMessage: "Choose which content types to bring in.",
+    id: "RGqlI9PXFX",
+    description: "Error when no Contentful content type is chosen for a sync",
+  },
+  contentTypesNone: {
+    defaultMessage: "This space has no content types yet.",
+    id: "eB4DFcjfVD",
+    description: "Shown when a Contentful space has nothing to choose from",
+  },
+  searchContentTypes: {
+    defaultMessage: "Search content types…",
+    id: "4x+CPRMREj",
+    description: "Search field of the picker of Contentful content types",
+  },
+  errorContentTypeMissing: {
+    defaultMessage: "Contentful no longer has one of the chosen content types. Choose them again.",
+    id: "HpidTAZC2v",
+    description: "Shown when a content type of a sync was removed in Contentful",
+  },
+  errorContentTypesTaken: {
+    defaultMessage:
+      "Another sync in this project already brings in one of these content types. Change that sync, or choose different content types.",
+    id: "9LPGUimO5j",
+    description: "Error when two syncs of a project would bring in the same Contentful entries",
+  },
+  existingSkipContentfulHelp: {
+    defaultMessage:
+      "Only the source text comes in. Fields already translated in Contentful stay as they are there.",
+    id: "C3BHoWLi1z",
+    description: "Explains the choice to leave out translations that Contentful already has",
+  },
+  runEntriesPulled: {
+    defaultMessage:
+      "{uploaded, plural, one {# entry imported} other {# entries imported}}, {skipped, number} unchanged",
+    id: "tpWiIE9S7j",
+    description: "Summary of the Contentful entries a sync run imported",
+  },
+  runEntriesFailed: {
+    defaultMessage:
+      "{count, plural, one {# entry couldn't be imported. The next sync tries again.} other {# entries couldn't be imported. The next sync tries again.}}",
+    id: "jF24F4+QkP",
+    description: "Count of the Contentful entries a sync run could not import",
+  },
+  runEntriesRemaining: {
+    defaultMessage:
+      "{count, plural, one {# entry is left for the next sync} other {# entries are left for the next sync}}",
+    id: "MZ0TAmKZiJ",
+    description: "Count of the Contentful entries a sync run had no time to import",
+  },
+  runEntriesWritten: {
+    defaultMessage:
+      "{written, plural, =0 {No new translations to send} one {Translations sent to # entry as a draft} other {Translations sent to # entries as drafts}}",
+    id: "RBa9WRXIQC",
+    description: "Summary of the Contentful entries a sync run sent translations to",
+  },
+  runFieldsHeldBack: {
+    defaultMessage:
+      "{held, plural, one {# translated field waits until every string in it is approved} other {# translated fields wait until every string in them is approved}}",
+    id: "uSJGr5wbHz",
+    description:
+      "Count of Contentful fields a sync run held back because some of their strings are not approved",
+  },
+  runFieldsKept: {
+    defaultMessage:
+      "Kept {count, plural, one {# translation} other {# translations}} written in Contentful",
+    id: "LOwNJ+9SXq",
+    description:
+      "Count of translations in Contentful that a sync run did not replace, because a person wrote or changed them there",
+  },
+  runFieldsNotSent: {
+    defaultMessage:
+      "{count, plural, one {# translated field wasn't sent, because its tags differ from the source} other {# translated fields weren't sent, because their tags differ from the source}}",
+    id: "ovkIZdF53g",
+    description:
+      "Count of Contentful fields a sync run could not send because formatting tags are missing or added in the translation",
+  },
+  runEntriesNotReached: {
+    defaultMessage:
+      "{count, plural, one {# entry gets its translations at the next sync} other {# entries get their translations at the next sync}}",
+    id: "97IVhfsYJS",
+    description:
+      "Count of Contentful entries that changed during a sync run or that it had no time to send translations to",
+  },
+  runMissingLocales: {
+    defaultMessage:
+      "The Contentful space has no locale for {languages}. {count, plural, one {Nothing is sent for it.} other {Nothing is sent for them.}}",
+    id: "jX3tRhEl3j",
+    description: "Lists the project's languages that a Contentful space does not have",
+  },
+  runHiddenEntryKeys: {
+    defaultMessage:
+      "{count, plural, one {# string was hidden because Contentful no longer publishes it} other {# strings were hidden because Contentful no longer publishes them}}",
+    id: "s0AxLyocPY",
+    description:
+      "Summary of the strings a sync run hid because their Contentful entry or text is gone",
   },
 });

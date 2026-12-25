@@ -17,7 +17,7 @@ const run: SyncRun = {
   provider: "gitlab",
   trigger: "manual",
   status: "succeeded",
-  pulled: { uploaded: 3, skipped: 1, failed: 0, unmatched: 0 },
+  pulled: { uploaded: 3, skipped: 1, failed: 0, unmatched: 0, remaining: 0 },
   hiddenKeys: [],
   clashes: [],
   written: 2,
@@ -26,6 +26,9 @@ const run: SyncRun = {
   listsHeldBack: null,
   conflicts: null,
   notSent: null,
+  kept: null,
+  notReached: null,
+  missingLocales: [],
   pushError: null,
   pullRequestUrl: "https://gitlab.com/acme/app/-/merge_requests/7",
   errorCode: null,
@@ -93,7 +96,70 @@ export const connections: SyncConnections = {
   gitlab: { connected: true, available: true, connectionId: null, tokenCanSend: true },
   gitlabConnections: [],
   bitbucket: { connected: false, needsReconnect: false, available: false },
+  contentful: {
+    connections: [
+      { id: "space-1", name: "Marketing site", spaceId: "x7a9k2m4q1zd", environmentId: "master" },
+      { id: "space-2", name: "Help center", spaceId: "p3v8c5n6t0wb", environmentId: "staging" },
+    ],
+    connectionId: "space-1",
+    contentTypes: [
+      { id: "landingPage", name: "Landing page" },
+      { id: "blogPost", name: "Blog post" },
+      { id: "faq", name: "Frequently asked question" },
+      { id: "banner", name: "Seasonal campaign banner with a call to action" },
+    ],
+  },
 };
+
+/** A saved Contentful sync, with a run for each kind of result. */
+export const contentfulSync = {
+  sync: {
+    schedule: "daily",
+    nextRunAt: "2026-11-05T00:30:00.000Z",
+    syncConfig: {
+      provider: "contentful",
+      connectionId: "space-1",
+      resourceKey: "Marketing site",
+      providerFolder: "",
+      projectFolder: "contentful/Marketing-site",
+      contentTypeIds: ["landingPage", "blogPost"],
+      importExistingTranslations: true,
+      existingTranslationStatus: "needs_review",
+    },
+  },
+  runs: [
+    {
+      ...run,
+      id: "contentful_2",
+      provider: "contentful",
+      trigger: "scheduled",
+      pulled: { uploaded: 4, skipped: 212, failed: 1, unmatched: 0, remaining: 0 },
+      hiddenKeys: [
+        {
+          path: "contentful/Marketing-site/blogPost/summer-sale.json",
+          keys: ["title", "summary"],
+          keyCount: 9,
+        },
+      ],
+      written: 18,
+      heldBack: 3,
+      kept: 2,
+      notSent: 1,
+      notReached: 1,
+      missingLocales: ["vi-VN", "th"],
+      pullRequestUrl: null,
+    },
+    {
+      ...run,
+      id: "contentful_1",
+      provider: "contentful",
+      pulled: { uploaded: 180, skipped: 0, failed: 0, unmatched: 0, remaining: 33 },
+      written: 0,
+      heldBack: null,
+      pullRequestUrl: null,
+    },
+  ],
+} satisfies ContentSync;
 
 /** Runs with every kind of result. */
 export const unusualRuns: SyncRun[] = [
@@ -102,7 +168,7 @@ export const unusualRuns: SyncRun[] = [
     ...run,
     id: "run_5",
     trigger: "push",
-    pulled: { uploaded: 1284, skipped: 0, failed: 0, unmatched: 12 },
+    pulled: { uploaded: 1284, skipped: 0, failed: 0, unmatched: 12, remaining: 0 },
     hiddenKeys: [
       { path: "locales/en/checkout.json", keys: ["checkout.pay", "checkout.back"], keyCount: 41 },
     ],
