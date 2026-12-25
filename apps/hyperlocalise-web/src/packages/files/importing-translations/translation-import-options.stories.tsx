@@ -16,11 +16,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
-} from "./importing-translations.types";
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { TranslationImportOptions } from "./translation-import-options";
 
 const meta = {
-  title: "Packages/Projects/Importing translations/Import options",
+  title: "Packages/Files/Importing translations/Import options",
   component: TranslationImportOptions,
   tags: ["autodocs"],
   args: {
