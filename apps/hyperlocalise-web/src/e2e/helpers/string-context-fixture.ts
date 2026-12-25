@@ -21,7 +21,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectRepositoriesPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-repositories-panel.messages";
+import { projectRepositoriesPanelMessages as panelMessages } from "@/packages/projects/linking-repositories/linked-repositories-panel.messages";
 import { contentEditorKeyContextEditorMessages as noteMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";

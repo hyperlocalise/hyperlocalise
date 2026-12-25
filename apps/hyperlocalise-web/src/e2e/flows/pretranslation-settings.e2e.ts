@@ -25,7 +25,7 @@ import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
-import { pretranslationFieldsMessages } from "@/components/projects/pretranslation-fields.messages";
+import { pretranslationFieldsMessages } from "@/packages/projects/setting-editor-behavior/pretranslation-fields.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";

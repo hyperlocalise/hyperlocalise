@@ -28,7 +28,7 @@ import {
 } from "@/packages/files/downloading-files/download-translations-dialog";
 import { downloadTranslationsDialogMessages as messages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 
-import { DeliveryNeeds } from "../../_components/delivery-needs";
+import { DeliveryNeeds } from "@/packages/projects/setting-editor-behavior/delivery-needs";
 
 type DownloadTranslationsDialogProps = {
   open: boolean;

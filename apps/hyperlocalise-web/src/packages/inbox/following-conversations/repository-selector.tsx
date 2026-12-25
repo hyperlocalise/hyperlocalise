@@ -14,7 +14,6 @@
  */
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { siBitbucket, siGithub, siGitlab } from "simple-icons";
 
 import { PromptInputButton } from "@/packages/ai/chatting-with-ai/prompt-input";
 import {
@@ -31,26 +30,10 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import type { ChatRepository, ChatRepositoryProvider } from "./chat-repository";
+import type { ChatRepository } from "./chat-repository";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { RepositoryProviderIcon } from "./repository-provider-icon";
 import { repositorySelectorMessages as messages } from "./repository-selector.messages";
-
-const PROVIDER_ICONS = {
-  github: siGithub,
-  gitlab: siGitlab,
-  bitbucket: siBitbucket,
-} satisfies Record<ChatRepositoryProvider, typeof siGithub>;
-
-function ProviderIcon({
-  provider,
-  className,
-}: {
-  provider: ChatRepositoryProvider;
-  className?: string;
-}) {
-  return <SimpleBrandIcon icon={PROVIDER_ICONS[provider]} colored className={className} />;
-}
 
 /** Most repositories one conversation can work with. Matches the server's limit. */
 export const MAX_SELECTED_CHAT_REPOSITORIES = 5;
@@ -111,7 +94,7 @@ export function RepositorySelector({
         aria-label={intl.formatMessage(messages.repoSelectorAria)}
         disabled
       >
-        <ProviderIcon provider={triggerProvider} className="size-4" />
+        <RepositoryProviderIcon provider={triggerProvider} className="size-4" />
         <Skeleton shape="round" height={3.5} width={24} />
       </PromptInputButton>
     );
@@ -120,7 +103,7 @@ export function RepositorySelector({
   if (repositoriesIsError) {
     return (
       <PromptInputButton size="sm" disabled>
-        <ProviderIcon provider={triggerProvider} className="size-4" />
+        <RepositoryProviderIcon provider={triggerProvider} className="size-4" />
         <FormattedMessage {...messages.reposUnavailable} />
       </PromptInputButton>
     );
@@ -129,7 +112,7 @@ export function RepositorySelector({
   if (repositories.length === 0) {
     return (
       <PromptInputButton size="sm" disabled>
-        <ProviderIcon provider={triggerProvider} className="size-4" />
+        <RepositoryProviderIcon provider={triggerProvider} className="size-4" />
         <FormattedMessage {...messages.noRepos} />
       </PromptInputButton>
     );
@@ -138,7 +121,7 @@ export function RepositorySelector({
   if (repositories.length === 1) {
     return (
       <PromptInputButton size="sm" disabled>
-        <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
+        <RepositoryProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
         <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
           {repositories[0]?.fullName}
         </Text>
@@ -154,7 +137,7 @@ export function RepositorySelector({
             <VisuallyHidden>
               <FormattedMessage {...messages.repoSelectorAria} />:{" "}
             </VisuallyHidden>
-            <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
+            <RepositoryProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
             <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
             </Text>
@@ -201,7 +184,7 @@ export function RepositorySelector({
                   )
                 }
               >
-                <ProviderIcon provider={repository.provider} className="size-4" />
+                <RepositoryProviderIcon provider={repository.provider} className="size-4" />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {repository.fullName}
                 </Text>
