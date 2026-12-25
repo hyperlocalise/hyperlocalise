@@ -20,13 +20,15 @@ import { eq, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
+import { automationListMessages } from "@/packages/automations/tracking-automations/automation-list.messages";
+import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
+import { runStatusBadgeMessages } from "@/packages/automations/following-runs/run-status-badge.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -132,8 +134,8 @@ describe("automations", () => {
       // The history says it finished, and what it made.
       await openAutomation(page, project.organizationSlug, id);
       const row = await openRunHistoryRow(page, {
-        status: uiText(formMessages.runStatusSucceeded),
-        trigger: uiText(formMessages.triggerSourceManual),
+        status: uiText(runStatusBadgeMessages.runStatusSucceeded),
+        trigger: uiText(runHistoryMessages.triggerSourceManual),
       });
       await row.click();
       await page
@@ -303,8 +305,8 @@ describe("automations", () => {
 
       await openAutomation(page, project.organizationSlug, id);
       const row = await openRunHistoryRow(page, {
-        status: uiText(formMessages.runStatusFailed),
-        trigger: uiText(formMessages.triggerSourceSourceUpload),
+        status: uiText(runStatusBadgeMessages.runStatusFailed),
+        trigger: uiText(runHistoryMessages.triggerSourceSourceUpload),
       });
       await row.click();
       await page.locator("dd").getByText(reason, { exact: true }).waitFor({ state: "visible" });
@@ -411,7 +413,7 @@ describe("automations", () => {
 
       await openList("/automations");
       await expectListed(["Shop uploads", "Old shop uploads", "Old manual uploads"]);
-      await toggleFilter(page, uiText(listMessages.columnProject), shop.projectName);
+      await toggleFilter(page, uiText(automationListMessages.columnProject), shop.projectName);
       await expectListed(["Shop uploads", "Old shop uploads"]);
       await page.getByRole("button", { name: /^Paused/ }).click();
       await expectListed(["Old shop uploads"]);

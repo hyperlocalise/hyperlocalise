@@ -25,7 +25,7 @@ import type { VisualWorkflowGraph } from "@/lib/visual-workflows/editor/visual-w
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
 import { useAutomationAssistant } from "./automation-assistant-session-provider";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
 import { AutomationAssistantVisualWorkflowProvider } from "./automation-assistant-visual-workflow-provider";
 
 const api = vi.hoisted(() => ({

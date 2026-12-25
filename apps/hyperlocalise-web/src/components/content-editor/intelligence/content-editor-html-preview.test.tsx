@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
 import { err, ok } from "@/lib/primitives/result/results";
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import {
   htmlPreviewFileType,
   type HtmlPreviewBundle,

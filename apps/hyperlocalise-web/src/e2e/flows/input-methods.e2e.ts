@@ -25,8 +25,8 @@ import { contentEditorKeyContextEditorMessages } from "@/components/content-edit
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 
 import { e2eBrowserName } from "../fixtures/browser-type";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -233,9 +233,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await ime.accept("日本語");
       expect(await rowText(row)).toBe("日本語");
       await row
-        .getByLabel(
-          uiText(contentEditorTargetEditorMessages.characterCountAria, { count: 3, maxLength: 3 }),
-        )
+        .getByLabel(uiText(characterMeterMessages.characterCountAria, { count: 3, maxLength: 3 }))
         .first()
         .waitFor({ timeout: UI_TIMEOUT });
 

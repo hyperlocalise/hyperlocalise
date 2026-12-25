@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { http, HttpResponse } from "msw";
-import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";

@@ -39,7 +39,7 @@ import {
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { cn } from "@/lib/primitives/cn";
 
-import { ShortcutHintAnchor } from "./automation-shortcut-hint";
+import { ShortcutHintAnchor } from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import {
   AutomationAssistantPageEdits,

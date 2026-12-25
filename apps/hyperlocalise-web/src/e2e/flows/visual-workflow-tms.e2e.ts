@@ -21,10 +21,10 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { readTranslations } from "../helpers/content-editor-fixture";
@@ -91,7 +91,7 @@ async function publishTranslateInTms({ page, project }: Setup, tms: TmsForWork) 
   const id = await startFromTemplate(
     page,
     project,
-    createPageMessages.workflowTemplateTranslateInTmsTitle,
+    workflowTemplateCardsMessages.workflowTemplateTranslateInTmsTitle,
   );
   await finishTemplate(page, project, id, { ...tmsSettings(tms), ...WAIT_SHORTLY });
   return id;
@@ -183,7 +183,7 @@ describe("workflow steps for Smartling, Phrase and Lokalise", () => {
       const id = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateTranslateInTmsTitle,
+        workflowTemplateCardsMessages.workflowTemplateTranslateInTmsTitle,
       );
       for (const step of TMS_STEPS) {
         // The template is wider than the canvas, so a click can miss a step at its edge.
@@ -311,7 +311,7 @@ describe("workflow steps for Smartling, Phrase and Lokalise", () => {
       const id = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateLateTmsJobsTitle,
+        workflowTemplateCardsMessages.workflowTemplateLateTmsJobsTitle,
       );
       await finishTemplate(page, project, id, tmsSettings(tms, ["tms_check_progress"]));
 

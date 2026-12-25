@@ -23,9 +23,9 @@ import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
-import { formatCheckTone } from "@/components/content-editor/segment/content-editor-tone";
+import { formatCheckTone } from "@/packages/strings/describing-strings/format-check-tone";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import {
   actionableFormatChecks,

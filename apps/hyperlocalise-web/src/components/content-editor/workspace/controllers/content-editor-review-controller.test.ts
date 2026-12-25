@@ -14,14 +14,14 @@ import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { createCatTranslation } from "@/components/content-editor/shared/content-editor-api.fixture";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";

@@ -40,10 +40,16 @@ import {
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import { PageShell } from "@/components/ui/page-shell";
 import { bindAssistantSession } from "./automation-assistant-api";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { automationsNewPageContentMessages } from "./automations-new-page-content.messages";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";

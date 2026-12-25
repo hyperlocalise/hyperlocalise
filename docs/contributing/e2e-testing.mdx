@@ -9,20 +9,55 @@ CI does not run these tests. Run them yourself when you change a flow they cover
 
 ## One command
 
-From the repository root, this builds the images, starts the stack, installs the browser, runs every test and removes the stack and its data, even when a test fails:
+From the repository root, this builds the images whose files changed, starts the stack, installs the browser and runs every test:
 
 ```bash
 make e2e
 ```
 
-Pass options and test files through `E2E_ARGS`, or call the script directly:
+The stack keeps running afterwards, so the next run starts sooner. Remove it and its data when you finish:
 
 ```bash
-make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
-./scripts/e2e.sh --keep
+make e2e-down
 ```
 
-`--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
+While you work on a flow, run only its file. That keeps the running stack:
+
+```bash
+make e2e E2E_ARGS="src/e2e/flows/public-api.e2e.ts"
+```
+
+Test paths are relative to `apps/hyperlocalise-web`. What the script does with the stack depends on what changed since it started:
+
+| What changed | What happens |
+| --- | --- |
+| Nothing, or only e2e tests | The tests start right away. |
+| `web`, go-svc, public-api or harmonia | Those images are built and their containers replaced. New migrations run. The data stays. |
+| A mock, a worker Lambda, a setting in `docker-compose.e2e.yml` or `e2e.env`, or a migration that already ran | The stack starts again, empty. Code in `internal` is in the worker Lambdas too. |
+
+A run of every test always starts with an empty stack, because some flows count what a scheduled job does for all workspaces. To get an empty stack for named files, pass `--fresh`.
+
+At the end, the script prints how long each step took, and a run of more than one file lists the 10 slowest files and the total of each phase.
+
+Pass options through `E2E_ARGS`, or call `./scripts/e2e.sh` directly:
+
+| Option | What it does |
+| --- | --- |
+| `--fresh` | Starts with an empty stack. |
+| `--rm` | Removes the stack after the tests. |
+| `--rebuild` | Builds every image, from the newest public images. |
+| `--no-build` | Uses the images from the last build, whatever changed. The stack starts again. |
+| `--base` | Chooses the [base images](#base-images). |
+
+The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. The rest of this page does the same steps by hand.
+
+The running stack uses memory. Run `make e2e-down` when you don't need it.
+
+### How it knows what changed
+
+`scripts/e2e-stack.mjs` hashes each image's Dockerfile and the files that its `COPY` lines take from your checkout, uncommitted changes included, and names the image after the hash. An image that exists is not built again, even after Docker cleared its build cache. The two newest images of each service stay, so going back to the last branch builds nothing.
+
+It reads the `COPY` lines itself, so a new one needs no other change. It stops with an error at a line it can't follow, such as a `COPY` with a here-document. The hash does not cover the public image that a Dockerfile starts from: use `--rebuild` to get a newer one.
 
 ### Keep builds fast
 
@@ -834,7 +869,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 ## Add a service
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
-- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
+- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.py` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
 - **A service with a fixed HTTPS address:** add its host to `docker/mock-gateway-e2e/routes.mjs` with the address of its mock, or `null` while it has none, and to the `aliases` of `mock-gateway` in `docker-compose.e2e.yml`. Then rebuild `mock-gateway`, and run `down` and `up`. The gateway does not start when an alias is missing. A mock behind it needs only plain HTTP.
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.

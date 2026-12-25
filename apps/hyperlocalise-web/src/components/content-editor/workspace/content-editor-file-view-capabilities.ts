@@ -18,7 +18,7 @@ import {
   inferSupportedVideoTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 
-import type { ContentEditorContentKind } from "@/components/content-editor/shared/types";
+import type { ContentEditorContentKind } from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorFileViewFamily =
   | "image"

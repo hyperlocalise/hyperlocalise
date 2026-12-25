@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import {
   contentEditorApiTestContext,
   createCatComment,
@@ -140,7 +140,7 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
   useInvalidateCatSegmentComments: () => invalidateSegmentCommentsMock,
 }));
 
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import {
   ContentEditorRejectedSaveError,

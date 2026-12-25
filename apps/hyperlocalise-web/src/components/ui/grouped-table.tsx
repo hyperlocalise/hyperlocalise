@@ -128,6 +128,7 @@ export function GroupedTable<T>({
   groups,
   getRowId,
   rowFailure,
+  isNewRow,
   showGroupHeaders = true,
   compact = false,
 }: {
@@ -137,6 +138,8 @@ export function GroupedTable<T>({
   getRowId: (item: T) => string;
   /** What failed for one row, such as the `notice` of `useFailureNotice`. Shown under that row. */
   rowFailure?: (item: T) => ReactNode;
+  /** Tints a row that people just added, while its name says "Added". */
+  isNewRow?: (item: T) => boolean;
   showGroupHeaders?: boolean;
   compact?: boolean;
 }) {
@@ -247,7 +250,7 @@ export function GroupedTable<T>({
                         const failure = rowFailure?.(item);
                         return (
                           <Fragment key={getRowId(item)}>
-                            <TableRow>
+                            <TableRow flash={isNewRow?.(item)}>
                               {columns.map((column) => (
                                 <GroupedTableCell
                                   key={column.id}

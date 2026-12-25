@@ -67,10 +67,8 @@ import {
   contentEditorBulkProgressMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorSourceReviewMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
   savedViews,

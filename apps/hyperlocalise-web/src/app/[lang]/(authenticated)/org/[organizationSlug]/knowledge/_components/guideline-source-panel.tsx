@@ -16,11 +16,12 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowsClockwiseIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { GuidelineSourceSummary } from "@/components/guideline-source/guideline-source";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -39,16 +40,20 @@ export function GuidelineSourcePanel({
   document,
   source,
   canUpdate,
+  onUnlinked,
 }: {
   organizationSlug: string;
   document: GuidelineDocument;
   source: GuidelineSource;
   canUpdate: boolean;
+  /** The panel is gone by then, so the page says it. */
+  onUnlinked: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [unlinking, setUnlinking] = useState(false);
 
   const refresh = () =>
@@ -60,21 +65,23 @@ export function GuidelineSourcePanel({
   const check = useMutation({
     mutationFn: () => client.guidelines.checkSource(organizationSlug, document.id),
     onMutate: failure.clear,
-    onSuccess: ({ document: checked, changed }) => {
+    onSuccess: async ({ document: checked, changed }) => {
+      await refresh();
       // A page that can't be read says so in the panel.
       if (checked.source?.errorCode) return;
-      toast.success(intl.formatMessage(changed ? messages.updated : messages.unchanged));
+      done.show(intl.formatMessage(changed ? doneMarkMessages.updated : messages.unchanged));
     },
-    onError: (error) =>
-      failure.show(intl.formatMessage(messages.checkFailed), goSvcErrorMessage(error, "")),
-    onSettled: refresh,
+    onError: (error) => {
+      failure.show(intl.formatMessage(messages.checkFailed), goSvcErrorMessage(error, ""));
+      void refresh();
+    },
   });
   const unlink = useMutation({
     mutationFn: () => client.guidelines.unlinkSource(organizationSlug, document.id),
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.unlinked));
       setUnlinking(false);
       await refresh();
+      onUnlinked();
     },
   });
 
@@ -138,6 +145,7 @@ export function GuidelineSourcePanel({
             }
             onConfirm={() => unlink.mutate()}
           />
+          {done.markAt()}
         </Row>
       ) : null}
     </Box>

@@ -13,7 +13,7 @@
 import { observer } from "mobx-react-lite";
 
 import { useHasGroupTranslationVariants } from "@/components/content-editor/groups/use-content-editor-group-variants";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 
 import { showsChangesInPanel } from "./content-editor-changes-place";

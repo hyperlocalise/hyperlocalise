@@ -91,7 +91,7 @@
 //
 // - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL), and its decision models
 //   (AI_GATEWAY_EVALUATE_BASE_URL). Also AWS Textract, which matches screenshots to strings:
-//   setup-aws.sh points visual-context-match-lambda here
+//   setup-aws.py points visual-context-match-lambda here
 // - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
 //   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
 //

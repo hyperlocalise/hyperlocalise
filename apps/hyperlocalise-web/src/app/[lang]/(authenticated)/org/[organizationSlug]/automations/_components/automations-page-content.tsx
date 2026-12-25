@@ -21,7 +21,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { createAutomationsApi } from "./automations-api";
-import type { AutomationListFilters } from "./automations-page-view-model";
+import type { AutomationFilters } from "@/packages/automations/tracking-automations/tracked-automation";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
 import { AutomationsSavedViews } from "./automations-saved-views";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
@@ -75,7 +75,7 @@ export function AutomationsPageContent({
   projectId?: string;
   assistantEnabled?: boolean;
   canOpenVisualWorkflows?: boolean;
-  initialTypeFilter?: AutomationListFilters["type"];
+  initialTypeFilter?: AutomationFilters["type"];
   automationsApi?: typeof automationsApi;
   visualWorkflowsApi?: Pick<typeof visualWorkflowsApi, "listVisualWorkflows">;
 }) {

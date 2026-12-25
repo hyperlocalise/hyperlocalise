@@ -11,11 +11,11 @@
  * Version 2.0 or later.
  */
 import {
-  FilesIcon,
   AndroidLogoIcon,
   AppleLogoIcon,
   BracketsCurlyIcon,
   CloudIcon,
+  FilesIcon,
   GlobeIcon,
   PlusIcon,
   WarningIcon,
@@ -111,7 +111,7 @@ export function DistributionFilesMenu({
       icon={
         missing.length > 0 ? (
           <WarningIcon />
-        ) : value.length === 1 && only ? (
+        ) : only && value.length === 1 ? (
           <FileKindIcon path={only.sourcePath} size="small" />
         ) : (
           <FilesIcon />

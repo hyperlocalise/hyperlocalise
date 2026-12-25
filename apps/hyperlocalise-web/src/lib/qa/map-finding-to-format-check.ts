@@ -13,7 +13,7 @@
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { QA_CUSTOM_CHECK_ID_PREFIX } from "./qa-policy";
 import type { TranslationQaCheckType, TranslationQaSeverity } from "./types";
