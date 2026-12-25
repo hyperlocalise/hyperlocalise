@@ -660,3 +660,23 @@ func TestRenderLocaleJoinsSpans(t *testing.T) {
 		t.Fatalf("render: %s %d %v", content, unmatched, err)
 	}
 }
+
+func TestRenderLocaleWritesTradosStatuses(t *testing.T) {
+	source := []byte(`<xliff xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2"><file source-language="en-US" target-language="fr-FR"><body><trans-unit id="a"><source>One. Two. Three.</source><seg-source><mrk mtype="seg" mid="1">One.</mrk> <mrk mtype="seg" mid="2">Two.</mrk> <mrk mtype="seg" mid="3">Three.</mrk></seg-source><sdl:seg-defs><sdl:seg id="1"/><sdl:seg id="2"/><sdl:seg id="3"/></sdl:seg-defs></trans-unit></body></file></xliff>`)
+	content, unmatched, err := renderLocale("a.sdlxliff", source, "en", "fr", []renderRow{
+		{Key: "a#segment=1", Value: "Un.", SourceText: "One.", Approved: true},
+		{Key: "a#segment=2", Value: "Deux.", SourceText: "Two."},
+		{Key: "a#segment=3", Value: "Three.", SourceText: "Three.", Held: true},
+	})
+	if err != nil || unmatched != 0 {
+		t.Fatalf("render: %d %v", unmatched, err)
+	}
+	for _, want := range []string{
+		`<target><mrk mtype="seg" mid="1">Un.</mrk> <mrk mtype="seg" mid="2">Deux.</mrk> <mrk mtype="seg" mid="3"></mrk></target>`,
+		`<sdl:seg id="1" conf="Translated"`, `<sdl:seg id="2" conf="Draft"`, `<sdl:seg id="3"/>`,
+	} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("missing %s in %s", want, content)
+		}
+	}
+}
