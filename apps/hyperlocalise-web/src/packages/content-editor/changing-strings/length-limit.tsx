@@ -28,7 +28,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { removeLimitMessages } from "@/packages/content-editor/changing-strings/length-limit.messages";
-import { useUndoToast } from "./use-undo-toast";
+import { useRemovedValue } from "./use-removed-value";
 
 import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 
@@ -60,6 +60,7 @@ export function ContentEditorSegmentMaxLengthEditor({
   onSave,
   onFinishEditing,
   compact = false,
+  scope = "",
 }: {
   maxLength?: number;
   canEdit: boolean;
@@ -67,11 +68,13 @@ export function ContentEditorSegmentMaxLengthEditor({
   characterCount?: number;
   /** One-line layout for a row that already shows the "Character limit" label. */
   compact?: boolean;
+  /** The string the limit belongs to, so that "Removed" doesn't follow people to another one. */
+  scope?: string;
   onSave: (maxLength: number | null) => void | Promise<void>;
   onFinishEditing?: () => void;
 }) {
   const intl = useIntl();
-  const showUndo = useUndoToast();
+  const removed = useRemovedValue({ scope, hasValue: maxLength != null });
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -115,7 +118,7 @@ export function ContentEditorSegmentMaxLengthEditor({
   async function saveLimit(next: number | null) {
     await onSave(next);
     if (next === null && maxLength != null) {
-      showUndo(removeLimitMessages.limitRemoved, () => onSave(maxLength));
+      removed.show(() => onSave(maxLength));
     }
   }
 
@@ -230,9 +233,11 @@ export function ContentEditorSegmentMaxLengthEditor({
               className="h-5"
             />
           ) : showEditor ? null : (
-            <Text tagName="span" size="small" tone="subtlest">
-              <FormattedMessage {...lengthLimitMessages.maxLengthPlaceholder} />
-            </Text>
+            (removed.notice ?? (
+              <Text tagName="span" size="small" tone="subtlest">
+                <FormattedMessage {...lengthLimitMessages.maxLengthPlaceholder} />
+              </Text>
+            ))
           )}
           {showEditor ? (
             <StatusPanelPropertyField>
