@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Runs the browser e2e tests in one go: builds the e2e images, starts the stack, installs the
-# Playwright browser, runs the tests and removes the stack and its data, whether the tests pass or not.
+# Runs the browser e2e tests in one go: builds the images whose files changed, starts the stack,
+# installs the Playwright browser and runs the tests. The stack keeps running, so that the next run
+# starts sooner.
 #
-#   scripts/e2e.sh                                       # build, start, run every test, tear down
-#   scripts/e2e.sh src/e2e/flows/public-api.e2e.ts       # run only the files you name
-#   scripts/e2e.sh --no-build                            # reuse the images from the last build
-#   scripts/e2e.sh --keep                                # leave the stack running afterwards
+#   scripts/e2e.sh                                       # run every test, on a stack without old data
+#   scripts/e2e.sh src/e2e/flows/public-api.e2e.ts       # run only the files you name, on the stack that is running
+#   scripts/e2e.sh --fresh src/e2e/flows/...             # the same, on a stack without old data
+#   scripts/e2e.sh --rm                                  # remove the stack afterwards
+#   scripts/e2e.sh --no-build                            # use the images from the last build, whatever changed
+#   scripts/e2e.sh --rebuild                             # build every image, from the newest public images
 #   scripts/e2e.sh --base=public                         # build from the public Go and Node.js images
 #   scripts/e2e.sh --base=ecr                            # build from our prebuilt images in ECR
+#   scripts/e2e.sh down                                  # only remove the stack and its data
 #
 # Test paths are relative to apps/hyperlocalise-web. --base is ecr when
 # E2E_BASE_IMAGE_REGISTRY is set, else public. Guide: docs/contributing/e2e-testing.mdx.
@@ -16,12 +20,14 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 web_dir="$repo_root/apps/hyperlocalise-web"
 compose=(docker compose -f "$repo_root/docker-compose.e2e.yml")
-# The mocks and the Go images are small, so they are built together. web is built after them, on its
-# own, because its next build needs most of the memory Docker has.
-parallel_images=(workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers)
+# Can be replaced while the rest runs. Keep the list the same as REPLACEABLE in e2e-stack.mjs.
+app_services=(web go-svc public-api harmonia)
 
 build=1
-keep=0
+rebuild=0
+fresh=""
+remove_after=0
+only_remove=0
 base=public
 if [[ -n "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
     base=ecr
@@ -30,20 +36,28 @@ tests=()
 for arg in "$@"; do
     case "$arg" in
         --no-build) build=0 ;;
-        --keep) keep=1 ;;
+        --rebuild) rebuild=1 ;;
+        --fresh) fresh="--fresh" ;;
+        --rm) remove_after=1 ;;
+        --keep) ;; # What it did is now the default.
         --base=public | --base=ecr) base="${arg#--base=}" ;;
         -h | --help)
-            sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
             echo "Unknown option: $arg" >&2
             exit 2
             ;;
+        down) only_remove=1 ;;
         *) tests+=("$arg") ;;
     esac
 done
 
+if [[ $build -eq 0 && $rebuild -eq 1 ]]; then
+    echo "--no-build and --rebuild cannot be used together" >&2
+    exit 2
+fi
 if [[ $build -eq 1 && $base == ecr && -z "${E2E_BASE_IMAGE_REGISTRY:-}" ]]; then
     echo "--base=ecr needs E2E_BASE_IMAGE_REGISTRY, such as <account>.dkr.ecr.<region>.amazonaws.com" >&2
     exit 2
@@ -69,61 +83,184 @@ remove_stack() {
     fi
 }
 
-teardown() {
+if [[ $only_remove -eq 1 ]]; then
+    echo "==> Removing the e2e stack and its data"
+    remove_stack
+    exit 0
+fi
+
+# Every step, with the seconds it took, for the table at the end.
+times=""
+step=""
+step_start=0
+
+finish_step() {
+    if [[ -n $step ]]; then
+        times+="$(printf '%6ds  %s' "$((SECONDS - step_start))" "$step")"$'\n'
+    fi
+    step=""
+}
+
+start_step() {
+    finish_step
+    step="$1"
+    step_start=$SECONDS
+    echo "==> $1"
+}
+
+finish() {
     local status=$?
-    if [[ $keep -eq 1 ]]; then
-        echo "==> Stack left running. Remove it with: docker compose -p hyperlocalise-e2e down --volumes"
-    else
-        echo "==> Removing the e2e stack and its data"
+    if [[ $remove_after -eq 1 ]]; then
+        start_step "Removing the e2e stack and its data"
         remove_stack
+    fi
+    finish_step
+    printf '==> Time of each step\n%s' "$times"
+    if [[ $remove_after -eq 0 ]]; then
+        echo "==> The stack keeps running. Remove it with: make e2e-down"
     fi
     exit "$status"
 }
+trap finish EXIT
 
-echo "==> Removing any earlier e2e stack"
-remove_stack
+show_logs() {
+    echo "==> The stack did not become healthy. Recent logs:" >&2
+    "${compose[@]}" logs --tail 50 >&2 || true
+}
 
+# go-svc, public-api and harmonia have no health check of their own: the one of web asks them, but a
+# web container that was already healthy says nothing about a new go-svc.
+wait_for_services() {
+    local port tries
+    for port in 8080 8081 8082; do
+        tries=0
+        until curl --silent --fail --max-time 5 --output /dev/null "http://127.0.0.1:$port/health"; do
+            tries=$((tries + 1))
+            if [[ $tries -ge 60 ]]; then
+                return 1
+            fi
+            sleep 1
+        done
+    done
+}
+
+start_step "Looking for changes"
+to_build=()
+to_update=()
+# plan can also bring back an image from before, so --no-build does without it.
 if [[ $build -eq 1 ]]; then
-    build_go=("${compose[@]}")
-    build_web=("${compose[@]}")
+    plan="$(node "$repo_root/scripts/e2e-stack.mjs" plan)"
+    while read -r action detail; do
+        case "$action" in
+            build) to_build+=("$detail") ;;
+            update) to_update+=("$detail") ;;
+            fresh) fresh="${fresh:-$detail}" ;;
+        esac
+    done <<<"$plan"
+    if [[ $rebuild -eq 1 ]]; then
+        fresh="${fresh:---rebuild}"
+        to_build=()
+        while read -r service; do
+            to_build+=("$service")
+        done < <(node "$repo_root/scripts/e2e-stack.mjs" services)
+    fi
+else
+    fresh="${fresh:---no-build does not look at what the running one was made from}"
+fi
+# Some tests count what a job does for every workspace, so a full run starts without old data.
+if [[ ${#tests[@]} -eq 0 ]]; then
+    fresh="${fresh:-every test runs}"
+fi
+
+if [[ -n $fresh ]]; then
+    start_step "Clearing the way for an empty stack ($fresh)"
+    remove_stack
+fi
+
+if [[ ${#to_build[@]} -gt 0 ]]; then
+    small_images=()
+    build_web=0
+    build_go=0
+    for service in "${to_build[@]}"; do
+        case "$service" in
+            web) build_web=1 ;;
+            go-svc | public-api | harmonia | workers)
+                build_go=1
+                small_images+=("$service")
+                ;;
+            *) small_images+=("$service") ;;
+        esac
+    done
+    compose_go=("${compose[@]}")
+    compose_web=("${compose[@]}")
+    build_options=()
+    if [[ $rebuild -eq 1 && $base == public ]]; then
+        # The hash of an image does not cover the public image it starts from.
+        build_options=(--pull)
+    fi
     if [[ $base == ecr ]]; then
         # An image that cannot be pulled is not an error: that part builds from the public image.
         base_compose=("${compose[@]}" -f "$repo_root/docker-compose.e2e-base.yml")
-        if E2E_GO_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull go)"; then
-            export E2E_GO_BASE_IMAGE
-            build_go=("${base_compose[@]}")
-        else
-            echo "==> Building the Go images from the public image instead" >&2
+        if [[ $build_go -eq 1 ]]; then
+            if E2E_GO_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull go)"; then
+                export E2E_GO_BASE_IMAGE
+                compose_go=("${base_compose[@]}")
+            else
+                echo "==> Building the Go images from the public image instead" >&2
+            fi
         fi
-        if E2E_WEB_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull web)"; then
-            export E2E_WEB_BASE_IMAGE
-            build_web=("${base_compose[@]}")
-        else
-            echo "==> Building web from the public image instead" >&2
+        if [[ $build_web -eq 1 ]]; then
+            if E2E_WEB_BASE_IMAGE="$("$repo_root/scripts/e2e-base-images.sh" pull web)"; then
+                export E2E_WEB_BASE_IMAGE
+                compose_web=("${base_compose[@]}")
+            else
+                echo "==> Building web from the public image instead" >&2
+            fi
         fi
     fi
-    echo "==> Building ${parallel_images[*]}"
-    "${build_go[@]}" build "${parallel_images[@]}"
-    echo "==> Building web"
-    "${build_web[@]}" build web
-    # A build moves each image's tag to the new image and leaves the old one untagged: several GB for
-    # web. Only this project's untagged images go. The build cache stays.
+    # The mocks and the Go images are small, so they are built together. web is built after them, on
+    # its own, because its next build needs most of the memory Docker has.
+    if [[ ${#small_images[@]} -gt 0 ]]; then
+        start_step "Building ${small_images[*]}"
+        "${compose_go[@]}" build "${build_options[@]+"${build_options[@]}"}" "${small_images[@]}"
+        node "$repo_root/scripts/e2e-stack.mjs" tag "${small_images[@]}"
+    fi
+    if [[ $build_web -eq 1 ]]; then
+        start_step "Building web"
+        # Gives its memory to the build. Its container is replaced anyway.
+        "${compose[@]}" stop web >/dev/null 2>&1 || true
+        "${compose_web[@]}" build "${build_options[@]+"${build_options[@]}"}" web
+        node "$repo_root/scripts/e2e-stack.mjs" tag web
+    fi
+    # A build moves each image's name to the new image, and the oldest one can lose its last name:
+    # several GB for web. Only this project's untagged images go. The build cache stays.
     docker image prune --force --filter "label=com.docker.compose.project=hyperlocalise-e2e" >/dev/null
 fi
 
-trap teardown EXIT
-
-echo "==> Starting the e2e stack"
-if ! "${compose[@]}" up --detach --wait; then
-    echo "==> The stack did not become healthy. Recent logs:" >&2
-    "${compose[@]}" logs --tail 50 >&2 || true
-    exit 1
+if [[ -n $fresh ]]; then
+    start_step "Starting the e2e stack"
+    if ! "${compose[@]}" up --detach --wait; then
+        show_logs
+        exit 1
+    fi
+elif [[ ${#to_update[@]} -gt 0 ]]; then
+    start_step "Updating ${to_update[*]} in the running stack"
+    # Without their dependencies: `up` would run the one-off services again too.
+    if ! "${compose[@]}" run --rm --no-deps migrate ||
+        ! "${compose[@]}" up --detach --wait --no-deps "${app_services[@]}" ||
+        ! wait_for_services; then
+        show_logs
+        exit 1
+    fi
+fi
+if [[ $build -eq 1 ]]; then
+    node "$repo_root/scripts/e2e-stack.mjs" save
 fi
 
 cd "$web_dir"
-echo "==> Installing the Playwright browser"
+start_step "Installing the Playwright browser"
 # Another browser than Chromium is installed next to it.
 vp run e2e:install ${E2E_BROWSER:+"$E2E_BROWSER"}
 
-echo "==> Running the e2e tests"
+start_step "Running the e2e tests"
 vp run test:e2e "${tests[@]+"${tests[@]}"}"
