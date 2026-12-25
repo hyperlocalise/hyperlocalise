@@ -15,12 +15,12 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import { ContentEditorEditorShortcutHintBar } from "./shortcut-hint-bar";
 
 describe("ContentEditorEditorShortcutHintBar", () => {
   it("renders accessible key combinations for screen readers", () => {
-    renderWithContentEditorProviders(<ContentEditorEditorShortcutHintBar isMac={true} />);
+    renderWithIntl(<ContentEditorEditorShortcutHintBar isMac={true} />);
 
     expect(screen.getByRole("note", { name: "Keyboard shortcuts" })).toBeInTheDocument();
     expect(screen.getByText("(⌘ + ↵)")).toHaveClass("sr-only");
@@ -30,7 +30,7 @@ describe("ContentEditorEditorShortcutHintBar", () => {
   });
 
   it("renders PC keys when isMac is false", () => {
-    renderWithContentEditorProviders(<ContentEditorEditorShortcutHintBar isMac={false} />);
+    renderWithIntl(<ContentEditorEditorShortcutHintBar isMac={false} />);
 
     expect(screen.getByText("(Ctrl + Enter)")).toHaveClass("sr-only");
     expect(screen.getByText("(Ctrl + ←)")).toHaveClass("sr-only");

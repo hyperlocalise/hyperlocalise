@@ -190,7 +190,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
   Not for: the file's format when it matters by itself, such as in download options. Write its name there.
   Lint: `hyperlocalise/file-kind-icon`, which stops a plain file icon beside a file's name.
-  Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/files/content-editor-files-sidebar.stories.tsx).
+  Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/opening-files/files-sidebar.stories.tsx).
   <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
 
 - **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**

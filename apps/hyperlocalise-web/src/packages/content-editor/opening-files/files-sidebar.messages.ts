@@ -43,3 +43,11 @@ export const contentEditorFilesSidebarMessages = defineMessages({
     description: "Content editor files panel when the project has no files",
   },
 });
+
+export const pageWithFilesMessages = defineMessages({
+  resizeFilesPanel: {
+    defaultMessage: "Resize files panel",
+    id: "35isho44eM",
+    description: "Accessible name for the horizontal handle that resizes the CAT files panel",
+  },
+});

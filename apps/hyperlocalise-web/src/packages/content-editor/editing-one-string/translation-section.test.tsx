@@ -12,13 +12,13 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
+import { ContentEditorEditorTargetSection } from "./translation-section";
 
 function form(id: string, pluralCategory: string, extra: Partial<ContentEditorSegment> = {}) {
   return {
@@ -44,19 +44,17 @@ describe("Edit string panel with a plural stored as a key per form", () => {
       form("one", "one", { targetText: "%d élément" }),
       form("other", "other", { sourceText: "%d items {name}" }),
     ];
-    render(
-      <ContentEditorTestProviders>
-        <ContentEditorEditorTargetSection
-          segment={forms[0]!}
-          canEditTarget
-          onTargetChange={vi.fn()}
-          pluralForms={forms}
-          onPluralFormFocus={onPluralFormFocus}
-          onPluralFormChange={onPluralFormChange}
-          onCopySource={vi.fn()}
-          onClearTarget={vi.fn()}
-        />
-      </ContentEditorTestProviders>,
+    renderWithIntl(
+      <ContentEditorEditorTargetSection
+        segment={forms[0]!}
+        canEditTarget
+        onTargetChange={vi.fn()}
+        pluralForms={forms}
+        onPluralFormFocus={onPluralFormFocus}
+        onPluralFormChange={onPluralFormChange}
+        onCopySource={vi.fn()}
+        onClearTarget={vi.fn()}
+      />,
     );
 
     expect(screen.getByText("1 of 2 forms")).toBeInTheDocument();

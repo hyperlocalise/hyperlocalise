@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import type { BrowsedFile } from "@/packages/files/browsing-files/browsed-file";
 
-export function hasHiddenContentEditorFiles(files: readonly ProjectFileRecord[]) {
+type HideableFile = Pick<BrowsedFile, "sourcePath" | "isHidden">;
+
+export function hasHiddenContentEditorFiles(files: readonly HideableFile[]) {
   return files.some((file) => file.isHidden === true);
 }
 
@@ -20,8 +22,8 @@ export function hasHiddenContentEditorFiles(files: readonly ProjectFileRecord[])
  * Drops hidden files: hidden by a TMS or a manager, or with every string hidden. The open file
  * stays listed so the tree never loses its selection.
  */
-export function resolveVisibleContentEditorFiles(
-  files: ProjectFileRecord[],
+export function resolveVisibleContentEditorFiles<File extends HideableFile>(
+  files: File[],
   hideHiddenFiles: boolean,
   selectedSourcePath: string | null,
 ) {

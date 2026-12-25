@@ -17,12 +17,9 @@ import { useEffect, useRef, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  ContentEditorTestProviders,
-  renderWithContentEditorProviders,
-} from "@/components/content-editor/shared/content-editor-test-utils";
+import { EnglishText, renderWithIntl } from "@/packages/render-with-intl";
 
-import { CAT_FILES_LAYOUT_ID, ContentEditorPageBody } from "./content-editor-files-sidebar";
+import { CAT_FILES_LAYOUT_ID, ContentEditorPageBody } from "./page-with-files";
 
 /** Where the panel library keeps the width of the files panel. */
 const SAVED_LAYOUT_KEY = `react-resizable-panels:${CAT_FILES_LAYOUT_ID}:files:workspace`;
@@ -90,7 +87,7 @@ describe("ContentEditorPageBody", () => {
   });
 
   it("exposes a resize handle for the files sidebar on wide viewports", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <div style={{ width: 1280, height: 900 }}>
         <ContentEditorPageBody sidebar={<aside>File tree</aside>} sidebarCollapsed={false}>
           <div>Workspace</div>
@@ -104,7 +101,7 @@ describe("ContentEditorPageBody", () => {
   });
 
   it("collapses the files sidebar without unmounting the workspace", () => {
-    const { rerender } = renderWithContentEditorProviders(
+    const { rerender } = renderWithIntl(
       <div style={{ width: 1280, height: 900 }}>
         <ContentEditorPageBody sidebar={<aside>File tree</aside>} sidebarCollapsed={false}>
           <MountCounter />
@@ -130,7 +127,7 @@ describe("ContentEditorPageBody", () => {
   it("pins the files sidebar shut on narrow viewports without losing the preference", () => {
     stubViewportWidth(820);
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <div style={{ width: 820, height: 900 }}>
         <ContentEditorPageBody sidebar={<aside>File tree</aside>} sidebarCollapsed={false}>
           <div>Workspace</div>
@@ -148,7 +145,7 @@ describe("ContentEditorPageBody", () => {
   });
 
   it("renders no files panel when the page has no sidebar", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <div style={{ width: 1280, height: 900 }}>
         <ContentEditorPageBody>
           <div>Workspace</div>
@@ -164,7 +161,7 @@ describe("ContentEditorPageBody", () => {
     const onSidebarCollapsedChange = vi.fn();
     const viewport = stubViewportWidth(820);
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <div style={{ width: 820, height: 900 }}>
         <ContentEditorPageBody
           sidebar={<aside>File tree</aside>}
@@ -192,11 +189,11 @@ describe("ContentEditorPageBody", () => {
     vi.stubGlobal("localStorage", undefined);
 
     const html = renderToString(
-      <ContentEditorTestProviders>
+      <EnglishText>
         <ContentEditorPageBody sidebar={<aside>File tree</aside>}>
           <div>Workspace</div>
         </ContentEditorPageBody>
-      </ContentEditorTestProviders>,
+      </EnglishText>,
     );
 
     expect(html).toContain("File tree");
@@ -212,13 +209,11 @@ describe("ContentEditorPageBody", () => {
     );
     const container = document.createElement("div");
     document.body.append(container);
-    container.innerHTML = renderToString(
-      <ContentEditorTestProviders>{withoutSidebar}</ContentEditorTestProviders>,
-    );
+    container.innerHTML = renderToString(<EnglishText>{withoutSidebar}</EnglishText>);
     localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify({ files: 40, workspace: 60 }));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const { rerender } = renderWithContentEditorProviders(withoutSidebar, {
+    const { rerender } = renderWithIntl(withoutSidebar, {
       container,
       hydrate: true,
     });

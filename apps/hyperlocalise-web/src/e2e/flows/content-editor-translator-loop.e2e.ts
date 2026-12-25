@@ -15,7 +15,7 @@ import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import {
@@ -30,10 +30,10 @@ import {
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import {
-  contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { stringHeaderMessages } from "../../packages/content-editor/editing-one-string/string-header.messages";
 import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { noStringsReasonMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
@@ -217,7 +217,7 @@ async function expectSegmentEditorOn(
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await segmentEditor(page)
     .getByText(
-      uiText(contentEditorEditorPanelMessages.segmentPosition, {
+      uiText(stringHeaderMessages.segmentPosition, {
         position: pad(position),
         total: pad(total),
       }),
@@ -298,7 +298,7 @@ const clickFileInFilesPanel = openFileFromFilesPanel;
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: string) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })

@@ -113,6 +113,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   // The extra parts of an assistant's message, such as a question with options, as the server sends them.
   /^src\/lib\/agent-contracts\/inbox-chat-message$/,
+  // The path that stands for every file in the content editor, which the server knows too.
+  /^src\/lib\/projects\/content-editor-all-files$/,
   // Which format a file has, by its name.
   /^src\/lib\/translation\/file-formats$/,
   // How close a memory match is, by the same rules as the server.

@@ -13,9 +13,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
+import { createBrowsedFile } from "@/packages/files/browsing-files/browsed-file.fixture";
 
-import { ContentEditorFileTreePicker } from "./content-editor-header-pickers";
+import { ContentEditorFileTreePicker } from "./file-picker";
 
 const files = [
   "marketing/home.json",
@@ -24,14 +24,14 @@ const files = [
   "app/mobile/en.xcstrings",
   "docs/getting-started.md",
 ].map((sourcePath) =>
-  createProjectFileRecord({
+  createBrowsedFile({
     sourcePath,
     filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
   }),
 );
 
 const meta = {
-  title: "CAT/Header Pickers/Choose Source File",
+  title: "Packages/Content editor/Opening files/File picker",
   component: ContentEditorFileTreePicker,
   parameters: { layout: "padded" },
   args: {

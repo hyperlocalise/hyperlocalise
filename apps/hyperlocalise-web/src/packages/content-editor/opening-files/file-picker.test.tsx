@@ -16,8 +16,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { createBrowsedFile } from "@/packages/files/browsing-files/browsed-file.fixture";
+import { renderWithIntl } from "@/packages/render-with-intl";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
@@ -49,17 +49,14 @@ vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ),
 }));
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-  contentEditorSourcePathDisplayName,
-} from "./content-editor-header-pickers";
+import { ContentEditorFileTreePicker, contentEditorSourcePathDisplayName } from "./file-picker";
+import { ContentEditorLocaleSelect } from "./language-picker";
 
-const homeFile = createProjectFileRecord({
+const homeFile = createBrowsedFile({
   sourcePath: "marketing/home.json",
   filename: "home.json",
 });
-const pricingFile = createProjectFileRecord({
+const pricingFile = createBrowsedFile({
   sourcePath: "marketing/pricing.json",
   filename: "pricing.json",
 });
@@ -84,7 +81,7 @@ describe("contentEditorSourcePathDisplayName", () => {
 describe("ContentEditorLocaleSelect", () => {
   it("filters locales by name or code and selects the match", async () => {
     const onTargetLocaleChange = vi.fn();
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorLocaleSelect
         targetLocales={["fr", "es", "ja", "zh-TW"]}
         selectedTargetLocale="fr"
@@ -104,7 +101,7 @@ describe("ContentEditorLocaleSelect", () => {
   });
 
   it("shows an empty state when nothing matches", async () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorLocaleSelect
         targetLocales={["fr", "es"]}
         selectedTargetLocale="fr"
@@ -126,7 +123,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     const onSelectFile = vi.fn();
     const onRepositoryChange = vi.fn();
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorFileTreePicker
         files={[homeFile, pricingFile]}
         selectedSourcePath={homeFile.sourcePath}
@@ -156,7 +153,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     const onSelectAllFiles = vi.fn();
     const onRepositoryChange = vi.fn();
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorFileTreePicker
         files={[homeFile, pricingFile]}
         selectedSourcePath={homeFile.sourcePath}
@@ -186,7 +183,7 @@ describe("ContentEditorFileTreePicker repository selection", () => {
     const onSelectFile = vi.fn();
     const onRepositoryChange = vi.fn();
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorFileTreePicker
         files={[homeFile, pricingFile]}
         selectedSourcePath={homeFile.sourcePath}

@@ -15,10 +15,9 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-editor/changing-strings/string-checkbox";
 
 import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-translations/tm-search-context";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
 
 import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { readSelectedText } from "@/packages/content-editor/using-shortcuts/selected-text";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 
 /** A ticked string's box keeps focus after a click; approving then would act on another string. */
@@ -59,6 +58,7 @@ export function useContentEditorEditorHotkeys({
   onCopySource,
   onClearTarget,
   onAskQuestion,
+  onSearchSelection,
 }: {
   hasPreviousSegment: boolean;
   hasNextSegment: boolean;
@@ -76,6 +76,8 @@ export function useContentEditorEditorHotkeys({
   onCopySource?: () => void;
   onClearTarget?: () => void;
   onAskQuestion: () => void;
+  /** Searches the translation memory for the selected words. */
+  onSearchSelection?: (text: string) => void;
 }) {
   useHotkeys(
     getCatShortcutHotkey("previous"),
@@ -161,16 +163,15 @@ export function useContentEditorEditorHotkeys({
     [canEditTarget, onClearTarget],
   );
 
-  const ui = useOptionalCatWorkspace()?.ui;
   const tmSearch = useContentEditorTmSearch();
-  const canSearchSelection = Boolean(ui && tmSearch);
+  const canSearchSelection = Boolean(onSearchSelection && tmSearch);
   // With words selected, ⌘K searches for them in the Details search box; otherwise it finds context.
   useHotkeys(
     getCatShortcutHotkey("findContext"),
     () => {
       const selectedText = canSearchSelection ? readSelectedText() : "";
-      if (selectedText && ui) {
-        ui.requestTmSearch(selectedText);
+      if (selectedText && onSearchSelection) {
+        onSearchSelection(selectedText);
         return;
       }
       if (canTriggerFindContext) {
@@ -178,6 +179,6 @@ export function useContentEditorEditorHotkeys({
       }
     },
     { ...OUTSIDE_TEXT_OPTIONS, enabled: canTriggerFindContext || canSearchSelection },
-    [canTriggerFindContext, canSearchSelection, onAskQuestion, ui],
+    [canTriggerFindContext, canSearchSelection, onAskQuestion, onSearchSelection],
   );
 }
