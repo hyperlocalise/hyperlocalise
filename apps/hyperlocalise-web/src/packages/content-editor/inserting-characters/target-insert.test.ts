@@ -17,7 +17,7 @@ import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
   resetContentEditorTargetInsertForTests,
-} from "./content-editor-target-insert";
+} from "./target-insert";
 
 describe("content-editor-target-insert", () => {
   afterEach(() => {

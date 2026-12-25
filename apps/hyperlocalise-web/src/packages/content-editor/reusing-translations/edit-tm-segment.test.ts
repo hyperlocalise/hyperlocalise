@@ -12,9 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContentEditorTmSegmentRecord } from "@/lib/translation/content-editor-tm-segment";
+import type { ContentEditorTmSegmentRecord } from "./tm-segment";
 
-import { findTmRecordForLocale } from "./content-editor-edit-tm-segment";
+import { findTmRecordForLocale } from "./edit-tm-segment";
 
 function record(locale: string): ContentEditorTmSegmentRecord {
   return { id: `id-${locale}`, locale, text: locale, isSource: false };

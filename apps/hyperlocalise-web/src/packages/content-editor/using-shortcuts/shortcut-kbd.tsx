@@ -14,10 +14,7 @@
  */
 import { Kbd, KbdGroup, type KbdTone } from "@/components/ui/kbd";
 
-import {
-  getCatShortcutKeys,
-  type ContentEditorShortcutId,
-} from "./content-editor-keyboard-shortcuts";
+import { getCatShortcutKeys, type ContentEditorShortcutId } from "./keyboard-shortcuts";
 
 export function ContentEditorEditorShortcutKbd({
   shortcut,

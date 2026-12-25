@@ -16,7 +16,7 @@ import {
   COMMONLY_USED_UNICODE_CHARACTERS,
   filterUnicodeCharacters,
   formatUnicodeCodePoint,
-} from "./content-editor-unicode-characters";
+} from "./unicode-characters";
 
 describe("content-editor-unicode-characters", () => {
   it("includes Crowdin commonly-used translator characters", () => {

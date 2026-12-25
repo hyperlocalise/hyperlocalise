@@ -16,16 +16,16 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { resetContentEditorTargetInsertForTests } from "@/components/content-editor/editor/content-editor-target-insert";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { resetContentEditorTargetInsertForTests } from "@/packages/content-editor/inserting-characters/target-insert";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorTmSearchBody, highlightPhrase } from "./content-editor-tm-search";
+import { ContentEditorTmSearchBody, highlightPhrase } from "./tm-search";
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
   type ContentEditorTmSearchEntry,
   type ContentEditorTmSearchResults,
-} from "./content-editor-tm-search-context";
+} from "./tm-search-context";
 
 const entry: ContentEditorTmSearchEntry = {
   id: "entry-1",
@@ -47,7 +47,7 @@ function results(
 const memoryResults = results({ translationMemoryEntries: [entry] });
 
 function renderSearch(search: ContentEditorTmSearch["search"], onInsert?: (text: string) => void) {
-  return renderWithContentEditorProviders(
+  return renderWithIntl(
     <ContentEditorTmSearchContext.Provider value={{ search }}>
       <ContentEditorTmSearchBody onInsert={onInsert} />
     </ContentEditorTmSearchContext.Provider>,
@@ -60,7 +60,7 @@ describe("ContentEditorTmSearchBody", () => {
   });
 
   it("renders nothing where search is not offered", () => {
-    const { container } = renderWithContentEditorProviders(<ContentEditorTmSearchBody />);
+    const { container } = renderWithIntl(<ContentEditorTmSearchBody />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -220,7 +220,7 @@ describe("ContentEditorTmSearchBody results from glossaries and the project", ()
 
 describe("highlightPhrase", () => {
   it("marks every occurrence regardless of case and treats the phrase literally", () => {
-    const { container } = renderWithContentEditorProviders(
+    const { container } = renderWithIntl(
       <p>{highlightPhrase("Save (1) and save (1) again", "save (1)")}</p>,
     );
     const marks = container.querySelectorAll("mark");

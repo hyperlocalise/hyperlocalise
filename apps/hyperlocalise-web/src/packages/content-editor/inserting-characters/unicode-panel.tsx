@@ -16,8 +16,8 @@ import { CaretDownIcon, TextAaIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
-import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { insertTextIntoActiveContentEditorTarget } from "./target-insert";
+import { contentEditorUnicodePanelMessages } from "./unicode-panel.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -33,7 +33,7 @@ import {
   filterUnicodeCharacters,
   formatUnicodeCodePoint,
   type ContentEditorUnicodeCharacter,
-} from "./content-editor-unicode-characters";
+} from "./unicode-characters";
 
 function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter }) {
   if (character.invisible) {
@@ -63,8 +63,9 @@ function UnicodeCharacterButton({
   const intl = useIntl();
   const code = formatUnicodeCodePoint(character.codePoint);
   const label = intl.formatMessage(contentEditorUnicodePanelMessages.insertAria, {
-    // An invisible character shows its short name, so the label has it too.
-    name: character.invisible ? `${character.name}, ${character.shortLabel}` : character.name,
+    // The label has to contain what the button shows: the character, or its short name when it
+    // is invisible.
+    name: `${character.name}, ${character.invisible ? character.shortLabel : character.char}`,
     code,
   });
 

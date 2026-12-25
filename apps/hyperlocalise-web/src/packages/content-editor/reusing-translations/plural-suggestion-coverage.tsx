@@ -19,7 +19,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { pluralSuggestionCoverage } from "@/packages/strings/showing-messages/plural-forms";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
+import { pluralSuggestionCoverageMessages as messages } from "./plural-suggestion-coverage.messages";
 
 /** The plural a suggestion is for: the string's source and the target language. */
 export type ContentEditorPluralSuggestionTarget = {

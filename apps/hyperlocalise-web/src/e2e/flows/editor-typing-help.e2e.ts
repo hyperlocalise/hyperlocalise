@@ -13,9 +13,9 @@
 /** Help while typing a translation: the list of keyboard shortcuts, and characters a keyboard lacks. */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { formatUnicodeCodePoint } from "@/components/content-editor/intelligence/content-editor-unicode-characters";
-import { contentEditorShortcutsDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorUnicodePanelMessages as characterMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { formatUnicodeCodePoint } from "@/packages/content-editor/inserting-characters/unicode-characters";
+import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { contentEditorUnicodePanelMessages as characterMessages } from "../../packages/content-editor/inserting-characters/unicode-panel.messages";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -119,7 +119,7 @@ describe("help while typing", () => {
       await expect.poll(() => rowText(row), SAVED).toBe("Vraiment\u202f?");
 
       await search.fill("trademark");
-      await character("TRADE MARK SIGN", 0x2122).click();
+      await character("TRADE MARK SIGN, ™", 0x2122).click();
       await expect.poll(() => rowText(row), SAVED).toBe("Vraiment\u202f™?");
 
       expect((await saveRowDraft(page, row)).status()).toBe(200);

@@ -13,17 +13,15 @@
  * Version 2.0 or later.
  */
 import { List } from "@/components/ui/list";
-import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
+import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
-import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
-import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
+import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -43,8 +41,8 @@ import {
   type ContentEditorTmSearch,
   type ContentEditorTmSearchResults,
   type ContentEditorTmSearchScope,
-} from "./content-editor-tm-search-context";
-import { contentEditorTmSearchMessages as messages } from "./content-editor-tm-search.messages";
+} from "./tm-search-context";
+import { contentEditorTmSearchMessages as messages } from "./tm-search.messages";
 
 /** Which kind of result the Details search box shows. "context" is other strings in the project. */
 export type ContentEditorDetailsSearchFilter = "all" | "context" | "tm" | "glossary";
@@ -557,33 +555,32 @@ function ContentEditorTmSearchForm({
  * Concordance search on demand: the translator looks up any word or phrase in the project's
  * translation memories, glossaries and translated strings, and inserts or copies a result. Renders nothing where search is not offered.
  */
-export const ContentEditorTmSearchBody = observer(function ContentEditorTmSearchBody({
+export function ContentEditorTmSearchBody({
   onInsert,
   action,
   panel,
+  request = null,
+  onRequestHandled,
 }: {
   onInsert?: (text: string) => void;
   action?: ReactNode;
   panel?: ContentEditorTmSearchPanel;
+  /** A search asked for elsewhere, such as with a shortcut, that is not done yet. */
+  request?: ContentEditorTmSearchRequest | null;
+  onRequestHandled?: (nonce: number) => void;
 }) {
   const tmSearch = useContentEditorTmSearch();
-  const ui = useOptionalCatWorkspace()?.ui;
   if (!tmSearch) {
     return null;
   }
-  const request = ui?.tmSearchRequest;
   return (
     <ContentEditorTmSearchForm
       tmSearch={tmSearch}
-      request={
-        panel !== "glossary" && ui && request && request.nonce > ui.tmSearchHandledNonce
-          ? request
-          : null
-      }
-      onRequestHandled={ui ? (nonce) => ui.markTmSearchRequestHandled(nonce) : undefined}
+      request={request}
+      onRequestHandled={onRequestHandled}
       onInsert={onInsert}
       action={action}
       panel={panel}
     />
   );
-});
+}

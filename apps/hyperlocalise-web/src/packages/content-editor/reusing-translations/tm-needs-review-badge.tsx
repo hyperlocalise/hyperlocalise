@@ -14,7 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
-import { contentEditorTmNeedsReviewBadgeMessages as messages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
+import { contentEditorTmNeedsReviewBadgeMessages as messages } from "./tm-needs-review-badge.messages";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 

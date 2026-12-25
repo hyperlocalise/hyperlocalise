@@ -14,7 +14,7 @@
  */
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { isCommentInputFocused } from "./content-editor-editor-hotkeys";
+import { isCommentInputFocused } from "./comment-input-focus";
 
 describe("isCommentInputFocused", () => {
   afterEach(() => {

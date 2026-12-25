@@ -13,7 +13,7 @@
 import type { MessageDescriptor } from "react-intl";
 
 import { formatKeyCaps, joinKeyCaps } from "@/components/ui/shortcuts/shortcut-keys";
-import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorShortcutsDialogMessages as messages } from "./keyboard-shortcuts.messages";
 
 type ShortcutKeyToken =
   | "mod"

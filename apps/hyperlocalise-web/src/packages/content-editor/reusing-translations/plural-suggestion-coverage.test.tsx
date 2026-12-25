@@ -14,9 +14,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { IntlProvider } from "react-intl";
 
-import { ContentEditorPluralSuggestionCoverage } from "./content-editor-plural-suggestion-coverage";
+import { ContentEditorPluralSuggestionCoverage } from "./plural-suggestion-coverage";
 
 const target = {
   sourceText: "{count, plural, one {# item} other {# items}}",
@@ -26,9 +26,9 @@ const target = {
 
 function renderCoverage(suggestion: string) {
   return render(
-    <ContentEditorTestProviders>
+    <IntlProvider locale="en" messages={{}}>
       <ContentEditorPluralSuggestionCoverage target={target} suggestion={suggestion} />
-    </ContentEditorTestProviders>,
+    </IntlProvider>,
   );
 }
 

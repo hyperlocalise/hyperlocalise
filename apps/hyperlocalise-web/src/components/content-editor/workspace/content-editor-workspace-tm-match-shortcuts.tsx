@@ -14,7 +14,7 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { useContentEditorTmMatchUse } from "@/components/content-editor/intelligence/content-editor-tm-match-shortcuts";
+import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";

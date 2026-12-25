@@ -14,37 +14,36 @@
  */
 import { createContext, useContext } from "react";
 
-import type {
-  CatConcordanceSearchScope,
-  CatGlossarySearchTerm,
-  CatTmSearchEntry,
-  CatTranslatedStringMatch,
-} from "@/lib/go-svc/go-svc-cat-concordance-search.types";
+/** Which side of an entry to look in. */
+export type ContentEditorTmSearchScope = "both" | "source" | "target";
 
-export type ContentEditorTmSearchScope = CatConcordanceSearchScope;
+export type ContentEditorTmSearchEntry = {
+  id: string;
+  memoryName: string;
+  sourceText: string;
+  targetText: string;
+  sourceLocale: string;
+  targetLocale: string;
+  updatedAt: string;
+  modifiedByName?: string | null;
+  needsReview?: boolean;
+};
 
-export type ContentEditorTmSearchEntry = Pick<
-  CatTmSearchEntry,
-  | "id"
-  | "memoryName"
-  | "sourceText"
-  | "targetText"
-  | "sourceLocale"
-  | "targetLocale"
-  | "updatedAt"
-  | "modifiedByName"
-  | "needsReview"
->;
+export type ContentEditorGlossarySearchTerm = {
+  conceptId: string;
+  glossaryName: string;
+  sourceTerm: string;
+  targetTerm: string;
+  forbidden: boolean;
+};
 
-export type ContentEditorGlossarySearchTerm = Pick<
-  CatGlossarySearchTerm,
-  "conceptId" | "glossaryName" | "sourceTerm" | "targetTerm" | "forbidden"
->;
-
-export type ContentEditorTranslatedStringMatch = Pick<
-  CatTranslatedStringMatch,
-  "translationKeyId" | "key" | "sourceText" | "targetText" | "updatedAt"
->;
+export type ContentEditorTranslatedStringMatch = {
+  translationKeyId: string;
+  key: string;
+  sourceText: string;
+  targetText: string;
+  updatedAt: string;
+};
 
 export type ContentEditorTmSearchResults = {
   translationMemoryEntries: ContentEditorTmSearchEntry[];

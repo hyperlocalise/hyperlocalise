@@ -14,13 +14,13 @@
  */
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { editTmSegmentMessages } from "./edit-tm-segment.messages";
 import type {
   ContentEditorTmSegmentRef,
   ContentEditorTranslationMemoryMatch,
@@ -48,16 +48,12 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Language } from "@/components/ui/language";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type {
   ContentEditorTmSegment,
   ContentEditorTmSegmentRecord,
-} from "@/lib/translation/content-editor-tm-segment";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
+  ContentEditorTmSegmentRequests,
+} from "./tm-segment";
 
 function draftKey(record: { id: string; locale: string }) {
   return `${record.id}:${record.locale}`;
@@ -95,17 +91,21 @@ function draftsFromSegment(segment: ContentEditorTmSegment) {
   return drafts;
 }
 
+export type ContentEditorEditTmSegmentDialogProps = {
+  match: ContentEditorTranslationMemoryMatch;
+  segmentRef: ContentEditorTmSegmentRef;
+  onOpenChange: (open: boolean) => void;
+  onMutated?: () => void;
+};
+
 export function ContentEditorEditTmSegmentButton({
   match,
-  organizationSlug,
-  projectId,
-  sourceLocale,
+  renderDialog,
   onMutated,
 }: {
   match: ContentEditorTranslationMemoryMatch;
-  organizationSlug: string;
-  projectId: string;
-  sourceLocale: string;
+  /** Renders `ContentEditorEditTmSegmentDialog` with the app's requests. */
+  renderDialog: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
   onMutated?: () => void;
 }) {
   const intl = useIntl();
@@ -122,48 +122,27 @@ export function ContentEditorEditTmSegmentButton({
         variant="ghost"
         size="icon-sm"
 
-        aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegment)}
+        aria-label={intl.formatMessage(editTmSegmentMessages.editTmSegment)}
         onClick={() => setOpen(true)}
       >
         <PencilSimpleIcon className="size-4" />
       </Button>
-      {open ? (
-        <ContentEditorEditTmSegmentDialog
-          match={match}
-          segmentRef={match.segmentRef}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          sourceLocale={sourceLocale}
-          onOpenChange={setOpen}
-          onMutated={onMutated}
-        />
-      ) : null}
+      {open
+        ? renderDialog({ match, segmentRef: match.segmentRef, onOpenChange: setOpen, onMutated })
+        : null}
     </>
   );
 }
 
-const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSegmentDialog({
+export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSegmentDialog({
   match,
   segmentRef,
-  organizationSlug,
-  projectId,
-  sourceLocale,
+  requests,
   onOpenChange,
   onMutated,
-}: {
-  match: ContentEditorTranslationMemoryMatch;
-  segmentRef: ContentEditorTmSegmentRef;
-  organizationSlug: string;
-  projectId: string;
-  sourceLocale: string;
-  onOpenChange: (open: boolean) => void;
-  onMutated?: () => void;
-}) {
+}: ContentEditorEditTmSegmentDialogProps & { requests: ContentEditorTmSegmentRequests }) {
   const intl = useIntl();
-  const { client } = useGoSvcClient();
-  const workspace = useOptionalCatWorkspace();
-  const activeTargetLocale =
-    workspace?.selectedSegmentView?.targetLocale || workspace?.fileContext.targetLocale;
+  const activeTargetLocale = requests.targetLocale();
   const [pickedRecordKey, setPickedRecordKey] = useState<string | null>(null);
   const [segment, setSegment] = useState<ContentEditorTmSegment | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -181,13 +160,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
 
     async function load() {
       try {
-        const next = await loadTmSegment({
-          client,
-          organizationSlug,
-          projectId,
-          sourceLocale,
-          segmentRef,
-        });
+        const next = await requests.load(segmentRef);
         if (cancelled) {
           return;
         }
@@ -200,7 +173,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
         setLoadError(
           error instanceof Error
             ? error.message
-            : intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegmentLoadFailed),
+            : intl.formatMessage(editTmSegmentMessages.editTmSegmentLoadFailed),
         );
       }
     }
@@ -209,7 +182,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
     return () => {
       cancelled = true;
     };
-  }, [client, intl, organizationSlug, projectId, segmentRef, sourceLocale]);
+  }, [requests, intl, segmentRef]);
 
   const sourceText = segment ? (drafts[draftKey(segment.source)] ?? segment.source.text) : "";
   const targetRecords = segment?.records.filter((record) => !record.isSource) ?? [];
@@ -224,36 +197,31 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
       return;
     }
     if (!sourceText.trim()) {
-      setFormError(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegmentSourceRequired),
-      );
+      setFormError(intl.formatMessage(editTmSegmentMessages.editTmSegmentSourceRequired));
       return;
     }
 
     setIsSaving(true);
     setFormError(null);
     try {
-      await saveTmSegment({
-        client,
-        organizationSlug,
-        projectId,
-        sourceLocale,
-        segmentRef,
+      await requests.save(segmentRef, {
         sourceText,
-        segment,
-        drafts,
+        records: segment.records
+          .filter((record) => !record.isSource)
+          .map((record) => ({
+            id: record.id,
+            text: drafts[draftKey(record)] ?? record.text,
+            expectedVersion: record.version ?? 1,
+          })),
       });
-      toast.success(intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegmentSaved));
+      toast.success(intl.formatMessage(editTmSegmentMessages.editTmSegmentSaved));
       onOpenChange(false);
       onMutated?.();
     } catch (error) {
       setFormError(
-        goSvcErrorMessage(
-          error,
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(contentEditorIntelligencePanelMessages.editTmSegmentSaveFailed),
-        ),
+        error instanceof Error
+          ? error.message
+          : intl.formatMessage(editTmSegmentMessages.editTmSegmentSaveFailed),
       );
     } finally {
       setIsSaving(false);
@@ -267,22 +235,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
     setDeleteError(null);
     setIsDeleting(true);
     try {
-      await deleteTmSegmentRecord({
-        client,
-        organizationSlug,
-        projectId,
-        sourceLocale,
-        segmentRef,
-        recordId: pendingDelete.id,
-      });
-      toast.success(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.deleteTmLocaleDeleted),
-      );
+      await requests.removeRecord(segmentRef, pendingDelete.id);
+      toast.success(intl.formatMessage(editTmSegmentMessages.deleteTmLocaleDeleted));
       setPendingDelete(null);
       onOpenChange(false);
       onMutated?.();
     } catch (error) {
-      setDeleteError(goSvcErrorMessage(error, error instanceof Error ? error.message : ""));
+      setDeleteError(error instanceof Error ? error.message : "");
     } finally {
       setIsDeleting(false);
     }
@@ -294,7 +253,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
         <DialogContent size="lg" scroll="body">
           <DialogHeader>
             <DialogTitle>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegment} />
+              <FormattedMessage {...editTmSegmentMessages.editTmSegment} />
             </DialogTitle>
           </DialogHeader>
           {loadError ? (
@@ -318,9 +277,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                 {!activeLocaleRecord && targetRecords.length > 1 && pickedRecord ? (
                   <Field>
                     <FieldLabel htmlFor="tm-segment-target-locale">
-                      <FormattedMessage
-                        {...contentEditorIntelligencePanelMessages.editTmSegmentTargetLocale}
-                      />
+                      <FormattedMessage {...editTmSegmentMessages.editTmSegmentTargetLocale} />
                     </FieldLabel>
                     <Select
                       value={draftKey(pickedRecord)}
@@ -366,7 +323,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
+              <FormattedMessage {...editTmSegmentMessages.editTmSegmentCancel} />
             </Button>
             <Button
               type="button"
@@ -375,7 +332,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
               disabled={!segment}
             >
               <FloppyDiskIcon data-icon="inline-start" />
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentSave} />
+              <FormattedMessage {...editTmSegmentMessages.editTmSegmentSave} />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -389,25 +346,19 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
         }}
         title={
           <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle}
+            {...editTmSegmentMessages.deleteTmLocaleTitle}
             values={{
               locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
             }}
           />
         }
-        description={
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription} />
-        }
-        confirmLabel={
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
-        }
+        description={<FormattedMessage {...editTmSegmentMessages.deleteTmLocaleDescription} />}
+        confirmLabel={<FormattedMessage {...editTmSegmentMessages.deleteTmLocaleConfirm} />}
         pending={isDeleting}
         failure={
           deleteError === null ? null : (
             <FailureNotice
-              title={intl.formatMessage(
-                contentEditorIntelligencePanelMessages.deleteTmLocaleFailed,
-              )}
+              title={intl.formatMessage(editTmSegmentMessages.deleteTmLocaleFailed)}
               reason={deleteError}
             />
           )
@@ -442,7 +393,7 @@ function TmSegmentRecordField({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.deleteTmLocale)}
+            aria-label={intl.formatMessage(editTmSegmentMessages.deleteTmLocale)}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" />
@@ -458,131 +409,4 @@ function TmSegmentRecordField({
       />
     </Field>
   );
-}
-
-async function loadTmSegment(input: {
-  client: ReturnType<typeof useGoSvcClient>["client"];
-  organizationSlug: string;
-  projectId: string;
-  sourceLocale: string;
-  segmentRef: ContentEditorTmSegmentRef;
-}): Promise<ContentEditorTmSegment> {
-  if (input.segmentRef.kind === "native") {
-    const response = await input.client.cat.tmSegment(
-      input.organizationSlug,
-      input.projectId,
-      input.segmentRef.entryId,
-    );
-    return response.tmSegment;
-  }
-
-  const response = await apiClient.api.orgs[":organizationSlug"].projects[
-    ":projectId"
-  ].files.detail.cat["tm-segments"].$get({
-    param: { organizationSlug: input.organizationSlug, projectId: input.projectId },
-    query: {
-      kind: "external",
-      providerKind: "crowdin",
-      resourceId: input.segmentRef.resourceId,
-      externalResourceId: input.segmentRef.externalResourceId,
-      externalSegmentId: input.segmentRef.externalSegmentId,
-      sourceLocale: input.sourceLocale,
-    },
-  });
-  if (!response.ok) {
-    throw new Error(await readApiError(response, "Couldn't load the TM segment"));
-  }
-  const body = await response.json();
-  if (!("tmSegment" in body)) {
-    throw new Error("Couldn't load the TM segment");
-  }
-  return body.tmSegment;
-}
-
-async function saveTmSegment(input: {
-  client: ReturnType<typeof useGoSvcClient>["client"];
-  organizationSlug: string;
-  projectId: string;
-  sourceLocale: string;
-  segmentRef: ContentEditorTmSegmentRef;
-  sourceText: string;
-  segment: ContentEditorTmSegment;
-  drafts: Record<string, string>;
-}) {
-  const records = input.segment.records
-    .filter((record) => !record.isSource)
-    .map((record) => ({
-      id: record.id,
-      text: input.drafts[draftKey(record)] ?? record.text,
-      expectedVersion: record.version ?? 1,
-    }));
-
-  if (input.segmentRef.kind === "native") {
-    await input.client.cat.updateTmSegment(
-      input.organizationSlug,
-      input.projectId,
-      input.segmentRef.entryId,
-      { sourceText: input.sourceText, records },
-    );
-    return;
-  }
-
-  const response = await apiClient.api.orgs[":organizationSlug"].projects[
-    ":projectId"
-  ].files.detail.cat["tm-segments"].$patch({
-    param: { organizationSlug: input.organizationSlug, projectId: input.projectId },
-    json: {
-      kind: "external",
-      providerKind: "crowdin",
-      resourceId: input.segmentRef.resourceId,
-      externalResourceId: input.segmentRef.externalResourceId,
-      externalSegmentId: input.segmentRef.externalSegmentId,
-      sourceLocale: input.sourceLocale,
-      sourceText: input.sourceText,
-      records: records.map(({ id, text }) => ({ id, text })),
-    },
-  });
-  if (!response.ok) {
-    throw new Error(await readApiError(response, "Couldn't save the TM segment"));
-  }
-}
-
-async function deleteTmSegmentRecord(input: {
-  client: ReturnType<typeof useGoSvcClient>["client"];
-  organizationSlug: string;
-  projectId: string;
-  sourceLocale: string;
-  segmentRef: ContentEditorTmSegmentRef;
-  recordId: string;
-}) {
-  if (input.segmentRef.kind === "native") {
-    await input.client.cat.deleteTmSegmentRecord(
-      input.organizationSlug,
-      input.projectId,
-      input.segmentRef.entryId,
-      input.recordId,
-    );
-    return;
-  }
-
-  const response = await apiClient.api.orgs[":organizationSlug"].projects[
-    ":projectId"
-  ].files.detail.cat["tm-segments"].records[":recordId"].$delete({
-    param: {
-      organizationSlug: input.organizationSlug,
-      projectId: input.projectId,
-      recordId: input.recordId,
-    },
-    query: {
-      kind: "external",
-      providerKind: "crowdin",
-      resourceId: input.segmentRef.resourceId,
-      externalResourceId: input.segmentRef.externalResourceId,
-      externalSegmentId: input.segmentRef.externalSegmentId,
-      sourceLocale: input.sourceLocale,
-    },
-  });
-  if (!response.ok) {
-    throw new Error(await readApiError(response, "Couldn't delete this locale from the TM"));
-  }
 }
