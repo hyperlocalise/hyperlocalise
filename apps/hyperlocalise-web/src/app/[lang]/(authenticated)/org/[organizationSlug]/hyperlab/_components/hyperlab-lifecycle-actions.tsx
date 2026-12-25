@@ -151,7 +151,7 @@ export function HyperlabLifecycleActions({
         queryKey: hyperlabQueryKeys.experiments(organizationSlug),
       });
       if (next === "delete") {
-        // The experiment's page is about to close.
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
         toast.success(intl.formatMessage(sharedMessages.deleteSuccess));
         onDeleted();
         return;

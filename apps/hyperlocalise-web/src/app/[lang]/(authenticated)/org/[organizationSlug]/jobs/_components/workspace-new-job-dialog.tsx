@@ -601,6 +601,7 @@ export function WorkspaceNewJobDialog({
   const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
     const result = await addReferenceFiles.add(files, jobIds);
     if (result.failed.length === 0) {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
       toast.success(
         intl.formatMessage(jobReferenceFilesMessages.added, { count: result.succeeded.length }),
       );
@@ -972,6 +973,7 @@ export function WorkspaceNewJobDialog({
       ]);
       onCreated?.(result.jobIds);
       if (result.skippedStrings) {
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
         toast.info(
           intl.formatMessage(createJobDialogMessages.skippedStrings, {
             count: result.skippedStrings,
@@ -1001,6 +1003,7 @@ export function WorkspaceNewJobDialog({
             totalCount: total,
             filesLeft,
           });
+          // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog is closed by then.
           if (filesLeft === 0) toast.info(stopped);
           else setStoppedNote(stopped);
         } else {

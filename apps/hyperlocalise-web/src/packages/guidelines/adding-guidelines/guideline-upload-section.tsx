@@ -99,6 +99,7 @@ export function GuidelineUploadSection({
       case "sharepoint":
       case "import-website":
         if (GUIDELINE_EXTERNAL_IMPORT_SOURCES_ENABLED) {
+          // oxlint-disable-next-line hyperlocalise/no-success-toast -- Behind a flag that is off.
           toast.message(intl.formatMessage(guidelineUploadSectionMessages.comingSoon));
         }
         return;
