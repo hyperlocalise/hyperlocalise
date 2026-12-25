@@ -57,7 +57,7 @@ export type SourceStatus =
 export type ContentSource = {
   id: string;
   /** Where it was set up, which is also where people change it. */
-  setUpIn: "project_settings" | "github_integration" | "automation" | "workflow";
+  setUpIn: "sync" | "github_integration" | "automation" | "workflow";
   /** The id of the GitHub repository, automation or workflow, for the link to it. */
   targetId: string;
   service: SourceService;

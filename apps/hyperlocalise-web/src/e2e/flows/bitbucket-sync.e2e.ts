@@ -237,7 +237,7 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     expect((await readBitbucketRepository(bitbucket)).hooks).toEqual([]);
 
     await openSyncSettings(page, project);
-    const syncOnPush = page.getByRole("switch", { name: uiText(syncMessages.syncOnPushLabel) });
+    const syncOnPush = page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) });
     await syncOnPush.click();
     await saveSyncSettings(page);
     const { hooks } = await readBitbucketRepository(bitbucket);
@@ -285,7 +285,7 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     const world = await provisionBitbucketSync(getE2ePage(), FILES, { permission: "admin" });
     const { page, bitbucket, project } = world;
     await openSyncSettings(page, project);
-    await page.getByRole("switch", { name: uiText(syncMessages.syncOnPushLabel) }).click();
+    await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
     await saveSyncSettings(page);
     const withString = (text: string) => ({
       "locales/en.json": `{ "signOut": "Sign out", "help": "${text}" }`,
@@ -405,7 +405,7 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       .waitFor(SHOWN);
 
     // Bitbucket lets only a repository's admins add the webhook that a sync on push needs.
-    await page.getByRole("switch", { name: uiText(syncMessages.syncOnPushLabel) }).click();
+    await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
     await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
     await page.getByText(uiText(syncMessages.errorBitbucketWebhookFailed)).first().waitFor(SHOWN);
     expect(await readBitbucketRepository(bitbucket)).toEqual(before);

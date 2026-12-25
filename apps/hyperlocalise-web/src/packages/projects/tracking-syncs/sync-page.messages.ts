@@ -36,24 +36,14 @@ export const syncPageMessages = defineMessages({
     description: "Button that opens a menu of ways to bring content into a project",
   },
   addRepository: {
-    defaultMessage: "GitLab or Bitbucket repository",
-    id: "jwGkx8SWX+",
-    description: "Menu item that opens the repository sync settings of a project",
+    defaultMessage: "GitHub, GitLab or Bitbucket repository",
+    id: "apPuDKngah",
+    description: "Menu item that sets up a new repository sync in a project",
   },
   addRepositoryHint: {
     defaultMessage: "Pull source files, send translations back",
-    id: "/87lxmhN7M",
-    description: "Hint under the GitLab or Bitbucket menu item",
-  },
-  addGithub: {
-    defaultMessage: "GitHub repository",
-    id: "jNxLcjxyvG",
-    description: "Menu item that opens the workspace integrations, to connect a GitHub repository",
-  },
-  addGithubHint: {
-    defaultMessage: "Set up in Integrations",
-    id: "+mudU+TKVt",
-    description: "Hint under the GitHub repository menu item",
+    id: "e2eJH1qkSf",
+    description: "Hint under the menu item for a new repository sync",
   },
   addAutomation: {
     defaultMessage: "Website, help center or marketing tool",
@@ -94,8 +84,8 @@ export const syncPageMessages = defineMessages({
   },
   managersOnly: {
     defaultMessage:
-      "Admins and localization managers also see GitHub repositories and automations here.",
-    id: "ZxPJ2yg2l5",
+      "Admins and localization managers also see automations and repositories set up in Integrations here.",
+    id: "fTTAkMev/y",
     description: "Note under the project Sync table for people with fewer rights",
   },
 });

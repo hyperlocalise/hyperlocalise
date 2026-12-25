@@ -45,10 +45,6 @@ import { syncPageMessages as messages } from "./sync-page.messages";
 /** Empty links, because the app knows its addresses. */
 export type SyncPageLinks = {
   source: (source: ContentSource) => ReactElement;
-  /** The project's own repository sync. */
-  repositorySync: ReactElement;
-  /** Where GitHub repositories are connected. */
-  integrations: ReactElement;
   newAutomation: ReactElement;
   /** The project's files, where people upload. */
   files: ReactElement;
@@ -59,14 +55,17 @@ function AddItem({
   label,
   hint,
   link,
+  onSelect,
 }: {
   icon: ReactElement;
   label: MessageDescriptor;
   hint: MessageDescriptor;
-  link: ReactElement;
+  /** For an item that opens another page. */
+  link?: ReactElement;
+  onSelect?: () => void;
 }) {
   return (
-    <DropdownMenuItem align="start" render={link}>
+    <DropdownMenuItem align="start" render={link} onClick={onSelect}>
       {icon}
       <Rows spacing="0">
         <FormattedMessage {...label} />
@@ -81,11 +80,11 @@ function AddItem({
 function AddContentMenu({
   links,
   canManageWorkspace,
-  hasRepositorySync,
+  onAddRepositorySync,
 }: {
   links: SyncPageLinks;
   canManageWorkspace: boolean;
-  hasRepositorySync: boolean;
+  onAddRepositorySync: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -96,29 +95,19 @@ function AddContentMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" width="lg">
         <DropdownMenuGroup>
-          {hasRepositorySync ? null : (
-            <AddItem
-              icon={<OriginIcon origin="gitlab" />}
-              label={messages.addRepository}
-              hint={messages.addRepositoryHint}
-              link={links.repositorySync}
-            />
-          )}
+          <AddItem
+            icon={<OriginIcon origin="github" />}
+            label={messages.addRepository}
+            hint={messages.addRepositoryHint}
+            onSelect={onAddRepositorySync}
+          />
           {canManageWorkspace ? (
-            <>
-              <AddItem
-                icon={<OriginIcon origin="github" />}
-                label={messages.addGithub}
-                hint={messages.addGithubHint}
-                link={links.integrations}
-              />
-              <AddItem
-                icon={<AutomationsIcon />}
-                label={messages.addAutomation}
-                hint={messages.addAutomationHint}
-                link={links.newAutomation}
-              />
-            </>
+            <AddItem
+              icon={<AutomationsIcon />}
+              label={messages.addAutomation}
+              hint={messages.addAutomationHint}
+              link={links.newAutomation}
+            />
           ) : null}
           <AddItem
             icon={<ImportIcon />}
@@ -141,6 +130,7 @@ export function SyncPage({
   canManage,
   canManageWorkspace,
   links,
+  onAddRepositorySync,
   onSyncNow,
 }: {
   /** Null while it loads. */
@@ -148,12 +138,14 @@ export function SyncPage({
   loadFailed?: boolean;
   onRetry: () => void;
   retrying?: boolean;
-  /** Whether the person may change the project's sync and add files. */
+  /** Whether the person may change the project's syncs and add files. */
   canManage: boolean;
-  /** Whether the person sees the workspace's GitHub repositories and automations. */
+  /** Whether the person sees automations and the repositories set up in Integrations. */
   canManageWorkspace: boolean;
   links: SyncPageLinks;
-  onSyncNow: () => Promise<void>;
+  /** Opens the dialog that sets up a new repository sync. */
+  onAddRepositorySync: () => void;
+  onSyncNow: (source: ContentSource) => Promise<void>;
 }) {
   const intl = useIntl();
   const isEmpty = project?.sources.length === 0 && project.files.length === 0;
@@ -161,9 +153,7 @@ export function SyncPage({
     <AddContentMenu
       links={links}
       canManageWorkspace={canManageWorkspace}
-      hasRepositorySync={Boolean(
-        project?.sources.some((source) => source.setUpIn === "project_settings"),
-      )}
+      onAddRepositorySync={onAddRepositorySync}
     />
   ) : null;
 

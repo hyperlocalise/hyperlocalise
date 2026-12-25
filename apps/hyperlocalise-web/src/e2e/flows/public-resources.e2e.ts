@@ -465,6 +465,7 @@ describe("terms, queries and files through the public API", () => {
       ]);
       expect(await publicApiJson(secret, pathOf(empty.projectId, "content-sync"))).toEqual({
         contentSync: { sync: null, runs: [] },
+        contentSyncs: [],
       });
 
       const live = await createDistribution(page, project, { name: "Web app" });
