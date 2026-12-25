@@ -15,7 +15,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
+import { contentEditorFilesSidebarMessages } from "@/packages/content-editor/opening-files/files-sidebar.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
@@ -57,6 +57,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { selectionResult } from "../helpers/done-mark";
 import { readFileHidden } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -853,9 +854,9 @@ describe("content editor layout", () => {
           other.sourcePath,
           projectFileTreeContextMenuMessages.hideFile,
         );
-        await toast(
+        await selectionResult(
           page,
-          uiText(projectFileCatPageContentMessages.fileHidden, { filename: "other-hidden.json" }),
+          uiText(contentEditorFilesSidebarMessages.fileHidden, { filename: "other-hidden.json" }),
         )
           .first()
           .waitFor({ state: "visible", timeout: SETTLED.timeout });

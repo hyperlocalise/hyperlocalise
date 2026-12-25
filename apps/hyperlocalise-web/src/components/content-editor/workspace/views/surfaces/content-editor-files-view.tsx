@@ -13,8 +13,12 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
+import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { ContentEditorFilesSidebar } from "@/packages/content-editor/opening-files/files-sidebar";
+import { contentEditorFilesSidebarMessages } from "@/packages/content-editor/opening-files/files-sidebar.messages";
 import {
   hasHiddenContentEditorFiles,
   resolveVisibleContentEditorFiles,
@@ -30,6 +34,8 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
   const workspace = useContentEditorWorkspace();
   const { page, ui } = workspace;
   const actions = workspace.viewInputs.pageActions;
+  const intl = useIntl();
+  const result = useSelectionResult();
   // Pages without a file list (a single task's strings) keep the panel's place in the layout.
   if (!page.showFileSidebar) {
     return <ContentEditorViewUnavailable view={getContentEditorView("files")} />;
@@ -57,8 +63,19 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
         fileActions={
           actions.onSetFileHidden
             ? {
-                onSetFileHidden: (file, hidden) =>
-                  actions.onSetFileHidden?.(file.sourcePath, hidden),
+                onSetFileHidden: async (file, hidden) => {
+                  result.clear();
+                  if (!(await actions.onSetFileHidden?.(file.sourcePath, hidden))) return;
+                  const filename = file.sourcePath.split("/").pop() || file.sourcePath;
+                  result.show({
+                    title: intl.formatMessage(
+                      hidden
+                        ? contentEditorFilesSidebarMessages.fileHidden
+                        : contentEditorFilesSidebarMessages.fileUnhidden,
+                      { filename },
+                    ),
+                  });
+                },
               }
             : undefined
         }
@@ -73,6 +90,13 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
           hasHiddenContentEditorFiles(page.files)
             ? (hidden) => ui.setHiddenFilesHidden(hidden)
             : undefined
+        }
+        footer={
+          result.shown ? (
+            <Box paddingX="1.5u" paddingY="1u">
+              <SelectionResultNotice result={result.shown} onDismiss={result.clear} />
+            </Box>
+          ) : null
         }
       />
     </ContentEditorPanelErrorBoundary>

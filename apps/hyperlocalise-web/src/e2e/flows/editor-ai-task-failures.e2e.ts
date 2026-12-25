@@ -35,7 +35,7 @@ import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/b
 import { db, schema } from "@/lib/database/client";
 import { keyJobSelectionMessages } from "@/lib/projects/jobs/key-job";
 
-import { waitForDone } from "../helpers/done-mark";
+import { selectionResult, waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -177,7 +177,10 @@ describe("AI translation of ticked strings that goes wrong", () => {
         await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
-        await expectToast(page, uiText(dialogMessages.aiStarted, { count: strings.length }));
+        await selectionResult(
+          page,
+          uiText(dialogMessages.aiStarted, { count: strings.length }),
+        ).waitFor();
         // Once it failed, the editor says so and why, with the way to the job.
         const problem = await waitForProblemToast(
           page,

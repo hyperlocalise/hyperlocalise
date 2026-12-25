@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
-import { toast } from "sonner";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -124,16 +123,12 @@ describe("a string whose source text waits for review", () => {
   });
 
   it("counts the strings an undo left alone", async () => {
-    const success = vi.spyOn(toast, "success");
     renderHistory(null);
 
     const [undo] = await screen.findAllByRole("button", { name: "Undo this change everywhere" });
     await userEvent.click(undo!);
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    await vi.waitFor(() =>
-      expect(success).toHaveBeenCalledWith(expect.any(String), {
-        description: expect.stringMatching(/^2 strings were left as they are/),
-      }),
-    );
+    const left = await screen.findByText(/^2 strings were left as they are/);
+    expect(left.closest("li")).toContainElement(undo!);
   });
 });

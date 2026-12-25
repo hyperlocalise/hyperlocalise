@@ -20,6 +20,8 @@ import { contentEditorSegmentActionsMessages } from "../../packages/content-edit
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import {
   chooseStringAction,
   editorRow,
@@ -246,9 +248,7 @@ describe("editor changes that reach many strings", () => {
         .filter({ hasText: "approved" })
         .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click();
-      await page
-        .getByText(uiText(contentEditorSegmentRevisionsMessages.restored))
-        .waitFor({ state: "visible" });
+      await waitForDone(page, doneMarkMessages.restored);
 
       expect(await readTranslations(project.projectId)).toEqual({
         "home.hello": { text: "Bonjour", status: "needs_review" },

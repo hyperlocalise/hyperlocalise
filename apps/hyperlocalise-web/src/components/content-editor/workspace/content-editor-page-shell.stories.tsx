@@ -521,6 +521,32 @@ export const NativeBranch: Story = {
   },
 };
 
+/** Hidden from a file's own menu, so the files panel says it. */
+export const FileHidden: Story = {
+  args: { ...Default.args, onSetFileHidden: async () => true },
+  play: async ({ canvasElement }) => {
+    const inTree = (selector: string) =>
+      waitFor(() => {
+        const found = canvasElement
+          .querySelector("file-tree-container")
+          ?.shadowRoot?.querySelector<HTMLElement>(selector);
+        if (!found) throw new Error(`Expected ${selector} in the files panel`);
+        return found;
+      });
+    await userEvent.hover(
+      await inTree(`[data-source-path="${contentEditorPageShellInitialSourcePath}"]`),
+    );
+    // The file tree library names this button.
+    await userEvent.click(await inTree('button[aria-label="Options"]'));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("menuitem", { name: "Hide file" }));
+    const panel = canvasElement.querySelector("aside") as HTMLElement;
+    await waitFor(() =>
+      expect(within(panel).getByText(/^Hid .* for everyone on this project$/)).toBeVisible(),
+    );
+  },
+};
+
 export const IntercomPushInHeader: Story = {
   args: {
     ...Default.args,

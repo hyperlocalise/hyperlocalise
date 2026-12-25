@@ -47,6 +47,8 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   approveButton,
@@ -1374,9 +1376,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
         .first()
         .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click({ timeout: UI_TIMEOUT });
-      await page
-        .getByText(uiText(contentEditorSegmentRevisionsMessages.restored))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      await waitForDone(page, doneMarkMessages.restored);
       await vi.waitFor(async () => {
         expect((await readTexts(FRENCH)).status_notice).toEqual({
           text: TASK_STRINGS.status_notice.fr,

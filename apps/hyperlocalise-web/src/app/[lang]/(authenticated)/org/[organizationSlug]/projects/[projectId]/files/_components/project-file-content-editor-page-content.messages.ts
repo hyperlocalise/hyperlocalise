@@ -88,16 +88,4 @@ export const projectFileCatPageContentMessages = defineMessages({
     description:
       "Error toast when hiding or unhiding a file in the Content Editor's files panel fails",
   },
-  fileHidden: {
-    defaultMessage: "Hid {filename} for everyone on this project",
-    id: "/8YTohqUPT",
-    description:
-      "Toast after a manager hides a file from the Content Editor's files panel. View → Show hidden files brings it back",
-  },
-  fileUnhidden: {
-    defaultMessage: "{filename} is no longer hidden",
-    id: "nvRHvxv4jF",
-    description:
-      "Toast after a manager brings back a file they hid from the Content Editor's files panel",
-  },
 });

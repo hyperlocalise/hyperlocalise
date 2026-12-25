@@ -210,5 +210,6 @@ export const ConfirmQueuesSelectedArticles: Story = {
         ],
       });
     });
+    await waitFor(() => expect(canvas.getByRole("button")).toHaveTextContent("queued"));
   },
 };

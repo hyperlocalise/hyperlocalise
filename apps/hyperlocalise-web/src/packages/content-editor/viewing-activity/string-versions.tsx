@@ -101,6 +101,7 @@ export function StringVersions({
   onRestore,
   onUndo,
   noticeOf,
+  currentMark,
   onLoadMore,
   isLoadingMore = false,
 }: {
@@ -116,8 +117,10 @@ export function StringVersions({
   onRestore: (versionId: string) => void;
   /** Undoes everything that one action changed, also in other strings. Left out, there is no Undo. */
   onUndo?: (operationId: string) => void;
-  /** What went wrong with a version, shown in it. */
+  /** What an action on a version did, or what went wrong, shown in it. */
   noticeOf?: (version: SavedVersion) => ReactNode;
+  /** Beside "Current", such as that it was just restored. */
+  currentMark?: ReactNode;
   /** Set while there are older versions. */
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
@@ -188,6 +191,7 @@ export function StringVersions({
                       <FormattedMessage {...messages.current} />
                     </Badge>
                   ) : null}
+                  {revision.isCurrent ? currentMark : null}
                   <Text tagName="span" tone="subtle" size="inherit">
                     {formatTimestamp(revision.createdAt, intl)}
                   </Text>
