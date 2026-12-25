@@ -27,7 +27,7 @@ import { glossaryConceptHistoryMessages as historyMessages } from "@/app/[lang]/
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
-import { contentEditorIntelligencePanelMessages as panel } from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -145,7 +145,11 @@ async function expectEditorOffers(
     has: page.getByText(expected.target, { exact: true }),
   });
   await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await expectTermStatus(card, expected.target, uiText(panel.glossaryPreferred));
+  await expectTermStatus(
+    card,
+    expected.target,
+    uiText(glossaryConceptCardMessages.glossaryPreferred),
+  );
   expect(await glossaryGuidance(page).getByText(expected.not, { exact: true }).count()).toBe(0);
 }
 

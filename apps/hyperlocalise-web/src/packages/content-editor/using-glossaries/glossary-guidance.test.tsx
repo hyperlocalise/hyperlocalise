@@ -15,20 +15,19 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { matchedGlossaryConceptFixture } from "./content-editor-glossary-concept-card.fixture";
-import { ContentEditorGlossaryGuidance } from "./content-editor-glossary-guidance";
+import { matchedGlossaryConceptFixture } from "./glossary-concept-card.fixture";
+import { ContentEditorGlossaryGuidance } from "./glossary-guidance";
 import {
   EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
   getCatGlossaryGuidanceStatus,
   requestCatGlossaryGuidance,
   setCatGlossaryGuidanceStatus,
-} from "./content-editor-glossary-guidance-event";
+} from "./glossary-guidance-event";
 
 const intelligenceWithConcept = {
-  ...contentEditorIntelligenceFixture,
+  glossaryTerms: [],
   glossaryConcepts: [matchedGlossaryConceptFixture],
 };
 
@@ -38,8 +37,9 @@ describe("ContentEditorGlossaryGuidance", () => {
   });
 
   it("publishes the match count for the current segment without opening the panel", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorGlossaryGuidance
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
         intelligence={intelligenceWithConcept}
         segmentId="segment-1"
         sourceText="Reseller"
@@ -56,8 +56,9 @@ describe("ContentEditorGlossaryGuidance", () => {
   });
 
   it("publishes a loading status and shows a skeleton while concordance loads", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorGlossaryGuidance
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
         intelligence={intelligenceWithConcept}
         isLoading
         segmentId="segment-1"
@@ -83,8 +84,9 @@ describe("ContentEditorGlossaryGuidance", () => {
   });
 
   it("keeps the panel open and follows the segment when the selection changes", () => {
-    const { rerender } = renderWithContentEditorProviders(
+    const { rerender } = renderWithIntl(
       <ContentEditorGlossaryGuidance
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
         intelligence={intelligenceWithConcept}
         segmentId="segment-1"
         sourceText="Reseller"
@@ -96,7 +98,8 @@ describe("ContentEditorGlossaryGuidance", () => {
 
     rerender(
       <ContentEditorGlossaryGuidance
-        intelligence={{ ...contentEditorIntelligenceFixture, glossaryConcepts: [] }}
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
+        intelligence={{ glossaryTerms: [], glossaryConcepts: [] }}
         segmentId="segment-2"
         sourceText="Checkout"
       />,
@@ -108,8 +111,9 @@ describe("ContentEditorGlossaryGuidance", () => {
   });
 
   it("shows the docked panel at once, without a close button or a footer status", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorGlossaryGuidance
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
         intelligence={intelligenceWithConcept}
         segmentId="segment-1"
         sourceText="Reseller"
@@ -127,8 +131,9 @@ describe("ContentEditorGlossaryGuidance", () => {
   });
 
   it("clears the footer status when unmounted", () => {
-    const { unmount } = renderWithContentEditorProviders(
+    const { unmount } = renderWithIntl(
       <ContentEditorGlossaryGuidance
+        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
         intelligence={intelligenceWithConcept}
         segmentId="segment-1"
         sourceText="Reseller"

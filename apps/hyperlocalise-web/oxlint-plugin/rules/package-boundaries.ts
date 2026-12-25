@@ -47,6 +47,8 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // The name of the team every workspace starts with.
+  /^src\/lib\/teams\/default-workspace-team-constants$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.

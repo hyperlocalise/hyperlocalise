@@ -14,7 +14,6 @@
  */
 import { useId, useMemo, useRef, useState } from "react";
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -23,12 +22,9 @@ import { TeamsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   GlossaryTermMetadataFields,
+  type GlossaryTermMetadataDraft,
   glossaryTermMetadataToPayload,
 } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorIntelligenceStore } from "@/components/content-editor/workspace/store/content-editor-intelligence-store";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary-term-properties";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,6 +38,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { useAction } from "@/hooks/use-action";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -51,40 +48,42 @@ import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { addToGlossaryMessages } from "./add-to-glossary.messages";
 
+import { ContentEditorAddToGlossaryStore } from "./add-to-glossary-store";
 import {
   formatCatSharedWithTeamGlossaryName,
   type ContentEditorTeamGlossaryOption,
-} from "./content-editor-team-glossary";
+} from "./team-glossary";
 
 const CREATE_TEAM_GLOSSARY_VALUE = "__create__";
 
-export type { ContentEditorTeamGlossaryOption };
+type ConceptTerm = {
+  locale: string;
+  term: string;
+  forbidden: false;
+  partOfSpeech?: GlossaryPartOfSpeech;
+} & Omit<ReturnType<typeof glossaryTermMetadataToPayload>, "partOfSpeech">;
 
-function useAddToGlossaryStore() {
-  const workspace = useOptionalCatWorkspace();
-  const [localStore] = useState(() => new ContentEditorIntelligenceStore());
-  return workspace?.intelligenceState ?? localStore;
-}
+/** What the form asks the app to do. Each rejects with the reason, if there is one to show. */
+export type ContentEditorAddToGlossaryRequests = {
+  createGlossary: (glossary: {
+    name: string;
+    sourceLocale: string;
+    teamId: string;
+  }) => Promise<{ id: string; name: string }>;
+  createConcept: (
+    glossaryId: string,
+    concept: {
+      primaryTerm: string;
+      definition?: string;
+      translatable: boolean;
+      terms: ConceptTerm[];
+    },
+  ) => Promise<unknown>;
+};
 
-export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGlossary({
-  organizationSlug,
-  projectId,
-  teamId,
-  teamName,
-  sourceLocale,
-  targetLocale,
-  sourceTerm,
-  targetTerm,
-  teamGlossaries,
-  canContribute,
-  showTitle = true,
-  onAdded,
-  onTeamGlossaryCreated,
-}: {
-  organizationSlug?: string;
-  projectId?: string;
+export type ContentEditorAddToGlossaryProps = {
   teamId: string;
   teamName: string;
   sourceLocale: string;
@@ -96,14 +95,33 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   showTitle?: boolean;
   onAdded?: () => void;
   onTeamGlossaryCreated?: (glossary: ContentEditorTeamGlossaryOption) => void;
+};
+
+export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGlossary({
+  teamId,
+  teamName,
+  sourceLocale,
+  targetLocale,
+  sourceTerm,
+  targetTerm,
+  teamGlossaries,
+  canContribute,
+  showTitle = true,
+  onAdded,
+  onTeamGlossaryCreated,
+  requests,
+  store: keptStore,
+}: ContentEditorAddToGlossaryProps & {
+  /** Left out where concepts can't be saved, which disables the buttons. */
+  requests?: ContentEditorAddToGlossaryRequests;
+  /** Keeps the created glossaries after the form closes. */
+  store?: ContentEditorAddToGlossaryStore;
 }) {
   const intl = useIntl();
   const primaryTermId = useId();
   const definitionId = useId();
   const targetTermId = useId();
-  const canCreate = Boolean(
-    canContribute && organizationSlug && projectId && sourceLocale && teamId,
-  );
+  const canCreate = Boolean(canContribute && requests && sourceLocale && teamId);
   const scopedTeamGlossaries = useMemo(
     () => teamGlossaries.filter((glossary) => glossary.teamId === teamId),
     [teamGlossaries, teamId],
@@ -112,11 +130,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
     () => formatCatSharedWithTeamGlossaryName(intl, teamName),
     [intl, teamName],
   );
-  const store = useAddToGlossaryStore();
+  const [ownStore] = useState(() => new ContentEditorAddToGlossaryStore());
+  const store = keptStore ?? ownStore;
   const glossaryWizardPrimedRef = useRef(false);
   if (!glossaryWizardPrimedRef.current) {
     glossaryWizardPrimedRef.current = true;
-    store.primeGlossaryWizard({
+    store.prime({
       sourceTerm,
       targetTerm,
       selectedGlossaryId: scopedTeamGlossaries[0]?.id ?? "",
@@ -127,145 +146,87 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
     const seen = new Set(scopedTeamGlossaries.map((glossary) => glossary.id));
     return [
       ...scopedTeamGlossaries,
-      ...store.glossaryCreated.filter(
-        (glossary) => !seen.has(glossary.id) && glossary.teamId === teamId,
-      ),
+      ...store.created.filter((glossary) => !seen.has(glossary.id) && glossary.teamId === teamId),
     ];
-  }, [store.glossaryCreated, scopedTeamGlossaries, teamId]);
+  }, [store.created, scopedTeamGlossaries, teamId]);
   const pickerListId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const selectedGlossaryId = store.glossarySelectedId;
-  const isCreateDialogOpen = store.glossaryCreateDialogOpen;
-  const newGlossaryName = store.glossaryNewName;
-  const primaryTerm = store.glossaryPrimaryTerm;
-  const definition = store.glossaryDefinition;
-  const translatable = store.glossaryTranslatable;
-  const targetDraft = store.glossaryTargetDraft;
-  const sourceMetadata = store.glossarySourceMetadata;
-  const targetMetadata = store.glossaryTargetMetadata;
+  const selectedGlossaryId = store.selectedId;
+  const isCreateDialogOpen = store.createDialogOpen;
+  const newGlossaryName = store.newName;
+  const primaryTerm = store.primaryTerm;
+  const definition = store.definition;
+  const translatable = store.translatable;
+  const targetDraft = store.targetDraft;
+  const sourceMetadata = store.sourceMetadata;
+  const targetMetadata = store.targetMetadata;
 
   const selectedGlossary =
     glossaries.find((glossary) => glossary.id === selectedGlossaryId) ?? glossaries[0];
-  const { client: goSvcClient } = useGoSvcClient();
-  const canSubmit = Boolean(
-    canContribute && organizationSlug && selectedGlossary && primaryTerm.trim(),
-  );
+  const canSubmit = Boolean(canContribute && requests && selectedGlossary && primaryTerm.trim());
 
   const addFailure = useFailureNotice();
   const createFailure = useFailureNotice();
-  const createGlossary = useMutation({
-    onMutate: createFailure.clear,
-    mutationFn: async () => {
-      if (!organizationSlug || !projectId) {
-        throw new Error(
-          intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
-        );
-      }
-      const name = newGlossaryName.trim();
-      if (!name) {
-        throw new Error(
-          intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
-        );
-      }
-      try {
-        return await goSvcClient.glossary.create(organizationSlug, {
-          name,
-          sourceLocale,
-          controlLevel: "team",
-          teamId,
-          projectIds: [projectId],
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
-          ),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: (body) => {
-      const created: ContentEditorTeamGlossaryOption = {
-        id: body.glossary.id,
-        name: body.glossary.name,
-        teamId,
-      };
-      store.rememberCreatedGlossary(created);
+  const createGlossary = useAction({
+    onStart: createFailure.clear,
+    run: async ({ requests }: { requests: ContentEditorAddToGlossaryRequests }) =>
+      requests.createGlossary({ name: newGlossaryName.trim(), sourceLocale, teamId }),
+    onDone: ({ id, name }) => {
+      const created: ContentEditorTeamGlossaryOption = { id, name, teamId };
+      store.rememberCreated(created);
       onTeamGlossaryCreated?.(created);
-      toast.success(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateSuccess),
-      );
+      toast.success(intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateSuccess));
     },
-    onError: (error: Error) => {
+    onFail: (_, error) => {
       createFailure.show(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryCreateFailed),
+        intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateFailed),
         error,
       );
     },
   });
 
-  const addConcept = useMutation({
-    onMutate: addFailure.clear,
-    mutationFn: async () => {
-      if (!organizationSlug || !selectedGlossary) {
-        throw new Error(
-          intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryUnavailable),
-        );
-      }
+  const addConcept = useAction({
+    onStart: addFailure.clear,
+    run: async ({
+      requests,
+      glossaryId,
+    }: {
+      requests: ContentEditorAddToGlossaryRequests;
+      glossaryId: string;
+    }) => {
       const source = primaryTerm.trim();
       const target = translatable ? targetDraft.trim() : "";
-      const sourcePayload = glossaryTermMetadataToPayload(sourceMetadata);
-      const targetPayload = glossaryTermMetadataToPayload(targetMetadata);
       const buildTerm = (
         locale: string,
         term: string,
-        payload: ReturnType<typeof glossaryTermMetadataToPayload>,
-      ) => {
-        const { partOfSpeech, ...metadata } = payload;
+        draft: GlossaryTermMetadataDraft,
+      ): ConceptTerm => {
+        const { partOfSpeech, ...metadata } = glossaryTermMetadataToPayload(draft);
 
         return {
           locale,
           term,
-          forbidden: false as const,
+          forbidden: false,
           ...metadata,
           ...(partOfSpeech ? { partOfSpeech: partOfSpeech as GlossaryPartOfSpeech } : {}),
         };
       };
-      const terms = [
-        buildTerm(sourceLocale, source, sourcePayload),
-        ...(target ? [buildTerm(targetLocale, target, targetPayload)] : []),
-      ];
-      const trimmedDefinition = definition.trim();
-      try {
-        return await goSvcClient.glossary.concepts.create(organizationSlug, selectedGlossary.id, {
-          primaryTerm: source,
-          definition: trimmedDefinition || undefined,
-          translatable,
-          proposalSource: "content_editor",
-          terms,
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryFailed),
-          ),
-          { cause: error },
-        );
-      }
+      await requests.createConcept(glossaryId, {
+        primaryTerm: source,
+        definition: definition.trim() || undefined,
+        translatable,
+        terms: [
+          buildTerm(sourceLocale, source, sourceMetadata),
+          ...(target ? [buildTerm(targetLocale, target, targetMetadata)] : []),
+        ],
+      });
     },
-    onSuccess: () => {
-      toast.success(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossarySuccess),
-      );
+    onDone: () => {
+      toast.success(intl.formatMessage(addToGlossaryMessages.addToGlossarySuccess));
       onAdded?.();
     },
-    onError: (error: Error) => {
-      addFailure.show(
-        intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryFailed),
-        error,
-      );
+    onFail: (_, error) => {
+      addFailure.show(intl.formatMessage(addToGlossaryMessages.addToGlossaryFailed), error);
     },
   });
 
@@ -276,19 +237,19 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   const isBusy = addConcept.isPending || createGlossary.isPending;
   const glossaryName =
     selectedGlossary?.name ??
-    intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryPickerPlaceholder);
+    intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerPlaceholder);
   const sharedWithTeamNote = formatCatSharedWithTeamGlossaryName(intl, teamName);
 
   const openCreateDialog = () => {
     setPickerOpen(false);
-    store.setGlossaryCreateDialogOpen(true, defaultGlossaryName);
+    store.setCreateDialogOpen(true, defaultGlossaryName);
   };
 
   return (
     <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
         <Title tagName="h3" typographyRole="group-title" tone="content">
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
+          <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
         </Title>
       ) : null}
       <Box display="grid" spacing="1.5u" paddingTop={showTitle ? "1.5u" : "0"}>
@@ -298,20 +259,18 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         <Box display="grid" minWidth="0" spacing="1u">
           <Field density="compact">
             <FieldLabel htmlFor={primaryTermId}>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
-              />
+              <FormattedMessage {...addToGlossaryMessages.addToGlossaryPrimaryLabel} />
             </FieldLabel>
             <Input
               id={primaryTermId}
               value={primaryTerm}
-              onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
+              onChange={(event) => store.setPrimaryTerm(event.target.value)}
               disabled={isBusy}
             />
           </Field>
           <GlossaryTermMetadataFields
             value={sourceMetadata}
-            onChange={(draft) => store.setGlossarySourceMetadata(draft)}
+            onChange={(draft) => store.setSourceMetadata(draft)}
             disabled={isBusy}
           />
         </Box>
@@ -319,34 +278,30 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           <Box display="grid" minWidth="0" spacing="1u">
             <Field density="compact">
               <FieldLabel htmlFor={targetTermId}>
-                <FormattedMessage
-                  {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
-                />
+                <FormattedMessage {...addToGlossaryMessages.addToGlossaryTargetLabel} />
               </FieldLabel>
               <Input
                 id={targetTermId}
                 value={targetDraft}
-                onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
+                onChange={(event) => store.setTargetDraft(event.target.value)}
                 disabled={isBusy}
               />
             </Field>
             <GlossaryTermMetadataFields
               value={targetMetadata}
-              onChange={(draft) => store.setGlossaryTargetMetadata(draft)}
+              onChange={(draft) => store.setTargetMetadata(draft)}
               disabled={isBusy}
             />
           </Box>
         ) : null}
         <Field density="compact">
           <FieldLabel htmlFor={definitionId}>
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.addToGlossaryDefinitionLabel}
-            />
+            <FormattedMessage {...addToGlossaryMessages.addToGlossaryDefinitionLabel} />
           </FieldLabel>
           <Textarea
             id={definitionId}
             value={definition}
-            onChange={(event) => store.setGlossaryDefinition(event.target.value)}
+            onChange={(event) => store.setDefinition(event.target.value)}
             disabled={isBusy}
             rows={2}
           />
@@ -354,12 +309,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         <label className="flex min-w-0 items-center gap-2 text-sm text-foreground">
           <Checkbox
             checked={translatable}
-            onCheckedChange={(checked) => store.setGlossaryTranslatable(checked === true)}
+            onCheckedChange={(checked) => store.setTranslatable(checked === true)}
             disabled={isBusy}
           />
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.addToGlossaryTranslatableLabel}
-          />
+          <FormattedMessage {...addToGlossaryMessages.addToGlossaryTranslatableLabel} />
         </label>
         <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
           <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
@@ -376,9 +329,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   aria-expanded={pickerOpen}
                   aria-controls={pickerOpen ? pickerListId : undefined}
                   aria-haspopup="listbox"
-                  aria-label={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
-                  )}
+                  aria-label={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerLabel)}
                 />
               }
             >
@@ -391,14 +342,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               <Command>
                 <CommandInput
                   placeholder={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.addToGlossaryPickerSearchPlaceholder,
+                    addToGlossaryMessages.addToGlossaryPickerSearchPlaceholder,
                   )}
                 />
                 <CommandList
                   id={pickerListId}
-                  aria-label={intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
-                  )}
+                  aria-label={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerLabel)}
                 >
                   {glossaries.length > 0 ? (
                     <CommandGroup>
@@ -412,7 +361,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                             value={glossary.id}
                             checked={selectedGlossary?.id === glossary.id}
                             onSelect={() => {
-                              store.setGlossarySelectedId(glossary.id);
+                              store.setSelectedId(glossary.id);
                               setPickerOpen(false);
                             }}
                           >
@@ -428,18 +377,14 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                       <CommandGroup>
                         <CommandItem value={CREATE_TEAM_GLOSSARY_VALUE} onSelect={openCreateDialog}>
                           <PlusIcon className="size-4" />
-                          <FormattedMessage
-                            {...contentEditorIntelligencePanelMessages.addToGlossaryCreateOption}
-                          />
+                          <FormattedMessage {...addToGlossaryMessages.addToGlossaryCreateOption} />
                         </CommandItem>
                       </CommandGroup>
                     </>
                   ) : null}
                 </CommandList>
                 <CommandEmpty>
-                  {intl.formatMessage(
-                    contentEditorIntelligencePanelMessages.addToGlossaryPickerEmpty,
-                  )}
+                  {intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerEmpty)}
                 </CommandEmpty>
               </Command>
             </PopoverContent>
@@ -448,9 +393,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             type="button"
             size="sm"
             disabled={!canSubmit || isBusy}
-            onClick={() => addConcept.mutate()}
+            onClick={() => {
+              if (!requests || !selectedGlossary) return;
+              addConcept.start({ requests, glossaryId: selectedGlossary.id });
+            }}
           >
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
+            <FormattedMessage {...addToGlossaryMessages.addToGlossaryAction} />
           </Button>
         </Row>
         {addFailure.notice}
@@ -459,14 +407,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         open={isCreateDialogOpen}
         onOpenChange={(open) => {
           if (createGlossary.isPending) return;
-          store.setGlossaryCreateDialogOpen(open);
+          store.setCreateDialogOpen(open);
           createFailure.clear();
         }}
-        title={
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.addToGlossaryCreateDialogTitle}
-          />
-        }
+        title={<FormattedMessage {...addToGlossaryMessages.addToGlossaryCreateDialogTitle} />}
         description={sharedWithTeamNote}
         failure={createFailure.notice}
         note={
@@ -477,21 +421,19 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             </Text>
           </Row>
         }
-        submitLabel={
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryCreateAction} />
-        }
+        submitLabel={<FormattedMessage {...addToGlossaryMessages.addToGlossaryCreateAction} />}
         submitDisabled={!newGlossaryName.trim() || !canCreate}
         pending={createGlossary.isPending}
-        onSubmit={() => createGlossary.mutate()}
+        onSubmit={() => {
+          if (requests) createGlossary.start({ requests });
+        }}
       >
         <FormDialogName
-          label={intl.formatMessage(
-            contentEditorIntelligencePanelMessages.addToGlossaryCreateNameLabel,
-          )}
+          label={intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateNameLabel)}
           placeholder={defaultGlossaryName}
           value={newGlossaryName}
           disabled={createGlossary.isPending}
-          onValueChange={(name) => store.setGlossaryNewName(name)}
+          onValueChange={(name) => store.setNewName(name)}
         />
       </FormDialog>
     </Box>

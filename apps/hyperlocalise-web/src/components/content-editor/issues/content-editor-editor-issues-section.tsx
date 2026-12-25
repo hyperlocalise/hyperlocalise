@@ -26,7 +26,7 @@ import {
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";

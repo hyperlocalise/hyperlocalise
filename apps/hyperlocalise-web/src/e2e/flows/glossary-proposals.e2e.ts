@@ -23,10 +23,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { glossaryProposalsMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-proposals.messages";
 import { glossarySettingsPanelMessages as settingsMessages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import {
-  contentEditorGlossaryChecksMessages as checks,
-  contentEditorIntelligencePanelMessages as panel,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorGlossaryChecksMessages as checks } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
@@ -287,7 +285,11 @@ describe("glossary proposals", () => {
       const card = conceptCard(page, "dashboard");
       await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // Only the first card is open, but a closed one lists its terms too.
-      await expectTermStatus(card, "tableau de bord", uiText(panel.glossaryPreferred));
+      await expectTermStatus(
+        card,
+        "tableau de bord",
+        uiText(glossaryConceptCardMessages.glossaryPreferred),
+      );
       await openEditorTool(page, "qa");
       await typeTranslation(page, after, withoutTerm);
       await expectQaCheck(page, missing);

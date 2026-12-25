@@ -12,7 +12,7 @@
  */
 import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import { containsGlossaryTerm } from "@/packages/strings/showing-messages/term-ranges";
-import { contentEditorGlossaryChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorGlossaryChecksMessages } from "./glossary-checks.messages";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,

@@ -22,7 +22,7 @@ import {
   filterCatTeamGlossariesForTeam,
   groupCatGlossaryConceptsByTeam,
   resolveCatContributorTeams,
-} from "./content-editor-team-glossary";
+} from "./team-glossary";
 
 describe("resolveCatContributorTeams", () => {
   it("returns membership teams when present", () => {

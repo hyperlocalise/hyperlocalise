@@ -21,7 +21,7 @@ import {
   requestCatGlossaryGuidance,
   setCatGlossaryGuidanceStatus,
   subscribeCatGlossaryGuidance,
-} from "./content-editor-glossary-guidance-event";
+} from "./glossary-guidance-event";
 
 describe("content-editor-glossary-guidance-event", () => {
   afterEach(() => {

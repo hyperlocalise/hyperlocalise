@@ -19,10 +19,8 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import {
-  contentEditorGlossaryChecksMessages as checks,
-  contentEditorIntelligencePanelMessages as panel,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorGlossaryChecksMessages as checks } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -310,8 +308,12 @@ describe("TBX 2 termbase imports", () => {
       await openEditorTool(page, "glossary");
       const card = conceptCard(page, "cart");
       await card.waitFor({ state: "visible", ...UI_WAIT });
-      await expectTermStatus(card, PANIER, uiText(panel.glossaryPreferred));
-      await expectTermStatus(card, "chariot", uiText(panel.glossaryNotRecommended));
+      await expectTermStatus(card, PANIER, uiText(glossaryConceptCardMessages.glossaryPreferred));
+      await expectTermStatus(
+        card,
+        "chariot",
+        uiText(glossaryConceptCardMessages.glossaryNotRecommended),
+      );
 
       await openEditorTool(page, "qa");
       await typeTranslation(page, row, "Ajouter au chariot");

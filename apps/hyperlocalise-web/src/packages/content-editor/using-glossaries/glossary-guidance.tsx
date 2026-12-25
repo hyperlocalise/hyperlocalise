@@ -15,7 +15,7 @@
 import { ArrowLeftIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { GlossariesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,20 +26,24 @@ import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { addToGlossaryMessages } from "./add-to-glossary.messages";
+import { glossaryGuidanceMessages } from "./glossary-guidance.messages";
+import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
-import { ContentEditorAddToGlossary } from "./content-editor-add-to-glossary";
-import { ContentEditorGlossaryConceptCard } from "./content-editor-glossary-concept-card";
+import type { ContentEditorAddToGlossaryProps } from "./add-to-glossary";
+import {
+  ContentEditorGlossaryConceptCard,
+  type GlossaryLinkRenderer,
+} from "./glossary-concept-card";
 import {
   CAT_GLOSSARY_GUIDANCE_OPEN_EVENT,
   EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
   setCatGlossaryGuidanceStatus,
-} from "./content-editor-glossary-guidance-event";
-import { normalizedCatGlossaryTermStatus } from "./content-editor-glossary-term-status";
-import { isCatGlossaryConceptVisibleForTargetLocale } from "./content-editor-glossary-utils";
+} from "./glossary-guidance-event";
+import { normalizedCatGlossaryTermStatus } from "./glossary-term-status";
+import { isCatGlossaryConceptVisibleForTargetLocale } from "./glossary-concepts";
 import {
   collectVisibleCatGlossaryConcepts,
   filterCatTeamGlossariesForTeam,
@@ -47,7 +51,7 @@ import {
   resolveCatContributorTeams,
   type ContentEditorContributorTeam,
   type ContentEditorTeamGlossaryOption,
-} from "./content-editor-team-glossary";
+} from "./team-glossary";
 
 const EMPTY_CONTRIBUTOR_TEAMS: ContentEditorContributorTeam[] = [];
 const EMPTY_TEAM_GLOSSARIES: ContentEditorTeamGlossaryOption[] = [];
@@ -62,13 +66,11 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
         <Title tagName="p" typographyRole="card-title" tone="content">
           {source ? (
             <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
+              {...glossaryGuidanceMessages.glossaryGuidanceEmptyTitle}
               values={{ source }}
             />
           ) : (
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
-            />
+            <FormattedMessage {...glossaryGuidanceMessages.glossaryGuidanceEmptyTitleUnnamed} />
           )}
         </Title>
       </Box>
@@ -76,12 +78,12 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
         <Text size="small" tone="subtle" maxWidth="24rem">
           {source ? (
             <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
+              {...glossaryGuidanceMessages.glossaryGuidanceEmptyDescription}
               values={{ source }}
             />
           ) : (
             <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
+              {...glossaryGuidanceMessages.glossaryGuidanceEmptyDescriptionUnnamed}
             />
           )}
         </Text>
@@ -96,9 +98,7 @@ function GlossaryGuidanceSkeleton() {
   return (
     <Rows
       role="status"
-      aria-label={intl.formatMessage(
-        contentEditorIntelligencePanelMessages.glossaryGuidanceLoading,
-      )}
+      aria-label={intl.formatMessage(glossaryGuidanceMessages.glossaryGuidanceLoading)}
       spacing="1.5u"
     >
       {Array.from({ length: GLOSSARY_SKELETON_CARD_COUNT }, (_, index) => (
@@ -129,8 +129,6 @@ export function ContentEditorGlossaryGuidance({
   targetText = "",
   sourceLocale,
   targetLocale,
-  organizationSlug,
-  projectId,
   contributorTeams = EMPTY_CONTRIBUTOR_TEAMS,
   projectTeamId,
   teamGlossaries = EMPTY_TEAM_GLOSSARIES,
@@ -141,6 +139,8 @@ export function ContentEditorGlossaryGuidance({
   isTranslationLocked = false,
   onGlossaryTermAdded,
   variant = "floating",
+  renderAddToGlossary,
+  renderGlossaryLink,
 }: {
   intelligence: ContentEditorSegmentIntelligence | null;
   isLoading?: boolean;
@@ -149,8 +149,6 @@ export function ContentEditorGlossaryGuidance({
   targetText?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  organizationSlug?: string;
-  projectId?: string;
   contributorTeams?: ContentEditorContributorTeam[];
   projectTeamId?: string;
   teamGlossaries?: ContentEditorTeamGlossaryOption[];
@@ -161,6 +159,9 @@ export function ContentEditorGlossaryGuidance({
   isTranslationLocked?: boolean;
   onGlossaryTermAdded?: () => void;
   variant?: "floating" | "docked";
+  /** Renders `ContentEditorAddToGlossary` with the app's requests. Left out where nobody adds. */
+  renderAddToGlossary?: (props: ContentEditorAddToGlossaryProps) => ReactNode;
+  renderGlossaryLink: GlossaryLinkRenderer;
 }) {
   const intl = useIntl();
   const isDocked = variant === "docked";
@@ -339,7 +340,9 @@ export function ContentEditorGlossaryGuidance({
   }
 
   const canContributeConcept =
-    canEditTranslations && Boolean(sourceLocale && targetLocale) && canContributeTeamGlossary;
+    canEditTranslations &&
+    Boolean(sourceLocale && targetLocale && renderAddToGlossary) &&
+    canContributeTeamGlossary;
   const canOpenAddConcept = canContributeConcept && !isTranslationLocked;
   const hasTeamSections = orderedContributorTeams.length > 0;
   const showGlobalEmpty = !isLoading && matchCount === 0 && !hasTeamSections;
@@ -352,7 +355,7 @@ export function ContentEditorGlossaryGuidance({
           : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]"
       }
       data-glossary-guidance={variant}
-      aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}
+      aria-label={intl.formatMessage(glossaryGuidanceMessages.glossaryGuidance)}
       aria-busy={isLoading}
     >
       {/* Docked, the tab names the panel, so the header is only there for the way back. */}
@@ -372,9 +375,7 @@ export function ContentEditorGlossaryGuidance({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={intl.formatMessage(
-                contentEditorIntelligencePanelMessages.addToGlossaryBack,
-              )}
+              aria-label={intl.formatMessage(glossaryGuidanceMessages.addToGlossaryBack)}
               onClick={() => setAddingConcept(null)}
             >
               <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
@@ -383,9 +384,9 @@ export function ContentEditorGlossaryGuidance({
           <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
             <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
               {addingConceptTeamId ? (
-                <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
+                <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
               ) : (
-                <FormattedMessage {...contentEditorIntelligencePanelMessages.glossaryGuidance} />
+                <FormattedMessage {...glossaryGuidanceMessages.glossaryGuidance} />
               )}
             </Title>
             {addingConceptTeamId ? null : isLoading ? (
@@ -401,9 +402,7 @@ export function ContentEditorGlossaryGuidance({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={intl.formatMessage(
-                contentEditorIntelligencePanelMessages.glossaryGuidanceClose,
-              )}
+              aria-label={intl.formatMessage(glossaryGuidanceMessages.glossaryGuidanceClose)}
               onClick={closePanel}
             >
               <XIcon className="size-3.5" />
@@ -418,39 +417,37 @@ export function ContentEditorGlossaryGuidance({
           canOpenAddConcept &&
           addingConceptTeam &&
           sourceLocale &&
-          targetLocale ? (
-            <ContentEditorAddToGlossary
-              key={`${addingConceptTeamId}\0${segmentScopeKey}`}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              teamId={addingConceptTeam.id}
-              teamName={addingConceptTeam.name}
-              sourceLocale={sourceLocale}
-              targetLocale={targetLocale}
-              sourceTerm={sourceText}
-              targetTerm={targetText}
-              teamGlossaries={resolvedTeamGlossaries}
-              canContribute={canContributeTeamGlossary}
-              showTitle={false}
-              onAdded={() => {
-                setAddingConcept(null);
-                onGlossaryTermAdded?.();
-              }}
-              onTeamGlossaryCreated={(glossary) => {
-                setCreatedTeamGlossaries((current) =>
-                  current.some((item) => item.id === glossary.id)
-                    ? current
-                    : [...current, glossary],
-                );
-              }}
-            />
+          targetLocale &&
+          renderAddToGlossary ? (
+            <Fragment key={`${addingConceptTeamId}\0${segmentScopeKey}`}>
+              {renderAddToGlossary({
+                teamId: addingConceptTeam.id,
+                teamName: addingConceptTeam.name,
+                sourceLocale: sourceLocale,
+                targetLocale: targetLocale,
+                sourceTerm: sourceText,
+                targetTerm: targetText,
+                teamGlossaries: resolvedTeamGlossaries,
+                canContribute: canContributeTeamGlossary,
+                showTitle: false,
+                onAdded: () => {
+                  setAddingConcept(null);
+                  onGlossaryTermAdded?.();
+                },
+                onTeamGlossaryCreated: (glossary) => {
+                  setCreatedTeamGlossaries((current) =>
+                    current.some((item) => item.id === glossary.id)
+                      ? current
+                      : [...current, glossary],
+                  );
+                },
+              })}
+            </Fragment>
           ) : (
             <>
               {isDocked ? null : (
                 <Text size="small" tone="subtle">
-                  <FormattedMessage
-                    {...contentEditorIntelligencePanelMessages.glossaryGuidanceDescription}
-                  />
+                  <FormattedMessage {...glossaryGuidanceMessages.glossaryGuidanceDescription} />
                 </Text>
               )}
               {isLoading ? (
@@ -480,6 +477,7 @@ export function ContentEditorGlossaryGuidance({
                           concept={concept}
                           expanded={expandedGlossaryConceptIds.has(concept.id)}
                           onToggle={() => toggleGlossaryConcept(concept.id)}
+                          renderLink={renderGlossaryLink}
                         />
                       ))}
                     </Rows>
@@ -511,7 +509,7 @@ export function ContentEditorGlossaryGuidance({
                                 {hasAttachedGlossary ? null : (
                                   <Text size="xsmall" tone="subtle">
                                     <FormattedMessage
-                                      {...contentEditorIntelligencePanelMessages.addToGlossaryEmpty}
+                                      {...glossaryGuidanceMessages.addToGlossaryEmpty}
                                     />
                                   </Text>
                                 )}
@@ -524,7 +522,7 @@ export function ContentEditorGlossaryGuidance({
                                   disabledReason={
                                     isTranslationLocked
                                       ? intl.formatMessage(
-                                          contentEditorIntelligencePanelMessages.addToGlossaryLocked,
+                                          glossaryGuidanceMessages.addToGlossaryLocked,
                                         )
                                       : undefined
                                   }
@@ -532,7 +530,7 @@ export function ContentEditorGlossaryGuidance({
                                 >
                                   <PlusIcon />
                                   <FormattedMessage
-                                    {...contentEditorIntelligencePanelMessages.addToGlossaryAction}
+                                    {...addToGlossaryMessages.addToGlossaryAction}
                                   />
                                 </Button>
                               ) : null}
@@ -545,13 +543,14 @@ export function ContentEditorGlossaryGuidance({
                                     concept={concept}
                                     expanded={expandedGlossaryConceptIds.has(concept.id)}
                                     onToggle={() => toggleGlossaryConcept(concept.id)}
+                                    renderLink={renderGlossaryLink}
                                   />
                                 ))}
                               </Rows>
                             ) : (
                               <Text size="small" tone="subtle">
                                 <FormattedMessage
-                                  {...contentEditorIntelligencePanelMessages.addToGlossaryTeamEmpty}
+                                  {...glossaryGuidanceMessages.addToGlossaryTeamEmpty}
                                   values={{ teamName: team.name }}
                                 />
                               </Text>
