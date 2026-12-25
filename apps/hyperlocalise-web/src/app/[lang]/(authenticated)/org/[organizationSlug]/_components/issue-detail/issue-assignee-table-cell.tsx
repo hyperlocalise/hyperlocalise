@@ -20,8 +20,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
-import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
-import { isIssueDetailIssue } from "./issue-detail-utils";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { isIssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
 import {
   patchIssueSheetListCacheForAssignee,
   patchOrganizationIssueListCaches,
