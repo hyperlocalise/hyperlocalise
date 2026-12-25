@@ -19,6 +19,9 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useAfterReload } from "@/hooks/use-after-reload";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -91,6 +94,8 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
     </>
   );
 }
+
+const teamPlace = (teamId: string) => `team:${teamId}`;
 
 function GlossaryGuidanceSkeleton() {
   const intl = useIntl();
@@ -261,6 +266,16 @@ export function ContentEditorGlossaryGuidance({
     return [projectTeam, ...teams];
   }, [projectTeamId, resolvedContributorTeams]);
   const addingConceptTeam = orderedContributorTeams.find((team) => team.id === addingConceptTeamId);
+  const added = useDoneMark();
+  const addedReload = useAfterReload<{ teamId: string; knownIds: Set<string> }>({
+    isLoading,
+    scope: segmentScopeKey,
+    onLoaded: ({ teamId, knownIds }) => {
+      const fresh = visibleGlossaryConcepts.find((concept) => !knownIds.has(concept.id));
+      // A concept whose term isn't in this string has no card here, so its team says it.
+      added.show(intl.formatMessage(doneMarkMessages.added), fresh?.id ?? teamPlace(teamId));
+    },
+  });
   const glossaryConceptKey = visibleGlossaryConcepts.map((concept) => concept.id).join("\u0000");
   const matchCount = visibleGlossaryConcepts.length;
   const notRecommendedCount = useMemo(
@@ -432,6 +447,10 @@ export function ContentEditorGlossaryGuidance({
                 showTitle: false,
                 onAdded: () => {
                   setAddingConcept(null);
+                  addedReload.start({
+                    teamId: addingConceptTeam.id,
+                    knownIds: new Set(visibleGlossaryConcepts.map((concept) => concept.id)),
+                  });
                   onGlossaryTermAdded?.();
                 },
                 onTeamGlossaryCreated: (glossary) => {
@@ -478,6 +497,7 @@ export function ContentEditorGlossaryGuidance({
                           expanded={expandedGlossaryConceptIds.has(concept.id)}
                           onToggle={() => toggleGlossaryConcept(concept.id)}
                           renderLink={renderGlossaryLink}
+                          mark={added.markAt(concept.id)}
                         />
                       ))}
                     </Rows>
@@ -514,6 +534,7 @@ export function ContentEditorGlossaryGuidance({
                                   </Text>
                                 )}
                               </Box>
+                              {added.markAt(teamPlace(team.id))}
                               {canContributeConcept ? (
                                 <Button
                                   type="button"
@@ -544,6 +565,7 @@ export function ContentEditorGlossaryGuidance({
                                     expanded={expandedGlossaryConceptIds.has(concept.id)}
                                     onToggle={() => toggleGlossaryConcept(concept.id)}
                                     renderLink={renderGlossaryLink}
+                                    mark={added.markAt(concept.id)}
                                   />
                                 ))}
                               </Rows>

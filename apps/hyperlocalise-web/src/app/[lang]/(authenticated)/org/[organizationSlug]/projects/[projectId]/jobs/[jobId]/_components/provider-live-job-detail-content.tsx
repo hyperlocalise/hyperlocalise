@@ -96,6 +96,7 @@ export function ProviderLiveJobDetailContent({
     onSuccess: async () => {
       setDeleteDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.crowdinTaskDeleted));
       router.push(buildJobsListHref(organizationSlug, projectId));
     },

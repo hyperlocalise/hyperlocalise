@@ -95,6 +95,16 @@ export const glossaryConceptHistoryMessages = defineMessages({
     id: "59G8lFZyX0",
     description: "Description of the version comparison dialog",
   },
+  compareClose: {
+    defaultMessage: "Close",
+    id: "iKL3ZoUtjK",
+    description: "Button that closes the dialog that compares two versions of a concept",
+  },
+  chooseVersion: {
+    defaultMessage: "Choose a version…",
+    id: "Mcz8ydN/cC",
+    description: "Names the list of versions of a concept to compare, and its search",
+  },
   olderVersion: {
     defaultMessage: "Earlier version",
     id: "f91q/oOggp",

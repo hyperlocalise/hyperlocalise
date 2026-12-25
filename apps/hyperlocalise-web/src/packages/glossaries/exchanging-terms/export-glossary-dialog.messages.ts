@@ -30,6 +30,26 @@ export const exportGlossaryDialogMessages = defineMessages({
     id: "MOiNP4mQEn",
     description: "Label for the export format picker",
   },
+  exportFormatTbxNote: {
+    defaultMessage: "Works with most terminology and translation tools.",
+    id: "b3V6Y0EspA",
+    description: "Note on the TBX file format in the glossary export dialog",
+  },
+  exportFormatCsvNote: {
+    defaultMessage: "Plain table that opens in any spreadsheet.",
+    id: "XZF7dew8mL",
+    description: "Note on the CSV file format in the glossary export dialog",
+  },
+  exportFormatXlsxNote: {
+    defaultMessage: "Opens in Excel.",
+    id: "CuPQMBCKWp",
+    description: "Note on the XLSX file format in the glossary export dialog",
+  },
+  exportFailed: {
+    defaultMessage: "Couldn't start the export",
+    id: "qndPJfQv9Q",
+    description: "Title of the notice in the glossary export dialog when the export did not start",
+  },
   exportScopeLabel: {
     defaultMessage: "Content",
     id: "sT0h9owCog",
@@ -46,8 +66,8 @@ export const exportGlossaryDialogMessages = defineMessages({
     description: "Option to export the filtered glossary",
   },
   exportFilteredHint: {
-    defaultMessage: "Apply a search or filter above to enable filtered export.",
-    id: "d8sLFKKZce",
+    defaultMessage: "To export only some concepts, search or filter the list first.",
+    id: "/n7yEAayXg",
     description: "Hint when filtered export is unavailable",
   },
   exportFilteredSummary: {
@@ -59,10 +79,5 @@ export const exportGlossaryDialogMessages = defineMessages({
     defaultMessage: "Export",
     id: "aLgr7cq8Pf",
     description: "Confirm button in the export dialog",
-  },
-  cancelEdit: {
-    defaultMessage: "Cancel edit",
-    id: "eV8dpp9Cb+",
-    description: "Button to cancel editing a glossary term",
   },
 });

@@ -66,6 +66,7 @@ import {
   toNativeJobRows,
   type JobListResponse,
 } from "./workspace-jobs-query";
+import { WorkspaceMyAvailability } from "./workspace-my-availability";
 
 function renderProductionJobLink({
   href,
@@ -339,7 +340,11 @@ export const JobsPageContent = observer(function JobsPageContent({
                 Boolean(tmsJobsQuery.error))
         }
         headerActions={
-          !canCreateJob ? null : isProviderProjectScope ? (
+          !canCreateJob ? (
+            scope === "personal" ? (
+              <WorkspaceMyAvailability />
+            ) : null
+          ) : isProviderProjectScope ? (
             <>
               {created.markAt()}
               <Button type="button" size="sm" onClick={() => pageStore.setCreateJobOpen(true)}>

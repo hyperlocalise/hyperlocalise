@@ -10,27 +10,44 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage } from "react-intl";
-
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DownloadSimpleIcon,
+  FileCodeIcon,
+  FileCsvIcon,
+  FileXlsIcon,
+  FunnelSimpleIcon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { GlossariesIcon } from "@/components/ui/app-icons";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 
 import { exportGlossaryDialogMessages as messages } from "./export-glossary-dialog.messages";
 
 export type GlossaryExportFormat = "csv" | "tbx" | "xlsx";
 /** All concepts, or only the ones the list shows. */
 export type GlossaryExportScope = "complete" | "filtered";
+
+const FORMATS = [
+  {
+    value: "tbx",
+    note: messages.exportFormatTbxNote,
+    icon: <FileCodeIcon className="size-4 text-primary" aria-hidden />,
+  },
+  {
+    value: "csv",
+    note: messages.exportFormatCsvNote,
+    icon: <FileCsvIcon className="size-4 text-success" aria-hidden />,
+  },
+  {
+    value: "xlsx",
+    note: messages.exportFormatXlsxNote,
+    icon: <FileXlsIcon className="size-4 text-success" aria-hidden />,
+  },
+] as const satisfies readonly { value: GlossaryExportFormat; [key: string]: unknown }[];
 
 /** Picks the file type and which concepts go in it. */
 export function ExportGlossaryDialog({
@@ -43,6 +60,7 @@ export function ExportGlossaryDialog({
   canExportFiltered,
   filterCount,
   pending,
+  failure,
   onExport,
 }: {
   open: boolean;
@@ -55,98 +73,76 @@ export function ExportGlossaryDialog({
   /** How many filters the list has on. */
   filterCount: number;
   pending: boolean;
+  /** Why the last try failed, as the `notice` of `useFailureNotice`. */
+  failure?: ReactNode;
   onExport: () => void;
 }) {
+  const { formatMessage: t } = useIntl();
+  const formatNote = FORMATS.find((option) => option.value === format)?.note;
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!pending) onOpenChange(nextOpen);
       }}
+      size="lg"
+      title={<FormattedMessage {...messages.exportGlossaryTitle} />}
+      description={<FormattedMessage {...messages.exportGlossaryDescription} />}
+      failure={failure}
+      submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.exportStart} />}
+      submitDisabled={scope === "filtered" && !canExportFiltered}
+      pending={pending}
+      onSubmit={onExport}
     >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.exportGlossaryTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.exportGlossaryDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium text-foreground">
-              <FormattedMessage {...messages.exportFormatLabel} />
-            </legend>
-            <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-              {(["tbx", "csv", "xlsx"] as const).map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  variant={format === option ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => onFormatChange(option)}
-                >
-                  {option.toUpperCase()}
-                </Button>
-              ))}
-            </Row>
-          </fieldset>
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium text-foreground">
-              <FormattedMessage {...messages.exportScopeLabel} />
-            </legend>
-            <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-              <Button
-                type="button"
-                variant={scope === "complete" ? "default" : "outline"}
-                size="sm"
-                onClick={() => onScopeChange("complete")}
-              >
-                <FormattedMessage {...messages.exportScopeComplete} />
-              </Button>
-              <Button
-                type="button"
-                variant={scope === "filtered" ? "default" : "outline"}
-                size="sm"
-                disabled={!canExportFiltered}
-                onClick={() => onScopeChange("filtered")}
-              >
-                <FormattedMessage {...messages.exportScopeFiltered} />
-                {filterCount > 0 ? ` (${filterCount})` : ""}
-              </Button>
-            </Row>
-            {canExportFiltered ? (
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.exportFilteredSummary} />
-              </Text>
-            ) : (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.exportFilteredHint} />
-              </Text>
-            )}
-          </fieldset>
-        </Box>
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
+      <Box>
+        <OptionRow
+          label={t(messages.exportFormatLabel)}
+          help={formatNote ? t(formatNote) : undefined}
+        >
+          <OptionSelect
+            label={t(messages.exportFormatLabel)}
+            value={format}
             disabled={pending}
-            onClick={() => onOpenChange(false)}
-          >
-            <FormattedMessage {...messages.cancelEdit} />
-          </Button>
-          <Button
-            type="button"
-            pending={pending}
-            disabled={scope === "filtered" && !canExportFiltered}
-            onClick={onExport}
-          >
-            <DownloadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.exportStart} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            onValueChange={onFormatChange}
+            options={FORMATS.map(({ value, note, icon }) => ({
+              value,
+              label: value.toUpperCase(),
+              description: t(note),
+              icon,
+            }))}
+          />
+        </OptionRow>
+        <OptionRow
+          label={t(messages.exportScopeLabel)}
+          help={
+            !canExportFiltered
+              ? t(messages.exportFilteredHint)
+              : scope === "filtered"
+                ? t(messages.exportFilteredSummary)
+                : undefined
+          }
+        >
+          <OptionSelect
+            label={t(messages.exportScopeLabel)}
+            value={scope}
+            disabled={pending || !canExportFiltered}
+            onValueChange={onScopeChange}
+            options={[
+              {
+                value: "complete",
+                label: t(messages.exportScopeComplete),
+                icon: <GlossariesIcon className="size-4" aria-hidden />,
+              },
+              {
+                value: "filtered",
+                label: `${t(messages.exportScopeFiltered)}${filterCount > 0 ? ` (${filterCount})` : ""}`,
+                icon: <FunnelSimpleIcon className="size-4 text-primary" aria-hidden />,
+              },
+            ]}
+          />
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 }

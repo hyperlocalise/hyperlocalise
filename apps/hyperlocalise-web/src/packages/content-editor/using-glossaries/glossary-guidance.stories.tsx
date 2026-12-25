@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
@@ -491,5 +492,47 @@ export const LockedStringAddConcept: Story = {
     await expect(
       await body.findByText("This string is locked. Unlock it to add a concept."),
     ).toBeInTheDocument();
+  },
+};
+
+const ADDED_CONCEPT = {
+  ...conceptIntelligence.glossaryConcepts![1]!,
+  id: "concept-dashboard",
+  glossaryId: "glossary-team-1",
+  glossaryName: "Product team terms",
+  primaryTerm: "Dashboard",
+  sourceTerms: [{ id: "dashboard-en", locale: "en", text: "Dashboard", preferred: true }],
+  targetTerms: [{ id: "dashboard-vi", locale: "vi", text: "Bảng điều khiển", preferred: true }],
+};
+
+/** The glossary loads again after a concept was added, and the new concept says so. */
+export const ConceptAdded: Story = {
+  args: { ...AddToTeamGlossary.args, variant: "docked" },
+  render: function Render(args) {
+    const [state, setState] = useState<"before" | "loading" | "after">("before");
+    return (
+      <ContentEditorGlossaryGuidance
+        {...args}
+        isLoading={state === "loading"}
+        intelligence={
+          state === "after"
+            ? {
+                ...conceptIntelligence,
+                glossaryConcepts: [...conceptIntelligence.glossaryConcepts!, ADDED_CONCEPT],
+              }
+            : conceptIntelligence
+        }
+        onGlossaryTermAdded={() => {
+          setState("loading");
+          window.setTimeout(() => setState("after"), 200);
+        }}
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: "Add concept" })[0]!);
+    await userEvent.click(await canvas.findByRole("button", { name: "Add concept" }));
+    const card = await canvas.findByRole("button", { name: /Dashboard.*Added/ });
+    await waitFor(() => expect(card).toBeVisible());
   },
 };

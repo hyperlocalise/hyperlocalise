@@ -541,6 +541,7 @@ export function AutomationDetailPageContent({
       }
     },
     onSuccess: () => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(automationDetailPageContentMessages.deleteSuccess));
       void queryClient.invalidateQueries({
         queryKey: ["workspace-automations", organizationSlug],

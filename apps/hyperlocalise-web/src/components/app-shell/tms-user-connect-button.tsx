@@ -144,6 +144,7 @@ export function TmsUserConnectButton({
             // On a page, what the connection was needed for shows in place of the button. In the app
             // bar the button just goes away.
             if (failure) return;
+            // oxlint-disable-next-line hyperlocalise/no-success-toast -- The button is gone.
             toast.success(
               intl.formatMessage(crowdinUserPatConnectDialogMessages.connected, {
                 provider: label,

@@ -17,6 +17,7 @@
  *
  * Notion is docker/notion-mock-e2e/server.mjs. The hourly check is started by hand.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -305,7 +306,7 @@ describe("Guidelines from Notion", () => {
       const readOnly = await openDialog(page, edit, dialogName);
       await readOnly.getByText(uiText(editMessages.linkedHint), { exact: true }).waitFor(VISIBLE);
       await readOnly
-        .getByRole("button", { name: uiText(editMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await guideline
         .getByRole("button", { name: uiText(panelMessages.unlink), exact: true })

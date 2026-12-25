@@ -29,8 +29,8 @@ import {
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";

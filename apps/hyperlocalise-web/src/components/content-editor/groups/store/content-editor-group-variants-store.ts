@@ -18,10 +18,10 @@ import type {
   ContentEditorSegment,
 } from "@/packages/strings/describing-strings/string-types";
 import {
-  isGuidelineFormatCheck,
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
 import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
 

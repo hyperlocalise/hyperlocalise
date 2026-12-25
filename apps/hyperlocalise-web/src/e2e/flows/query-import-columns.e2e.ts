@@ -24,8 +24,8 @@ import { issueSheetImportDialogMessages as importMessages } from "@/packages/que
 import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/packages/queries/customizing-columns/create-column-dialog.messages";
-import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-columns-settings.messages";
-import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
+import { projectIssueColumnsSettingsMessages as columnMessages } from "@/packages/projects/setting-up-queries/query-columns-panel.messages";
+import { projectIssueTemplatesPanelMessages as templateMessages } from "@/packages/projects/setting-up-queries/query-templates-panel.messages";
 import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
 
 import { waitForDone } from "../helpers/done-mark";

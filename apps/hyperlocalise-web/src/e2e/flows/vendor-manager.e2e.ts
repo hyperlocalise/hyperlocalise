@@ -31,6 +31,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
+import { sayAvailability } from "../helpers/availability";
 import { SAVED } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { displayNameOfEmail } from "../helpers/job-page-fixture";
@@ -73,13 +74,13 @@ async function inviteToTeam(page: Page, email: string) {
 
 /**
  * Opens a team task's page as its team's manager and picks an owner in its owner field: the person
- * with this email, or no one.
+ * with this email, or no one. A person who is away is shown as `Away until` a day.
  */
 async function handTaskTo(
   page: Page,
   organizationSlug: string,
   task: TeamTaskFixture,
-  owner: { email: string } | null,
+  owner: { email: string; isAway?: boolean } | null,
 ) {
   await page.goto(e2eUrl(taskPath(organizationSlug, task)), {
     waitUntil: "domcontentloaded",
@@ -91,6 +92,9 @@ async function handTaskTo(
   const option = owner
     ? page.getByRole("option").filter({ hasText: await displayNameOfEmail(owner.email) })
     : page.getByRole("option", { name: uiText(jobDetailAssigneeFieldMessages.notHandedOut) });
+  if (owner?.isAway) {
+    await option.getByText(/^Away until /).waitFor({ state: "visible", timeout: 30_000 });
+  }
   await option.click({ timeout: 30_000 });
 }
 
@@ -117,8 +121,9 @@ describe("a vendor team's manager", () => {
 
   // @journey assign.agency
   // @journey people.agency.invite
+  // @journey assign.away.agency
   it(
-    "invites a freelancer, hands them a task, and takes it back",
+    "invites a freelancer, sees when they are away, hands them a task, and takes it back",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -167,8 +172,11 @@ describe("a vendor team's manager", () => {
         expect(await myJobsLists(freelancerPage, slug, task)).toBe(false);
         await expectSentBack(freelancerPage, slug, task);
 
-        // Handed to the freelancer, it is theirs to work on.
-        await handTaskTo(page, slug, task, freelancer);
+        // The manager sees that the freelancer is away, and can still hand it to them.
+        await sayAvailability(freelancerPage, slug, member!, "away");
+        await openPage(page, organizationPath(slug, "/my-team"), "page-my-team");
+        await row.getByText(/^Away until /).waitFor({ state: "visible", timeout: 30_000 });
+        await handTaskTo(page, slug, task, { email: freelancer.email, isAway: true });
         await vi.waitFor(async () => {
           expect(await readTaskOwner(task.taskId)).toBe(member!.userId);
         }, SAVED);

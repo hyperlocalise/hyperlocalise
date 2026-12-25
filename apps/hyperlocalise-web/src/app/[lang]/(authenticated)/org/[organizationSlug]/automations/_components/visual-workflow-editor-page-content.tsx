@@ -169,6 +169,7 @@ export function VisualWorkflowEditorPageContent({
   const deleteMutation = useMutation({
     mutationFn: () => injectedApi.deleteVisualWorkflow(organizationSlug, workflow.id),
     onSuccess: () => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(<FormattedMessage {...visualWorkflowsPageMessages.deleteSuccess} />);
       // The workflow is gone, so its unsaved changes are not asked about.
       leaveTo(`/org/${organizationSlug}/automations?type=workflow`);
