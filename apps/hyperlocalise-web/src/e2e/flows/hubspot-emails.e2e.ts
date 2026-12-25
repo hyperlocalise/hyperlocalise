@@ -20,7 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { hubspotConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/hubspot-connection-panel.messages";
 import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
@@ -151,7 +151,7 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 /** Ticks an email in the open form, and creates the automation. */
 async function createWithEmail(page: Page, name: string) {
   await page
-    .getByRole("checkbox", { name: uiText(connectorSettingsMessages.selectItem, { name }) })
+    .getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) })
     .click({ timeout: UI_TIMEOUT_MS });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

@@ -20,7 +20,7 @@ import {
   issueSheetSortSchema,
 } from "@/api/routes/project/issue-sheet.schema";
 import { issueIdSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 export const organizationIssueSheetIssueParamsSchema = z.object({
   issueId: issueIdSchema,

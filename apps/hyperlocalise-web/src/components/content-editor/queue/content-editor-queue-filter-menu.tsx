@@ -37,7 +37,7 @@ import { fetchProjectFileContentEditorLabels } from "@/components/content-editor
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { CommentIcon, JobsIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Text } from "@/components/ui/typography";
 import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
@@ -65,7 +65,10 @@ import {
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { TRANSLATED_BY_AGENT_QUALIFIER } from "@/lib/projects/translations/translated-by-qualifier";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
-import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import {
+  translationQaScanCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import {
   contentEditorAdvancedFilterMessages as advancedMessages,
@@ -157,7 +160,7 @@ export function queueFilterQualifierLabel(intl: IntlShape, qualifier: string) {
     default:
       // A native project's QA issue qualifiers are its QA check types.
       return isTranslationQaScanCheckType(qualifier)
-        ? intl.formatMessage(qaMessages[qualifier])
+        ? intl.formatMessage(qaCheckMessages[qualifier])
         : humanizeQualifier(qualifier);
   }
 }

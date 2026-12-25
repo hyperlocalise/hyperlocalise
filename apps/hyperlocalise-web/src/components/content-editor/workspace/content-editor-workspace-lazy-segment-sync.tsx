@@ -20,10 +20,10 @@ import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/pro
 
 import { multilingualCellId } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
 import { useNativeTargetLoader } from "@/components/content-editor/project-file/content-editor-native-target-context";
-import { useContentEditorRefusedSaves } from "@/components/content-editor/project-file/content-editor-refused-saves";
+import { useContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { resolveCatFileIdentity } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
-import type { ContentEditorCell } from "@/components/content-editor/project-file/live-sync/content-editor-conflicts-store";
+import type { ContentEditorCell } from "@/packages/content-editor/working-together/conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {

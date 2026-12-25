@@ -21,7 +21,7 @@ import {
   contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";

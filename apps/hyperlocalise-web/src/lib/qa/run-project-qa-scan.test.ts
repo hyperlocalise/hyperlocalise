@@ -72,8 +72,8 @@ import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-mod
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "./qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import type { QeGenerate } from "./quality-estimation";
 import type { TranslationQaScanScope } from "./types";

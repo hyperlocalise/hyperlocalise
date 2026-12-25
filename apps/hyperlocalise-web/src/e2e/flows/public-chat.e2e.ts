@@ -20,7 +20,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { webChatPageMessages as chatMessages } from "@/app/[lang]/(public-chat)/chat/[organizationSlug]/[automationId]/web-chat-page.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -55,7 +55,11 @@ async function createPublicChat(): Promise<PublicChat> {
   const project = await provisionNativeProjectFixture(admin, "Public chat E2E");
   const name = unique("Shop helper");
   await startNewAutomation(page, project, name);
-  await chooseFormMenuItem(page, uiText(triggerMessages.manual), uiText(triggerMessages.webChat));
+  await chooseFormMenuItem(
+    page,
+    uiText(choosingTriggersMessages.manual),
+    uiText(choosingTriggersMessages.webChat),
+  );
   return { page, project, name, id: await createAutomation(page) };
 }
 

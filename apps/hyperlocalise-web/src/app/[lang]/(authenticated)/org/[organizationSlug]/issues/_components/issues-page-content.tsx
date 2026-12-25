@@ -23,8 +23,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { buildIssueDetailHref } from "../../_components/issue-detail/issue-detail-utils";
-import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
-import { IssueListToolbar } from "../../_components/issue-list-toolbar";
+import { WorkspaceIssueBulkActionBar } from "../../_components/workspace-issue-bulk-action-bar";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import {
   isIssueListFiltered,
   issueListViewFormat,
@@ -212,7 +212,7 @@ export function IssuesPageContent({
       onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
       bulkActionBar={
         canEditIssues ? (
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={listIssues.length}

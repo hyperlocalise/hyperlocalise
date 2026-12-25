@@ -29,13 +29,15 @@ import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-g
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
 import { emptyTranslationQaSummary } from "./qa-report-store";
+import type {
+  TranslationQaRunTrigger,
+  TranslationQaRunSource,
+  TranslationQaScanScope,
+} from "./types";
 import {
   translationQaCheckTypes,
   type TranslationQaCheckType,
-  type TranslationQaRunTrigger,
-  type TranslationQaRunSource,
-  type TranslationQaScanScope,
-} from "./types";
+} from "@/packages/qa/setting-checks/qa-check";
 import {
   QA_CHECK_VERSION,
   runCustomQaChecks,
@@ -54,16 +56,16 @@ import {
   qaCheckLevelForLocale,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import { notifyQaScanFailed } from "./qa-scan-notifications";
 import { loadQeVisualContext, type QeLoadVisualContext } from "./quality-visual-context";
 import {
   resolveWorkspaceQaValidateLambdaFlag,
   resolveWorkspaceQeVisualContextFlag,
 } from "@/lib/flags/workspace-flags";
-import { qaSeverityForMqm } from "./mqm";
-import { countSourceWords } from "./qa-scoring";
-import { effectiveEstimationThreshold } from "./quality-domains";
+import { qaSeverityForMqm } from "@/packages/qa/setting-checks/mqm";
+import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
+import { effectiveEstimationThreshold } from "@/packages/qa/setting-checks/quality-domains";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import {
   estimateQualityClassifyThenExplain,

@@ -12,8 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import type { TranslationQaEstimationSummary } from "@/lib/qa/types";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 
 import { qaIncompleteChecks, qaRunOutcome } from "./localization-actions";
 

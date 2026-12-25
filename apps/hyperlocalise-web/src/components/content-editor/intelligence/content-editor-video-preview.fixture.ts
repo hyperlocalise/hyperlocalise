@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import type { ProjectCaptureVideo } from "@/lib/visual-context/project-captures.types";
 
 export function videoAssetFixture(

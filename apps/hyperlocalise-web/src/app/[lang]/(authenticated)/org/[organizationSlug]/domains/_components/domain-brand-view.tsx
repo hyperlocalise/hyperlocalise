@@ -160,6 +160,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
+        countLabel={(count) => intl.formatMessage(messages.addCount, { count })}
         onOpenChange={setAddOpen}
         onSubmit={() => done.show(intl.formatMessage(doneMarkMessages.added))}
       />

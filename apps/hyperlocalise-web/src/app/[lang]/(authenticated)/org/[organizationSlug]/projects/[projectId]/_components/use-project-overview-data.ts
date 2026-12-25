@@ -22,7 +22,7 @@ import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";

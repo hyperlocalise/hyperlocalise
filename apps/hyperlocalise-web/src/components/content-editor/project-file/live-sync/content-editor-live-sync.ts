@@ -10,6 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type {
+  ContentEditorLiveDrafts,
+  ContentEditorLiveEditing,
+  ContentEditorStringFocus,
+} from "@/packages/content-editor/working-together/live-editing";
 import { hashKey } from "@tanstack/react-query";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -38,9 +43,9 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import {
   ContentEditorPresenceStore,
   presenceFileKey as liveFileKey,
-} from "../../presence/content-editor-presence-store";
+} from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
-import type { ContentEditorFormatCheck } from "../../shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import {
   parseProjectFileCatSegmentCommentsQueryKey,
@@ -52,7 +57,7 @@ import {
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
   segmentTargetQueryIdentity,
 } from "../content-editor-segment-target-key";
-import type { ContentEditorCell, ContentEditorCellNotice } from "./content-editor-conflicts-store";
+import type { ContentEditorCellNotice } from "@/packages/content-editor/working-together/conflicts-store";
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import { ContentEditorNewStringsStore } from "./content-editor-new-strings-store";
 import {
@@ -121,31 +126,6 @@ type LiveFile = {
   stop: () => void;
 };
 
-/** The editor's unsaved text. A row that has some keeps the translation it was typed over. */
-export type ContentEditorLiveDrafts = {
-  isDirty: (segmentId: string, targetLocale: string) => boolean;
-  /** Calls back when a row stops being dirty. */
-  subscribe: (listener: () => void) => () => void;
-  /**
-   * Puts text the server refused back as unsaved text, unless the person has typed something
-   * newer. Returns whether an input holds it now.
-   */
-  restore?: (refused: {
-    sourcePath: string;
-    targetLocale: string;
-    segmentId: string;
-    text: string;
-    /** The server's text, which the row shows without it. */
-    savedText: string;
-  }) => boolean;
-  /** The unsaved text of a string, or undefined when it has none. */
-  unsavedText?: (cell: ContentEditorCell) => string | undefined;
-  /** The checks the editor shows for a string, for a save that has to pass them. */
-  reportedChecks?: (cell: ContentEditorCell) => readonly ContentEditorFormatCheck[] | undefined;
-  /** Drops unsaved text, so that the row shows `savedText`, the translation in the cache. */
-  discard?: (cell: ContentEditorCell & { savedText: string }) => void;
-};
-
 /** One string in one language. */
 type Cell = { sourcePath: string; targetLocale: string; externalStringId: string };
 
@@ -208,9 +188,6 @@ export type ContentEditorSaveCheck = (save: {
   reportedChecks?: readonly ContentEditorFormatCheck[];
 }) => Promise<TranslationSaveQaReport | undefined>;
 
-/** Where this person's caret is. */
-type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editing: boolean };
-
 /**
  * Keeps the open editor's cached translations, comments and rows in step with Harmonia.
  *
@@ -220,11 +197,11 @@ type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editin
  * else reads as it did without Harmonia: languages not on screen, files past
  * {@link MAX_LIVE_FILES}, connected TMS projects, and every file while the feed cannot be reached.
  */
-export class ContentEditorLiveSync {
+export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   /** Who else is in the files this follows. */
   readonly presence = new ContentEditorPresenceStore();
   /** The fields the person is in, the latest last. An open image stays while they type elsewhere. */
-  private readonly fields = new Map<object, StringFocus>();
+  private readonly fields = new Map<object, ContentEditorStringFocus>();
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
@@ -390,7 +367,7 @@ export class ContentEditorLiveSync {
    * The person is in the input for this string: any one of them, when it saves to several. A whole
    * document also gives its file's id, for when it has no strings.
    */
-  focusString(field: object, focus: StringFocus) {
+  focusString(field: object, focus: ContentEditorStringFocus) {
     this.fields.delete(field);
     this.fields.set(field, focus);
     this.sendFocus();
@@ -401,7 +378,7 @@ export class ContentEditorLiveSync {
     if (this.fields.delete(field)) this.sendFocus();
   }
 
-  private get focus(): StringFocus | undefined {
+  private get focus(): ContentEditorStringFocus | undefined {
     return [...this.fields.values()].at(-1);
   }
 

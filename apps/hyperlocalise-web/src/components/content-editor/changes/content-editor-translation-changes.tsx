@@ -17,7 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { segmentRevisionsQueryKey } from "@/components/content-editor/activity-log/content-editor-segment-revisions-query-key";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import {
   CONTENT_EDITOR_CHANGES_BASELINES,
   isContentEditorChangesBaseline,

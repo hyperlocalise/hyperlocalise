@@ -70,26 +70,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "fBOGoQ4jb4",
     description: "Header summary for a source upload trigger when no project is selected",
   },
-  selectRepository: {
-    defaultMessage: "Select repository",
-    id: "Tmw2QL/c7u",
-    description: "Placeholder when no GitHub repository is selected",
-  },
-  unknownRepository: {
-    defaultMessage: "Unknown repository",
-    id: "5Yf/LdtZRn",
-    description: "Label when a selected repository id is not in the loaded list",
-  },
-  repositoryDisabledSuffix: {
-    defaultMessage: "{name} (disabled)",
-    id: "LJSVMM6T2P",
-    description: "Repository option label when the repository is disabled",
-  },
-  repositoryLabel: {
-    defaultMessage: "Repository",
-    id: "Omhk26keD1",
-    description: "Label for the GitHub repository select",
-  },
   connectGithubForRepository: {
     defaultMessage: "Connect GitHub to choose a repository",
     id: "StXIOq7nWw",
@@ -140,65 +120,20 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "JUfajjODRg",
     description: "Shortcut hint for the currently selected project",
   },
-  branchesPlaceholder: {
-    defaultMessage: "Branches",
-    id: "xx4TyhA9Af",
-    description: "Branch pattern selector label when no branches are added",
-  },
-  branchPatternsMenu: {
-    defaultMessage: "Branch patterns",
-    id: "iL0uh6nGuj",
-    description: "Dropdown label for branch pattern management",
-  },
-  noBranchesAdded: {
-    defaultMessage: "No branches added",
-    id: "Tm/8Q9uIIU",
-    description: "Empty state when no branch patterns are configured",
-  },
-  removeShortcut: {
-    defaultMessage: "Remove",
-    id: "LDFu1kaYeg",
-    description: "Shortcut hint to remove a branch pattern",
-  },
-  branchPatternAriaLabel: {
-    defaultMessage: "Branch pattern",
-    id: "Mo34UnIccj",
-    description: "Accessible label for the branch pattern input",
-  },
-  addBranch: {
-    defaultMessage: "Add",
-    id: "uqGZNAVfVF",
-    description: "Button to add a branch pattern",
-  },
   addedShortcut: {
     defaultMessage: "Added",
     id: "UQM29Qy4Ux",
     description: "Shortcut hint when a trigger or tool is already added",
-  },
-  connectFirstShortcut: {
-    defaultMessage: "Connect first",
-    id: "dYlXc1BTpY",
-    description: "Shortcut hint when an integration must be connected first",
   },
   enableFirstShortcut: {
     defaultMessage: "Connect first",
     id: "G7es7H7NT8",
     description: "Shortcut hint when an email provider must be connected first",
   },
-  triggerSection: {
-    defaultMessage: "Trigger",
-    id: "WuN0lCA6yk",
-    description: "Section heading for automation trigger settings",
-  },
   scheduleTimezoneAriaLabel: {
     defaultMessage: "Schedule timezone",
     id: "VFS/q4p0GR",
     description: "Accessible label for the schedule timezone input",
-  },
-  contentfulWebhookDisconnectedDescription: {
-    defaultMessage: "Connect Contentful in Integrations before this trigger can run.",
-    id: "PsCe6RXT6P",
-    description: "Description for Contentful webhook trigger when Contentful is not connected",
   },
   addTool: {
     defaultMessage: "Add Tool",
@@ -1238,11 +1173,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "mg4r+1o1Aq",
     description: "Header summary for a web chat trigger",
   },
-  webChatUrlPending: {
-    defaultMessage: "Save this automation to get a public chat URL.",
-    id: "AuCHneqNSE",
-    description: "Hint shown before a web chat automation has been saved",
-  },
   chatUrl: {
     defaultMessage: "Public chat URL",
     id: "T+paKHNF/O",
@@ -1257,11 +1187,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Chat URL copied",
     id: "lERlTBAMnZ",
     description: "Toast after copying the public web chat URL",
-  },
-  openChat: {
-    defaultMessage: "Open chat",
-    id: "44pqWnLnX7",
-    description: "Button to open the public web chat page",
   },
   knowledgeFiles: {
     defaultMessage: "Knowledge files",

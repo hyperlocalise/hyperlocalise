@@ -12,23 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useId, useState, type ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { useState, type ReactNode } from "react";
+import { ListBulletsIcon, PlusIcon } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { FormDialog, FormDialogTextFrame } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
-import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
-
+/** Adds things that are typed or pasted, one on each line. */
 export function DomainResearchTextareaDialog({
   open,
   title,
@@ -36,6 +28,7 @@ export function DomainResearchTextareaDialog({
   label,
   placeholder,
   submitLabel,
+  countLabel,
   pending = false,
   failure,
   onOpenChange,
@@ -47,23 +40,28 @@ export function DomainResearchTextareaDialog({
   label: string;
   placeholder: string;
   submitLabel: string;
+  /** Says beside the button how many there are, such as "12 keywords". */
+  countLabel: (count: number) => string;
   pending?: boolean;
   /** Says why nothing was added. The dialog stays open. */
   failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (value: string) => void | boolean | Promise<void | boolean>;
 }) {
-  const fieldId = useId();
   const [value, setValue] = useState("");
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setValue("");
+  }
+  const count = new Set(
+    value
+      .split("\n")
+      .map((line) => line.trim().toLowerCase())
+      .filter(Boolean),
+  ).size;
 
-  useEffect(() => {
-    if (open) {
-      setValue("");
-    }
-  }, [open]);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     const result = await onSubmit(value);
     if (result !== false) {
       onOpenChange(false);
@@ -71,34 +69,38 @@ export function DomainResearchTextareaDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form className="grid gap-4" onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
-            <Textarea
-              id={fieldId}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder={placeholder}
-              minHeight="large"
-            />
-          </Field>
-          {failure}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              <FormattedMessage {...sharedMessages.cancel} />
-            </Button>
-            <Button type="submit" disabled={pending || !value.trim()}>
-              {submitLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+      showDescription
+      failure={failure}
+      note={count > 0 ? countLabel(count) : null}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitLabel={submitLabel}
+      submitDisabled={count === 0}
+      pending={pending}
+      onSubmit={() => void submit()}
+    >
+      <FormDialogTextFrame
+        heading={
+          <Row spacing="0.5u" alignY="center" width="auto" constrainChildren={false}>
+            <Box paddingStart="1u">
+              <ListBulletsIcon aria-hidden className="size-4 text-muted-foreground" />
+            </Box>
+            <Text tagName="span" size="small" weight="medium">
+              {label}
+            </Text>
+          </Row>
+        }
+        autoFocus
+        label={label}
+        placeholder={placeholder}
+        value={value}
+        disabled={pending}
+        onValueChange={setValue}
+      />
+    </FormDialog>
   );
 }

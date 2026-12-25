@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useContentEditorSourceTextEditing } from "@/components/content-editor/segment/content-editor-source-text-editor";
+import { useContentEditorSourceTextEditing } from "@/packages/content-editor/changing-strings/source-text-editor";
 
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
 import type { ContentEditorViewAvailabilityContext } from "./content-editor-view-registry";

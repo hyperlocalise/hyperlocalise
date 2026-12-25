@@ -18,8 +18,12 @@ import type { AiTokenUsage } from "@/lib/billing/usage-control";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
-import { mqmDimensions, type MqmDimension, type QeAnnotatedError } from "./mqm";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "./quality-domains";
+import {
+  mqmDimensions,
+  type MqmDimension,
+  type QeAnnotatedError,
+} from "@/packages/qa/setting-checks/mqm";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type { QeSegment } from "./quality-estimation";
 
 /**

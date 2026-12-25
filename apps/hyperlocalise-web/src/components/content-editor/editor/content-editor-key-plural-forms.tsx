@@ -22,10 +22,10 @@ import { useIntl, type IntlShape } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-forms";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";

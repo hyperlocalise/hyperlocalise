@@ -15,17 +15,17 @@ import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
-import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
-import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
+import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
   contentEditorIntelligenceFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
@@ -797,9 +797,9 @@ function withPeople(density: ContentEditorDensity): Decorator {
   return (Story) => {
     writeContentEditorDensity(density);
     return (
-      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
         <Story />
-      </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorLiveSyncProvider>
     );
   };
 }

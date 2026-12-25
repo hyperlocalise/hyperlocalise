@@ -12,7 +12,7 @@
  */
 import { observer } from "mobx-react-lite";
 
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 
 import { useContentEditorSavedVersions } from "./content-editor-saved-versions-context";
