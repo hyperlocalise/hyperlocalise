@@ -26,11 +26,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
-import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
-import { formatModelName } from "@/lib/models/format-model-name";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
-import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -116,7 +112,6 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isUnansweredTask, isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
-import { Box } from "@/components/ui/layout/box";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
@@ -128,7 +123,8 @@ import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
-import { readJobModel } from "./job-model";
+import { jobModelConnection, JobLanguageModels, JobModelName } from "./job-language-models";
+import { readJobLanguageModels, readJobModel } from "./job-model";
 import {
   canCancelJob,
   canMarkJobFailed,
@@ -744,33 +740,33 @@ export function NativeJobDetailContent({
       : editableProperties;
   const withAnswers =
     job && !taskOwnerOnly ? [...withAudience, ...answerProperties(job, intl)] : withAudience;
-  const model = job ? readJobModel(job) : null;
+  const languageModels = job ? readJobLanguageModels(job) : [];
+  const model = job && languageModels.length === 0 ? readJobModel(job) : null;
   const modelProperties = model
     ? [
         {
           id: "model",
           icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
-          value: (
-            <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-              <ProviderLogo provider={model.provider} />
-              {formatModelName(model.id)}
-            </Box>
-          ),
+          value: <JobModelName model={model} />,
         },
         {
           id: "connection",
           icon: PlugIcon,
           label: intl.formatMessage(modelMessages.connection),
-          value:
-            model.source === "managed"
-              ? intl.formatMessage(modelPickerMessages.managed)
-              : intl.formatMessage(modelMessages.ownHeading, {
-                  provider: choiceProviderLabel(model.provider),
-                }),
+          value: jobModelConnection(intl, model),
         },
       ]
-    : [];
+    : languageModels.length > 0
+      ? [
+          {
+            id: "model",
+            icon: CubeIcon,
+            label: intl.formatMessage(modelMessages.models),
+            value: <JobLanguageModels groups={languageModels} />,
+          },
+        ]
+      : [];
   const jobName = layout?.title ?? jobId;
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   // A manager may make an open or waiting proofread or edit task wait for another task of the

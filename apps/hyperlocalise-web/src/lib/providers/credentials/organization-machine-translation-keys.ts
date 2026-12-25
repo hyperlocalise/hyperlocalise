@@ -22,7 +22,10 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { MachineTranslationError } from "@/lib/providers/machine-translation/machine-translation-error";
 import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
 import { withModelSettings } from "@/lib/providers/model-preferences";
-import type { OwnKeyMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
+import {
+  chosenModels,
+  type OwnKeyMachineTranslationProvider,
+} from "@/lib/providers/shared/model-preferences";
 import {
   decryptProviderCredential,
   encryptProviderCredential,
@@ -105,7 +108,7 @@ export async function connectMachineTranslationKey(input: {
   return ok(undefined);
 }
 
-/** Deletes a key, unless translation is set to its engine. */
+/** Deletes a key, unless translation, of all languages or of one, is set to its engine. */
 export async function disconnectMachineTranslationKey(input: {
   organizationId: string;
   userId: string;
@@ -118,7 +121,8 @@ export async function disconnectMachineTranslationKey(input: {
       tx,
       { preferences },
     ): Promise<Awaited<ReturnType<typeof disconnectMachineTranslationKey>>> => {
-      if (preferences.translation.provider === provider) return err({ code: "provider_in_use" });
+      if (chosenModels(preferences).some((model) => model.provider === provider))
+        return err({ code: "provider_in_use" });
       const deleted = await tx
         .delete(keys)
         .where(ownKey(organizationId, provider))

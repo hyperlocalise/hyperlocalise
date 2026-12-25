@@ -20,8 +20,7 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
   INVALID_TRANSLATION_MODEL,
   INVALID_TRANSLATION_MODEL_MESSAGE,
-  parseTranslationModelChoice,
-  translationModelSource,
+  translationModelGroupsSource,
 } from "@/lib/translation/translation-model-choice";
 
 export const AI_FEATURES_REQUIRED_CODE = "ai_features_required";
@@ -218,24 +217,36 @@ export type TranslationJobAiFeaturesError =
   | { code: typeof INVALID_TRANSLATION_MODEL; message: string };
 
 /**
- * The gate for a translation job: the model pinned in its metadata, or else the workspace's
- * translation preference, decides whether its AI credit is checked.
+ * The gate for a translation job: the models pinned in its metadata, or else the ones the workspace
+ * has set for its languages, decide whether its AI credit is checked. One managed model is enough.
  */
 export async function ensureTranslationAiFeaturesAllowed(input: {
   organizationId: string;
   projectId: string | null;
-  metadata?: Record<string, unknown> | null;
+  metadata: Record<string, unknown> | null | undefined;
+  targetLocales: readonly string[];
   autumnApiKey?: string;
 }): Promise<Result<void, TranslationJobAiFeaturesError>> {
-  const model = parseTranslationModelChoice(input.metadata);
-  if (!model.ok) {
+  const { resolveTranslationModelGroups } =
+    await import("@/lib/translation/translation-model-groups");
+  let models: Awaited<ReturnType<typeof resolveTranslationModelGroups>>;
+  try {
+    models = await resolveTranslationModelGroups(input);
+  } catch {
+    // The database error names the query and the workspace; callers only see that the check failed.
+    return err({
+      code: AI_FEATURES_CHECK_FAILED_CODE,
+      message: "Unable to verify AI feature access.",
+    });
+  }
+  if (!models.ok) {
     return err({ code: INVALID_TRANSLATION_MODEL, message: INVALID_TRANSLATION_MODEL_MESSAGE });
   }
   return ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
     projectId: input.projectId,
     autumnApiKey: input.autumnApiKey,
-    modelSource: translationModelSource(model.value),
+    modelSource: translationModelGroupsSource(models.value),
     capability: "translation",
   });
 }

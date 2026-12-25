@@ -40,7 +40,7 @@ import { badRequestResponse, conflictResponse } from "@/api/response.schema";
 import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
-import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import { rejectIfTranslationUnavailable } from "@/api/billing/ai-features-response";
 import {
   isFileAwaitingSourceReview,
   SOURCE_REVIEW_PENDING_CODE,
@@ -533,13 +533,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
           const aiFeaturesDenied = isPersonTask
             ? null
-            : await rejectIfAiFeaturesUnavailable(
-                c,
+            : await rejectIfTranslationUnavailable(c, {
                 organizationId,
-                project.id,
-                undefined,
-                "translation",
-              );
+                projectId: project.id,
+                targetLocales: inputPayload.targetLocales,
+              });
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
           }

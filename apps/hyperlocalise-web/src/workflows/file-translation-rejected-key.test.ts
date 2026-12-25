@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** What the job runs against: strings per language, and which provider refuses the key. */
 const sandbox = vi.hoisted(() => ({
@@ -27,6 +27,8 @@ const sandbox = vi.hoisted(() => ({
   credential: null as object | null,
   /** Languages Lara does not list. */
   unsupported: [] as string[],
+  /** The only languages the provider refuses the key for. Null for all. */
+  refusedLocales: null as string[] | null,
   /** Strings the CLI refuses the answer of, and answers other than the usual one. */
   invalid: [] as string[],
   answers: {} as Record<string, string>,
@@ -125,7 +127,11 @@ function runHl(command: string) {
     const written: Record<string, string> = {};
     const entries = Object.entries(sandbox.source).map(([key, text]) => {
       const reused = sandbox.prefilled[locale]?.[key];
-      if (reused === undefined && sandbox.refusedBy) {
+      if (
+        reused === undefined &&
+        sandbox.refusedBy &&
+        (sandbox.refusedLocales?.includes(locale) ?? true)
+      ) {
         failures.push(
           sandbox.reason
             ? "failure"
@@ -205,6 +211,10 @@ vi.mock("@/lib/translation/sandbox", () => ({
 import { listGlossaryTermsForProject } from "@/lib/glossary/query-glossary-terms";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 
+import { readSandboxCliTokenUsage } from "@/lib/translation/sandbox";
+import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
+import { translationModelGroupsMetadata } from "@/lib/translation/translation-model-choice";
+
 import { fileTranslationJobWorkflow } from "./file-translation-job";
 
 const event = { kind: "translation", jobId: "job_1", projectId: "proj_1", type: "file" } as const;
@@ -238,6 +248,7 @@ beforeEach(() => {
     crash: null,
     credential: { provider: "openai", apiKey: "sk-test", model: "gpt-6.2-astra" },
     unsupported: [],
+    refusedLocales: null,
     invalid: [],
     answers: {},
     sent: [],
@@ -462,7 +473,7 @@ describe("a file job on Lara", () => {
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
-        tokenUsage: null,
+        tokenUsage: [],
         failedLocales: [],
       }),
     );
@@ -612,7 +623,7 @@ describe("a file job on DeepL with the workspace's key", () => {
     await fileTranslationJobWorkflow(event);
 
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ laraCharacters: undefined, tokenUsage: null, failedLocales: [] }),
+      expect.objectContaining({ laraCharacters: undefined, tokenUsage: [], failedLocales: [] }),
     );
     expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
       "job_1",
@@ -779,5 +790,129 @@ describe("what a file job tells Reports and its page", () => {
     const outcomes = [...events("locale_completed"), ...events("locale_progress")];
     expect(outcomes.length).toBeGreaterThan(0);
     for (const { payload } of outcomes) expect(payload).not.toHaveProperty("heldCount");
+  });
+});
+
+describe("a file job whose languages use different models", () => {
+  const luna = { source: "managed", provider: "openai", id: "gpt-6-luna" } as const;
+  const claude = { source: "byok", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+  const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+
+  function pin(groups: Parameters<typeof translationModelGroupsMetadata>[0]) {
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "json",
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+          metadata: translationModelGroupsMetadata(groups, luna),
+        },
+      },
+    });
+  }
+
+  beforeEach(() => {
+    sandbox.refusedBy = null;
+    vi.mocked(loadSandboxByokCredential).mockImplementation(async (_organizationId, model) =>
+      model?.provider === "lara"
+        ? { managed: true, provider: "lara", engineId: "lara" }
+        : model?.provider === "anthropic"
+          ? { provider: "anthropic", apiKey: "sk-ant", model: model.id }
+          : { managed: true, provider: "openai", apiKey: "gateway", model: "gpt-6-luna" },
+    );
+    vi.mocked(readSandboxCliTokenUsage).mockResolvedValue({
+      inputTokens: 10,
+      outputTokens: 5,
+      totalTokens: 15,
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(loadSandboxByokCredential).mockImplementation(
+      async () => sandbox.credential as never,
+    );
+    vi.mocked(readSandboxCliTokenUsage).mockResolvedValue(null);
+  });
+
+  it("runs each model on its languages and bills each one's tokens apart", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["de-DE"] },
+    ]);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toContainEqual(["fr-FR"]);
+    expect(sandbox.runs).toContainEqual(["de-DE"]);
+    expect(sandbox.runs).not.toContainEqual(["fr-FR", "de-DE"]);
+    const [[completed]] = steps.completeFileTranslationJobStep.mock.calls;
+    expect(completed.outputFiles.map(({ locale }: { locale: string }) => locale).sort()).toEqual([
+      "de-DE",
+      "fr-FR",
+    ]);
+    expect(completed.failedLocales).toEqual([]);
+    expect(completed.tokenUsage).toHaveLength(2);
+    expect(completed.tokenUsage).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ modelId: "openai/gpt-6-luna", credentialSource: "gateway" }),
+        expect.objectContaining({
+          modelId: "anthropic/claude-sonnet-4.6",
+          credentialSource: "byok",
+        }),
+      ]),
+    );
+    expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
+      "job_1",
+      expect.objectContaining({
+        languageModels: [
+          expect.objectContaining({ provider: "openai", locales: ["fr-FR"] }),
+          expect.objectContaining({ provider: "anthropic", locales: ["de-DE"] }),
+        ],
+      }),
+    );
+  });
+
+  it("holds Lara credit only for the languages on Lara", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: lara, locales: ["de-DE"] },
+    ]);
+
+    await fileTranslationJobWorkflow(event);
+
+    // "Welcome" and "Bye", for German alone.
+    const held = steps.holdLaraCreditStep.mock.calls
+      .map(([call]) => call)
+      .filter(({ model }) => model?.provider === "lara");
+    expect(held).toEqual([expect.objectContaining({ characters: 10 })]);
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ laraCharacters: { lara: { "de-DE": 10 } }, failedLocales: [] }),
+    );
+  });
+
+  it("delivers the other model's languages when one key is refused", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["de-DE"] },
+    ]);
+    sandbox.refusedBy = "anthropic";
+    sandbox.refusedLocales = ["de-DE"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.failTranslationJobStep).not.toHaveBeenCalled();
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
+        failedLocales: ["de-DE"],
+        code: "provider_key_rejected",
+      }),
+    );
   });
 });

@@ -16,8 +16,9 @@ import { http, HttpResponse, delay } from "msw";
 import {
   initialPreferences,
   managedMachineTranslationEngines,
-  type ModelCapability,
+  type LanguageModels,
   type ModelChoice,
+  type ModelPreferenceUpdate,
   type OwnKeyMachineTranslationProvider,
 } from "@/lib/providers/shared/model-preferences";
 import { integrationsOrganizationSlug } from "../../integrations/_components/integrations.fixture";
@@ -48,6 +49,7 @@ function handlers(
   connected: string[],
   translation?: ModelChoice,
   engines: OwnKeyMachineTranslationProvider[] = [],
+  translationByLocale: LanguageModels = {},
 ) {
   const engineConnections = engines.map((provider) => ({
     provider,
@@ -60,6 +62,7 @@ function handlers(
     lastValidatedAt: "2026-12-19T00:00:00Z",
   }));
   const preferences = initialPreferences();
+  preferences.translationByLocale = { ...translationByLocale };
   if (translation) preferences.translation = translation;
   preferences.coding = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" };
   if (connected.length)
@@ -77,11 +80,14 @@ function handlers(
       }),
     ),
     http.put(route + "/models", async ({ request }) => {
-      const { capability, choice } = (await request.json()) as {
-        capability: ModelCapability;
-        choice: ModelChoice;
-      };
-      Object.assign(preferences, { [capability]: choice });
+      const update = (await request.json()) as ModelPreferenceUpdate;
+      if (update.capability !== "translationByLocale") {
+        Object.assign(preferences, { [update.capability]: update.choice });
+      } else if (update.choice) {
+        preferences.translationByLocale[update.locale] = update.choice;
+      } else {
+        delete preferences.translationByLocale[update.locale];
+      }
       return HttpResponse.json({ preferences });
     }),
     http.put(route + "/engines", async ({ request }) => {
@@ -288,5 +294,49 @@ export const ModelNotSaved: Story = {
     await userEvent.click(await canvas.findByRole("combobox", { name: /^Translation/ }));
     await userEvent.click((await page.findAllByRole("option", { name: "GPT-6 Astra" }))[0]!);
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't");
+  },
+};
+
+const LANGUAGE_MODELS: LanguageModels = {
+  "ja-JP": { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" },
+  fr: { source: "byok", provider: "deepl", id: "deepl" },
+  "vi-VN": { source: "byok", provider: "openai", id: "gpt-5.4-mini" },
+};
+
+/** Some languages translate on a model of their own. */
+export const LanguagesWithOwnModel: Story = {
+  parameters: {
+    msw: { handlers: handlers(["openai"], undefined, ["deepl"], LANGUAGE_MODELS) },
+  },
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(
+      await canvas.findByRole("combobox", { name: /Japanese.*Claude Sonnet 4\.6/ }),
+    ).toBeVisible();
+    // A key that a language needs can't be disconnected.
+    await userEvent.click(canvas.getByRole("button", { name: "Manage DeepL" }));
+    await waitFor(() => expect(page.getByText(/Used by French/)).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** A new language starts on the translation model, and its list of models opens. */
+export const GiveLanguageOwnModel: Story = {
+  tags: ["!autodocs"],
+  parameters: { msw: { handlers: handlers(["openai"]) } },
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Add language" }));
+    await userEvent.type(await page.findByPlaceholderText(/Search languages/), "japanese");
+    await userEvent.click((await page.findAllByRole("option", { name: /Japanese/ }))[0]!);
+    await userEvent.click(await page.findByRole("option", { name: "Claude Sonnet 4.6" }));
+    const picker = await canvas.findByRole("combobox", {
+      name: /Japanese.*Claude Sonnet 4\.6/,
+    });
+    await waitFor(() => expect(picker).toBeVisible());
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Use the translation default for Japanese/ }),
+    );
+    await waitFor(() => expect(picker).not.toBeInTheDocument());
   },
 };

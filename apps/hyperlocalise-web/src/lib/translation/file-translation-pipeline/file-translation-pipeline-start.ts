@@ -23,7 +23,7 @@ import { storedPreferences } from "@/lib/providers/model-preferences";
 import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import { resolveSandboxLlmProfile } from "@/lib/translation/sandbox-llm";
-import { readTranslationModelChoice } from "@/lib/translation/translation-model-choice";
+import { loadTranslationModelGroups } from "@/lib/translation/translation-model-groups";
 
 import { isFileTranslationPipelineFormat } from "./file-translation-pipeline-plan";
 
@@ -62,7 +62,10 @@ function prepareQueueUrl(): string | null {
  * rollout flag, the file is a key-value format, and the job uses the managed model. Every other
  * file job runs in the sandbox workflow.
  */
-async function runsOnPipeline(jobId: string): Promise<{ organizationId: string } | null> {
+async function runsOnPipeline(
+  jobId: string,
+  targetLocales?: string[],
+): Promise<{ organizationId: string } | null> {
   if (!prepareQueueUrl()) return null;
   const [job] = await db
     .select({
@@ -78,6 +81,7 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   const input = job.inputPayload as {
     fileFormat?: string;
     metadata?: Record<string, string>;
+    targetLocales?: string[];
   } | null;
   if (!input?.fileFormat || !isFileTranslationPipelineFormat(input.fileFormat)) return null;
   if (
@@ -85,13 +89,18 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   ) {
     return null;
   }
-  // The pipeline only runs the managed LLM. Lara jobs, pinned or by default, go to the workflow.
-  const model =
-    readTranslationModelChoice(input.metadata) ??
-    (await storedPreferences(job.organizationId))?.translation;
-  if (model && isMachineTranslationChoice(model)) return null;
-  const byok = await loadSandboxByokCredential(job.organizationId, model);
-  if (byok) return null;
+  // The pipeline only runs the managed LLM. A job with a language on anything else goes to the
+  // workflow, whether the job pinned that model or the workspace has set it.
+  const groups = await loadTranslationModelGroups({
+    organizationId: job.organizationId,
+    metadata: input.metadata,
+    targetLocales: targetLocales?.length ? targetLocales : (input.targetLocales ?? []),
+  });
+  for (const group of groups) {
+    const model = group.model ?? (await storedPreferences(job.organizationId))?.translation;
+    if (model && isMachineTranslationChoice(model)) return null;
+    if (await loadSandboxByokCredential(job.organizationId, model)) return null;
+  }
   if (resolveSandboxLlmProfile(env, null).provider !== "ai_gateway") return null;
   return { organizationId: job.organizationId };
 }
@@ -105,7 +114,7 @@ export async function startFileTranslationPipeline(
   jobId: string,
   targetLocales?: string[],
 ): Promise<string | null> {
-  const eligible = await runsOnPipeline(jobId);
+  const eligible = await runsOnPipeline(jobId, targetLocales);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
   await sqsClient().send(

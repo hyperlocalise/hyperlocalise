@@ -44,6 +44,7 @@ import {
   capabilities,
   choiceProviderLabel,
   isMachineTranslationChoice,
+  translationModelFor,
   type ModelCapability,
   type ModelChoice,
   type ModelPreferenceUpdate,
@@ -53,6 +54,7 @@ import {
   IncludedModels,
   type IncludedModel,
 } from "@/packages/ai/setting-default-models/included-models";
+import { LanguageModels } from "@/packages/ai/setting-default-models/language-models";
 import { ModelProviders } from "@/packages/ai/setting-default-models/model-providers";
 
 import { aiEnginePageMessages as messages } from "./ai-engine-page-content.messages";
@@ -63,6 +65,9 @@ const INCLUDED_MODELS: IncludedModel[] = [
   { task: "image", model: hyperlocaliseImageModelId },
   { task: "video", model: hyperlocaliseVideoModelId },
 ];
+
+/** The picker that is open: one of a task, or of a language with its own model. */
+type PickerId = ModelCapability | `language:${string}`;
 
 /** Only translation can use a machine translation engine. */
 function toUpdate(capability: ModelCapability, choice: ModelChoice): ModelPreferenceUpdate | null {
@@ -83,7 +88,7 @@ export function AiEnginePageContent({
   const { formatMessage: t } = useIntl();
   const client = useQueryClient();
   const [provider, setProvider] = useState<KeyProvider>();
-  const [openPicker, setOpenPicker] = useState<ModelCapability>();
+  const [openPicker, setOpenPicker] = useState<PickerId>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
 
@@ -155,6 +160,41 @@ export function AiEnginePageContent({
                   const update = choice && toUpdate(id, choice);
                   if (update) onChange(update);
                 }}
+              />
+            )}
+          />
+          <LanguageModels
+            languages={Object.entries(settings.preferences.translationByLocale).map(
+              ([locale, choice]) => ({
+                locale,
+                description: isMachineTranslationChoice(choice)
+                  ? engineNote(t, [choice])
+                  : undefined,
+              }),
+            )}
+            canManage={settings.canManage}
+            onAdd={async (locale) => {
+              const choice = translationModelFor(settings.preferences, locale);
+              await savePreference({ capability: "translationByLocale", locale, choice });
+              setOpenPicker(`language:${locale}`);
+            }}
+            onChange={(locale, choice: ModelChoice) =>
+              savePreference({ capability: "translationByLocale", locale, choice })
+            }
+            onRemove={(locale) =>
+              savePreference({ capability: "translationByLocale", locale, choice: null })
+            }
+            renderPicker={({ locale, label }, { isSaving, onChange }) => (
+              <WorkspaceModelPicker
+                organizationSlug={organizationSlug}
+                settings={settings}
+                machineTranslation
+                label={label}
+                value={translationModelFor(settings.preferences, locale)}
+                disabled={!settings.canManage || isSaving}
+                open={openPicker === `language:${locale}`}
+                onOpenChange={(open) => setOpenPicker(open ? `language:${locale}` : undefined)}
+                onChange={(choice) => choice && onChange(choice)}
               />
             )}
           />

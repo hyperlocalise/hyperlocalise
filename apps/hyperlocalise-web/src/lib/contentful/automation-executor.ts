@@ -25,6 +25,7 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
+import { loadTranslationModelGroups } from "@/lib/translation/translation-model-groups";
 import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
@@ -393,6 +394,7 @@ export async function translateTextUnit(input: {
     source: "contentful_field_translation",
     projectId: input.projectId,
     tokenUsage: result.tokenUsage,
+    otherModelUsage: result.otherModelUsage,
   });
 
   const qaFindings: Array<Record<string, unknown>> = [];
@@ -883,7 +885,7 @@ export async function executeContentfulAutomation(
       );
   }
 
-  let creditHoldId: string | null = null;
+  const creditHoldIds: string[] = [];
   try {
     const loaded = await loadContentfulConnectionWithToken({
       organizationId: input.organizationId,
@@ -1038,16 +1040,23 @@ export async function executeContentfulAutomation(
       })
       .where(eq(schema.contentfulTranslationRuns.id, run.id));
 
-    const credit = await holdLaraCredit({
+    const modelGroups = await loadTranslationModelGroups({
       organizationId: input.organizationId,
-      workKey: `contentful-run:${run.id}`,
-      model: null,
-      characters: () => countUntranslatedCharacters(units, resolvedTargetLocales),
+      metadata: null,
+      targetLocales: resolvedTargetLocales,
     });
-    if (isErr(credit)) {
-      throw new Error(credit.error.message);
+    for (const [part, { model, locales }] of modelGroups.entries()) {
+      const credit = await holdLaraCredit({
+        organizationId: input.organizationId,
+        workKey: [`contentful-run:${run.id}`, part || null].filter(Boolean).join(":"),
+        model,
+        characters: () => countUntranslatedCharacters(units, locales),
+      });
+      if (isErr(credit)) {
+        throw new Error(credit.error.message);
+      }
+      if (credit.value) creditHoldIds.push(credit.value);
     }
-    creditHoldId = credit.value;
 
     const localizedAssetCache = createLocalizedAssetCache();
     const results = await mapWithConcurrency(
@@ -1272,7 +1281,9 @@ export async function executeContentfulAutomation(
       message,
     });
   } finally {
-    await releaseLaraCredit({ organizationId: input.organizationId, holdId: creditHoldId });
+    for (const holdId of creditHoldIds) {
+      await releaseLaraCredit({ organizationId: input.organizationId, holdId });
+    }
   }
 }
 
