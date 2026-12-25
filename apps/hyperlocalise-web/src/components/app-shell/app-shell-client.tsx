@@ -52,7 +52,6 @@ import { NavUser } from "./nav-user";
 import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
 import { AppShellFooter } from "./app-shell-footer";
-import { UpdateAnnouncer } from "./update-announcer/update-announcer";
 
 const NO_CAPABILITIES: readonly OrganizationCapability[] = [];
 
@@ -153,6 +152,7 @@ export function AppShellClient({
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}
       canManageJobs={canManageJobs}
+      canWriteProjects={canWriteProjects}
       currentUser={currentUser}
     >
       <AppShellStoreProvider
@@ -252,8 +252,6 @@ export function AppShellClient({
                 </div>
               </SidebarInset>
             </div>
-
-            <UpdateAnnouncer organizationSlug={organizationSlug} userId={user.id} />
 
             <AppShellFooter
               organizationSlug={organizationSlug}

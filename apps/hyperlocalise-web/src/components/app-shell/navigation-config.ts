@@ -45,8 +45,7 @@ import {
 import { RELEASE_CAT_ALL_FILES_FLAG } from "@/lib/flags/release-flag-keys";
 import {
   WORKSPACE_AUTOMATIONS_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
 } from "@/lib/flags/workos-flag-entities";
@@ -72,15 +71,16 @@ export type NavigationItem = {
   icon: NavigationIcon;
   description?: string;
   badge?: string;
+  /** The page's section, when it can carry a New mark (`whats-new/product-updates.ts`). */
+  newPage?: string;
   /** Keys that open the page from anywhere: `"g>i"` is G, then I. */
   shortcut?: string;
   /** When true, only the exact href is active (not nested paths). */
   exact?: boolean;
   featureFlagKey?:
     | typeof WORKSPACE_AUTOMATIONS_FLAG
+    | typeof WORKSPACE_DOMAIN_SEARCH_DATA_FLAG
     | typeof WORKSPACE_KNOWLEDGE_FLAG
-    | typeof WORKSPACE_DOMAINS_FLAG
-    | typeof WORKSPACE_HYPERLAB_FLAG
     | typeof WORKSPACE_QUERIES_BOARD_FLAG
     | typeof RELEASE_CAT_ALL_FILES_FLAG;
   /** When true, the feature flag is off and the nav item links to a teaser page. */
@@ -386,6 +386,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for what feeds the project",
     }),
     href: project("sync"),
+    newPage: "sync",
     icon: SyncIcon,
   };
   const contentEditor: NavigationItem = {
@@ -583,6 +584,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId),
       icon: GlobeIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -592,6 +594,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "keywords"),
       icon: MagnifyingGlassIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -601,6 +604,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "ranks"),
       icon: TrendUpIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({

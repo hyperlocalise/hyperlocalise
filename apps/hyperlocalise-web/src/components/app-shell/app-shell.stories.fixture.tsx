@@ -84,9 +84,8 @@ export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   visualMock: true,
   visualWorkflows: true,
   queriesBoard: true,
-  domains: true,
+  domainSearchData: true,
   glossarySearch: true,
-  hyperlab: true,
 };
 
 export function buildAppShellStoryNavigationGroups(locale: string = "en") {
@@ -144,6 +143,8 @@ type AppShellStoryFrameProps = {
   showBillingLink?: boolean;
   showMembersLink?: boolean;
   autumnConfigured?: boolean;
+  canManageJobs?: boolean;
+  canWriteProjects?: boolean;
   tmsUserConnectCta?: TmsUserConnectCta;
 };
 
@@ -154,6 +155,8 @@ export function AppShellStoryFrame({
   showBillingLink = true,
   showMembersLink = true,
   autumnConfigured = true,
+  canManageJobs = false,
+  canWriteProjects = false,
   tmsUserConnectCta = { showConnectCta: false },
 }: AppShellStoryFrameProps) {
   const appShell = (
@@ -168,6 +171,8 @@ export function AppShellStoryFrame({
       showBillingLink={showBillingLink}
       showMembersLink={showMembersLink}
       autumnConfigured={autumnConfigured}
+      canManageJobs={canManageJobs}
+      canWriteProjects={canWriteProjects}
       tmsUserConnectCta={tmsUserConnectCta}
       user={appShellStoryUser}
       workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}

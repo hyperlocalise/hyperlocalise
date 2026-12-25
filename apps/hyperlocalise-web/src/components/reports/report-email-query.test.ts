@@ -56,6 +56,13 @@ describe("reportEmailView", () => {
     );
   });
 
+  it("counts work at every step for Contributors, and translation for the others", () => {
+    const query = (report: "words" | "contributors") =>
+      reportEmailQuery("acme", report, reportEmailState(report, ""), "2026-10-19");
+    expect(query("contributors")).not.toHaveProperty("step");
+    expect(query("words")).toMatchObject({ step: "translation" });
+  });
+
   it("asks for what the page asks for, on the email's days", () => {
     const view = reportEmailView(
       "ai",

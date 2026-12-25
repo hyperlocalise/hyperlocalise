@@ -21,9 +21,10 @@ export type UserNotificationPreferences = {
   emailFormat: UserNotificationEmailFormat;
   /** Whether to hear about tasks the person can claim. On unless turned off. */
   availableTasks?: boolean;
-  /** Groups turned off in the Inbox, and in email. Left out of a save, they stay as they are. */
+  /** Groups turned off in the Inbox, in email and in Slack. Left out of a save, they stay as they are. */
   inboxOff?: NotificationGroup[];
   emailOff?: NotificationGroup[];
+  slackOff?: NotificationGroup[];
 };
 
 /** As go-svc answers it: with the projects of the workspace that someone hears less of. */

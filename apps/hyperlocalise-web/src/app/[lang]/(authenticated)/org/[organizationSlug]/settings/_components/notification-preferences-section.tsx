@@ -26,6 +26,7 @@ import {
   notificationsUnreadCountQueryKey,
 } from "@/lib/notifications/inbox-query-keys";
 import type { WorkspaceNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
+import { slackChannelMessages } from "@/packages/workspace/setting-preferences/slack-channel.messages";
 import {
   NotificationPreferencesForm,
   type NotificationPreferencesFormValues,
@@ -33,18 +34,27 @@ import {
 } from "@/packages/workspace/setting-preferences/notification-preferences-form";
 import { notificationPreferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/notification-preferences-form.messages";
 
+import { useSlackDirectMessages } from "./use-slack-direct-messages";
+
 function formValues(
   preferences: WorkspaceNotificationPreferences,
 ): NotificationPreferencesFormValues {
-  const { emailEnabled, emailFormat, inboxOff = [], emailOff = [] } = preferences;
-  return { emailEnabled, emailFormat, inboxOff, emailOff };
+  const { emailEnabled, emailFormat, inboxOff = [], emailOff = [], slackOff = [] } = preferences;
+  return { emailEnabled, emailFormat, inboxOff, emailOff, slackOff };
 }
 
-export function NotificationPreferencesSection({ organizationSlug }: { organizationSlug: string }) {
+export function NotificationPreferencesSection({
+  organizationSlug,
+  userEmail,
+}: {
+  organizationSlug: string;
+  userEmail: string;
+}) {
   const intl = useIntl();
   const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
+  const slackMessages = useSlackDirectMessages({ organizationSlug, userEmail });
   const queryKey = ["notification-preferences", organizationSlug] as const;
   const preferences = useQuery({
     queryKey,
@@ -140,7 +150,16 @@ export function NotificationPreferencesSection({ organizationSlug }: { organizat
           level: levels[id] ?? "all",
         }))}
         onProjectLevelChange={(projectId, level) => saveLevel.mutate({ projectId, level })}
+        slack={slackMessages.slack}
       />
+      {slackMessages.loadFailed ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...slackChannelMessages.loadError} />}
+          onRetry={slackMessages.retry}
+          retrying={slackMessages.retrying}
+        />
+      ) : null}
       {projects.isLoadingError ? (
         <LoadError
           size="compact"

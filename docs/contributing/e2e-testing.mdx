@@ -596,7 +596,7 @@ After a sign-out, press `q` and run the command again to sign in.
 
 ### Releases
 
-Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
+Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
 `startOtaApp` in `helpers/ota-app.ts` reads a release as an app does, with the JavaScript SDK. The SDK looks for a new release by itself only every 15 minutes, so the test moves the app's clock with `wait`, or calls `ota.refresh()` to look at once.
 

@@ -22,6 +22,7 @@ const {
   runFailedRunSweepMock,
   runGlossaryProposalSweepMock,
   runProjectDueSweepMock,
+  runSlackSweepMock,
   runSourceChangeSweepMock,
   runStoppedConnectionSweepMock,
   runUnclaimedTaskSweepMock,
@@ -39,6 +40,7 @@ const {
   runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
   runFailedRunSweepMock: vi.fn(async () => ({ failing: 3, notified: 1 })),
   runGlossaryProposalSweepMock: vi.fn(async () => ({ queues: 2, notified: 3 })),
+  runSlackSweepMock: vi.fn(async () => ({ slackMessagesSent: 1 })),
   runSourceChangeSweepMock: vi.fn(async () => ({ considered: 2, notified: 1 })),
   runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
 }));
@@ -47,6 +49,10 @@ vi.mock("@/lib/projects/issue-sheet/issue-notification-email-service", () => ({
   issueNotificationEmailService: {
     runDigestTick: runDigestTickMock,
   },
+}));
+
+vi.mock("@/lib/projects/issue-sheet/issue-notification-slack-service", () => ({
+  issueNotificationSlackService: { runSweep: runSlackSweepMock },
 }));
 
 vi.mock("@/lib/projects/jobs/job-notifications", () => ({
@@ -176,6 +182,7 @@ describe("issue notification digest cron route", () => {
         projectsDue: { considered: 2, notified: 2 },
         stoppedConnections: { stopped: 1, notified: 1 },
         aiCredit: { checked: 4, failed: 0, notified: 1 },
+        slackMessages: { slackMessagesSent: 1 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);

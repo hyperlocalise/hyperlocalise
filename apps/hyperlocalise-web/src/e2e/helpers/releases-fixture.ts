@@ -31,7 +31,6 @@ import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { openMembersPage, orgRequest } from "./members";
 import { uiText } from "./ui-text";
-import { enableWorkspaceFlag } from "./workspace-flags";
 import { releaseReviewDialogMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
 import { distributionDetailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
@@ -78,10 +77,9 @@ export async function provisionReleasesFixture(
   return { ...project, fileId: file!.id };
 }
 
-/** An admin of a workspace with Hyperlab, and what they send go-svc as themselves. */
+/** An admin, and what they send go-svc as themselves. */
 export async function signInWithHyperlab(page: Page) {
   const identity = await loginAsAdmin(page);
-  await enableWorkspaceFlag(identity, "workspace-hyperlab");
   return { identity, authorization: await openMembersPage(page, identity) };
 }
 

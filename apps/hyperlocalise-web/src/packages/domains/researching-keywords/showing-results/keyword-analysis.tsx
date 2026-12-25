@@ -18,6 +18,7 @@ import { toJS } from "mobx";
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Badge } from "@/components/ui/badge";
+import { NumberSource } from "@/components/ui/estimate";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -28,11 +29,14 @@ import { keywordScreenMessages as messages } from "../keyword-screen.messages";
 
 export function KeywordAnalysis({
   keyword,
+  sample = false,
   results,
   loading = false,
   failure,
 }: {
   keyword: KeywordIdea | null;
+  /** The numbers are made up for a preview domain, so nobody estimated them. */
+  sample?: boolean;
   results: SerpResult[];
   loading?: boolean;
   /** Says that the search results did not load, in their place. */
@@ -98,6 +102,11 @@ export function KeywordAnalysis({
                 </LineChart>
               </ChartContainer>
             </Box>
+            {sample ? null : (
+              <Box paddingTop="1u">
+                <NumberSource kind="estimated">{t(messages.trendsSource)}</NumberSource>
+              </Box>
+            )}
           </>
         ) : (
           <p className="flex min-h-40 items-center text-sm text-muted-foreground">

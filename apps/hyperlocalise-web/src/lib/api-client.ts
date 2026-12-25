@@ -78,7 +78,13 @@ function createOrgSlugClient(origin: string) {
       "zernio-connections",
       "canva-connections",
     ]),
-    ...pickClientPaths(agents, ["agent-slack", "slack-connect", "github-installation", "gitlab"]),
+    ...pickClientPaths(agents, [
+      "agent-slack",
+      "slack-connect",
+      "slack-direct-messages",
+      "github-installation",
+      "gitlab",
+    ]),
     ...pickClientPaths(workspace, ["webhook-endpoints", "sample-workspace"]),
   };
 }

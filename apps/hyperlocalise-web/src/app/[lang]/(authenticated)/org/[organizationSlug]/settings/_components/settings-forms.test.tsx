@@ -65,7 +65,13 @@ describe("Settings forms", () => {
     render(
       <IntlProvider locale="en-US" messages={{}}>
         <NotificationPreferencesForm
-          values={{ emailEnabled: false, emailFormat: "digest", inboxOff: ["qa"], emailOff: [] }}
+          values={{
+            emailEnabled: false,
+            emailFormat: "digest",
+            inboxOff: ["qa"],
+            emailOff: [],
+            slackOff: [],
+          }}
           onChange={onChange}
           dailyEmailHour={9}
           onProjectLevelChange={vi.fn()}

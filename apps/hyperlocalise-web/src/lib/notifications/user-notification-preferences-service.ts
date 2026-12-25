@@ -43,6 +43,7 @@ export class UserNotificationPreferencesService {
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
         inboxOff: schema.userNotificationPreferences.inboxOff,
         emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, userId))
@@ -94,6 +95,7 @@ export class UserNotificationPreferencesService {
     const channels = {
       ...(input.inboxOff ? { inboxOff: input.inboxOff } : {}),
       ...(input.emailOff ? { emailOff: input.emailOff } : {}),
+      ...(input.slackOff ? { slackOff: input.slackOff } : {}),
     };
 
     const [row] = await database
@@ -126,6 +128,7 @@ export class UserNotificationPreferencesService {
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
         inboxOff: schema.userNotificationPreferences.inboxOff,
         emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       });
 
     if (!row) {

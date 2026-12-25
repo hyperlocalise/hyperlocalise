@@ -270,6 +270,13 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the In A Table story in [`no-value.stories.tsx`](apps/hyperlocalise-web/src/components/ui/no-value.stories.tsx).
   <!-- 2026-12-25: "4 and 5 too", about one way to show numbers, then "Ok approve" about the mock-ups of percent done and no value -->
 
+- **An estimated number carries a purple sign: [`Estimate`](apps/hyperlocalise-web/src/components/ui/estimate.tsx) shows "~790", with the sign that the reader's language uses. A number without the sign was measured. Say once per group where the numbers come from, with `NumberSource`: "Estimated by DataForSEO".**
+  A total that includes an estimate is an estimate too. Keep two digits that count, so 787 reads as ~790. Keep every digit of money, which has to match a quote, and of numbers that arrive already rounded, such as search volume.
+  Why: 787 visits that a model worked out looked as exact as a position that was looked up on Google, and people make decisions about markets and budgets with both.
+  Not for: made-up numbers on a preview screen, which say "Sample data", or a match score, which is worked out from the text itself.
+  Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
+  <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
+
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
   | Writer             | Looks like           | Means                                                       |
@@ -400,6 +407,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a count says how much is waiting, but not what it is or whether it is urgent.
   Example: [`workspace-navigation-previews.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/navigation-previews/workspace-navigation-previews.tsx).
   <!-- 2026-12-24: a screenshot of Linear's rail with "preview popup with info - like popover when hover a rail icon to show quick glance info", approved with "write all" -->
+
+- **News about the product waits until people ask for it. A change goes in the What's new list with a dot on its button, only for the roles whose work it changes, and never in the Inbox. A new page also carries a "New" mark in the menu until people open it, for 14 days at most. The card with a picture is for a big launch: only on Overview, and not in someone's first week.**
+  Why: a card over the page stops people in the middle of a string, and news in the Inbox hides the work that waits for them.
+  Example: [`announcing-updates`](apps/hyperlocalise-web/src/packages/workspace/announcing-updates/README.md), with the updates in [`product-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/whats-new/product-updates.ts).
+  <!-- 2026-12-25: "what about onboarding? Announcer?", then chose "Build both" from four mock-ups (HL-2479) -->
 
 - **Every button that shows only an icon has a name for screen readers, in the app's language. Use a translated `aria-label`, or a `VisuallyHidden` child. A tooltip alone is not a name.**
   Why: without one, screen readers announce it as just "button".

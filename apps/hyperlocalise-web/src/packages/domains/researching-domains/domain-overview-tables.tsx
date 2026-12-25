@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Estimate, NumberSource } from "@/components/ui/estimate";
 import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -33,7 +34,14 @@ import { domainOverviewMessages as messages } from "./domain-overview.messages";
 import type { DomainRankings } from "./domain-research";
 
 /** The keywords and pages that bring a domain the most visits, one table at a time. */
-export function DomainOverviewTables({ overview }: { overview: DomainRankings }) {
+export function DomainOverviewTables({
+  overview,
+  sample = false,
+}: {
+  overview: DomainRankings;
+  /** The rankings are made up for a preview domain, so nobody estimated them. */
+  sample?: boolean;
+}) {
   const intl = useIntl();
   const [tab, setTab] = useState<"keywords" | "pages">("keywords");
   const rows = tab === "keywords" ? overview.topKeywords : overview.topPages;
@@ -88,7 +96,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainRankings })
                 <FormattedMessage {...messages.columnVolume} />
               </TableHead>
               <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnEstimatedTraffic} />
+                <FormattedMessage {...messages.columnTraffic} />
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -100,10 +108,10 @@ export function DomainOverviewTables({ overview }: { overview: DomainRankings })
                   {row.position ?? <NoValue />}
                 </TableCell>
                 <TableCell numeric tone="subtle">
-                  {intl.formatNumber(row.volume)}
+                  <Estimate value={row.volume} precision="exact" />
                 </TableCell>
                 <TableCell numeric tone="subtle">
-                  {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
+                  <Estimate value={row.etv} />
                 </TableCell>
               </TableRow>
             ))}
@@ -125,7 +133,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainRankings })
                 <FormattedMessage {...messages.columnKeywords} />
               </TableHead>
               <TableHead numeric width="narrow">
-                <FormattedMessage {...messages.columnEstimatedTraffic} />
+                <FormattedMessage {...messages.columnTraffic} />
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -139,13 +147,20 @@ export function DomainOverviewTables({ overview }: { overview: DomainRankings })
                   {intl.formatNumber(row.keywordCount)}
                 </TableCell>
                 <TableCell numeric tone="subtle">
-                  {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
+                  <Estimate value={row.etv} />
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       )}
+      {rows.length > 0 && !sample ? (
+        <NumberSource kind="estimated">
+          <FormattedMessage
+            {...(tab === "keywords" ? messages.tableSource : messages.pagesSource)}
+          />
+        </NumberSource>
+      ) : null}
     </Box>
   );
 }
