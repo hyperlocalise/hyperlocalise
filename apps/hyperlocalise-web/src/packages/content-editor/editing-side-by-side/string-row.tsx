@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
+import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
+import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
+import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -25,8 +27,6 @@ import {
   EraserIcon,
   FloppyDiskIcon,
   ImageIcon,
-  LockSimpleOpenIcon,
-  LockSimpleIcon,
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
@@ -897,9 +897,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
-            <LockSimpleOpenIcon className="size-4" aria-hidden />
+            <OpenPadlockIcon className="size-4" aria-hidden />
           ) : (
-            <LockSimpleIcon className="size-4" aria-hidden />
+            <PadlockIcon className="size-4" aria-hidden />
           )}
           <FormattedMessage
             {...(segment.isLocked
@@ -921,7 +921,36 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     : segment.sourceReviewPending
       ? contentEditorSourceReviewMessages.banner
       : contentEditorOutsideTaskMessages.banner;
-  const compactLock = !isLockedTextTarget ? null : <LockedIcon kind="locked" className="mx-0.5" />;
+  // An empty string that can't be translated says so, and doesn't invite a click.
+  const emptyReadOnlyMessage = segment.isLocked
+    ? contentEditorLockedStringMessages.locked
+    : segment.sourceReviewPending
+      ? contentEditorSourceReviewMessages.badge
+      : segment.outsideTask
+        ? contentEditorOutsideTaskMessages.badge
+        : sideBySideMessages.noTranslation;
+  const lockReason = isReadOnly ? <LockedStringReason segment={segment} /> : null;
+  // Compact marks the row with a padlock. Opening the row says why in a note that floats, so the
+  // row keeps its height.
+  const compactLock = isReadOnly ? (
+    <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
+  ) : null;
+  const unlockButton =
+    segment.isLocked && showLockToggle && onToggleLocked ? (
+      <ContentEditorSegmentLockToggle
+        segmentId={segment.id}
+        isLocked
+        showLabel
+        onToggle={onToggleLocked}
+        disabled={isActionBlocked}
+      />
+    ) : null;
+  const compactLockNote =
+    isCompact && isFocused && isLockedTextTarget ? (
+      <LockedNote kind="locked" placement="floating" action={unlockButton}>
+        {lockReason}
+      </LockedNote>
+    ) : null;
   const compactEditActions = (
     <div
       data-slot="cell-actions"
@@ -1018,11 +1047,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Text>
       ) : (
         <Text size={isCompact ? "editor" : "small"} tone="subtle">
-          <FormattedMessage
-            {...(isCompact && segment.sourceReviewPending
-              ? contentEditorSourceReviewMessages.badge
-              : sideBySideMessages.noTranslation)}
-          />
+          <FormattedMessage {...sideBySideMessages.noTranslation} />
         </Text>
       )}
     </div>
@@ -1034,20 +1059,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <Rows spacing="1.5u">
       {lockedText}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <LockSimpleIcon className="size-3.5 text-muted-foreground" aria-hidden />
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...lockedReason} />
-        </Text>
+        <LockedIcon kind="locked" size="sm" />
+        <Text size="xsmall">{lockReason}</Text>
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
-          {segment.isLocked && showLockToggle && onToggleLocked ? (
-            <ContentEditorSegmentLockToggle
-              segmentId={segment.id}
-              isLocked
-              showLabel
-              onToggle={onToggleLocked}
-              disabled={isActionBlocked}
-            />
-          ) : null}
+          {unlockButton}
           <ContentEditorApproveSourceButton segment={segment} />
           {secondaryActions}
         </Row>
@@ -1634,10 +1649,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 ) : (
                   <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
-                      {isLockedTextTarget ? null : <TranslateIcon className="size-4" aria-hidden />}
-                      <Text size="editor" tone={isLockedTextTarget ? undefined : "subtle"}>
-                        {segment.isLocked ? "Locked" : segment.outsideTask ? "Not in your task" : segment.sourceReviewPending ? (
-                          <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
+                      {isReadOnly || !canEdit ? null : (
+                        <TranslateIcon className="size-4" aria-hidden />
+                      )}
+                      <Text size="editor" tone="subtle">
+                        {isReadOnly || !canEdit ? (
+                          <FormattedMessage {...emptyReadOnlyMessage} />
                         ) : (
                           <FormattedMessage
                             defaultMessage="Click to translate"
@@ -1659,24 +1676,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
             {isCompact ? null : stringFailure}
           </Column>
-          {isCompact && isLockedTextTarget && !showCompactEditActions ? (
-            <div className={cn("flex h-(--editor-line-height) shrink-0 items-center", !showCollapsedQaStatus && "me-[51px]")}>
-              <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
-            </div>
-          ) : null}
+          {isCompact && !showCompactEditActions ? compactLock : null}
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
-        {isCompact && isFocused && isLockedTextTarget ? (
-          <div className="absolute end-2 top-full z-20 mt-1 flex items-center gap-1.5 rounded-lg border border-border bg-background py-1 ps-2.5 pe-1 shadow-raised">
-            <LockedIcon kind="locked" />
-            <Text tagName="span" size="small">
-              <Text tagName="span" weight="semibold" size="inherit">Locked</Text> by Mai Tran on Dec 18
-            </Text>
-            <Button variant="outline" size="xs">Unlock</Button>
-          </div>
-        ) : null}
+        {compactLockNote}
         {isCompact ? stringFailure : null}
         <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (

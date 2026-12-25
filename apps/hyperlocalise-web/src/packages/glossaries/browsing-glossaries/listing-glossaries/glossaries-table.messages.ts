@@ -105,10 +105,11 @@ export const glossariesTableMessages = defineMessages({
     id: "ccCPhFwO+a",
     description: "Column header identifying where a glossary comes from",
   },
-  sourceReadOnly: {
-    defaultMessage: "Read-only",
-    id: "5mFTWZQPvu",
-    description: "Read-only indicator for an externally managed glossary",
+  sourceViewOnly: {
+    defaultMessage: "View only. Change this glossary in the connected TMS.",
+    id: "u6h+pgyETT",
+    description:
+      "Shown on hover of the padlock beside a glossary that comes from a connected TMS, such as Crowdin",
   },
   projectsColumn: {
     defaultMessage: "Projects",

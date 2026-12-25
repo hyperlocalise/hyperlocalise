@@ -67,4 +67,9 @@ export {
   ProblemIcon,
   QueuedIcon,
 } from "./status-icons";
-export { AlarmIcon as OverdueIcon, FireIcon as UrgentIcon } from "@phosphor-icons/react/ssr";
+export {
+  AlarmIcon as OverdueIcon,
+  FireIcon as UrgentIcon,
+  LockKeyIcon as PadlockIcon,
+  LockKeyOpenIcon as OpenPadlockIcon,
+} from "@phosphor-icons/react/ssr";

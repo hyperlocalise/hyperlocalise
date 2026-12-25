@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
+import { LockedNote } from "@/components/ui/locked";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
@@ -27,7 +27,6 @@ import {
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
-  EyeIcon,
   GitBranchIcon,
   PlusCircleIcon,
   PlusIcon,
@@ -57,7 +56,6 @@ import {
   type PopoverController,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -530,8 +528,8 @@ export function ProjectOverviewHeader({
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </Row>
       {mode === "view-only" ? (
-        <LockedNote kind="view-only" title="View only.">
-          Ask an admin for edit access to start jobs.
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnlyHint} />
         </LockedNote>
       ) : null}
     </Rows>

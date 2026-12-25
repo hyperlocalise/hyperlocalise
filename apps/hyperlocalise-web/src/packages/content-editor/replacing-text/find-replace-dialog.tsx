@@ -19,7 +19,6 @@ import {
   FilesIcon,
   FileTextIcon,
   FunnelSimpleIcon,
-  LockSimpleIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
   TextTIcon,
@@ -36,7 +35,7 @@ import {
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { DoneIcon, NeedsReviewIcon, QaIcon } from "@/components/ui/app-icons";
+import { DoneIcon, PadlockIcon, NeedsReviewIcon, QaIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -96,7 +95,7 @@ const SKIP_LABELS: Record<ContentEditorReplaceSkipReason, MessageDescriptor> = {
 const SKIP_REASONS = ["locked", "hidden", "approved", "sourceReview", "qa"] as const;
 
 const SKIP_ICONS: Record<ContentEditorReplaceSkipReason, ReactNode> = {
-  locked: <LockSimpleIcon aria-hidden />,
+  locked: <PadlockIcon aria-hidden />,
   hidden: <EyeSlashIcon aria-hidden />,
   approved: <DoneIcon aria-hidden className="text-success" />,
   sourceReview: <NeedsReviewIcon aria-hidden className="text-warning" />,

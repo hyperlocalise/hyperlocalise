@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { ArrowLeftIcon, LockSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LockedNote } from "@/components/ui/locked";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -178,8 +178,8 @@ export function GlossaryHeader({
       </Row>
       {tabs}
       {!canContribute ? (
-        <LockedNote kind="view-only" title="View only.">
-          Ask a workspace admin to change this glossary.
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnlyDescription} />
         </LockedNote>
       ) : null}
     </Rows>

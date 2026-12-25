@@ -314,7 +314,7 @@ export class ContentEditorQueueStore {
         continue;
       }
 
-      const { isLocked: _ignored, ...rest } = existing;
+      const { isLocked: _ignored, lockedBy: _lockedBy, ...rest } = existing;
       this.segmentMeta.set(segmentId, rest);
     }
   }

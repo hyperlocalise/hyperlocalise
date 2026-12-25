@@ -368,12 +368,21 @@ const LOCKED_STRING = "seg-01";
 function createLockedState() {
   const state = createSideBySideState();
   const segments = state.segments.map((segment) =>
-    segment.id === LOCKED_STRING ? { ...segment, isLocked: true } : segment,
+    segment.id === LOCKED_STRING
+      ? {
+          ...segment,
+          isLocked: true,
+          lockedBy: { name: "Mai Tran", at: "2026-12-18T12:00:00.000Z" },
+        }
+      : segment,
   );
   return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
 }
 
-/** Opening a locked string says that it is locked, at the end of the row and not under its text. */
+/**
+ * A locked string has a padlock at the end of its row. Opening it says who locked it in a note that
+ * floats, so the row keeps its height.
+ */
 export const CompactLockedString: Story = {
   args: {
     ...sideBySideArgs,
@@ -386,11 +395,41 @@ export const CompactLockedString: Story = {
     const row = () => sideBySideRows(canvasElement)[0];
     const place = () => rowPlace(canvasElement);
     const closed = place();
+    // The first string is open from the start, so look at the padlock from another one.
+    await userEvent.click(within(sideBySideRows(canvasElement)[4]).getByText(/Thông báo/));
+    await waitFor(() => expect(row().dataset.focused).not.toBe("true"));
+    await expect(within(row()).getByRole("img", { name: /locked/ })).toBeInTheDocument();
 
     await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
     await waitFor(() => expect(row().dataset.focused).toBe("true"));
     await expect(await within(row()).findByRole("button", { name: /^Unlock/ })).toBeInTheDocument();
+    await expect(within(row()).getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
     await expect(place()).toEqual(closed);
+  },
+};
+
+/** Every reason a string can't be translated: locked, source to review, and not in your task. */
+export const CompactStringsYouCannotEdit: Story = {
+  args: {
+    ...CompactLockedString.args,
+    initialState: (() => {
+      const state = createLockedState();
+      const reasons: Record<number, Partial<ContentEditorSegment>> = {
+        3: { sourceReviewPending: true },
+        7: { outsideTask: true },
+        8: { isLocked: true },
+      };
+      const segments = state.segments.map((segment, index) => ({ ...segment, ...reasons[index] }));
+      return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+    })(),
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(8));
+    // An empty string says why it is closed, and doesn't invite a click.
+    const row = sideBySideRows(canvasElement)[8];
+    await expect(within(row).getByText("Locked")).toBeVisible();
+    await expect(within(row).queryByText("Click to translate")).toBeNull();
   },
 };
 
@@ -812,25 +851,4 @@ export const PeopleOnStringsComfortable: Story = {
 export const PeopleOnStringsCompact: Story = {
   args: sideBySideArgs,
   decorators: [withPeople("compact")],
-};
-
-const mockState = (() => {
-  const state = createSideBySideState();
-  const patch: Record<number, object> = {
-    1: { isLocked: true },
-    3: { sourceReviewPending: true },
-    5: { isLocked: true },
-    7: { outsideTask: true },
-    8: { isLocked: true },
-  };
-  const segments = state.segments.map((segment, i) => ({ ...segment, ...patch[i] }));
-  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
-})();
-export const LockMock: Story = {
-  args: {
-    ...sideBySideArgs,
-    initialState: mockState,
-    review: { ...sideBySideArgs.review, onSetLocked: fn() },
-  },
-  decorators: CompactDensity.decorators,
 };

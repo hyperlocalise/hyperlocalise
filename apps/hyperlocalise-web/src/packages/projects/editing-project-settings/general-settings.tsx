@@ -12,16 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import type { ReactNode } from "react";
 import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { LockedIcon, LockedNote } from "@/components/ui/locked";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
@@ -66,26 +66,33 @@ export function GeneralSettings({
           title={<FormattedMessage {...messages.generalTitle} />}
           description={<FormattedMessage {...messages.generalDescription} />}
         />
-        {!metadataEditable ? (
-          <LockedNote kind="view-only" title="Name and description are view only.">
-            They come from Crowdin. Change them there, and they update here.
+        {metadataEditable ? null : (
+          <LockedNote
+            kind="viewOnly"
+            title={<FormattedMessage {...messages.nameAndDescriptionViewOnly} />}
+          >
+            <FormattedMessage {...messages.changeInTms} />
           </LockedNote>
-        ) : null}
+        )}
         <Field density="compact">
           <FieldLabel htmlFor="project-name">
             <FormattedMessage {...messages.nameLabel} />
-            {!metadataEditable ? <LockedIcon kind="view-only" className="size-3.5" /> : null}
+            {metadataEditable ? null : <LockedIcon kind="viewOnly" size="sm" />}
           </FieldLabel>
           <Row spacing="1u" alignY="center" width="auto">
             {icon}
-            {!metadataEditable ? <PlainValue>{values.name}</PlainValue> : (
-            <Input
-              id="project-name"
-              value={values.name}
-              disabled={isSaving || !metadataEditable}
-              onChange={(event) => onChange("name", event.target.value)}
-              aria-invalid={Boolean(errors.name)}
-            />
+            {metadataEditable ? (
+              <Input
+                id="project-name"
+                value={values.name}
+                disabled={isSaving}
+                onChange={(event) => onChange("name", event.target.value)}
+                aria-invalid={Boolean(errors.name)}
+              />
+            ) : (
+              <Text size="small" weight="medium" wrapStyle="pretty">
+                {values.name}
+              </Text>
             )}
           </Row>
           <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
@@ -111,17 +118,21 @@ export function GeneralSettings({
         <Field density="compact">
           <FieldLabel htmlFor="project-description">
             <FormattedMessage {...messages.descriptionLabel} />
-            {!metadataEditable ? <LockedIcon kind="view-only" className="size-3.5" /> : null}
+            {metadataEditable ? null : <LockedIcon kind="viewOnly" size="sm" />}
           </FieldLabel>
-          {!metadataEditable ? <PlainValue>{values.description}</PlainValue> : (
-          <Textarea
-            id="project-description"
-            value={values.description}
-            disabled={isSaving || !metadataEditable}
-            onChange={(event) => onChange("description", event.target.value)}
-            aria-invalid={Boolean(errors.description)}
-            minHeight="medium"
-          />
+          {metadataEditable ? (
+            <Textarea
+              id="project-description"
+              value={values.description}
+              disabled={isSaving}
+              onChange={(event) => onChange("description", event.target.value)}
+              aria-invalid={Boolean(errors.description)}
+              minHeight="medium"
+            />
+          ) : (
+            <Text size="small" weight="medium" wrapStyle="pretty">
+              {values.description}
+            </Text>
           )}
           <FieldDescription>
             <FormattedMessage {...messages.descriptionHelp} />
