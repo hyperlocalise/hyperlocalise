@@ -16,6 +16,7 @@ import { KeyIcon, PlugIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
+import { siCrowdin } from "simple-icons";
 
 import { tmsUserConnectCtaQueryKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -23,9 +24,8 @@ import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { apiClient } from "@/lib/api-client-instance";
-import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import { crowdinUserPatConnectDialogMessages } from "./crowdin-user-pat-connect-dialog.messages";
 
@@ -120,7 +120,7 @@ export function CrowdinUserPatConnectDialog({
       size="lg"
       title={
         <Row tagName="span" spacing="1u" alignY="center" width="auto">
-          <IntegrationLogo src={getTmsProviderBranding("crowdin").logo} />
+          <SimpleBrandIcon icon={siCrowdin} colored />
           <FormattedMessage
             {...crowdinUserPatConnectDialogMessages.title}
             values={{ provider: providerDisplayName }}
