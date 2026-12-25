@@ -48,6 +48,8 @@ describe("video refinement instructions", () => {
   });
   it("formats finite, negative, and unknown playback times", () => {
     expect(videoTimecode(65.5)).toBe("01:05.5");
+    expect(videoTimecode(1.4)).toBe("00:01.4");
+    expect(videoTimecode(59.99)).toBe("00:59.9");
     expect(videoTimecode(-2)).toBe("00:00.0");
     expect(videoTimecode(Infinity)).toBe("00:00.0");
   });

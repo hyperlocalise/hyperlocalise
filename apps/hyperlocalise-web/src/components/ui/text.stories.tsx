@@ -229,7 +229,7 @@ export const Numbers: Story = {
 export const LongWords: Story = {
   render: () => (
     <div className="w-40">
-      <Text breakBehavior="all" font="mono" size="xsmall">
+      <Text breakBehavior="anywhere" font="mono" size="xsmall">
         3f786850e387550fdab836ed7e6dc881de23001b
       </Text>
       <Text breakBehavior="word" size="small">

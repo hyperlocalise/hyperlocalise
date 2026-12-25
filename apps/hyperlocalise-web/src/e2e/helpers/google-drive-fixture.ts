@@ -194,15 +194,15 @@ export async function renewDriveToken(identity: EmulatorIdentity, account: Drive
   await control("PUT", account, "/token", { token: await connectedToken(identity) });
 }
 
-/** Opens Google Drive's row on the Integrations page, with the browser of the person's drive. */
+/** Opens Google Drive's settings on the Integrations page, with the browser of the person's drive. */
 export async function openDriveSettings(page: Page, identity: EmulatorIdentity) {
   await openIntegrations(page, identity);
-  const { row, manage } = driveRow(page);
+  const { settings, manage } = driveRow(page);
   await manage.click(UI_WAIT);
-  await row
+  await settings
     .getByText(uiText(folderMessages.browseFoldersTitle), { exact: true })
     .waitFor({ state: "visible", ...UI_WAIT });
-  return row;
+  return settings;
 }
 
 /** A person with Google Drive connected without the page, and a folder of it added to the workspace. */

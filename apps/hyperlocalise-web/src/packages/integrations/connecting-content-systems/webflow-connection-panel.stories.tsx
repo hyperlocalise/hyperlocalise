@@ -66,12 +66,15 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connection: null },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.type(await canvas.findByLabelText("Site API token"), "example-token");
-    await userEvent.click(canvas.getByRole("button", { name: "Test token" }));
-    await userEvent.click(await canvas.findByRole("checkbox", { name: /Help articles/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save connection" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    // Opening moves focus into the sheet. Typing before that loses letters on a slow computer.
+    const sheet = await screen.findByRole("dialog", { name: "Webflow" });
+    await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
+    await userEvent.type(await screen.findByLabelText("Site API token"), "example-token");
+    await userEvent.click(screen.getByRole("button", { name: "Test token" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Help articles/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save connection" }));
     await expect(args.onSave).toHaveBeenCalledWith({
       displayName: "Webflow",
       siteId: "site_acme",
@@ -82,12 +85,12 @@ export const NotConnected: Story = {
 };
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Test token" }));
-    await expect(await canvas.findByRole("checkbox", { name: /Blog posts/ })).toBeChecked();
-    await expect(canvas.getByRole("checkbox", { name: /Help articles/ })).not.toBeChecked();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Token …wxyz")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Test token" }));
+    await expect(await screen.findByRole("checkbox", { name: /Blog posts/ })).toBeChecked();
+    await expect(screen.getByRole("checkbox", { name: /Help articles/ })).not.toBeChecked();
   },
 };
 
@@ -100,10 +103,10 @@ export const TokenRejected: Story = {
       scopes: { sitesRead: false },
     })),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Test token" }));
-    await expect(await canvas.findByRole("alert")).toBeInTheDocument();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Test token" }));
+    await expect(await screen.findByRole("alert")).toBeInTheDocument();
   },
 };
 
@@ -115,27 +118,27 @@ export const InvalidToken: Story = {
       validationMessage: "Invalid or expired Webflow token.",
     },
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() =>
-      expect(canvas.getByText("Invalid or expired Webflow token.")).toBeVisible(),
+      expect(screen.getByText("Invalid or expired Webflow token.")).toBeVisible(),
     );
   },
 };
 
 export const ReadOnly: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    await waitFor(() => expect(screen.getByText("Token …wxyz")).toBeVisible());
   },
 };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     const question = await screen.findByRole("alertdialog", {
       name: "Disconnect Acme marketing site?",
     });
@@ -150,9 +153,9 @@ export const DisconnectFailed: Story = {
       throw new Error("An automation still uses it.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Webflow" }));
     await expect(await screen.findByText(/An automation still uses it/)).toBeInTheDocument();
   },

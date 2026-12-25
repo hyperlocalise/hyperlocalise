@@ -183,7 +183,6 @@ const meta = {
   args: {
     organizationSlug: "acme",
     memoryId,
-    canManageMemories: true,
   },
 } satisfies Meta<typeof TranslationMemoryDetailPageContent>;
 
@@ -569,7 +568,6 @@ export const Empty: Story = {
 export const ProviderReadOnly: Story = {
   args: {
     memoryId: providerMemoryFixture.id,
-    canManageMemories: true,
   },
   parameters: createDetailStoryParameters({
     memory: providerMemoryFixture,
@@ -585,10 +583,68 @@ export const ProviderReadOnly: Story = {
   },
 };
 
-export const ReadOnlyMember: Story = {
-  args: {
-    canManageMemories: false,
+const liveMemoryFixture = createMemory({
+  ...providerMemoryFixture,
+  id: "crowdin:tm:42",
+  name: "Crowdin storefront",
+  externalProviderKind: "crowdin",
+  externalUrl: "https://crowdin.example/tm/42",
+  syncState: null,
+});
+const liveStoryParameters = createDetailStoryParameters({ memory: liveMemoryFixture });
+
+export const LiveProviderMemory: Story = {
+  args: { memoryId: liveMemoryFixture.id },
+  parameters: liveStoryParameters,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Synced")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open in Crowdin" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    await expect(canvas.getByText("The entries stay in Crowdin")).toBeInTheDocument();
   },
+};
+
+export const ProviderConnectionExpired: Story = {
+  args: { memoryId: liveMemoryFixture.id, canManageIntegrations: true },
+  parameters: {
+    ...liveStoryParameters,
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/translation-memories/:memoryId", () =>
+          HttpResponse.json(
+            { error: "crowdin_auth_invalid", message: "Reconnect Crowdin" },
+            { status: 409 },
+          ),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Sign-in expired")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Reconnect" })).toBeInTheDocument();
+  },
+};
+
+export const StoredProviderSyncFailed: Story = {
+  args: { memoryId: providerMemoryFixture.id },
+  parameters: createDetailStoryParameters({
+    memory: {
+      ...providerMemoryFixture,
+      syncState: "error",
+      lastSyncedAt: "2026-06-05T16:12:00.000Z",
+      lastSyncErrorAt: "2026-06-07T10:00:00.000Z",
+      lastSyncErrorMessage: "Phrase refused the export of this memory.",
+    },
+  }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Phrase refused the export of this memory/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+  },
+};
+
+export const ReadOnlyMember: Story = {
   parameters: createDetailStoryParameters({
     memory: createMemory({
       capabilities: {

@@ -13,7 +13,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CaretDownIcon, TrashIcon, KeyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, KeyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -41,6 +40,8 @@ import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 
 import { tmsProviderCredentialPanelMessages } from "./tms-provider-credential-panel.messages";
 import { translationSystemsListMessages } from "./translation-systems-list.messages";
@@ -354,23 +355,14 @@ export function TmsProviderCredentialPanel({
         }}
       >
         {isOAuthProvider && isOAuthConnected ? (
-          <Box
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            padding="2u"
-            textSize="small"
-            display="flex"
-            flexDirection="column"
-            spacing="1u"
-          >
-            <Text weight="medium" tone="content" size="inherit">
+          <Rows spacing="0.5u">
+            <Text weight="medium" tone="content" size="small">
               <FormattedMessage
                 {...tmsProviderCredentialPanelMessages.oauthConnectedTitle}
                 values={{ providerName }}
               />
             </Text>
-            <Text size="small" tone="subtle" lineHeight="loose">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...tmsProviderCredentialPanelMessages.oauthConnectedDescription}
                 values={{ providerName }}
@@ -383,30 +375,21 @@ export function TmsProviderCredentialPanel({
                 })}
               </Text>
             ) : null}
-          </Box>
+          </Rows>
         ) : null}
 
         {isPatConnected ? (
-          <Box
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            padding="2u"
-            textSize="small"
-            display="flex"
-            flexDirection="column"
-            spacing="1u"
-          >
-            <Text weight="medium" tone="content" size="inherit">
+          <Rows spacing="0.5u">
+            <Text weight="medium" tone="content" size="small">
               <FormattedMessage
                 {...tmsProviderCredentialPanelMessages.patConnectedTitle}
                 values={{ providerName }}
               />
             </Text>
-            <Text size="small" tone="subtle" lineHeight="loose">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...tmsProviderCredentialPanelMessages.patConnectedDescription} />
             </Text>
-          </Box>
+          </Rows>
         ) : null}
 
         {isCrowdin ? (
@@ -594,28 +577,26 @@ export function TmsProviderCredentialPanel({
           </Collapsible>
         ) : null}
 
-        <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
-          {credential ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onDisconnect}
-              disabled={isDisconnecting}
-            >
-              <TrashIcon />
-              {intl.formatMessage(tmsProviderCredentialPanelMessages.disconnect)}
-            </Button>
-          ) : (
-            <Box />
-          )}
+        <PanelActions
+          disconnect={
+            credential ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onDisconnect}
+                disabled={isDisconnecting}
+              >
+                {intl.formatMessage(tmsProviderCredentialPanelMessages.disconnect)}
+              </Button>
+            ) : null
+          }
+        >
           <Button
             type="submit"
             pending={save.isPending}
             done={done.labelAt()}
             pendingLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.saving)}
             disabled={!canSubmit}
-            width="full-on-mobile"
-            selfAlign="end"
           >
             <FloppyDiskIcon data-icon="inline-start" />
             {isCrowdinPatMode
@@ -640,7 +621,7 @@ export function TmsProviderCredentialPanel({
                       })
                 : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
           </Button>
-        </Row>
+        </PanelActions>
       </form>
       {failure.notice}
     </Rows>

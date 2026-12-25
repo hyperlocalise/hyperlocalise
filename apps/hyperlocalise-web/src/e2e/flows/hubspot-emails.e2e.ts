@@ -613,9 +613,9 @@ describe("HubSpot emails", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = hubspotRow(page);
+      const { settings, connect, manage } = hubspotRow(page);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

@@ -167,9 +167,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     listing([webConnection]);
     fireEvent.click(save);
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Added"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Added")).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "Website", serverUrl: "https://git.acme.example", accessToken: "glpat-secret" },
@@ -222,9 +220,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     listing([webConnection]);
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Added"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Added")).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "", serverUrl: "https://gitlab.com", accessToken: "glpat-secret" },
@@ -337,9 +333,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     const code = await screen.findByRole("listitem", { name: "Code" });
     fireEvent.click(within(code).getByRole("button", { name: "Use for chat and automations" }));
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.defaultPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: codeConnection.id },
     });
@@ -369,9 +363,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(save);
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: webConnection.id },
       json: { name: "Web", serverUrl: "https://git.acme.example", accessToken: "glpat-new" },
@@ -400,9 +392,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     // The host is never stored as a name.
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: unnamed.id },
@@ -474,9 +464,7 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     await screen.findByText(/The connection is working/);
     expect(mocks.checkGet).toHaveBeenCalledTimes(1);
 
@@ -611,16 +599,18 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     renderPanel();
     expect(await screen.findByText("Connected")).toBeTruthy();
     await openRow();
-    expect(await screen.findByText("Key refused")).toBeTruthy();
+    const settings = screen.getByRole("dialog");
+    expect(await within(settings).findByText("Key refused")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
-    expect(screen.getByText("Key refused")).toBeTruthy();
+    fireEvent.click(within(settings).getByRole("button", { name: "Close" }));
+    const row = within(screen.getByTestId("integration-row"));
+    expect(row.getByText("Key refused")).toBeTruthy();
 
     mocks.checkGet.mockImplementation(async () =>
       Response.json({ working: true, abilities: null, readsProjects: true }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
-    expect(await screen.findByText("Connected")).toBeTruthy();
+    fireEvent.click(row.getByRole("button", { name: "Reconnect" }));
+    expect(await row.findByText("Connected")).toBeTruthy();
     expect(mocks.checkGet).toHaveBeenCalledTimes(2);
   });
 });

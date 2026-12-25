@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, screen } from "storybook/test";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -67,12 +67,12 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Add connection" }));
-    await userEvent.type(canvas.getByLabelText("Key"), "new-key");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add connection" }));
+    await userEvent.type(screen.getByLabelText("Key"), "new-key");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onAdd).toHaveBeenCalledWith({ displayName: "", key: "new-key" });
-    await expect(await canvas.findByRole("button", { name: "Add connection" })).toBeEnabled();
+    await expect(await screen.findByRole("button", { name: "Add connection" })).toBeEnabled();
   },
 };

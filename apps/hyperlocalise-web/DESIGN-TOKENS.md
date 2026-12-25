@@ -42,6 +42,8 @@ and 900–1000 are text. Semantic tokens follow those roles.
 5. Pick a color by meaning, not by hue. A failed job is `destructive` because it failed,
    not because it should look red.
 
+`hyperlocalise/semantic-colors` checks rules 1, 2 and 4.
+
 ## Neutral tokens
 
 ### Surfaces

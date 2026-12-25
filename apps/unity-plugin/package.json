@@ -1,0 +1,18 @@
+{
+  "name": "com.hyperlocalise.unity",
+  "version": "0.1.0",
+  "displayName": "Hyperlocalise",
+  "description": "Send the text of your String Tables to Hyperlocalise and bring translations back, from the Unity Editor.",
+  "unity": "2021.3",
+  "documentationUrl": "https://docs.hyperlocalise.com/platform/developers/unity-plugin",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.localization": "1.4.5",
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "keywords": ["localization", "translation", "i18n"],
+  "author": {
+    "name": "Hyperlocalise",
+    "url": "https://www.hyperlocalise.com"
+  }
+}

@@ -13,11 +13,12 @@
 "use client";
 
 import { useMemo } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { BrandLogomark } from "@/components/brand/brand-logomark";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { createApiClient } from "@/lib/api-client";
 import { resolveTmsIntegrationConfigs } from "@/lib/integrations/workspace-integrations";
@@ -116,7 +117,7 @@ export function WorkspaceTranslationSystemsList({
         kind: "native",
         name,
         detail,
-        logo: <Image src={config.logo} alt="" width={30} height={30} />,
+        logo: <BrandLogomark alt="" width={20} height={20} />,
       };
     }
     const kind = config.providerKind;
@@ -126,9 +127,9 @@ export function WorkspaceTranslationSystemsList({
       name,
       detail,
       logo: config.icon ? (
-        <SimpleBrandIcon icon={config.icon} colored={Boolean(credential) && !config.comingSoon} />
+        <SimpleBrandIcon icon={config.icon} colored />
       ) : (
-        <Image src={config.logo} alt="" width={30} height={30} />
+        <IntegrationLogo src={config.logo} />
       ),
       comingSoon: config.comingSoon,
       credential,

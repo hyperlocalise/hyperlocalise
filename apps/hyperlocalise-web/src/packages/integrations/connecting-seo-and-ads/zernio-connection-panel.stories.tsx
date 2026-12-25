@@ -41,22 +41,22 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connections: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Enter a Zernio API key.");
-    await userEvent.type(canvas.getByLabelText("API key"), " new-key ");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Enter a Zernio API key.");
+    await userEvent.type(screen.getByLabelText("API key"), " new-key ");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onAdd).toHaveBeenCalledWith({ displayName: "Zernio", apiKey: "new-key" });
   },
 };
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("API key ending in wxyz")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Add connection" }));
-    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("API key ending in wxyz")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Add connection" }));
+    await expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
   },
 };
 
@@ -64,9 +64,9 @@ export const ReadOnly: Story = { args: { canManage: false } };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Marketing team" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Marketing team" }));
     const question = await screen.findByRole("alertdialog", { name: "Disconnect Marketing team?" });
     await userEvent.click(within(question).getByRole("button", { name: "Disconnect Zernio" }));
     await waitFor(() => expect(args.onDisconnect).toHaveBeenCalledWith("1"));
@@ -79,9 +79,9 @@ export const DisconnectFailed: Story = {
       throw new Error("An automation still uses it.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Marketing team" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Marketing team" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Zernio" }));
     await expect(await screen.findByText(/An automation still uses it/)).toBeInTheDocument();
   },

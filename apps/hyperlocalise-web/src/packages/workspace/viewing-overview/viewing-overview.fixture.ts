@@ -29,6 +29,10 @@ export const overviewLinksFixture: OverviewLinks = {
   createProject: "/org/acme/projects?create=1",
   inviteTeammates: "/org/acme/settings/members",
   files: (projectId) => `/org/acme/projects/${projectId}/files`,
+  sync: (projectId) => `/org/acme/projects/${projectId}/sync`,
+  newJob: (projectId) => `/org/acme/projects/${projectId}/jobs?create=1`,
+  importMemory: "/org/acme/translation-memories?create=1",
+  importGlossary: "/org/acme/glossaries?create=1",
 };
 
 export const overviewJobNamesFixture: OverviewJobNames = {
@@ -280,7 +284,16 @@ export const overviewSummaryFixture: OverviewSummary = {
   connected: { openJobCount: 2, projectIds: ["project_docs"], nextDueAt: null },
   projectIds: ["project_website", "project_mobile", "project_docs"],
   projectCount: 3,
-  setup: { hasProject: true, hasContent: true, hasTeammates: true },
+  setup: {
+    hasProject: true,
+    hasContent: true,
+    hasTeammates: true,
+    fileCount: 24,
+    hasLanguageAssets: true,
+    hasJob: true,
+    hasDelivery: true,
+    isNew: false,
+  },
   failedAutomations: 0,
   resolvedIssues: 3,
 };
@@ -317,6 +330,7 @@ export const overviewDefaultStateFixture: OverviewAdaptiveState = {
     work: { openJobCount: 6, projectCount: 2, nextDueAt: at("2026-03-20T17:00:00") },
     attentionFailed: false,
   },
+  getStarted: null,
   now: OVERVIEW_FIXTURE_NOW,
   summary: overviewSummaryFixture,
   personal: { data: undefined, isLoading: false, isError: false },
@@ -467,14 +481,20 @@ export const overviewPersonalStateFixture: OverviewAdaptiveState = {
 
 export const overviewSetupStateFixture: OverviewAdaptiveState = {
   ...overviewDefaultStateFixture,
-  mode: {
-    kind: "setup",
+  mode: { kind: "setup" },
+  getStarted: {
     steps: [
       { id: "project", done: false },
       { id: "content", done: false },
+      { id: "languageAssets", done: false },
+      { id: "job", done: false },
       { id: "teammates", done: false },
+      { id: "delivery", done: false },
     ],
+    nextStep: "project",
+    isBlank: true,
     firstProjectId: null,
+    fileCount: 0,
   },
   summary: {
     ...overviewSummaryFixture,
@@ -482,10 +502,58 @@ export const overviewSetupStateFixture: OverviewAdaptiveState = {
     connected: { openJobCount: 0, projectIds: [], nextDueAt: null },
     projectIds: [],
     projectCount: 0,
-    setup: { hasProject: false, hasContent: false, hasTeammates: false },
+    setup: {
+      hasProject: false,
+      hasContent: false,
+      hasTeammates: false,
+      fileCount: 0,
+      hasLanguageAssets: false,
+      hasJob: false,
+      hasDelivery: false,
+      isNew: true,
+    },
     resolvedIssues: 0,
   },
   progressByProjectId: new Map(),
+};
+
+/** A new workspace with its first content: nothing translated yet. */
+export const overviewGettingStartedStateFixture: OverviewAdaptiveState = {
+  ...overviewSetupStateFixture,
+  mode: {
+    kind: "default",
+    work: { openJobCount: 0, projectCount: 1, nextDueAt: null },
+    attentionFailed: false,
+  },
+  getStarted: {
+    steps: [
+      { id: "project", done: true },
+      { id: "content", done: true },
+      { id: "languageAssets", done: false },
+      { id: "job", done: false },
+      { id: "teammates", done: false },
+      { id: "delivery", done: false },
+    ],
+    nextStep: "languageAssets",
+    isBlank: false,
+    firstProjectId: "project_website",
+    fileCount: 3,
+  },
+};
+
+/** What a workspace has right after its first upload. */
+export const overviewGettingStartedSnapshotFixture: WorkspaceOverviewSnapshot = {
+  ...overviewEmptyFixture,
+  projects: overviewFixture.projects.slice(0, 1).map((project) => ({
+    ...project,
+    latestJobTitle: null,
+    latestJobAt: null,
+    openCount: 0,
+    failedCount: 0,
+    nextDueAt: null,
+    dueAt: null,
+    deliveryFailed: false,
+  })),
 };
 
 export const overviewCaughtUpStateFixture: OverviewAdaptiveState = {

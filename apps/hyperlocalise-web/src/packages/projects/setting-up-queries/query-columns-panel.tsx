@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
+import { List, ListItem } from "@/components/ui/list";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -26,7 +29,6 @@ import {
   EyeSlashIcon,
   PencilSimpleIcon,
   PlusIcon,
-  TableIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -44,7 +46,6 @@ import {
   canDeleteIssueSheetColumn,
   isIssueSheetProtectedColumnKey,
 } from "@/lib/projects/issue-sheet/issue-sheet-column-guards";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 import {
   ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS,
   type IssueSheetColumn,
@@ -187,17 +188,9 @@ export function QueryColumnsPanel({
     const removedMark = removedColumn.markAt(column.id);
 
     return (
-      <Box
-        tagName="li"
-        key={column.id}
-        display="flex"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="1u"
-        paddingY="1.5u"
-      >
-        <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <ListItem key={column.id}>
+        <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
+          <Box display="flex" alignY="center" spacing="1u" minWidth="0" flexSize="grow">
             {deletable ? (
               <IssueColumnIconPicker
                 value={column.icon}
@@ -208,108 +201,105 @@ export function QueryColumnsPanel({
             ) : (
               <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
             )}
-            <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
-              {column.label}
-            </TypographyP>
-            <Badge variant="outline">
-              {deletable ? (
-                <FormattedMessage {...messages.customBadge} />
-              ) : (
-                <FormattedMessage {...messages.builtInBadge} />
-              )}
-            </Badge>
-            <Badge variant="secondary">
-              <IssueColumnTypeIcon type={column.type} />
-              {columnTypeLabel(intl, column.type)}
-            </Badge>
-            {column.hidden ? (
-              <Badge variant="outline">
-                <FormattedMessage {...messages.hide} />
+            <Row
+              spacing="1u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+              minWidth="0"
+            >
+              <TypographyP
+                lineClamp={2}
+                breakBehavior="word"
+                size="small"
+                weight="medium"
+                tone="content"
+              >
+                {column.label}
+              </TypographyP>
+              <Badge variant="secondary">
+                <IssueColumnTypeIcon type={column.type} />
+                {columnTypeLabel(intl, column.type)}
               </Badge>
-            ) : null}
-            {removedMark ?? done.markAt(column.id)}
-          </Row>
-          <TypographyP lineClamp={1} size="xsmall" tone="subtle">
-            {column.key}
-          </TypographyP>
-        </Box>
-        {removedMark ? null : (
-          <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={isBusy || !canMoveUp}
-              aria-label={intl.formatMessage(messages.moveUp)}
-              onClick={() => moveColumn(column, group, -1)}
-            >
-              <CaretUpIcon />
-            </Button>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={isBusy || !canMoveDown}
-              aria-label={intl.formatMessage(messages.moveDown)}
-              onClick={() => moveColumn(column, group, 1)}
-            >
-              <CaretDownIcon />
-            </Button>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={isBusy}
-              aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
-              onClick={() => change.start({ columnId: column.id, hidden: !column.hidden })}
-            >
-              {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={isBusy}
-              aria-label={intl.formatMessage(messages.editColumn, { column: column.label })}
-              onClick={() => {
-                setEdited({ column, opened: (edited?.opened ?? 0) + 1 });
-                setEditOpen(true);
-              }}
-            >
-              <PencilSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.edit} />
-            </Button>
-            {deletable ? (
+              {column.hidden ? (
+                <Badge variant="outline">
+                  <EyeSlashIcon />
+                  <FormattedMessage {...messages.hiddenBadge} />
+                </Badge>
+              ) : null}
+              {removedMark ?? done.markAt(column.id)}
+            </Row>
+          </Box>
+          {removedMark ? null : (
+            <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={isBusy || !canMoveUp}
+                aria-label={intl.formatMessage(messages.moveUp)}
+                onClick={() => moveColumn(column, group, -1)}
+              >
+                <CaretUpIcon />
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={isBusy || !canMoveDown}
+                aria-label={intl.formatMessage(messages.moveDown)}
+                onClick={() => moveColumn(column, group, 1)}
+              >
+                <CaretDownIcon />
+              </Button>
               <Button
                 type="button"
                 size="icon-sm"
                 variant="ghost"
                 disabled={isBusy}
-                aria-label={intl.formatMessage(messages.delete)}
-                onClick={() => setDeleteColumn(column)}
+                aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
+                onClick={() => change.start({ columnId: column.id, hidden: !column.hidden })}
               >
-                <TrashIcon />
+                {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
               </Button>
-            ) : null}
-          </Row>
-        )}
-      </Box>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={isBusy}
+                aria-label={intl.formatMessage(messages.editColumn, { column: column.label })}
+                onClick={() => {
+                  setEdited({ column, opened: (edited?.opened ?? 0) + 1 });
+                  setEditOpen(true);
+                }}
+              >
+                <PencilSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.edit} />
+              </Button>
+              {deletable ? (
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={isBusy}
+                  aria-label={intl.formatMessage(messages.delete)}
+                  onClick={() => setDeleteColumn(column)}
+                >
+                  <TrashIcon />
+                </Button>
+              ) : null}
+            </Row>
+          )}
+        </Box>
+      </ListItem>
     );
   }
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={TableIcon}
-        tone="dew"
+    <Rows spacing="4u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         actions={
@@ -337,66 +327,40 @@ export function QueryColumnsPanel({
       ) : null}
 
       {loadedColumns && !isError ? (
-        <Box display="grid" spacing="3u">
-          <Rows spacing="1u">
-            <Rows spacing="0.5u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.systemTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.systemDescription} />
-              </TypographyP>
-            </Rows>
-            <Rows tagName="ul" role="list" spacing="0" dividers>
+        <>
+          <Section
+            title={<FormattedMessage {...messages.systemTitle} />}
+            description={<FormattedMessage {...messages.systemDescription} />}
+          >
+            <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <Box
-                  tagName="li"
-                  key={field.key}
-                  display="flex"
-                  alignX="spaceBetween"
-                  alignY="center"
-                  spacing="1u"
-                  paddingY="1.5u"
-                >
-                  <TypographyP size="small" tone="content">
-                    {field.label}
-                  </TypographyP>
-                  <Badge variant="outline">
-                    <FormattedMessage {...messages.builtInBadge} />
-                  </Badge>
-                </Box>
+                <Badge key={field.key} variant="outline">
+                  {field.label}
+                </Badge>
               ))}
-            </Rows>
-          </Rows>
+            </Row>
+          </Section>
 
-          <Rows spacing="0.5u">
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.builtInTitle} />
-            </TypographyP>
-            <Rows tagName="ul" role="list" spacing="0" dividers>
-              {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
-            </Rows>
-          </Rows>
+          {builtInColumns.length > 0 ? (
+            <Section title={<FormattedMessage {...messages.builtInTitle} />}>
+              <List variant="divided">
+                {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
+              </List>
+            </Section>
+          ) : null}
 
-          <Box>
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.customTitle} />
-            </TypographyP>
+          <Section title={<FormattedMessage {...messages.customTitle} />}>
             {removedColumn.rows.length === 0 ? (
-              <Box paddingTop="1u">
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.emptyCustom} />
-                </TypographyP>
-              </Box>
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...messages.emptyCustom} />
+              </TypographyP>
             ) : (
-              <Box paddingTop="0.5u">
-                <Rows tagName="ul" role="list" spacing="0" dividers>
-                  {removedColumn.rows.map((column) => renderColumnRow(column, customColumns))}
-                </Rows>
-              </Box>
+              <List variant="divided">
+                {removedColumn.rows.map((column) => renderColumnRow(column, customColumns))}
+              </List>
             )}
-          </Box>
-        </Box>
+          </Section>
+        </>
       ) : null}
 
       {renderCreateDialog({
@@ -445,6 +409,6 @@ export function QueryColumnsPanel({
           }
         }}
       />
-    </Box>
+    </Rows>
   );
 }

@@ -27,6 +27,7 @@ import {
   OVERVIEW_ASSIGNMENT_LIMIT,
   OVERVIEW_COMPLETION_PROJECT_LIMIT,
   completedLanguageCount,
+  resolveGetStarted,
   mergeOverviewRisks,
   mergeOverviewWork,
   resolveOverviewClear,
@@ -107,6 +108,7 @@ export function useOverviewAdaptiveState({
   metricsQuery,
   liveProjectsQuery,
   previewProjectIds,
+  getStartedMarks,
 }: {
   organizationSlug: string;
   viewer: OverviewViewer;
@@ -115,6 +117,8 @@ export function useOverviewAdaptiveState({
   metricsQuery: UseQueryResult<WorkspaceOverviewSnapshot["metrics"]>;
   liveProjectsQuery: OverviewLoadable<{ id: string }[]>;
   previewProjectIds: readonly string[];
+  /** What the account remembers about Get started, or null while the account loads. */
+  getStartedMarks: { isHidden: boolean; hasDownloaded: boolean } | null;
 }): OverviewAdaptiveState {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -291,9 +295,19 @@ export function useOverviewAdaptiveState({
     progressIds.map((projectId, index) => [projectId, progressState(progressQueries[index]!)]),
   );
 
+  const getStarted =
+    summaryQuery.data && getStartedMarks && !getStartedMarks.isHidden
+      ? resolveGetStarted(summaryQuery.data, liveProjectsQuery, viewer, getStartedMarks)
+      : null;
+
   const mode = resolveOverviewMode({
     viewer,
-    summary: toLoadable(summaryQuery),
+    summary: {
+      ...toLoadable(summaryQuery),
+      // Hidden steps must not show for a moment, nor an empty page before the steps do.
+      isLoading: summaryQuery.isLoading || getStartedMarks === null,
+    },
+    getStarted,
     liveProjects: liveProjectsQuery,
     work,
     risks,
@@ -313,6 +327,7 @@ export function useOverviewAdaptiveState({
 
   return {
     mode,
+    getStarted,
     now,
     summary: summaryQuery.data,
     personal: toLoadable(personalQuery),

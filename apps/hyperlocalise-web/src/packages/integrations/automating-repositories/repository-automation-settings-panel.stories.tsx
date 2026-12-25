@@ -76,17 +76,17 @@ export const NothingOn: Story = {
 };
 
 export const EveryWeek: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await expect(args.onSave).toHaveBeenCalled();
   },
 };
 
 /** Nothing is sent until the form is right. */
 export const ProjectMissing: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: /^Pull translations/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("switch", { name: /^Pull translations/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
@@ -100,17 +100,17 @@ export const SaveRefused: Story = {
       );
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() =>
-      expect(canvas.getAllByText("This repository is archived.").length).toBeGreaterThan(1),
+      expect(screen.getAllByText("This repository is archived.").length).toBeGreaterThan(1),
     );
   },
 };
 
 export const Reset: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Reset settings" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Reset settings" }));
     const question = within(await screen.findByRole("alertdialog"));
     await userEvent.click(question.getByRole("button", { name: "Reset settings" }));
     await expect(args.onReset).toHaveBeenCalled();
@@ -125,8 +125,8 @@ export const Loading: Story = { args: { automation: null } };
 
 export const LoadFailed: Story = {
   args: { automation: null, loadError: new Error("Couldn't load the settings") },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await expect(args.onRetry).toHaveBeenCalled();
   },
 };

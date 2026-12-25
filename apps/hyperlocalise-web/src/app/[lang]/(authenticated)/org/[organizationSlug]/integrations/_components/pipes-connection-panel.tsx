@@ -133,7 +133,7 @@ export function PipesConnectionPanel({
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} />
         ) : summary?.icon ? (
-          <SimpleBrandIcon icon={summary.icon} colored={isConnected} />
+          <SimpleBrandIcon icon={summary.icon} colored />
         ) : null
       }
       isConnected={isConnected}

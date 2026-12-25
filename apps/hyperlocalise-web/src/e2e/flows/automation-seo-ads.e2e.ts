@@ -23,7 +23,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -154,11 +153,9 @@ describe("looking up keywords in an automation", () => {
 
       // An automation still uses the connection, so it stays.
       await openIntegrations(page, identity);
-      const row = apiKeyRow(page, "semrush");
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.manage) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await row
+      const { manage, settings } = apiKeyRow(page, "semrush");
+      await manage.click({ timeout: UI_TIMEOUT_MS });
+      await settings
         .getByRole("button", { name: uiText(disconnectMessages.label, { name: "Team Semrush" }) })
         .click();
       const question = page.getByRole("alertdialog");

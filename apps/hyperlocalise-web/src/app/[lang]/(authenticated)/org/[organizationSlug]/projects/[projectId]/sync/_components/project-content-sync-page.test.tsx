@@ -670,8 +670,13 @@ describe("ProjectContentSyncPage", () => {
   it("is read-only for people who cannot change project settings", async () => {
     renderPanel({ canManage: false });
 
-    expect(await screen.findByDisplayValue("locales")).toBeDisabled();
-    expect(screen.getByText("You can see these settings but not change them.")).toBeInTheDocument();
+    expect(await screen.findByText("locales")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("locales")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Ask an admin or localization manager to change this sync.", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync now" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(api.getConnections).not.toHaveBeenCalled();

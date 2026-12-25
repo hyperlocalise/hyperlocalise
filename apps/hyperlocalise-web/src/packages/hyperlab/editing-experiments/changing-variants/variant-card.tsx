@@ -292,7 +292,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 const removedMark = removedFlag.markAt(assignment.id);
                 return removedMark ? (
                   <Row key={assignment.id} spacing="1u" alignY="center" wrap="wrap">
-                    <Text size="small" weight="medium" breakBehavior="all">
+                    <Text size="small" weight="medium" breakBehavior="anywhere">
                       {name}
                     </Text>
                     {removedMark}

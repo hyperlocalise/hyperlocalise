@@ -12,11 +12,10 @@
  */
 "use client";
 
+import { EnvelopeIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { siGmail } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -87,8 +86,7 @@ export function EmailIntegrationRow({
     <IntegrationRow
       name={intl.formatMessage(emailIntegrationRowMessages.name)}
       description={description}
-      icon={<SimpleBrandIcon icon={siGmail} colored={hasAddress} />}
-      iconMuted={!hasAddress}
+      icon={<EnvelopeIcon size={20} />}
       state={emailAgent?.enabled ? "connected" : hasAddress ? "off" : null}
       action={action}
       failure={failure.notice}
@@ -101,28 +99,26 @@ export function EmailIntegrationRow({
       isLoading={isLoading}
     >
       <Rows spacing="2u">
-        <Box padding="1.5u" background="canvas" border="standard" borderRadius="standard">
-          <Columns spacing="1.5u" alignY="center" collapseBelow="small">
-            <Column width="fluid">
-              <TypographyP size="small" tone="subtle">
-                {intl.formatMessage(emailIntegrationRowMessages.panelInstructions)}
-              </TypographyP>
-            </Column>
-            <Column width="content">
-              <Row spacing="1u" alignY="center" width="auto">
-                {done.markAt()}
-                <Switch
-                  checked={emailAgent?.enabled ?? false}
-                  onCheckedChange={changeEnabled.start}
-                  aria-label={intl.formatMessage(
-                    emailIntegrationRowMessages.enableEmailAgentAriaLabel,
-                  )}
-                  disabled={isLoading || isError || changeEnabled.isPending || !canManage}
-                />
-              </Row>
-            </Column>
-          </Columns>
-        </Box>
+        <Columns spacing="1.5u" alignY="center" collapseBelow="small">
+          <Column width="fluid">
+            <TypographyP size="small" tone="subtle">
+              {intl.formatMessage(emailIntegrationRowMessages.panelInstructions)}
+            </TypographyP>
+          </Column>
+          <Column width="content">
+            <Row spacing="1u" alignY="center" width="auto">
+              {done.markAt()}
+              <Switch
+                checked={emailAgent?.enabled ?? false}
+                onCheckedChange={changeEnabled.start}
+                aria-label={intl.formatMessage(
+                  emailIntegrationRowMessages.enableEmailAgentAriaLabel,
+                )}
+                disabled={isLoading || isError || changeEnabled.isPending || !canManage}
+              />
+            </Row>
+          </Column>
+        </Columns>
 
         {isError ? (
           <TypographyP size="small" tone="critical">

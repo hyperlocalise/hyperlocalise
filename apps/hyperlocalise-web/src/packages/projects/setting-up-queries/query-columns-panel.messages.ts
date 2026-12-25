@@ -21,10 +21,14 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Heading for the project issue columns settings section",
   },
   description: {
-    defaultMessage:
-      "Configure fields shown on issues in this project. Hidden fields keep their values.",
-    id: "Nywsookzn6",
+    defaultMessage: "Hidden fields keep their values.",
+    id: "+PLELMEiHs",
     description: "Description for the project issue columns settings section",
+  },
+  hiddenBadge: {
+    defaultMessage: "Hidden",
+    id: "IcaWoIhYfu",
+    description: "Badge on a column that issues don't show",
   },
   systemTitle: {
     defaultMessage: "System",
@@ -32,8 +36,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Heading for core system issue fields",
   },
   systemDescription: {
-    defaultMessage: "These fields are always available on issues.",
-    id: "CE2lOIg1r+",
+    defaultMessage: "Always shown on issues.",
+    id: "E62dVua7fL",
     description: "Description for core system issue fields",
   },
   builtInTitle: {
@@ -45,16 +49,6 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     defaultMessage: "Custom",
     id: "pEbaKtKcj3",
     description: "Heading for user-created custom issue columns",
-  },
-  builtInBadge: {
-    defaultMessage: "Built-in",
-    id: "BoSN5gM5EB",
-    description: "Badge for built-in issue columns",
-  },
-  customBadge: {
-    defaultMessage: "Custom",
-    id: "JHFSIHw0S8",
-    description: "Badge for custom issue columns",
   },
   loading: {
     defaultMessage: "Loading columns...",

@@ -24,6 +24,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
 import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
@@ -262,7 +263,7 @@ describe("translated images", () => {
       });
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
-      await layers.getByLabel(uiPattern(imageViewerMessages.replacement)).fill("Abmelden");
+      await layers.getByLabel(uiPattern(imageTextListMessages.replacement)).fill("Abmelden");
       await button(page, generateImageMessages.saveRegenerate).click();
       await button(page.getByRole("dialog"), generateImageMessages.saveRegenerate).click();
 

@@ -22,8 +22,8 @@ export const projectPlaceholderPatternsSettingsMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Text that matches these regular expressions is treated as a placeholder in QA, the Content Editor, and translation jobs. Every file uses them unless it sets its own in its placeholder format.",
-    id: "1ErpByjCWP",
+      "Matching text counts as a placeholder, except in files with their own patterns.",
+    id: "jM+lemNM7L",
     description:
       "Description of the project settings section for default custom placeholder patterns",
   },
@@ -33,9 +33,8 @@ export const projectPlaceholderPatternsSettingsMessages = defineMessages({
     description: "Label for the project's custom placeholder patterns field",
   },
   hint: {
-    defaultMessage:
-      "One regular expression per line, up to {max}. Lookaround and backreferences are not supported.",
-    id: "IYooMMiRzo",
+    defaultMessage: "One regular expression per line, up to {max}.",
+    id: "lACSHpUxl6",
     description: "Help text under the project's custom placeholder patterns field",
   },
   loadFailed: {

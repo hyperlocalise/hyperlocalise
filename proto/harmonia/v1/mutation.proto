@@ -20,8 +20,8 @@ message Mutation {
   // Per-client counter (ClientInfo.client_id), increasing by one per
   // mutation.
   uint64 counter = 2;
-  // Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group,
-  // and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
+  // Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group
+  // without a base, and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
   int64 base_version = 3;
   // Offline edits keep the scope they were made in, so the server can check
   // access for each one when the queue is replayed.
@@ -56,6 +56,9 @@ message SaveTranslation {
   SaveGroup group = 5;
   // What the editor's checks said when the person saved.
   SaveQaReport qa = 6;
+  // The source text the person translated. When it is set and the source has
+  // changed since, the save is rejected with REJECT_REASON_SOURCE_CHANGED.
+  optional string base_source_text = 7;
 }
 
 // SaveGroup says which copies of a source string a save writes to.
@@ -66,6 +69,17 @@ message SaveGroup {
   repeated string source_paths = 2;
   // Narrows the save to these keys: the copies that share one translation.
   repeated string occurrence_ids = 3;
+  // What the person was shown. Without it the save goes over whatever the copies
+  // hold.
+  SaveGroupBase base = 4;
+}
+
+// SaveGroupBase is what the copies held when the person was shown them. A copy
+// that holds another text rejects the whole save with REJECT_REASON_CONFLICT,
+// and so does key_id's translation when the mutation's base_version is stale.
+message SaveGroupBase {
+  // Empty when no copy had a translation.
+  repeated string texts = 1;
 }
 
 message SaveQaReport {
@@ -87,6 +101,8 @@ message SetTranslationStatus {
   string key_id = 1;
   string locale = 2;
   TranslationStatus status = 3;
+  // As in SaveTranslation.
+  optional string base_source_text = 4;
 }
 
 message AddComment {
@@ -225,6 +241,9 @@ enum RejectReason {
   REJECT_REASON_INVALID_ARGUMENT = 5;
   // The row no longer exists.
   REJECT_REASON_NOT_FOUND = 6;
+  // The source text is no longer base_source_text. Only sent to clients that
+  // sent one.
+  REJECT_REASON_SOURCE_CHANGED = 7;
 }
 
 // Rejected means the mutation did not commit. Retrying it will not help; the
@@ -240,4 +259,8 @@ message Rejected {
   // Who wrote `current`, for the same choice. Empty when that was not a person
   // or they have set no name.
   string changed_by_name = 4;
+  // For a group save: how many of the copies hold a text the person was not
+  // shown, out of how many. `current` is the first of them.
+  int32 changed_copies = 5;
+  int32 copies = 6;
 }

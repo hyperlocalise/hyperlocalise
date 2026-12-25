@@ -25,7 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 
-import type { SyncContentLoad, SyncDraft } from "./content-sync";
+import type { SyncContentLoad, SyncDraft, SyncProvider } from "./content-sync";
 import { projectContentSyncPanelMessages as messages } from "./content-sync-panel.messages";
 import { syncForm, type SyncConnectionsLoad } from "./sync-form";
 import { SyncOptions, type RenderIntegrationsLink } from "./choosing-options/sync-options";
@@ -38,6 +38,7 @@ export function CreateSyncDialog({
   connections,
   content,
   draft,
+  startWith,
   renderIntegrationsLink,
   onDraftChange,
   onDirtyChange,
@@ -48,6 +49,8 @@ export function CreateSyncDialog({
   content: SyncContentLoad;
   /** What people chose so far, or null. */
   draft: SyncDraft | null;
+  /** The form starts with the first of these services that is set up. Every service by default. */
+  startWith?: readonly SyncProvider[];
   renderIntegrationsLink: RenderIntegrationsLink;
   onDraftChange: (draft: SyncDraft) => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -70,6 +73,7 @@ export function CreateSyncDialog({
     connections,
     content,
     canManage: true,
+    startWith,
     onDraftChange,
   });
   const { values, isDirty } = form;

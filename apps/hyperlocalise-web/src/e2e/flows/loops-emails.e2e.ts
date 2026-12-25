@@ -513,10 +513,12 @@ describe("Loops emails", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, LOOPS_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, LOOPS_PIPES_SLUG);
       const saveKey = async (value: string) => {
-        await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(value);
-        await row.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
+        await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(value);
+        await settings
+          .getByRole("button", { name: uiText(panelMessages.save), exact: true })
+          .click();
       };
       await connect.click();
       await saveKey(wrong);
@@ -550,7 +552,7 @@ describe("Loops emails", () => {
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

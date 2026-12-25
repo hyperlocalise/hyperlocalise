@@ -47,12 +47,12 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connections: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.type(await canvas.findByLabelText("Zendesk subdomain"), "acme");
-    await userEvent.type(canvas.getByLabelText("OAuth client identifier"), "hyperlocalise");
-    await userEvent.type(canvas.getByLabelText("OAuth client secret"), "example-secret");
-    await userEvent.click(canvas.getByRole("button", { name: "Save connection" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.type(await screen.findByLabelText("Zendesk subdomain"), "acme");
+    await userEvent.type(screen.getByLabelText("OAuth client identifier"), "hyperlocalise");
+    await userEvent.type(screen.getByLabelText("OAuth client secret"), "example-secret");
+    await userEvent.click(screen.getByRole("button", { name: "Save connection" }));
     await expect(args.onSave).toHaveBeenCalledWith(
       {
         displayName: "",
@@ -67,9 +67,9 @@ export const NotConnected: Story = {
 };
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText(/acme\.zendesk\.com/)).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText(/acme\.zendesk\.com/)).toBeVisible());
   },
 };
 
@@ -80,28 +80,28 @@ export const SeveralBrands: Story = {
       { ...connection, id: "2", displayName: "Acme Shop Help", helpCenterSubdomain: "acme-shop" },
     ],
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Edit Acme Shop Help" }));
-    await expect(canvas.getByLabelText("Brand subdomain (optional)")).toHaveValue("acme-shop");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Shop Help" }));
+    await expect(screen.getByLabelText("Brand subdomain (optional)")).toHaveValue("acme-shop");
   },
 };
 
 export const ReadOnly: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    const note = await canvas.findByText("View only.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    const note = await screen.findByText("View only.");
     await waitFor(() => expect(note).toBeVisible());
-    await expect(canvas.queryByRole("button", { name: "Disconnect Acme Help" })).toBeNull();
+    await expect(screen.queryByRole("button", { name: "Disconnect Acme Help" })).toBeNull();
   },
 };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Acme Help" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Acme Help" }));
     const question = await screen.findByRole("alertdialog", { name: "Disconnect Acme Help?" });
     await userEvent.click(within(question).getByRole("button", { name: "Disconnect Zendesk" }));
     await waitFor(() => expect(args.onDisconnect).toHaveBeenCalledWith("1"));
@@ -114,9 +114,9 @@ export const DisconnectFailed: Story = {
       throw new Error("An automation still uses it.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Acme Help" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Acme Help" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Zendesk" }));
     await expect(await screen.findByText(/An automation still uses it/)).toBeInTheDocument();
   },
@@ -126,9 +126,9 @@ export const Loading: Story = { args: { connections: [], isLoading: true } };
 
 export const LoadFailed: Story = {
   args: { connections: [], isError: true },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /try again/i }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: /try again/i }));
     await expect(args.onRetry).toHaveBeenCalled();
   },
 };

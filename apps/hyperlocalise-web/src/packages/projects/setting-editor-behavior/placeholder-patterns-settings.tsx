@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Section } from "@/components/ui/section";
 import { useMemo, useState } from "react";
-import { BracketsCurlyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,6 @@ import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
 } from "@/packages/files/changing-files/placeholder-patterns-field";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { projectPlaceholderPatternsSettingsMessages as messages } from "./placeholder-patterns-settings.messages";
 
@@ -72,21 +71,10 @@ export function PlaceholderPatternsSettings({
   });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
+    <Section
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
     >
-      <ProjectSettingsSectionHeading
-        icon={BracketsCurlyIcon}
-        tone="dew"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
       {loadError ? (
         <LoadError size="compact" title={loadError} onRetry={onRetry} />
       ) : saved === undefined ? (
@@ -115,12 +103,10 @@ export function PlaceholderPatternsSettings({
             <Box display="flex" alignX="end" border="top" paddingTop="2u">
               <Button
                 type="submit"
-                size="sm"
                 pending={save.isPending}
                 done={done.labelAt()}
                 disabled={!dirty || patterns.invalid}
               >
-                <FloppyDiskIcon className="size-4" data-icon="inline-start" />
                 <FormattedMessage {...messages.save} />
               </Button>
             </Box>
@@ -128,6 +114,6 @@ export function PlaceholderPatternsSettings({
           {failure.notice}
         </form>
       )}
-    </Box>
+    </Section>
   );
 }

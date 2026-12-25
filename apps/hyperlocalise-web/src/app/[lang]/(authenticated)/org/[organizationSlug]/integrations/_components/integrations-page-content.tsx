@@ -12,11 +12,10 @@
  */
 "use client";
 
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { hasCapability } from "@/api/auth/policy";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   workspacePipesCmsSlugs,
@@ -68,7 +67,7 @@ export function IntegrationsPageContent({
   const categories = [
     {
       id: "source-control",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.sourceControlCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.sourceControlCategory),
       rows: (
         <SourceControlIntegrationsSection
           organizationSlug={organizationSlug}
@@ -79,7 +78,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "collaboration",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.collaborationCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.collaborationCategory),
       rows: (
         <CollaborationIntegrationsSection
           organizationSlug={organizationSlug}
@@ -91,7 +90,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "tms",
-      name: <FormattedMessage {...integrationsPageContentMessages.tmsCategory} />,
+      name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
       forProviders: true,
       rows: (
         <WorkspaceTranslationSystemsList
@@ -102,7 +101,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "cms",
-      name: <FormattedMessage {...integrationsPageContentMessages.cmsCategory} />,
+      name: intl.formatMessage(integrationsPageContentMessages.cmsCategory),
       forProviders: true,
       rows: (
         <>
@@ -111,8 +110,7 @@ export function IntegrationsPageContent({
             description={intl.formatMessage(
               integrationsPageContentMessages.contentPublishingFilesDetail,
             )}
-            icon={<IntegrationLogo src={brandLogomarkSrc} />}
-            iconMuted
+            icon={<BrandLogomark alt="" width={20} height={20} />}
             action="coming-soon"
           />
           <WorkspaceContentfulConnectionPanel
@@ -156,7 +154,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "guidelines",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.guidelinesCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.guidelinesCategory),
       rows: (
         <GuidelineIntegrationsSection
           organizationSlug={organizationSlug}
@@ -166,7 +164,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "customer-engagement",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.customerEngagementCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.customerEngagementCategory),
       rows: (
         <>
           {canManageProviderIntegrations ? (
@@ -185,21 +183,20 @@ export function IntegrationsPageContent({
     },
     {
       id: "experimentation",
-      name: <FormattedMessage {...integrationsPageContentMessages.experimentationCategory} />,
+      name: intl.formatMessage(integrationsPageContentMessages.experimentationCategory),
       forProviders: true,
       rows: <ExperimentationIntegrationsSection organizationSlug={organizationSlug} />,
     },
     {
       id: "seo-tools",
-      name: <FormattedMessage {...integrationsPageContentMessages.seoToolsCategory} />,
+      name: intl.formatMessage(integrationsPageContentMessages.seoToolsCategory),
       forProviders: true,
       rows: (
         <>
           <IntegrationRow
             name={intl.formatMessage(integrationsPageContentMessages.hyperSeoName)}
             description={intl.formatMessage(integrationsPageContentMessages.hyperSeoDetail)}
-            icon={<IntegrationLogo src={brandLogomarkSrc} />}
-            iconMuted
+            icon={<BrandLogomark alt="" width={20} height={20} />}
             action="coming-soon"
           />
           <WorkspaceSemrushConnectionPanel
@@ -220,7 +217,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "mcp-servers",
-      name: <FormattedMessage {...integrationsPageContentMessages.mcpServersCategory} />,
+      name: intl.formatMessage(integrationsPageContentMessages.mcpServersCategory),
       forProviders: true,
       rows: (
         <WorkspaceMcpServerConnectionPanel
@@ -231,7 +228,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "storage",
-      name: <FormattedMessage {...cdnDestinationsPageContentMessages.sectionTitle} />,
+      name: intl.formatMessage(cdnDestinationsPageContentMessages.sectionTitle),
       rows: (
         <StorageIntegrationsSection
           organizationSlug={organizationSlug}

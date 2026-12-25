@@ -63,6 +63,7 @@ function VisualContextScreenshotPreview({
       {screenshot.markers.map((marker, index) => (
         <span
           key={`${screenshot.id}-${index}`}
+          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The screenshot shows through.
           className="pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/15 inset-ring inset-ring-white/35"
           style={{
             left: `${marker.left}%`,

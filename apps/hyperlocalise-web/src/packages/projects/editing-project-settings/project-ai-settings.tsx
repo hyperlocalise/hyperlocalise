@@ -12,20 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsSection } from "@/components/settings/settings-section";
 import { useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useAction } from "@/hooks/use-action";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { aiSwitchMessages as messages } from "@/packages/ai/switching-ai/ai-switch.messages";
-
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
 /** The project's own AI switch, as a section of its settings. */
 export function ProjectAiSettings({
@@ -51,21 +48,7 @@ export function ProjectAiSettings({
   });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      paddingX="2u"
-      paddingTop="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={UnicornIcon}
-        tone="beam"
-        title={intl.formatMessage(messages.sectionTitle)}
-      />
+    <SettingsSection title={intl.formatMessage(messages.sectionTitle)}>
       {ai ? (
         <AiSwitch
           scope="project"
@@ -84,6 +67,6 @@ export function ProjectAiSettings({
       ) : (
         <Spinner />
       )}
-    </Box>
+    </SettingsSection>
   );
 }

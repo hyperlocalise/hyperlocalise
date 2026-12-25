@@ -175,7 +175,7 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
           )}
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <FlagKindBadge kind={flag.kind} />
-            <code className="font-mono text-xs break-all">{flag.key}</code>
+            <code className="font-mono text-xs wrap-anywhere">{flag.key}</code>
             <CopyButton value={flag.key} label={intl.formatMessage(messages.copyKey)} />
             {store.isDirty ? (
               <Badge variant="secondary">
@@ -219,7 +219,7 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
                 />
               </ViewOnlyFields>
               {store.configDirty ? (
-                <TypographyP size="xsmall" tone="subtle" breakBehavior="all">
+                <TypographyP size="xsmall" tone="subtle" breakBehavior="anywhere">
                   <FormattedMessage
                     {...messages.currentValue}
                     values={{

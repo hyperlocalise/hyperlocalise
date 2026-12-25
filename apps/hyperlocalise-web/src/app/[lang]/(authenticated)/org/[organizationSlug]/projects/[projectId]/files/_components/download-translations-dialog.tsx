@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { readApiResponseError } from "@/lib/api-error";
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
@@ -28,6 +29,7 @@ import {
 } from "@/packages/files/downloading-files/download-translations-dialog";
 import { downloadTranslationsDialogMessages as messages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 
+import { getStartedDownloadedMark } from "@/packages/workspace/viewing-overview/get-started-marks";
 import { DeliveryNeeds } from "@/packages/projects/setting-editor-behavior/delivery-needs";
 
 type DownloadTranslationsDialogProps = {
@@ -152,6 +154,7 @@ export function DownloadTranslationsDialog({
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const account = useOptionalUserPreferences();
   const clearFailure = failure.clear;
   const [downloading, setDownloading] = useState(false);
   const [incompleteZip, setIncompleteZip] = useState<IncompleteZip | null>(null);
@@ -162,6 +165,15 @@ export function DownloadTranslationsDialog({
       clearFailure();
     }
   }, [clearFailure, initialSourcePath, open]);
+
+  // The service records a zip of several files, but not a single one.
+  const rememberDownload = () => {
+    const mark = getStartedDownloadedMark(organizationSlug);
+    if (!account || account.isLoading || account.preferences.editorTipsSeen.includes(mark)) return;
+    void account
+      .update({ editorTipsSeen: [...account.preferences.editorTipsSeen, mark] })
+      .catch(() => undefined);
+  };
 
   const download = async ({ sourcePaths: chosenPaths, locale, ...chosen }: TranslationDownload) => {
     clearFailure();
@@ -179,6 +191,7 @@ export function DownloadTranslationsDialog({
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
           options,
         );
+        if (!options.pseudo) rememberDownload();
         onOpenChange(false);
         onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: 1 }));
         return;

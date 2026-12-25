@@ -130,7 +130,7 @@ export function DestinationDetails({
 
       <DescriptionList frame="outline">
         <DetailRow label={messages.detailBucket}>
-          <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+          <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
             {destination.bucket}
           </Text>
         </DetailRow>
@@ -139,7 +139,7 @@ export function DestinationDetails({
         </DetailRow>
         {destination.endpoint ? (
           <DetailRow label={messages.detailEndpoint}>
-            <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+            <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
               {destination.endpoint}
             </Text>
           </DetailRow>
@@ -150,7 +150,7 @@ export function DestinationDetails({
           </DetailRow>
         ) : null}
         <DetailRow label={messages.detailPublicBaseUrl}>
-          <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+          <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
             {destination.publicBaseUrl}
           </Text>
         </DetailRow>

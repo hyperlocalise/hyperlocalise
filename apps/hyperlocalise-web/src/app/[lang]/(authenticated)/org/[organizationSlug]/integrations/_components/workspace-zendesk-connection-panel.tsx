@@ -55,7 +55,7 @@ export function WorkspaceZendeskConnectionPanel({
     },
   });
   const connections = connectionsQuery.data ?? [];
-  const service = useConnectedService("zendesk", connections.length > 0);
+  const service = useConnectedService("zendesk");
 
   return (
     <ZendeskConnectionPanel

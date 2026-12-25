@@ -21,7 +21,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { githubIntegrationRowMessages } from "@/packages/integrations/connecting-repositories/github-integration-row.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -288,11 +287,9 @@ describe("GitHub sync", () => {
 
       // Disconnecting takes the app out of the GitHub organization, which then sends no events.
       await openIntegrations(page, admin);
-      const { row, connect } = githubRow(page);
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.manage) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await row
+      const { settings, connect, manage } = githubRow(page);
+      await manage.click({ timeout: UI_TIMEOUT_MS });
+      await settings
         .getByRole("button", { name: uiText(githubIntegrationRowMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, doneMarkMessages.disconnected);

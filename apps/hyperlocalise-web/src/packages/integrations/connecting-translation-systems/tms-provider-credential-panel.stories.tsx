@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, screen } from "storybook/test";
 
 import { TmsProviderCredentialPanel } from "./tms-provider-credential-panel";
 
@@ -42,12 +42,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SignInApp: Story = {
-  play: async ({ args, canvas }) => {
-    const save = canvas.getByRole("button", { name: "Save Crowdin" });
-    await userEvent.type(canvas.getByLabelText("Display name"), "Crowdin");
+  play: async ({ args }) => {
+    const save = screen.getByRole("button", { name: "Save Crowdin" });
+    await userEvent.type(screen.getByLabelText("Display name"), "Crowdin");
     await expect(save).toBeDisabled();
-    await userEvent.type(canvas.getByLabelText("OAuth client ID"), "client");
-    await userEvent.type(canvas.getByLabelText("OAuth client secret"), "secret");
+    await userEvent.type(screen.getByLabelText("OAuth client ID"), "client");
+    await userEvent.type(screen.getByLabelText("OAuth client secret"), "secret");
     await userEvent.click(save);
     await expect(args.onSave).toHaveBeenCalledWith({
       method: "oauth",
@@ -60,8 +60,8 @@ export const SignInApp: Story = {
 
 export const Connected: Story = {
   args: { credential },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
@@ -82,8 +82,8 @@ export const SaveFailed: Story = {
       throw new Error("Crowdin refused these keys.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save Crowdin settings" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Crowdin refused these keys.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Save Crowdin settings" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Crowdin refused these keys.");
   },
 };

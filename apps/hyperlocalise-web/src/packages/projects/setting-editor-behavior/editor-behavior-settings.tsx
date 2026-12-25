@@ -12,14 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsItem } from "@/components/settings/settings-item";
 import { LockedNote } from "@/components/ui/locked";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { CheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
@@ -32,9 +34,8 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch, SwitchValue } from "@/components/ui/switch";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { DeliveryNeeds } from "./delivery-needs";
 import type {
@@ -153,9 +154,7 @@ export function EditorBehaviorSettings({
   const delivery = behavior ? (behavior.deliveryRequirement ?? "any") : null;
 
   function renderFailure(setting: BehaviorSetting) {
-    return failedSetting === setting && failure.notice ? (
-      <Box paddingTop="1u">{failure.notice}</Box>
-    ) : null;
+    return failedSetting === setting && failure.notice ? failure.notice : null;
   }
 
   function requestChange(nextValue: boolean) {
@@ -198,29 +197,16 @@ export function EditorBehaviorSettings({
           };
 
   return (
-    <Box
-      tagName="section"
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={PencilSimpleIcon}
-        tone="grove"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
+    <SettingsSection title={<FormattedMessage {...messages.title} />}>
       {!canManage ? (
-        <LockedNote kind="viewOnly">
-          <FormattedMessage {...messages.managerOnly} />
-        </LockedNote>
+        <Box paddingBottom="2u">
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.managerOnly} />
+          </LockedNote>
+        </Box>
       ) : null}
       {isError ? (
-        <Box borderRadius="standard" background="canvas">
+        <Box paddingBottom="2u">
           <LoadError
             size="compact"
             title={<FormattedMessage {...messages.loadError} />}
@@ -229,29 +215,13 @@ export function EditorBehaviorSettings({
           />
         </Box>
       ) : null}
-      <Box
-        display="flex"
-        alignY="start"
-        alignX="spaceBetween"
-        spacing="3u"
-        borderRadius="standard"
-        border="standard"
-        background="canvas"
-        padding="2u"
+      <SettingsItem
+        htmlFor="automatic-identical-string-grouping"
+        label={<FormattedMessage {...messages.settingLabel} />}
+        done={done.markAt("automaticallyGroupIdenticalStrings")}
+        description={<FormattedMessage {...messages.settingDescription} />}
+        note={renderFailure("automaticallyGroupIdenticalStrings")}
       >
-        <Box minWidth="0">
-          <SettingLabel done={done.markAt("automaticallyGroupIdenticalStrings")}>
-            <label htmlFor="automatic-identical-string-grouping" className="text-sm font-medium">
-              <FormattedMessage {...messages.settingLabel} />
-            </label>
-          </SettingLabel>
-          <Box paddingTop="0.5u">
-            <TypographyP maxWidth="42rem" size="small" tone="subtle">
-              <FormattedMessage {...messages.settingDescription} />
-            </TypographyP>
-          </Box>
-          {renderFailure("automaticallyGroupIdenticalStrings")}
-        </Box>
         {isLoading ? (
           <Spinner />
         ) : !canManage && !isError ? (
@@ -264,31 +234,15 @@ export function EditorBehaviorSettings({
             onCheckedChange={requestChange}
           />
         )}
-      </Box>
-      <Box
-        display="flex"
-        alignX="spaceBetween"
-        alignY="start"
-        spacing="2u"
-        collapseBelow="small"
-        borderRadius="standard"
-        border="standard"
-        background="canvas"
-        padding="2u"
+      </SettingsItem>
+      <SettingsItem
+        control="select"
+        htmlFor="approved-translations-on-source-change"
+        label={<FormattedMessage {...messages.sourceChangeLabel} />}
+        done={done.markAt("approvedTranslationsOnSourceChange")}
+        description={<FormattedMessage {...messages.sourceChangeDescription} />}
+        note={renderFailure("approvedTranslationsOnSourceChange")}
       >
-        <Box minWidth="0">
-          <SettingLabel done={done.markAt("approvedTranslationsOnSourceChange")}>
-            <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
-              <FormattedMessage {...messages.sourceChangeLabel} />
-            </label>
-          </SettingLabel>
-          <Box paddingTop="0.5u">
-            <TypographyP maxWidth="42rem" size="small" tone="subtle">
-              <FormattedMessage {...messages.sourceChangeDescription} />
-            </TypographyP>
-          </Box>
-          {renderFailure("approvedTranslationsOnSourceChange")}
-        </Box>
         {isLoading ? (
           <Spinner />
         ) : !canManage && !isError ? (
@@ -306,7 +260,11 @@ export function EditorBehaviorSettings({
               }
             }}
           >
-            <SelectTrigger id="approved-translations-on-source-change" width="sm">
+            <SelectTrigger
+              id="approved-translations-on-source-change"
+              variant="ghost"
+              tone="subtle"
+            >
               <SelectValue>
                 {sourceChangeOptions.find((option) => option.value === sourceChange)?.label}
               </SelectValue>
@@ -320,36 +278,20 @@ export function EditorBehaviorSettings({
             </SelectContent>
           </Select>
         )}
-      </Box>
-      <Box
-        display="flex"
-        alignX="spaceBetween"
-        alignY="start"
-        spacing="2u"
-        collapseBelow="small"
-        borderRadius="standard"
-        border="standard"
-        background="canvas"
-        padding="2u"
+      </SettingsItem>
+      <SettingsItem
+        control="select"
+        htmlFor="delivery-requirement"
+        label={<FormattedMessage {...messages.deliveryLabel} />}
+        done={done.markAt("deliveryRequirement")}
+        description={<FormattedMessage {...messages.deliveryDescription} />}
+        note={
+          <>
+            {delivery ? <DeliveryNeeds requirement={delivery} /> : null}
+            {renderFailure("deliveryRequirement")}
+          </>
+        }
       >
-        <Box minWidth="0">
-          <SettingLabel done={done.markAt("deliveryRequirement")}>
-            <label htmlFor="delivery-requirement" className="text-sm font-medium">
-              <FormattedMessage {...messages.deliveryLabel} />
-            </label>
-          </SettingLabel>
-          <Box paddingTop="0.5u">
-            <TypographyP maxWidth="42rem" size="small" tone="subtle">
-              <FormattedMessage {...messages.deliveryDescription} />
-            </TypographyP>
-          </Box>
-          {delivery ? (
-            <Box paddingTop="1u">
-              <DeliveryNeeds requirement={delivery} />
-            </Box>
-          ) : null}
-          {renderFailure("deliveryRequirement")}
-        </Box>
         {isLoading ? (
           <Spinner />
         ) : !canManage && !isError ? (
@@ -367,7 +309,7 @@ export function EditorBehaviorSettings({
               }
             }}
           >
-            <SelectTrigger id="delivery-requirement" width="md">
+            <SelectTrigger id="delivery-requirement" variant="ghost" tone="subtle">
               <SelectValue>
                 {deliveryOptions.find((option) => option.value === delivery)?.label}
               </SelectValue>
@@ -386,30 +328,14 @@ export function EditorBehaviorSettings({
             </SelectContent>
           </Select>
         )}
-      </Box>
-      <Box
-        display="flex"
-        alignY="start"
-        alignX="spaceBetween"
-        spacing="3u"
-        borderRadius="standard"
-        border="standard"
-        background="canvas"
-        padding="2u"
+      </SettingsItem>
+      <SettingsItem
+        htmlFor="source-review-required"
+        label={<FormattedMessage {...messages.sourceReviewRequiredLabel} />}
+        done={done.markAt("sourceReviewRequired")}
+        description={<FormattedMessage {...messages.sourceReviewRequiredDescription} />}
+        note={renderFailure("sourceReviewRequired")}
       >
-        <Box minWidth="0">
-          <SettingLabel done={done.markAt("sourceReviewRequired")}>
-            <label htmlFor="source-review-required" className="text-sm font-medium">
-              <FormattedMessage {...messages.sourceReviewRequiredLabel} />
-            </label>
-          </SettingLabel>
-          <Box paddingTop="0.5u">
-            <TypographyP maxWidth="42rem" size="small" tone="subtle">
-              <FormattedMessage {...messages.sourceReviewRequiredDescription} />
-            </TypographyP>
-          </Box>
-          {renderFailure("sourceReviewRequired")}
-        </Box>
         {isLoading ? (
           <Spinner />
         ) : !canManage && !isError ? (
@@ -422,30 +348,14 @@ export function EditorBehaviorSettings({
             onCheckedChange={(checked) => update.start({ sourceReviewRequired: checked })}
           />
         )}
-      </Box>
-      <Box
-        display="flex"
-        alignY="start"
-        alignX="spaceBetween"
-        spacing="3u"
-        borderRadius="standard"
-        border="standard"
-        background="canvas"
-        padding="2u"
+      </SettingsItem>
+      <SettingsItem
+        htmlFor="source-text-editable"
+        label={<FormattedMessage {...messages.sourceTextEditableLabel} />}
+        done={done.markAt("sourceTextEditable")}
+        description={<FormattedMessage {...messages.sourceTextEditableDescription} />}
+        note={renderFailure("sourceTextEditable")}
       >
-        <Box minWidth="0">
-          <SettingLabel done={done.markAt("sourceTextEditable")}>
-            <label htmlFor="source-text-editable" className="text-sm font-medium">
-              <FormattedMessage {...messages.sourceTextEditableLabel} />
-            </label>
-          </SettingLabel>
-          <Box paddingTop="0.5u">
-            <TypographyP maxWidth="42rem" size="small" tone="subtle">
-              <FormattedMessage {...messages.sourceTextEditableDescription} />
-            </TypographyP>
-          </Box>
-          {renderFailure("sourceTextEditable")}
-        </Box>
         {isLoading ? (
           <Spinner />
         ) : !canManage && !isError ? (
@@ -458,7 +368,7 @@ export function EditorBehaviorSettings({
             onCheckedChange={requestSourceTextChange}
           />
         )}
-      </Box>
+      </SettingsItem>
       <ConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {
@@ -488,15 +398,6 @@ export function EditorBehaviorSettings({
         error={confirmError}
         onConfirm={confirmChange}
       />
-    </Box>
-  );
-}
-
-/** A setting's name, with "Saved" after its last word just after a change. */
-function SettingLabel({ done, children }: { done: ReactNode; children: ReactNode }) {
-  return (
-    <Text tagName="div" size="small">
-      {children} {done}
-    </Text>
+    </SettingsSection>
   );
 }

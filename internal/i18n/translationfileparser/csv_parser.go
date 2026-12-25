@@ -219,6 +219,10 @@ func resolveCSVColumns(headers []string, keyColumn, valueColumn string) (int, in
 	}
 
 	valueFallback := []string{"target", "value", "source"}
+	if columns := unityLocaleColumns(headers); len(columns) > 0 {
+		// "Id" is a number and "Shared Comments" a note, so the text starts at the languages.
+		valueFallback = append(valueFallback, columns[0].header)
+	}
 	if strings.TrimSpace(valueColumn) == "" {
 		for i := range headers {
 			if i == keyIdx {

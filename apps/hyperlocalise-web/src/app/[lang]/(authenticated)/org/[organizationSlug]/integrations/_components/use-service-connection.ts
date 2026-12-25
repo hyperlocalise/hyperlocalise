@@ -12,19 +12,17 @@
  */
 "use client";
 
-import { createElement, useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
 
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import type { ConnectionPanelProps } from "@/packages/integrations/browsing-integrations/service-connection";
 
 import { usePipesStatus } from "./pipes-connection-panel";
 import { useAccountSyncs } from "./use-account-syncs";
+import { useConnectedService } from "./use-connected-service";
 
 export type ServiceConnectionPanelProps = { organizationSlug: string; disabled?: boolean };
 
@@ -42,16 +40,12 @@ export function useServiceConnection({
   /** The query with the product's own settings, which a change makes out of date. */
   settingsKey?: readonly string[];
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const status = usePipesStatus(organizationSlug, provider, expanded);
   const syncs = useAccountSyncs(organizationSlug, provider);
-  const summary = useMemo(
-    () => resolveWorkspaceIntegrationSummary(intl, provider),
-    [intl, provider],
-  );
+  const service = useConnectedService(provider);
 
   async function refresh() {
     await Promise.all(
@@ -62,11 +56,7 @@ export function useServiceConnection({
   }
 
   const panel: ConnectionPanelProps & { onDisconnect: () => Promise<void> } = {
-    service: {
-      name: summary?.name ?? provider,
-      detail: summary?.detail ?? "",
-      logo: summary?.logoSrc ? createElement(IntegrationLogo, { src: summary.logoSrc }) : null,
-    },
+    service,
     connection: {
       isLoading: status.isLoading,
       isError: status.isError,

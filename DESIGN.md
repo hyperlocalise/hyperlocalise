@@ -48,6 +48,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
   Whole sentences are 14px, also help under a field. So are translations, sources and messages about them. 12px is for labels, dates, counts and the second line of a row.
   Why: translators read the app all day, and grey small text costs them time on every string.
+  Lint: `hyperlocalise/small-text` for 11px, and `hyperlocalise/no-faded-content` for text and controls made paler with opacity.
   <!-- 2026-12-24: same request as the type pairs, then "Matches and help text" for the 14px sentence -->
 
 - **Keys and code are one size smaller than the text beside them.**
@@ -68,6 +69,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **Lines break the way the language does: Korean between words, Japanese between phrases. Never add a hyphen to a source or a translation.**
   Why: a translator can't tell a hyphen we added from one in the text.
+  Lint: `hyperlocalise/no-break-all`, which also stops `break-all`. `wrap-anywhere` cuts only a word that doesn't fit on a line.
   <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
 
 - **Text that is cut off is cut at its end, never above or below. Use `lineClamp={1}` or `truncate`, not `overflow-hidden` with a tight line.**
@@ -219,11 +221,19 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`sync-state.stories.tsx`](apps/hyperlocalise-web/src/components/ui/sync-state.stories.tsx), and [`integration-row.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integration-row.tsx).
   <!-- 2026-12-25: chose "Build all of it" from mock-ups of one look for sync state -->
 
+- **Every settings page looks the same, for a workspace and for a project. A menu with an icon for each page, the page's title, then sections of rows: the setting's name and one line about it at the start, its control at the end, and a line between rows. The parts are [`SettingsMenu`](apps/hyperlocalise-web/src/components/settings/settings-menu.tsx), [`SettingsSection`](apps/hyperlocalise-web/src/components/settings/settings-section.tsx) and [`SettingsItem`](apps/hyperlocalise-web/src/components/settings/settings-item.tsx).**
+  The line under a name is one short sentence, and it is left out when the name says enough. Why a control can't be used is said only while it can't.
+  No grey cards around sections, and no colored icon beside a section's title. A long text gets its own line under the name (`control="below"`). Settings that are saved together have one Save button under the last row.
+  Why: people go from one settings page to the other, and a second look makes them search for the same kind of control again.
+  Example: the General story in [`project-settings-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.stories.tsx).
+  <!-- 2026-12-25: "The settings page is great but it doesn't have the same design language, project settings is different" -->
+  <!-- 2026-12-25: "the project setting showing too much text" -->
+
 - **Something people can't change has one icon, a filled padlock, and says why. "Locked" is amber: work on a string stopped, and a person can open it again. "View only" is dark: the person's role, or a connected TMS, doesn't let them change it. On a page or in a settings section the reason is one visible line under the title ([`LockedNote`](apps/hyperlocalise-web/src/components/ui/locked.tsx)), and it says who to ask or where to change it: "View only. Ask an admin or localization manager to change these settings."**
   Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Wrap the form in [`ViewOnlyFields`](apps/hyperlocalise-web/src/components/ui/view-only-fields.tsx), which does this for every field, and put the buttons people can't use in `EditOnly`, which leaves them out. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
   Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
   Not for: a button that can't be used yet because a field is empty or something is running (`disabled`, `pending`), and a locked branch or a private item, which say so in their own words.
-  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks. Nothing checks the faded controls.
+  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks, and `hyperlocalise/no-faded-content` stops content that is faded by hand.
   Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
   <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
 
@@ -301,6 +311,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
   <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
 
+- **The list of services shows what the workspace uses first, and the rest by category under it. What needs attention is on top. Services in use share one frame; the ones people can add are plain rows with a quiet Connect button, and services that aren't ready yet come last, with no button. A service's settings open in a sheet beside the list, never inside its row, and end with [`PanelActions`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/panel-actions.tsx): Disconnect at the start, Save at the end.**
+  Logos keep their own colors, because people look for the logo before the name. A service stays where it is while its settings are open and moves to its new place when they close.
+  Why: about 30 blue Connect buttons hid the few services that a workspace works with, and settings that opened inside a card pushed the rest of the list away.
+  Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
+  <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
+
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**
@@ -367,6 +383,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
   Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).
   <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
+
+- **The text in an image or a video is edited in a list beside the picture, with every text and its translation open at once. Each text has a number, and its frame on the picture has the same number and status color. In a video, so has its mark on a small timeline below the player. Picking a frame or a mark puts the cursor in its row. Never put the editor on top of the picture, the rows below it, or the text on timeline tracks.**
+  Why: "we want to show as much as possible at glance". An editor on the picture covers what people are checking, and rows below it take the picture out of view.
+  Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
+  <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
@@ -486,9 +507,11 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
   Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
+  Lint: `hyperlocalise/motion-tokens`, which also stops loaders made by hand.
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
+  Lint: `hyperlocalise/motion-tokens` for smooth scrolling.
   Example: [`spinner.tsx`](apps/hyperlocalise-web/src/components/ui/spinner.tsx) and [`scroll-behavior.ts`](apps/hyperlocalise-web/src/lib/primitives/scroll-behavior.ts).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Expandable sections always glide open and closed, except when opened from the keyboard. Use `Collapsible` or `Accordion`, which do both and put `className` on an element inside the panel, so padding never makes it jump.**

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   connectionActionsFixture,
@@ -44,9 +44,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("switch"));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("switch"));
     await expect(args.onEnabledChange).toHaveBeenCalledWith(false);
   },
 };
@@ -57,24 +57,24 @@ export const ChangeFailed: Story = {
       throw new Error("Slack did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("switch"));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Slack did not answer.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("switch"));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Slack did not answer.");
   },
 };
 
 export const JustConnected: Story = {
   args: { justConnected: true },
-  play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText("Connected")).toBeInTheDocument());
+  play: async () => {
+    await waitFor(() => expect(screen.getAllByText("Connected")[0]).toBeInTheDocument());
   },
 };
 
 export const NotConnected: Story = {
   args: { slackAgent: { enabled: false, teamId: null, teamName: null } },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };

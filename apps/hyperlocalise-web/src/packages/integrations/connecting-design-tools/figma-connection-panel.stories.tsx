@@ -44,31 +44,31 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connections: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("combobox"));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("combobox"));
     await userEvent.click(await screen.findByRole("option", { name: "Design plugin" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onAdd).toHaveBeenCalledWith({ displayName: "Figma", apiKeyId: "key_1" });
   },
 };
 
 export const NoApiKeys: Story = {
   args: { connections: [], apiKeys: [] },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await waitFor(() => expect(canvas.getByRole("combobox")).toBeDisabled());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(screen.getByRole("combobox")).toBeDisabled());
   },
 };
 
 /** Developers of the plugin see its token. */
 export const NewToken: Story = {
   args: { showsTokens: true },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /token/i }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: /token/i }));
     await expect(args.onRegenerateToken).toHaveBeenCalledWith("1");
-    await expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await expect(await screen.findByRole("dialog", { name: /token/i })).toBeInTheDocument();
   },
 };
 
@@ -76,9 +76,9 @@ export const ReadOnly: Story = { args: { canManage: false } };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Design team" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Design team" }));
     const question = await screen.findByRole("alertdialog", { name: "Disconnect Design team?" });
     await userEvent.click(within(question).getByRole("button", { name: "Disconnect Figma" }));
     await waitFor(() => expect(args.onDisconnect).toHaveBeenCalledWith("1"));
@@ -91,9 +91,9 @@ export const DisconnectFailed: Story = {
       throw new Error("An automation still uses it.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Design team" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Design team" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Figma" }));
     await expect(await screen.findByText(/An automation still uses it/)).toBeInTheDocument();
   },

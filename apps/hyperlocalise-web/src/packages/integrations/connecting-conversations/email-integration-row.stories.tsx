@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import { EmailIntegrationRow } from "./email-integration-row";
 
@@ -34,18 +34,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const On: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByDisplayValue(inboundEmailAddress)).toBeVisible());
-    await userEvent.click(canvas.getByRole("switch", { name: "Enable email agent" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByDisplayValue(inboundEmailAddress)).toBeVisible());
+    await userEvent.click(screen.getByRole("switch", { name: "Enable email agent" }));
     await expect(args.onEnabledChange).toHaveBeenCalledWith(false);
   },
 };
 
 export const Off: Story = {
   args: { emailAgent: { enabled: false, inboundEmailAddress: null } },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onEnabledChange).toHaveBeenCalledWith(true);
   },
 };
@@ -57,9 +57,9 @@ export const ChangeFailed: Story = {
       throw new Error("down");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't update the email agent",
     );
   },

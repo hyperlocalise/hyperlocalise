@@ -74,12 +74,12 @@ type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
   args: { connection: null },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.type(await canvas.findByLabelText("Personal access token"), "example-token");
-    await userEvent.click(canvas.getByRole("button", { name: "Load spaces" }));
-    await userEvent.click(await canvas.findByRole("checkbox", { name: /News/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save connection" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.type(await screen.findByLabelText("Personal access token"), "example-token");
+    await userEvent.click(screen.getByRole("button", { name: "Load spaces" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /News/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save connection" }));
     await expect(args.onSave).toHaveBeenCalledWith({
       displayName: "Acme space",
       region: "eu",
@@ -91,21 +91,21 @@ export const NotConnected: Story = {
 };
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Load spaces" }));
-    await expect(await canvas.findByRole("checkbox", { name: /Blog/ })).toBeChecked();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Token …wxyz")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Load spaces" }));
+    await expect(await screen.findByRole("checkbox", { name: /Blog/ })).toBeChecked();
   },
 };
 
 export const PlanWithoutExport: Story = {
   args: { onDiscover: fn(async () => ({ ...discovery, translationExportAvailable: false })) },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Load spaces" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Load spaces" }));
     await waitFor(() =>
-      expect(canvas.getByText(/plan doesn't include translation export/)).toBeVisible(),
+      expect(screen.getByText(/plan doesn't include translation export/)).toBeVisible(),
     );
   },
 };
@@ -118,27 +118,27 @@ export const InvalidToken: Story = {
       validationMessage: "Invalid or expired Storyblok personal access token.",
     },
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() =>
-      expect(canvas.getByText("Invalid or expired Storyblok personal access token.")).toBeVisible(),
+      expect(screen.getByText("Invalid or expired Storyblok personal access token.")).toBeVisible(),
     );
   },
 };
 
 export const ReadOnly: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    await waitFor(() => expect(screen.getByText("Token …wxyz")).toBeVisible());
   },
 };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     const question = await screen.findByRole("alertdialog", { name: "Disconnect Acme space?" });
     await userEvent.click(within(question).getByRole("button", { name: "Disconnect Storyblok" }));
     await waitFor(() => expect(args.onDisconnect).toHaveBeenCalled());
@@ -151,9 +151,9 @@ export const DisconnectFailed: Story = {
       throw new Error("An automation still uses it.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Storyblok" }));
     await expect(await screen.findByText(/An automation still uses it/)).toBeInTheDocument();
   },

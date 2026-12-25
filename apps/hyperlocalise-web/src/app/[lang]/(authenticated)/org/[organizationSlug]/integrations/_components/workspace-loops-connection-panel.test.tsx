@@ -102,9 +102,7 @@ describe("WorkspaceLoopsConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.saveSettings).toHaveBeenCalledWith("acme", "loops", { secret: "new-key" });
     });
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
   });
 
   it("waits for the access token before it can save", async () => {

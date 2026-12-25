@@ -21,9 +21,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Label for the lowest translation memory match score a job reuses",
   },
   thresholdDescription: {
-    defaultMessage:
-      "Strings whose best memory match scores below this are not filled from memory. Matches under 100% need review.",
-    id: "Tx153iAZQW",
+    defaultMessage: "Weaker matches are left out. Matches under 100% need review.",
+    id: "oPcc7q9mwG",
     description: "Description of the translation memory match threshold setting",
   },
   thresholdExact: {
@@ -42,9 +41,19 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Label for saving exact translation memory matches as approved",
   },
   confirmDescription: {
-    defaultMessage: "Save 100% memory matches as approved instead of sending them to review.",
-    id: "E02w8nO5kk",
+    defaultMessage: "100% matches are approved without review.",
+    id: "CFWAdPiy/v",
     description: "Description of the confirm exact matches setting",
+  },
+  lockNeedsConfirm: {
+    defaultMessage: "Turn on Confirm exact matches first.",
+    id: "yXYZR0zkfz",
+    description: "Says why locking exact matches can't be switched on yet",
+  },
+  memoryExamplesNeedsAi: {
+    defaultMessage: "Turn on Translate the rest with AI first.",
+    id: "PHQT6V8SIz",
+    description: "Says why showing AI past translations can't be switched on yet",
   },
   lockLabel: {
     defaultMessage: "Lock confirmed exact matches",
@@ -52,9 +61,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Label for locking confirmed exact translation memory matches",
   },
   lockDescription: {
-    defaultMessage:
-      "Lock the strings a job confirms, so they skip post-editing. Needs exact matches to be confirmed.",
-    id: "lJ8sb0K3zs",
+    defaultMessage: "Locked strings skip post-editing.",
+    id: "3yVxMpuvuT",
     description: "Description of the lock confirmed exact matches setting",
   },
   aiFillLabel: {
@@ -63,8 +71,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Label for whether AI translates the strings translation memory did not fill",
   },
   aiFillDescription: {
-    defaultMessage: "Off, strings without a memory match stay empty for your team to translate.",
-    id: "9uLFUwwD5Z",
+    defaultMessage: "Off, they stay empty for your team.",
+    id: "oSVwbjZE4q",
     description: "Description of the AI fill setting",
   },
   memoryExamplesLabel: {
@@ -74,9 +82,8 @@ export const pretranslationFieldsMessages = defineMessages({
       "Label for whether AI sees approved translations of similar strings while it translates",
   },
   memoryExamplesDescription: {
-    defaultMessage:
-      "With each string, AI sees up to three approved translations of similar strings from this project's translation memories, and follows their wording and style.",
-    id: "iD3XQGJjc9",
+    defaultMessage: "AI follows up to three similar approved translations.",
+    id: "M4DnDvBY89",
     description: "Description of the setting that shows AI similar approved translations",
   },
   strictTerminologyLabel: {
@@ -85,9 +92,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Label for whether translations must follow the glossary to be saved",
   },
   strictTerminologyDescription: {
-    defaultMessage:
-      "Leave a string empty for your team when its AI translation still breaks a glossary term after a retry. Off, the translation is saved for review.",
-    id: "yq5NmFWqty",
+    defaultMessage: "Leave a string empty if AI breaks a glossary term twice.",
+    id: "AHhEm62qq3",
     description: "Description of the strict terminology setting",
   },
 });

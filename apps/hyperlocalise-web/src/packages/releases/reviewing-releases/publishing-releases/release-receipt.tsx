@@ -80,7 +80,7 @@ function ReceiptRow({
           tagName="span"
           size={copyable ? "xsmall" : "small"}
           font={copyable ? "mono" : "sans"}
-          breakBehavior={copyable ? "all" : "normal"}
+          breakBehavior={copyable ? "anywhere" : "normal"}
           flexSize={copyable ? "grow" : undefined}
           minWidth={copyable ? "0" : undefined}
         >

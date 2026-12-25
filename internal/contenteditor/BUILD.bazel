@@ -23,6 +23,7 @@ go_library(
         "revisions.go",
         "send-back.go",
         "source-text.go",
+        "stale.go",
         "task-writes.go",
         "vendor-access.go",
     ],

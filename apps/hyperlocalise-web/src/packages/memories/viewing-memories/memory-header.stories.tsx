@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen } from "storybook/test";
 
-import { MemoryHeader } from "./memory-header";
+import { MemoryHeader, UnreadMemoryHeader } from "./memory-header";
 
 const meta = {
   title: "Packages/Memories/Viewing memories/Header",
@@ -32,6 +32,7 @@ const meta = {
     links: {
       list: <a href="#memories" />,
       align: <a href="#align" />,
+      analysis: <a href="#analysis" />,
       settings: <a href="#settings" />,
     },
     onOpenDialog: fn(),
@@ -51,10 +52,21 @@ export const Default: Story = {
   },
 };
 
-/** People can only read it, and choose no projects for it here. */
+/** People can only read it, so it has no menu. */
 export const LiveFromTms: Story = {
   args: {
-    memory: { ...meta.args.memory, description: "", isExternal: true, isLive: true, entryCount: 0 },
+    memory: {
+      ...meta.args.memory,
+      description: "",
+      isExternal: true,
+      isLive: true,
+      entryCount: null,
+    },
     can: { edit: false, replace: false, delete: false },
   },
+};
+
+/** The TMS could not be reached, so not even the name is known. */
+export const Unread: Story = {
+  render: () => <UnreadMemoryHeader listLink={<a href="#memories" />} />,
 };

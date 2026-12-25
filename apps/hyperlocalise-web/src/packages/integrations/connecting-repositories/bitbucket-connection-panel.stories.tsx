@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   connectionActionsFixture,
@@ -51,19 +51,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
 
 export const Connected: Story = {
   args: { connection: connected },
-  play: async ({ args, canvas }) => {
-    await expect(canvas.getByText("Connected for the whole workspace as Acme.")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Disconnect" })).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await expect(screen.getByText("Connected for the whole workspace as Acme.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Disconnect" })).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
@@ -74,9 +74,9 @@ export const WindowBlocked: Story = {
       throw new SignInWindowBlocked();
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByRole("alert")).toBeVisible();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await expect(await screen.findByRole("alert")).toBeVisible();
   },
 };
 

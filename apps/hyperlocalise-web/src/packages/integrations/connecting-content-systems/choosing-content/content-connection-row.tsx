@@ -21,13 +21,13 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 import { useDisconnectQuestion } from "@/packages/integrations/listing-connections/use-disconnect-question";
 
@@ -137,7 +137,7 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
       onExpandedChange={setExpanded}
       isLoading={isLoading}
     >
-      <Box display="flex" flexDirection="column" spacing="2u" padding="2u" paddingTop="0">
+      <Rows spacing="2u">
         {connection && !isConnected && connection.validationMessage ? (
           <Badge variant="destructive">{connection.validationMessage}</Badge>
         ) : null}
@@ -151,7 +151,20 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
         ) : null}
         {children}
         <EditOnly>
-          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <PanelActions
+            disconnect={
+              connection ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!isReady || disconnectQuestion.isPending}
+                  onClick={() => disconnectQuestion.ask(connection)}
+                >
+                  <FormattedMessage {...messages.disconnect} />
+                </Button>
+              ) : null
+            }
+          >
             {canSave ? (
               <Button
                 type="button"
@@ -163,19 +176,9 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
                 <FormattedMessage {...messages.saveConnection} />
               </Button>
             ) : null}
-            {connection ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!isReady || disconnectQuestion.isPending}
-                onClick={() => disconnectQuestion.ask(connection)}
-              >
-                <FormattedMessage {...messages.disconnect} />
-              </Button>
-            ) : null}
-          </Row>
+          </PanelActions>
         </EditOnly>
-      </Box>
+      </Rows>
       {disconnectQuestion.dialog}
     </CollapsibleIntegrationRow>
   );

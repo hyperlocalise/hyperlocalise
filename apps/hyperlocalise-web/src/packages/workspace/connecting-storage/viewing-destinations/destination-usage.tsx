@@ -343,13 +343,13 @@ export function DestinationEditImpact({
                           <dt>
                             <FormattedMessage {...messages.oldUrl} />
                           </dt>
-                          <dd className="font-mono break-all">
+                          <dd className="font-mono wrap-anywhere">
                             {manifestUrl(destination.publicBaseUrl, item.publicHash)}
                           </dd>
                           <dt>
                             <FormattedMessage {...messages.newUrl} />
                           </dt>
-                          <dd className="font-mono break-all">
+                          <dd className="font-mono wrap-anywhere">
                             {manifestUrl(change.publicBaseUrl, item.publicHash)}
                           </dd>
                         </dl>

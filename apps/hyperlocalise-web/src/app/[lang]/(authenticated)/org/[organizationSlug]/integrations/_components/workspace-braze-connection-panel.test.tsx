@@ -159,9 +159,7 @@ describe("WorkspaceBrazeConnectionPanel", () => {
         secret: "braze-rest-key",
       });
     });
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
   });
 
   it("shows an empty state when the pasted cluster does not match", async () => {

@@ -47,10 +47,7 @@ export function WorkspaceStoryblokConnectionPanel({
     },
   });
   const connection = connectionsQuery.data?.[0] ?? null;
-  const service = useConnectedService(
-    STORYBLOK_PIPES_SLUG,
-    connection?.validationStatus === "valid",
-  );
+  const service = useConnectedService(STORYBLOK_PIPES_SLUG);
 
   return (
     <StoryblokConnectionPanel

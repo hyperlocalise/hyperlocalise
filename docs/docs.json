@@ -292,6 +292,7 @@
                       "platform/developers/html-preview-bundles",
                       "platform/developers/storybook-addon",
                       "platform/developers/live-preview-sdk",
+                      "platform/developers/unity-plugin",
                       "platform/mcp",
                       "platform/developers/mcp-tools",
                       "platform/developers/webhooks",

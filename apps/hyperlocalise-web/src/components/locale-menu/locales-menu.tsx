@@ -36,6 +36,7 @@ export function LocalesMenu({
   locales,
   onValueChange,
   emptyMessage,
+  action,
   showCaret,
   disabled,
 }: {
@@ -51,6 +52,8 @@ export function LocalesMenu({
   onValueChange: (locales: string[]) => void;
   /** Says why there is no locale to choose. */
   emptyMessage?: string;
+  /** Stands in place of the chosen locales where they are listed beside it, such as "Change". */
+  action?: string;
   /** For a value in an `OptionRow`. */
   showCaret?: boolean;
   disabled?: boolean;
@@ -102,7 +105,9 @@ export function LocalesMenu({
       icon={<TranslateIcon />}
       empty={value.length === 0}
       value={
-        allChosen ? (
+        action ? (
+          action
+        ) : allChosen ? (
           intl.formatMessage(messages.all, { count: codes.length })
         ) : value.length > 0 ? (
           <NameSummary

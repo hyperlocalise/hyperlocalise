@@ -12,16 +12,19 @@
  */
 import { makeAutoObservable } from "mobx";
 import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
+import { isDifferentLanguage } from "@/lib/projects/files/bilingual-file-inspection";
+import { fileKey, MAX_PICKED_FILES } from "@/packages/files/uploading-files/picked-files";
+import type { SyncProvider } from "@/packages/projects/syncing-content/content-sync";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 /*
- * State for the steps after a workspace is created: create a project, bring a glossary
- * and translation memory, invite people, then a summary. The workspace step itself is a
+ * State for the steps after a workspace is created: create a project, add content to
+ * it, bring a glossary and translation memory, invite people, then a summary. The workspace step itself is a
  * form on its own page (`/auth/onboarding`), so it only counts toward the progress here.
  */
 
-export type WorkspaceSetupStep = "project" | "knowledge" | "team" | "done";
+export type WorkspaceSetupStep = "project" | "content" | "knowledge" | "team" | "done";
 
 export type WorkspaceSetupOptions = {
   /** The person may create glossaries and memories; without it the step is left out. */
@@ -38,6 +41,38 @@ export type CreatedSetupProject = {
 };
 
 export type ProjectDraftError = "name_required" | "target_locales_required";
+
+/** What a source file says about itself, read before it is uploaded. */
+export type SourceFileDetails = {
+  /** Null when the file doesn't name its language. */
+  sourceLocale: string | null;
+  /** The file also carries translations, which setup doesn't bring in. */
+  hasTranslations: boolean;
+};
+
+export type SourceFileStatus = "checking" | "ready" | "uploading" | "uploaded" | "failed";
+
+export type SourceFileUpload = {
+  /** Tells it from the other picked files. */
+  key: string;
+  file: File;
+  status: SourceFileStatus;
+  /** The language the file is in, when that isn't the project's source language. */
+  wrongLocale: string | null;
+  hasTranslations: boolean;
+  /** Why the last upload failed, as the person should read it. */
+  error: string | null;
+};
+
+/** A sync added to the project during setup. How it is doing comes from the server. */
+export type SetupSync = {
+  id: string;
+  provider: SyncProvider;
+  /** The repository, or the name of the connection. */
+  name: string;
+  /** Why the first run didn't start, as the person should read it. The sync itself is saved. */
+  startError: string | null;
+};
 
 export type KnowledgeKind = "glossary" | "memory";
 /**
@@ -128,6 +163,9 @@ export class WorkspaceSetupStore {
   projectRequestError: string | null = null;
   project: CreatedSetupProject | null = null;
 
+  sourceFiles: SourceFileUpload[] = [];
+  syncs: SetupSync[] = [];
+
   glossary: KnowledgeImport = emptyImport();
   memory: KnowledgeImport = emptyImport();
   knowledgeFileErrors: Partial<Record<KnowledgeKind, KnowledgeFileError>> = {};
@@ -145,7 +183,7 @@ export class WorkspaceSetupStore {
 
   /** The steps this person goes through, in order, without the summary. */
   get steps(): WorkspaceSetupStep[] {
-    const steps: WorkspaceSetupStep[] = ["project"];
+    const steps: WorkspaceSetupStep[] = ["project", "content"];
     if (this.options.canImportKnowledge) {
       steps.push("knowledge");
     }
@@ -168,11 +206,44 @@ export class WorkspaceSetupStore {
   }
 
   get isOptionalStep() {
-    return this.step === "knowledge" || this.step === "team";
+    return this.step === "content" || this.step === "knowledge" || this.step === "team";
   }
 
   get canGoBack() {
     return this.step === "team" && this.steps.includes("knowledge");
+  }
+
+  /** Files still to upload: new ones and ones that failed last time. */
+  get filesToUpload() {
+    return this.sourceFiles.filter(
+      ({ status, wrongLocale }) => (status === "ready" || status === "failed") && !wrongLocale,
+    );
+  }
+
+  get isCheckingFiles() {
+    return this.sourceFiles.some(({ status }) => status === "checking");
+  }
+
+  get isUploadingFiles() {
+    return this.sourceFiles.some(({ status }) => status === "uploading");
+  }
+
+  /** Every picked file is in the project; one in another language has to be removed first. */
+  get areFilesUploaded() {
+    return this.sourceFiles.every(({ status }) => status === "uploaded");
+  }
+
+  get uploadedFileCount() {
+    return this.sourceFiles.filter(({ status }) => status === "uploaded").length;
+  }
+
+  /** How many more files can be picked. */
+  get freeFileSlots() {
+    return MAX_PICKED_FILES - this.sourceFiles.length;
+  }
+
+  get hasContent() {
+    return this.uploadedFileCount > 0 || this.syncs.length > 0;
   }
 
   get hasKnowledgeFiles() {
@@ -260,6 +331,107 @@ export class WorkspaceSetupStore {
   failCreateProject(message: string) {
     this.isCreatingProject = false;
     this.projectRequestError = message;
+  }
+
+  // Content
+
+  /** Adds files that aren't picked yet, and returns the ones to check. */
+  addSourceFiles(files: File[]): File[] {
+    if (this.isUploadingFiles) {
+      return [];
+    }
+    const picked = new Set(this.sourceFiles.map(({ key }) => key));
+    const added: File[] = [];
+    for (const file of files) {
+      const key = fileKey(file);
+      if (picked.has(key) || this.freeFileSlots <= 0) {
+        continue;
+      }
+      picked.add(key);
+      added.push(file);
+      this.sourceFiles.push({
+        key,
+        file,
+        status: "checking",
+        wrongLocale: null,
+        hasTranslations: false,
+        error: null,
+      });
+    }
+    return added;
+  }
+
+  completeSourceFileCheck(key: string, { sourceLocale, hasTranslations }: SourceFileDetails) {
+    const entry = this.sourceFile(key);
+    if (entry?.status !== "checking") {
+      return;
+    }
+    entry.status = "ready";
+    entry.hasTranslations = hasTranslations;
+    entry.wrongLocale =
+      sourceLocale && isDifferentLanguage(sourceLocale, this.project?.sourceLocale)
+        ? sourceLocale
+        : null;
+  }
+
+  /** Takes a file off the list; one that is in the project, or on its way, stays. */
+  removeSourceFile(key: string) {
+    this.sourceFiles = this.sourceFiles.filter(
+      (entry) => entry.key !== key || entry.status === "uploading" || entry.status === "uploaded",
+    );
+  }
+
+  /** The files to upload now, each marked as uploading. */
+  beginSourceFileUploads(): { key: string; file: File }[] {
+    if (this.isUploadingFiles || this.isCheckingFiles) {
+      return [];
+    }
+    const batch = this.filesToUpload;
+    for (const entry of batch) {
+      entry.status = "uploading";
+      entry.error = null;
+    }
+    return batch.map(({ key, file }) => ({ key, file }));
+  }
+
+  completeSourceFileUpload(key: string) {
+    const entry = this.sourceFile(key);
+    if (entry) {
+      entry.status = "uploaded";
+    }
+  }
+
+  failSourceFileUpload(key: string, message: string) {
+    const entry = this.sourceFile(key);
+    if (entry) {
+      entry.status = "failed";
+      entry.error = message;
+    }
+  }
+
+  addSync(sync: Omit<SetupSync, "startError">) {
+    this.syncs.push({ ...sync, startError: null });
+  }
+
+  /** Null once the run started. */
+  setSyncStartError(id: string, message: string | null) {
+    const sync = this.syncs.find((entry) => entry.id === id);
+    if (sync) {
+      sync.startError = message;
+    }
+  }
+
+  /** Moves on once every picked file is in the project. A sync goes on without the page. */
+  finishContentStep() {
+    if (this.step === "content" && this.areFilesUploaded) {
+      this.advanceFrom("content");
+    }
+  }
+
+  skipContent() {
+    if (this.step === "content" && !this.isUploadingFiles) {
+      this.advanceFrom("content");
+    }
   }
 
   // Glossary and memory
@@ -403,6 +575,10 @@ export class WorkspaceSetupStore {
     if (this.canGoBack) {
       this.step = "knowledge";
     }
+  }
+
+  private sourceFile(key: string) {
+    return this.sourceFiles.find((entry) => entry.key === key);
   }
 
   private advanceFrom(step: WorkspaceSetupStep) {

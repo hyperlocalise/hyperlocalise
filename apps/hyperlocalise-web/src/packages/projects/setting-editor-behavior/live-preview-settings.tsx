@@ -12,7 +12,6 @@
  */
 "use client";
 
-import { AppWindowIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useId, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -24,11 +23,11 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { projectLivePreviewSettingsMessages as messages } from "./live-preview-settings.messages";
 import { MAX_LIVE_PREVIEW_SITES, readLivePreviewSites } from "./live-preview-sites";
@@ -76,33 +75,22 @@ export function LivePreviewSettings({
   });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
+    <Section
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <>
+          <FormattedMessage {...messages.description} />{" "}
+          <a
+            href={GUIDE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-3 hover:text-foreground"
+          >
+            <FormattedMessage {...messages.guide} />
+          </a>
+        </>
+      }
     >
-      <ProjectSettingsSectionHeading
-        icon={AppWindowIcon}
-        tone="dew"
-        title={<FormattedMessage {...messages.title} />}
-        description={
-          <>
-            <FormattedMessage {...messages.description} />{" "}
-            <a
-              href={GUIDE_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-3 hover:text-foreground"
-            >
-              <FormattedMessage {...messages.guide} />
-            </a>
-          </>
-        }
-      />
       {loadFailed ? (
         <LoadError
           size="compact"
@@ -163,12 +151,10 @@ export function LivePreviewSettings({
             <Box display="flex" alignX="end" border="top" paddingTop="2u">
               <Button
                 type="submit"
-                size="sm"
                 pending={save.isPending}
                 done={done.labelAt()}
                 disabled={!dirty || invalid}
               >
-                <FloppyDiskIcon className="size-4" data-icon="inline-start" />
                 <FormattedMessage {...messages.save} />
               </Button>
             </Box>
@@ -176,6 +162,6 @@ export function LivePreviewSettings({
           {failure.notice}
         </form>
       )}
-    </Box>
+    </Section>
   );
 }

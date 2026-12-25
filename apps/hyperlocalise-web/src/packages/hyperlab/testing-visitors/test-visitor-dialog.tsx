@@ -263,7 +263,7 @@ function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; loca
           <List spacing="0.5u">
             {result.flags.map((flag) => (
               <Box tagName="li" key={flag.key}>
-                <code className="text-xs break-all">
+                <code className="text-xs wrap-anywhere">
                   {flag.key}: {JSON.stringify(flag.value)}
                 </code>
                 {flag.answeredBy ? (
@@ -310,7 +310,7 @@ function PackResult({
         />
       </Text>
       {pack.status === "served" && pack.baseUrl ? (
-        <Text tagName="span" breakBehavior="all" size="inherit">
+        <Text tagName="span" breakBehavior="anywhere" size="inherit">
           <FormattedMessage {...messages.packLocation} values={{ url: pack.baseUrl }} />
         </Text>
       ) : null}

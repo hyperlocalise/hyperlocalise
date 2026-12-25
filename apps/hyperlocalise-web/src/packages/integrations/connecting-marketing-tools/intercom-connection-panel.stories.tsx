@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   connectedFixture,
@@ -51,18 +51,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Customer Support")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Customer Support")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
@@ -72,18 +72,18 @@ export const NoHelpCenters: Story = {
     connection: connectedFixture,
     details: { isPending: false, error: null, data: { region: "US", helpCenters: [] } },
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() =>
-      expect(canvas.getByText("No Help Centers were found on this workspace.")).toBeVisible(),
+      expect(screen.getByText("No Help Centers were found on this workspace.")).toBeVisible(),
     );
   },
 };
 
 export const HelpCentersLoading: Story = {
   args: { connection: connectedFixture, details: { isPending: true, error: null } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
   },
 };
 
@@ -92,16 +92,16 @@ export const HelpCentersFailed: Story = {
     connection: connectedFixture,
     details: { isPending: false, error: new Error("Couldn't load Help Centers") },
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Couldn't load Help Centers")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Couldn't load Help Centers")).toBeVisible());
   },
 };
 
 export const ReadOnly: Story = {
   args: { connection: connectedFixture, canManage: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("View only")).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("View only")).toBeVisible();
   },
 };
 

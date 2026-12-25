@@ -35,6 +35,10 @@ const (
 	jobStartTimeout     = 20 * time.Second
 	jobStartConcurrency = 5
 
+	// maxJobSourceVersions is the most file versions one job takes its changed strings from
+	// (maxKeyJobFiles in job.schema.ts).
+	maxJobSourceVersions = 100
+
 	sourceFileNotFoundMessage = "Source file not found"
 )
 
@@ -43,12 +47,15 @@ const (
 var jobScopeNeeding = map[string]string{"untranslated": "translation", "unapproved": "approval"}
 
 type jobCreateBody struct {
-	Kind                    string               `json:"kind"`
-	Title                   string               `json:"title"`
-	Description             string               `json:"description"`
-	FileIDs                 []string             `json:"fileIds"`
-	TargetLocales           []string             `json:"targetLocales"`
-	Scope                   string               `json:"scope"`
+	Kind          string   `json:"kind"`
+	Title         string   `json:"title"`
+	Description   string   `json:"description"`
+	FileIDs       []string `json:"fileIds"`
+	TargetLocales []string `json:"targetLocales"`
+	Scope         string   `json:"scope"`
+	// SourceVersionIDs keeps an "untranslated" job for the agent to the strings that these file
+	// versions added or changed, as sourceChanges names them.
+	SourceVersionIDs        []string             `json:"sourceVersionIds"`
 	ReviewStep              bool                 `json:"reviewStep"`
 	ReviewerUserID          string               `json:"reviewerUserId"`
 	AssigneeUserIDs         []string             `json:"assigneeUserIds"`
@@ -93,17 +100,19 @@ type jobCreateRequest struct {
 	metadata  map[string]string
 	proofread bool
 	// translateTask is a translation done by people, not the agent: a task for people.
-	translateTask  bool
-	needing        string
-	locales        []string
-	ownerID        *string
-	reviewStep     bool
-	reviewerID     *string
-	audience       *jobAudience
-	dueAt          *time.Time
-	branch         string
-	ignoreMemory   bool
-	pretranslation map[string]any
+	translateTask bool
+	needing       string
+	// sourceVersionIDs limits the strings to the ones these file versions added or changed.
+	sourceVersionIDs []string
+	locales          []string
+	ownerID          *string
+	reviewStep       bool
+	reviewerID       *string
+	audience         *jobAudience
+	dueAt            *time.Time
+	branch           string
+	ignoreMemory     bool
+	pretranslation   map[string]any
 	// splitOwners are the people the strings are split between by words, or empty.
 	splitOwners []string
 }
@@ -246,6 +255,20 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 			return request, invalidJobBody("Unknown string scope")
 		}
 		request.needing = needing
+	}
+	if len(b.SourceVersionIDs) > 0 {
+		if request.needing != "translation" || !b.AssignToAgent || b.ReviewStep || b.SplitByWords {
+			return request, invalidJobBody("Changed strings can only be an untranslated job for the agent")
+		}
+		if len(b.SourceVersionIDs) > maxJobSourceVersions {
+			return request, invalidJobBody("Too many source versions")
+		}
+		for _, id := range b.SourceVersionIDs {
+			if uuid.Validate(id) != nil {
+				return request, invalidJobBody("Invalid source version")
+			}
+		}
+		request.sourceVersionIDs = b.SourceVersionIDs
 	}
 	if strings.TrimSpace(b.DueAt) != "" {
 		due, ok := parseJobDueAt(b.DueAt)
@@ -455,8 +478,9 @@ func (q jobCreateRequest) keyJob(sourceLocale string, fileIDs []string, kind, ne
 		job.payload["metadata"] = metadata
 		return job
 	}
-	if needing == "translation" {
+	if needing == "translation" && len(q.sourceVersionIDs) == 0 {
 		// The job takes rejected strings as untranslated, so AI translation must replace their text.
+		// A job for changed strings leaves them for a person, as sourceChanges counts them.
 		job.payload["replaceRejected"] = true
 	}
 	if needing == "approval" {
@@ -823,7 +847,8 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
             )
             and `+editorCatExcludeCalloutFenceSQL("k")+`
             and exists (select 1 from unnest($5::text[]) as wanted(locale) where `+stringLeftToDoSQL(job.needing)+`)
-        limit $6`, organizationID, projectID, branch, job.fileIDs, request.locales, maxKeyJobStrings+1)
+            and (cardinality($7::uuid[]) = 0 or k.source_changed_version_id = any($7::uuid[]))
+        limit $6`, organizationID, projectID, branch, job.fileIDs, request.locales, maxKeyJobStrings+1, append([]string{}, request.sourceVersionIDs...))
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}

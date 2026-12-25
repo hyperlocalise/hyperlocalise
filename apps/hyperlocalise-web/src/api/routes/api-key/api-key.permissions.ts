@@ -28,6 +28,8 @@ export const apiKeyScopeCapabilityMap = {
   "memories:read": "memories:read",
   "memories:write": "memories:write",
   "reports:read": "billing:read",
+  "evals:read": "provider_credentials:write",
+  "evals:write": "provider_credentials:write",
 } as const satisfies Record<ApiKeyPermission, OrganizationCapability>;
 
 export function getGrantableApiKeyPermissions(
