@@ -15,7 +15,7 @@ import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-st
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
+import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {

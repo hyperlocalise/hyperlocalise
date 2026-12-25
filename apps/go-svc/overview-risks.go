@@ -241,7 +241,7 @@ func (api *overviewAPI) listDeliveryRisks(ctx context.Context, actor overviewAct
 			return group, err
 		}
 		item.ProjectID, item.ProjectName = &projectID, &projectName
-		page := "/settings"
+		page := "/sync"
 		if title != nil {
 			item.Title = &overviewResolvedTitle{Kind: "text", Text: *title}
 			page = "/releases"

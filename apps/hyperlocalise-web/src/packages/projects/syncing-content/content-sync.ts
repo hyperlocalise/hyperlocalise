@@ -17,6 +17,12 @@ export type SyncSchedule = "manual" | "hourly" | "daily";
 /** The services a project syncs with. */
 export type SyncProvider = "github" | "gitlab" | "bitbucket";
 
+export const SYNC_PROVIDERS = [
+  "github",
+  "gitlab",
+  "bitbucket",
+] as const satisfies readonly SyncProvider[];
+
 export function isSyncProvider(value: unknown): value is SyncProvider {
   return value === "github" || value === "gitlab" || value === "bitbucket";
 }
@@ -27,7 +33,7 @@ export const SYNC_MESSAGE_VALUES = {
   placeholder: CONTENT_SYNC_LOCALE_PLACEHOLDER,
 };
 
-/** The sync a project has, as it was saved. */
+/** A sync of a project, as it was saved. */
 export type SavedSync = {
   schedule: SyncSchedule;
   nextRunAt: string | null;
@@ -76,7 +82,7 @@ export type SyncRun = {
   startedAt: string;
 };
 
-/** A project's sync and its latest runs, newest first. */
+/** A sync of a project and its latest runs, newest first. */
 export type ContentSync = { sync: SavedSync | null; runs: SyncRun[] };
 
 /** What the connected services offer to sync with. */
@@ -108,22 +114,20 @@ export type SyncDraft = {
   resourceKey: string;
   providerFolder: string;
   projectFolder: string;
-  /** GitLab and Bitbucket only; empty reads the default branch. */
+  /** Empty reads the default branch. */
   branch: string;
-  /** GitLab and Bitbucket only. */
   pathTemplate: string;
   /** GitLab only: the workspace connection to run with; empty means the default one. */
   gitlabConnectionId: string;
-  /** Bitbucket only: run whenever the branch is pushed to. */
+  /** Run whenever the branch is pushed to. */
   syncOnPush: boolean;
   importExistingTranslations: boolean;
   approveExistingTranslations: boolean;
   schedule: SyncSchedule;
 };
 
-// A new sync is a GitLab one: GitHub syncs are set up in Integrations for now.
 const EMPTY_DRAFT: SyncDraft = {
-  provider: "gitlab",
+  provider: "github",
   connectionId: "",
   resourceKey: "",
   providerFolder: "",

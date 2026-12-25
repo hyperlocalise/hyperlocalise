@@ -26,6 +26,7 @@ const {
   listGitLabMembershipProjectsMock,
   loadGitLabConnectionCredentialsMock,
   loadBitbucketAccessMock,
+  forwardGitLabRequestMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
   enqueueActivityLogEventMock: vi.fn(async () => ({ ok: true as const, value: {} })),
@@ -35,6 +36,7 @@ const {
   listGitLabMembershipProjectsMock: vi.fn(),
   loadGitLabConnectionCredentialsMock: vi.fn(),
   loadBitbucketAccessMock: vi.fn(),
+  forwardGitLabRequestMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
@@ -69,6 +71,11 @@ vi.mock("@/lib/gitlab/client", async (importOriginal) => ({
   listGitLabMembershipProjects: listGitLabMembershipProjectsMock,
 }));
 
+vi.mock("@/lib/gitlab/gitlab-egress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gitlab/gitlab-egress")>()),
+  forwardGitLabRequestViaGoSvc: forwardGitLabRequestMock,
+}));
+
 vi.mock("@/lib/activity-log/activity-log-writer", () => ({
   enqueueActivityLogEvent: enqueueActivityLogEventMock,
   enqueueActivityLogEvents: vi.fn(async () => []),
@@ -80,6 +87,7 @@ import type { AppType } from "@/api/typed-app";
 import { contentSyncFingerprintFromConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { db, schema } from "@/lib/database/client";
 import type { GitLabProject } from "@/lib/gitlab/types";
+import { gitlabWebhookSecret, gitlabWebhookUrl } from "@/lib/gitlab/webhooks";
 import { err, ok } from "@/lib/primitives/result/results";
 import { bitbucketWebhookSecret } from "@/lib/bitbucket/webhooks";
 import { saveProjectContentSync } from "@/lib/projects/content-sync/project-content-sync";
@@ -172,19 +180,19 @@ async function seedWorkspace(options: { source?: "native" | "external_tms" } = {
   return { admin, organization, project: project!, repository: repository! };
 }
 
-/** A GitHub sync saved before new ones moved to Integrations; it can still be changed. */
 async function seedGitHubSync(input: {
   organizationId: string;
   projectId: string;
   repositoryId: string;
 }) {
-  await saveProjectContentSync({
+  const saved = await saveProjectContentSync({
     organizationId: input.organizationId,
     projectId: input.projectId,
     syncConfig: { ...syncBody(input.repositoryId).syncConfig, resourceKey: "acme/web" },
     schedule: "manual",
     userId: null,
   });
+  expect(saved.ok).toBe(true);
 }
 
 function routeFor() {
@@ -217,7 +225,7 @@ describe("project content sync routes", () => {
     const headers = await projectFixture.authHeadersFor(admin);
     const param = paramFor(admin, project.id);
 
-    const empty = await routeFor().$get({ param }, { headers });
+    const empty = await routeFor().$get({ query: {}, param }, { headers });
     expect(empty.status).toBe(200);
     expect(await empty.json()).toEqual({ contentSync: { sync: null, runs: [] } });
 
@@ -236,16 +244,10 @@ describe("project content sync routes", () => {
       bitbucket: { connected: false, needsReconnect: false, available: false },
     });
 
-    const refused = await routeFor().$put({ param, json: syncBody(repository.id) }, { headers });
-    expect(refused.status).toBe(400);
-    expect(await refused.json()).toMatchObject({ error: "content_sync_github_in_integrations" });
-
-    await seedGitHubSync({
-      organizationId: project.organizationId,
-      projectId: project.id,
-      repositoryId: repository.id,
-    });
-    const saved = await routeFor().$put({ param, json: syncBody(repository.id) }, { headers });
+    const saved = await routeFor().$put(
+      { query: {}, param, json: syncBody(repository.id) },
+      { headers },
+    );
     expect(saved.status).toBe(200);
     const savedBody = (await saved.json()) as { sync: { syncConfig: Record<string, unknown> } };
     // A GitHub sync keeps its branch and language file paths, as GitLab and Bitbucket do.
@@ -262,14 +264,14 @@ describe("project content sync routes", () => {
       }),
     );
 
-    const started = await routeFor().runs.$post({ param }, { headers });
+    const started = await routeFor().runs.$post({ query: {}, param }, { headers });
     expect(started.status).toBe(202);
     expect(enqueue).toHaveBeenCalledTimes(1);
 
-    const again = await routeFor().runs.$post({ param }, { headers });
+    const again = await routeFor().runs.$post({ query: {}, param }, { headers });
     expect(again.status).toBe(409);
 
-    const listed = await routeFor().$get({ param }, { headers });
+    const listed = await routeFor().$get({ query: {}, param }, { headers });
     const listedBody = (await listed.json()) as {
       contentSync: { runs: Array<{ status: string; trigger: string }> };
     };
@@ -277,20 +279,106 @@ describe("project content sync routes", () => {
       expect.objectContaining({ status: "running", trigger: "manual" }),
     ]);
 
-    const busy = await routeFor().$delete({ param }, { headers });
+    const busy = await routeFor().$delete({ query: {}, param }, { headers });
     expect(busy.status).toBe(409);
 
     await db
       .update(schema.projectContentSyncRuns)
       .set({ status: "succeeded" })
       .where(eq(schema.projectContentSyncRuns.projectId, project.id));
-    const removed = await routeFor().$delete({ param }, { headers });
+    const removed = await routeFor().$delete({ query: {}, param }, { headers });
     expect(removed.status).toBe(204);
     const runs = await db
       .select()
       .from(schema.projectContentSyncRuns)
       .where(eq(schema.projectContentSyncRuns.projectId, project.id));
     expect(runs).toHaveLength(0);
+  });
+
+  it("keeps several syncs in one project, each on its own", async () => {
+    const { admin, project, repository } = await seedWorkspace();
+    const headers = await projectFixture.authHeadersFor(admin);
+    const param = paramFor(admin, project.id);
+    const body = syncBody(repository.id);
+    const add = async (config: Partial<(typeof body)["syncConfig"]>) => {
+      const response = await routeFor().$post(
+        { param, json: { ...body, syncConfig: { ...body.syncConfig, ...config } } },
+        { headers },
+      );
+      return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+    };
+    const syncIdOf = (added: Awaited<ReturnType<typeof add>>) => {
+      expect(added.status, JSON.stringify(added.body)).toBe(201);
+      return (added.body.sync as { id: string }).id;
+    };
+
+    const release = syncIdOf(await add({}));
+    const main = syncIdOf(await add({ branch: "main", projectFolder: "web" }));
+    expect(await add({ branch: "next", projectFolder: "web/next" })).toMatchObject({
+      status: 409,
+      body: { error: "content_sync_folder_taken" },
+    });
+    expect(await add({ projectFolder: "copy" })).toMatchObject({
+      status: 409,
+      body: { error: "content_sync_repository_taken" },
+    });
+
+    // Each request is about the sync it names, and about the first one when it names none.
+    const started = await routeFor().runs.$post({ param, query: { syncId: main } }, { headers });
+    expect(started.status).toBe(202);
+    const read = async (syncId?: string) => {
+      const response = await routeFor().$get({ param, query: { syncId } }, { headers });
+      return (await response.json()) as {
+        contentSync: { sync: { id: string } | null; runs: unknown[] };
+      };
+    };
+    expect((await read(main)).contentSync).toMatchObject({ sync: { id: main }, runs: [{}] });
+    expect((await read()).contentSync).toMatchObject({ sync: { id: release }, runs: [] });
+
+    const changed = await routeFor().$put(
+      {
+        param,
+        query: { syncId: main },
+        json: { ...body, syncConfig: { ...body.syncConfig, branch: "", projectFolder: "site" } },
+      },
+      { headers },
+    );
+    expect(changed.status).toBe(200);
+    const removed = await routeFor().$delete({ param, query: { syncId: release } }, { headers });
+    expect(removed.status).toBe(204);
+    expect((await read()).contentSync).toMatchObject({
+      sync: { id: main, syncConfig: { projectFolder: "site" } },
+    });
+    const missing = await routeFor().$get({ param, query: { syncId: release } }, { headers });
+    expect(missing.status).toBe(404);
+  });
+
+  it("refuses a GitHub repository that its Automation settings already sync", async () => {
+    const { admin, organization, project, repository } = await seedWorkspace();
+    const headers = await projectFixture.authHeadersFor(admin);
+    const param = paramFor(admin, project.id);
+    const settings = (trigger: { mode: "push"; branches: string[] } | null) => ({
+      workflows: {
+        pushSource: { enabled: true, projectId: project.id },
+        pullTranslations: { enabled: false, projectId: null },
+      },
+      trigger,
+    });
+    await db.insert(schema.githubRepositoryAutomationSettings).values({
+      organizationId: organization.id,
+      githubInstallationRepositoryId: repository.id,
+      settings: settings({ mode: "push", branches: ["main"] }),
+    });
+    const refused = await routeFor().$post({ param, json: syncBody(repository.id) }, { headers });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: "content_sync_github_automation_overlap" });
+
+    await db
+      .update(schema.githubRepositoryAutomationSettings)
+      .set({ settings: settings(null) })
+      .where(eq(schema.githubRepositoryAutomationSettings.organizationId, organization.id));
+    const added = await routeFor().$post({ param, json: syncBody(repository.id) }, { headers });
+    expect(added.status).toBe(201);
   });
 
   it("lets members read but not change the sync", async () => {
@@ -310,15 +398,15 @@ describe("project content sync routes", () => {
       role: "member",
     });
 
-    const read = await routeFor().$get({ param }, { headers: memberHeaders });
+    const read = await routeFor().$get({ query: {}, param }, { headers: memberHeaders });
     expect(read.status).toBe(200);
 
     const write = await routeFor().$put(
-      { param, json: syncBody(repository.id) },
+      { query: {}, param, json: syncBody(repository.id) },
       { headers: memberHeaders },
     );
     expect(write.status).toBe(403);
-    const run = await routeFor().runs.$post({ param }, { headers: memberHeaders });
+    const run = await routeFor().runs.$post({ query: {}, param }, { headers: memberHeaders });
     expect(run.status).toBe(403);
     const connections = await routeFor().connections.$get(
       { param, query: {} },
@@ -340,7 +428,7 @@ describe("project content sync routes", () => {
     const param = paramFor(admin, project.id);
 
     const foreign = await routeFor().$put(
-      { param, json: syncBody(other.repository.id) },
+      { query: {}, param, json: syncBody(other.repository.id) },
       { headers },
     );
     expect(foreign.status).toBe(400);
@@ -350,11 +438,15 @@ describe("project content sync routes", () => {
       .update(schema.githubInstallationRepositories)
       .set({ enabled: false })
       .where(eq(schema.githubInstallationRepositories.id, repository.id));
-    const disabled = await routeFor().$put({ param, json: syncBody(repository.id) }, { headers });
+    const disabled = await routeFor().$put(
+      { query: {}, param, json: syncBody(repository.id) },
+      { headers },
+    );
     expect(disabled.status).toBe(400);
 
     const contentful = await routeFor().$put(
       {
+        query: {},
         param,
         json: {
           ...syncBody(repository.id),
@@ -368,6 +460,7 @@ describe("project content sync routes", () => {
 
     const noFolder = await routeFor().$put(
       {
+        query: {},
         param,
         json: {
           ...syncBody(repository.id),
@@ -385,18 +478,21 @@ describe("project content sync routes", () => {
     const external = await seedWorkspace({ source: "external_tms" });
     const headers = await projectFixture.authHeadersFor(admin);
 
-    const run = await routeFor().runs.$post({ param: paramFor(admin, project.id) }, { headers });
+    const run = await routeFor().runs.$post(
+      { query: {}, param: paramFor(admin, project.id) },
+      { headers },
+    );
     expect(run.status).toBe(404);
 
     const externalRun = await routeFor().runs.$post(
-      { param: paramFor(external.admin, external.project.id) },
+      { query: {}, param: paramFor(external.admin, external.project.id) },
       { headers: await projectFixture.authHeadersFor(external.admin) },
     );
     expect(externalRun.status).toBe(400);
 
     const externalHeaders = await projectFixture.authHeadersFor(external.admin);
     const read = await routeFor().$get(
-      { param: paramFor(external.admin, external.project.id) },
+      { query: {}, param: paramFor(external.admin, external.project.id) },
       { headers: externalHeaders },
     );
     expect(read.status).toBe(400);
@@ -426,7 +522,7 @@ describe("project content sync routes", () => {
     });
 
     const saved = await routeFor().$put(
-      { param: paramFor(admin, project.id), json: body },
+      { query: {}, param: paramFor(admin, project.id), json: body },
       { headers },
     );
 
@@ -444,7 +540,7 @@ describe("project content sync routes", () => {
     const headers = await projectFixture.authHeadersFor(admin);
 
     const saved = await routeFor().$put(
-      { param: paramFor(admin, project.id), json: syncBody("not-a-uuid") },
+      { query: {}, param: paramFor(admin, project.id), json: syncBody("not-a-uuid") },
       { headers },
     );
 
@@ -502,7 +598,7 @@ describe("project content sync routes", () => {
       return calls;
     }
 
-    function signedPush(projectId: string, branch: string, signature?: string) {
+    function signedPush(projectId: string, branch: string, signature?: string, hook?: string) {
       const body = JSON.stringify({
         repository: { uuid: repository.uuid },
         push: { changes: [{ new: { type: "branch", name: branch } }] },
@@ -518,6 +614,7 @@ describe("project content sync routes", () => {
             "content-type": "application/json",
             "x-event-key": "repo:push",
             "x-hub-signature": signature ?? `sha256=${sign}`,
+            ...(hook ? { "x-hook-uuid": hook } : {}),
           },
           body,
         },
@@ -564,7 +661,7 @@ describe("project content sync routes", () => {
         canRead: true,
       });
 
-      const put = await routeFor().$put({ param, json: bitbucketBody() }, { headers });
+      const put = await routeFor().$put({ query: {}, param, json: bitbucketBody() }, { headers });
       expect(put.status).toBe(200);
       const putBody = (await put.json()) as { sync: { syncConfig: Record<string, unknown> } };
       expect(putBody.sync.syncConfig).toMatchObject({
@@ -580,7 +677,10 @@ describe("project content sync routes", () => {
       const headers = await projectFixture.authHeadersFor(admin);
       const param = paramFor(admin, project.id);
 
-      const unconnected = await routeFor().$put({ param, json: bitbucketBody() }, { headers });
+      const unconnected = await routeFor().$put(
+        { query: {}, param, json: bitbucketBody() },
+        { headers },
+      );
       expect(unconnected.status).toBe(400);
       expect(await unconnected.json()).toMatchObject({
         error: "content_sync_bitbucket_not_connected",
@@ -588,7 +688,11 @@ describe("project content sync routes", () => {
 
       loadBitbucketAccessMock.mockResolvedValue(ok({ accessToken: "bitbucket-token" }));
       const replaced = await routeFor().$put(
-        { param, json: bitbucketBody({ connectionId: "{22222222-2222-4222-8222-222222222222}" }) },
+        {
+          query: {},
+          param,
+          json: bitbucketBody({ connectionId: "{22222222-2222-4222-8222-222222222222}" }),
+        },
         { headers },
       );
       expect(replaced.status).toBe(400);
@@ -605,7 +709,7 @@ describe("project content sync routes", () => {
       const param = paramFor(admin, project.id);
 
       const saved = await routeFor().$put(
-        { param, json: bitbucketBody({ syncOnPush: true }) },
+        { query: {}, param, json: bitbucketBody({ syncOnPush: true }) },
         { headers },
       );
       expect(saved.status).toBe(200);
@@ -621,7 +725,10 @@ describe("project content sync routes", () => {
         active: true,
       });
       // Saving again with the same repository keeps the webhook rather than adding another.
-      await routeFor().$put({ param, json: bitbucketBody({ syncOnPush: true }) }, { headers });
+      await routeFor().$put(
+        { query: {}, param, json: bitbucketBody({ syncOnPush: true }) },
+        { headers },
+      );
       expect(calls.filter((call) => call.method === "POST").length).toBe(1);
 
       enqueue.mockClear();
@@ -630,7 +737,7 @@ describe("project content sync routes", () => {
       expect((await signedPush(project.id, "main", "sha256=" + "0".repeat(64))).status).toBe(401);
       expect((await signedPush(project.id, "main")).status).toBe(202);
       expect(enqueue).toHaveBeenCalledTimes(1);
-      const runs = await routeFor().$get({ param }, { headers });
+      const runs = await routeFor().$get({ query: {}, param }, { headers });
       const runsBody = (await runs.json()) as { contentSync: { runs: { trigger: string }[] } };
       expect(runsBody.contentSync.runs[0]?.trigger).toBe("push");
 
@@ -647,7 +754,7 @@ describe("project content sync routes", () => {
         .update(schema.projectContentSyncRuns)
         .set({ status: "succeeded", completedAt: new Date() })
         .where(eq(schema.projectContentSyncRuns.projectId, project.id));
-      const off = await routeFor().$put({ param, json: bitbucketBody() }, { headers });
+      const off = await routeFor().$put({ query: {}, param, json: bitbucketBody() }, { headers });
       const offBody = (await off.json()) as { sync: { syncConfig: Record<string, unknown> } };
       expect(offBody.sync.syncConfig.bitbucketWebhookId).toBeUndefined();
       expect(
@@ -660,6 +767,41 @@ describe("project content sync routes", () => {
       expect((await signedPush(project.id, "main")).status).toBe(204);
     });
 
+    it("starts only the sync that a webhook belongs to", async () => {
+      stubBitbucket();
+      const { admin, project } = await seedWorkspace();
+      const add = (id: string, folder: string) =>
+        saveProjectContentSync({
+          organizationId: project.organizationId,
+          projectId: project.id,
+          syncConfig: {
+            ...bitbucketBody().syncConfig,
+            branch: "main",
+            providerFolder: folder,
+            projectFolder: folder,
+            syncOnPush: true,
+            bitbucketWebhookId: `{${id}}`,
+          },
+          schedule: "manual",
+          userId: null,
+        });
+      await add("web", "web");
+      const docs = await add("docs", "docs");
+      if (!docs.ok) {
+        throw new Error(docs.error.code);
+      }
+
+      expect((await signedPush(project.id, "main", undefined, "docs")).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const response = await routeFor().$get(
+        { param: paramFor(admin, project.id), query: { syncId: docs.value.id } },
+        { headers: await projectFixture.authHeadersFor(admin) },
+      );
+      expect(await response.json()).toMatchObject({
+        contentSync: { runs: [{ trigger: "push", status: "running" }] },
+      });
+    });
+
     it("refuses to save Sync on push when Bitbucket won't add the webhook", async () => {
       stubBitbucket({ hooks: "forbidden" });
       loadBitbucketAccessMock.mockResolvedValue(ok({ accessToken: "bitbucket-token" }));
@@ -668,7 +810,7 @@ describe("project content sync routes", () => {
       const param = paramFor(admin, project.id);
 
       const saved = await routeFor().$put(
-        { param, json: bitbucketBody({ syncOnPush: true }) },
+        { query: {}, param, json: bitbucketBody({ syncOnPush: true }) },
         { headers },
       );
 
@@ -689,7 +831,7 @@ describe("project content sync routes", () => {
       expect(await connections.json()).toMatchObject({
         bitbucket: { connected: true, needsReconnect: true, available: false },
       });
-      const saved = await routeFor().$put({ param, json: bitbucketBody() }, { headers });
+      const saved = await routeFor().$put({ query: {}, param, json: bitbucketBody() }, { headers });
       expect(saved.status).toBe(400);
       expect(await saved.json()).toMatchObject({ error: "content_sync_bitbucket_needs_reconnect" });
     });
@@ -730,6 +872,186 @@ describe("project content sync routes", () => {
         },
       };
     }
+
+    /** GitLab answering webhook calls: each one added gets the next id, or all are refused. */
+    function stubGitLabHooks(status = 201) {
+      const hooks: { id: number; url: string; token: string }[] = [];
+      forwardGitLabRequestMock.mockReset();
+      forwardGitLabRequestMock.mockImplementation(
+        async (request: { method: string; bodyJson: string }) => {
+          if (request.method === "DELETE") {
+            return { status: 204, body: Buffer.alloc(0) };
+          }
+          if (status !== 201) {
+            return { status, body: Buffer.from("{}") };
+          }
+          hooks.push({ ...JSON.parse(request.bodyJson), id: hooks.length + 1 });
+          return { status, body: Buffer.from(JSON.stringify({ id: hooks.length })) };
+        },
+      );
+      return hooks;
+    }
+
+    function removedHooks() {
+      return forwardGitLabRequestMock.mock.calls
+        .map(([request]) => request as { method: string; path: string; baseUrl: string })
+        .filter(({ method }) => method === "DELETE")
+        .map(({ baseUrl, path }) => `${baseUrl}${path}`);
+    }
+
+    function push(
+      hook: { url: string; token: string },
+      {
+        branch = "release",
+        repositoryId = 42,
+        after = "da1560886d4f094c3e6c9ef40349f7d38b5d27d7",
+        event = "Push Hook",
+      } = {},
+    ) {
+      return app.request(`http://localhost${new URL(hook.url).pathname}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-gitlab-event": event,
+          "x-gitlab-token": hook.token,
+        },
+        body: JSON.stringify({
+          ref: `refs/heads/${branch}`,
+          after,
+          project_id: repositoryId,
+          project: { default_branch: "main" },
+        }),
+      });
+    }
+
+    async function seedGitLab() {
+      const { admin, project } = await seedWorkspace();
+      loadGitLabConnectionCredentialsMock.mockResolvedValue(ok(access));
+      getGitLabProjectMock.mockResolvedValue(ok(gitlabProject()));
+      const headers = await projectFixture.authHeadersFor(admin);
+      const param = paramFor(admin, project.id);
+      const save = (overrides: Record<string, unknown> = {}) =>
+        routeFor().$put({ query: {}, param, json: gitlabBody(overrides) }, { headers });
+      return { project, headers, param, save };
+    }
+
+    it("adds a push webhook, runs on a push to the branch, and removes it when off", async () => {
+      const hooks = stubGitLabHooks();
+      const { project, headers, param, save } = await seedGitLab();
+
+      const saved = await save({ syncOnPush: true });
+      expect(saved.status).toBe(200);
+      const [hook] = hooks;
+      const { sync } = (await saved.json()) as {
+        sync: { syncConfig: { gitlabWebhook: { id: number; key: string; serverUrl: string } } };
+      };
+      const address = { projectId: project.id, key: sync.syncConfig.gitlabWebhook.key };
+      expect(sync.syncConfig.gitlabWebhook).toMatchObject({ id: 1, serverUrl: access.baseUrl });
+      expect(hook).toMatchObject({
+        url: gitlabWebhookUrl("https://app.example.test", address),
+        token: gitlabWebhookSecret(address),
+        push_events: true,
+        tag_push_events: false,
+        enable_ssl_verification: true,
+      });
+      expect(forwardGitLabRequestMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          baseUrl: access.baseUrl,
+          method: "POST",
+          path: "/api/v4/projects/42/hooks",
+        }),
+      );
+      // Saving again with the same repository keeps the webhook, whatever the client sends.
+      await save({
+        syncOnPush: true,
+        gitlabWebhook: { id: 99, key: "chosen", serverUrl: "https://elsewhere.test" },
+      });
+      expect(hooks).toHaveLength(1);
+
+      enqueue.mockClear();
+      expect((await push({ ...hook!, token: "forged" })).status).toBe(401);
+      expect((await push({ ...hook!, url: `${hook!.url}x` })).status).toBe(401);
+      expect((await push(hook!, { branch: "main" })).status).toBe(204);
+      expect((await push(hook!, { repositoryId: 7 })).status).toBe(204);
+      expect((await push(hook!, { after: "0".repeat(40) })).status).toBe(204);
+      expect((await push(hook!, { event: "Tag Push Hook" })).status).toBe(204);
+      expect(enqueue).not.toHaveBeenCalled();
+      expect((await push(hook!)).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const runs = await routeFor().$get({ query: {}, param }, { headers });
+      expect(await runs.json()).toMatchObject({ contentSync: { runs: [{ trigger: "push" }] } });
+
+      await db
+        .update(schema.projectContentSyncRuns)
+        .set({ status: "succeeded", completedAt: new Date() })
+        .where(eq(schema.projectContentSyncRuns.projectId, project.id));
+      const off = await save();
+      const offBody = (await off.json()) as { sync: { syncConfig: Record<string, unknown> } };
+      expect(offBody.sync.syncConfig.gitlabWebhook).toBeUndefined();
+      expect(removedHooks()).toEqual([`${access.baseUrl}/api/v4/projects/42/hooks/1`]);
+      expect((await push(hook!)).status).toBe(204);
+    });
+
+    it("reads the default branch that the push names when the sync has none", async () => {
+      const hooks = stubGitLabHooks();
+      const { save } = await seedGitLab();
+      await save({ syncOnPush: true, branch: undefined });
+      enqueue.mockClear();
+
+      expect((await push(hooks[0]!, { branch: "release" })).status).toBe(204);
+      expect((await push(hooks[0]!, { branch: "main" })).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it("moves the webhook with the repository, and removes it with the sync", async () => {
+      const hooks = stubGitLabHooks();
+      const { headers, param, save } = await seedGitLab();
+      await save({ syncOnPush: true });
+      getGitLabProjectMock.mockResolvedValue(
+        ok(gitlabProject({ id: 7, pathWithNamespace: "acme/docs" })),
+      );
+
+      await save({ syncOnPush: true, connectionId: "7", resourceKey: "acme/docs" });
+      expect(hooks).toHaveLength(2);
+      expect(removedHooks()).toEqual([`${access.baseUrl}/api/v4/projects/42/hooks/1`]);
+      expect((await push(hooks[0]!)).status).toBe(204);
+
+      expect((await routeFor().$delete({ query: {}, param }, { headers })).status).toBe(204);
+      expect(removedHooks()).toContain(`${access.baseUrl}/api/v4/projects/7/hooks/2`);
+    });
+
+    it("never asks another server to remove a webhook after the connection moved", async () => {
+      const hooks = stubGitLabHooks();
+      const { save } = await seedGitLab();
+      await save({ syncOnPush: true });
+      loadGitLabConnectionCredentialsMock.mockResolvedValue(
+        ok({ ...access, baseUrl: "https://new-gitlab.example.test" }),
+      );
+
+      const moved = await save({ syncOnPush: true });
+      expect(await moved.json()).toMatchObject({
+        sync: {
+          syncConfig: { gitlabWebhook: { id: 2, serverUrl: "https://new-gitlab.example.test" } },
+        },
+      });
+      expect(hooks).toHaveLength(2);
+      expect(removedHooks()).toEqual([]);
+    });
+
+    it.each([
+      [403, "content_sync_gitlab_webhook_refused"],
+      [503, "content_sync_gitlab_webhook_failed"],
+    ])("refuses to save Sync on push when GitLab answers %i", async (status, error) => {
+      stubGitLabHooks(status);
+      const { headers, param, save } = await seedGitLab();
+
+      const saved = await save({ syncOnPush: true });
+
+      expect(saved.status).toBe(400);
+      expect(await saved.json()).toMatchObject({ error });
+      const read = await routeFor().$get({ query: {}, param }, { headers });
+      expect(await read.json()).toMatchObject({ contentSync: { sync: null } });
+    });
 
     it("lists the workspace server's projects and saves a GitLab sync", async () => {
       const { admin, project, repository } = await seedWorkspace();
@@ -772,7 +1094,7 @@ describe("project content sync routes", () => {
         bitbucket: { connected: false, needsReconnect: false, available: false },
       });
 
-      const saved = await routeFor().$put({ param, json: gitlabBody() }, { headers });
+      const saved = await routeFor().$put({ query: {}, param, json: gitlabBody() }, { headers });
       expect(saved.status).toBe(200);
       expect(
         ((await saved.json()) as { sync: { syncConfig: unknown } }).sync.syncConfig,
@@ -791,10 +1113,12 @@ describe("project content sync routes", () => {
         pathWithNamespace: "acme/app",
       });
 
-      // Only a sync that is already a GitHub one can be saved as one.
-      const toGitHub = await routeFor().$put({ param, json: syncBody(repository.id) }, { headers });
-      expect(toGitHub.status).toBe(400);
-      expect(await toGitHub.json()).toMatchObject({ error: "content_sync_github_in_integrations" });
+      // A sync can move to another service.
+      const toGitHub = await routeFor().$put(
+        { query: {}, param, json: syncBody(repository.id) },
+        { headers },
+      );
+      expect(toGitHub.status).toBe(200);
     });
 
     it("marks projects the connection can only read, says when the token is read-only, and refuses a project whose files it can't read", async () => {
@@ -826,19 +1150,23 @@ describe("project content sync routes", () => {
       // Guest sees a private project but not its tree.
       getGitLabProjectMock.mockResolvedValue(ok(gitlabProject({ accessLevel: 10 })));
       canReadGitLabRepositoryMock.mockResolvedValue(ok(false));
-      const refused = await routeFor().$put({ param, json: gitlabBody() }, { headers });
+      const refused = await routeFor().$put({ query: {}, param, json: gitlabBody() }, { headers });
       expect(refused.status).toBe(400);
       expect(await refused.json()).toMatchObject({ error: "content_sync_gitlab_access_too_low" });
       expect(canReadGitLabRepositoryMock).toHaveBeenCalledWith({ ...access, projectId: 42 });
 
       // A Guest on an internal project, or Developer through a shared group, reads fine.
       canReadGitLabRepositoryMock.mockResolvedValue(ok(true));
-      const saved = await routeFor().$put({ param, json: gitlabBody() }, { headers });
+      const saved = await routeFor().$put({ query: {}, param, json: gitlabBody() }, { headers });
       expect(saved.status).toBe(200);
 
       // A saved project whose role fell below Reporter is listed as having no access.
       listGitLabMembershipProjectsMock.mockResolvedValue(ok([]));
-      const lowered = await routeFor().connections.$get({ param, query: {} }, { headers });
+      const { sync } = (await saved.json()) as { sync: { id: string } };
+      const lowered = await routeFor().connections.$get(
+        { param, query: { syncId: sync.id } },
+        { headers },
+      );
       expect(await lowered.json()).toMatchObject({
         connections: [expect.anything(), { connectionId: "42", canRead: false, canSend: false }],
       });
@@ -872,22 +1200,23 @@ describe("project content sync routes", () => {
 
       // A saved project outside the listing is looked up only on the sync's own connection.
       getGitLabProjectMock.mockResolvedValue(ok(gitlabProject()));
-      await routeFor().$put(
-        { param, json: gitlabBody({ gitlabConnectionId: access.id }) },
+      const saved = await routeFor().$put(
+        { query: {}, param, json: gitlabBody({ gitlabConnectionId: access.id }) },
         { headers },
       );
+      const { sync } = (await saved.json()) as { sync: { id: string } };
       listGitLabMembershipProjectsMock.mockResolvedValue(
         ok([gitlabProject({ id: 7, pathWithNamespace: "acme/zeta" })]),
       );
       getGitLabProjectMock.mockClear();
       const other = "44444444-4444-4444-8444-444444444444";
       await routeFor().connections.$get(
-        { param, query: { gitlabConnectionId: other } },
+        { param, query: { gitlabConnectionId: other, syncId: sync.id } },
         { headers },
       );
       expect(getGitLabProjectMock).not.toHaveBeenCalled();
       await routeFor().connections.$get(
-        { param, query: { gitlabConnectionId: access.id } },
+        { param, query: { gitlabConnectionId: access.id, syncId: sync.id } },
         { headers },
       );
       expect(getGitLabProjectMock).toHaveBeenCalledWith({
@@ -918,7 +1247,7 @@ describe("project content sync routes", () => {
       const headers = await projectFixture.authHeadersFor(admin);
       const param = paramFor(admin, project.id);
       const save = async (body = gitlabBody()) => {
-        const response = await routeFor().$put({ param, json: body }, { headers });
+        const response = await routeFor().$put({ query: {}, param, json: body }, { headers });
         expect(response.status).toBe(400);
         return ((await response.json()) as { error: string }).error;
       };
@@ -971,7 +1300,7 @@ describe("project content sync routes", () => {
       const param = paramFor(admin, project.id);
       loadGitLabConnectionCredentialsMock.mockResolvedValue(ok(access));
       getGitLabProjectMock.mockResolvedValue(ok(gitlabProject()));
-      const saved = await routeFor().$put({ param, json: gitlabBody() }, { headers });
+      const saved = await routeFor().$put({ query: {}, param, json: gitlabBody() }, { headers });
       const { sync } = (await saved.json()) as { sync: { id: string } };
       const manyKeys = Array.from({ length: 25 }, (_, index) => `key.${index}`);
       await db.insert(schema.projectContentSyncRuns).values({
@@ -998,7 +1327,7 @@ describe("project content sync routes", () => {
         completedAt: new Date(),
       });
 
-      const listed = await routeFor().$get({ param }, { headers });
+      const listed = await routeFor().$get({ query: {}, param }, { headers });
       const body = (await listed.json()) as {
         contentSync: { runs: Array<Record<string, unknown>> };
       };
@@ -1159,7 +1488,7 @@ describe("project content sync routes", () => {
       const { sources, files } = await readSources(admin, project.id);
       expect(sources).toEqual([
         expect.objectContaining({
-          setUpIn: "project_settings",
+          setUpIn: "sync",
           service: "github",
           name: "acme/web",
           branch: "release",

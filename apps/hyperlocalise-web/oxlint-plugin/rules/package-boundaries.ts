@@ -40,7 +40,7 @@ const FOUNDATION = [
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/components\/people-menu\//,
-  /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
@@ -67,6 +67,11 @@ const FOUNDATION = [
   /^src\/lib\/projects\/job-templates\/job-template-(assignment-draft|types)$/,
   // Which changes a webhook can hear about, by the same rules as the server.
   /^src\/lib\/(outbound-webhooks\/webhook-event-types|(job|content)-change-events\/(job|content)-change-events-contract)$/,
+  // What an automation consists of: its form, skills, suggestions and models, by the same rules as
+  // the server.
+  /^src\/lib\/agents\/workspace-automation-(skill-form|skills|suggestions|types|view-model)$/,
+  // Which TMS a project id comes from.
+  /^src\/lib\/providers\/jobs\/tms-provider-resource-id$/,
   // Readable names of AI models and time zones.
   /^src\/lib\/(models\/format-model-name|agents\/automation-time-zones)$/,
   // How a repository's translations can run by themselves, by the same rules as the server.
@@ -131,12 +136,17 @@ const FOUNDATION = [
   /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
   // What a workflow consists of, which steps there are and how a graph is changed and checked, by
   // the same rules as the server.
-  /^src\/lib\/visual-workflows\/(schema|catalog|editor|validation|fixtures)\//,
-  /^src\/lib\/visual-workflows\/(visual-workflow-(run-)?types|dispatch\/source-path-filter|runtime\/(bindings|mock-executor|node-options))$/,
+  /^src\/lib\/visual-workflows\/(schema|catalog|editor|validation|fixtures|preview)\//,
+  /^src\/lib\/visual-workflows\/(visual-workflow-(run-)?types|dispatch\/source-path-filter|runtime\/(bindings|limits|snapshots|mock-executor|node-options))$/,
+  // Who may not review a task and the models of each provider, by the
+  // same rules as the server.
+  /^src\/lib\/projects\/jobs\/different-reviewer$/,
+  /^src\/lib\/providers\/shared\/(catalog|model-preferences)$/,
+  /^src\/components\/model-picker\/engine-note$/,
   // The drawing surface of a canvas, which uses only the design system.
   /^src\/components\/ai-elements\/(canvas|controls|panel|toolbar)$/,
   // What a history of changes consists of.
-  /^src\/lib\/undo-stack\/undo-stack$/,
+  /^src\/lib\/undo-stack\/(undo-stack|use-undo-(stack|shortcuts))$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 

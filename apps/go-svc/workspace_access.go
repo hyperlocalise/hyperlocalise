@@ -17,6 +17,7 @@ const (
 	// Domains is on for every workspace. This flag turns on keyword research and rank
 	// tracking, which pay for each lookup.
 	workspaceDomainsFlag = "workspace-domains"
+	workspaceEvalsFlag   = "workspace-evals"
 	gscPipesSlug         = "google-search-console"
 	workspaceBodyLimit   = 1 << 20
 )

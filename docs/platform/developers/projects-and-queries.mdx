@@ -48,13 +48,15 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT
 
 Each file tracked in the project comes back with the settings its uploads are parsed with: `messageFormat` (`auto`, `icu`, or `i18next`), custom `placeholderPatterns` (the file's own, or the project's when the file has none), `segmentation`, and format-specific `importSettings` for HTML, JSON, and Excel. `path` and `branch` filter by exact match. Read one file with `GET /v1/projects/{projectId}/source-files/{fileId}`. Both need `strings:read`, which comes with `files:read`.
 
-## Read a project's content sync
+## Read a project's content syncs
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/content-sync"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-This returns the project's sync with a repository or CMS, as the **Sync** panel shows it: the provider, the saved settings, the schedule, and the next run. It also returns the 10 most recent runs, newest first, with any pull or merge request each run opened and why a failed run failed. `sync` is `null` when the project has no sync.
+`contentSyncs` lists the project's repository syncs, oldest first. Each has a `sync` with the provider, the saved settings, the schedule and the next run, and its 10 most recent `runs`, newest first, with any pull or merge request each run opened and why a failed run failed.
+
+`contentSync` is the first sync of the list, for clients written when a project had only one. Its `sync` is `null` when the project has none.
 
 ## Read and merge version branches
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
@@ -41,28 +42,20 @@ type chunkWork struct {
 	AIDisabledBy aipolicy.DisabledBy
 }
 
-// pendingString is one string of a chunk that still needs an answer. A string with attempts was
-// sent back once with feedback; its next answer is final.
-type pendingString struct {
-	Key             string
-	SourceText      string
-	Attempts        int
-	GlossaryRetried bool
+// translation is the part of the work the shared translation needs.
+func (w chunkWork) translation() chunktranslate.Work {
+	return chunktranslate.Work{
+		Locale: w.Locale, SourceLocale: w.SourceLocale, SourceExtension: w.SourceExtension, Model: w.Model,
+		Prompt: w.Prompt, RetryFeedback: w.RetryFeedback, StrictTerminology: w.StrictTerminology,
+	}
 }
 
-// segmentDecision is the new state of one string of the chunk.
-type segmentDecision struct {
-	Key    string
-	Status string
-	// Text is the model's answer, or the source text for a string held for people.
-	Text            string
-	FromSource      bool
-	GlossaryRetried bool
-	// FailureCode is why a failed string has no usable answer.
-	FailureCode string
-	// Asked is how many times the model was asked for this string in this invocation.
-	Asked int
-}
+type (
+	pendingString   = chunktranslate.PendingString
+	segmentDecision = chunktranslate.Decision
+	chunkResult     = chunktranslate.Result
+	translateFunc   = chunktranslate.Func
+)
 
 // chunkOutcome is what translating a chunk produced. Decisions are written whatever happens;
 // Final settles the chunk and fails every string still pending.
