@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { createReportsSettings } from "@/packages/reports/filtering-reports/report-settings.fixture";
 import { DEFAULT_REPORTS_STATE } from "@/packages/reports/filtering-reports/reports-url-state";
@@ -51,6 +52,20 @@ export const Default: Story = {};
 
 /** The person gets no reports yet. */
 export const NoneYet: Story = { args: { emails: loadedReport([]) } };
+
+/** A failed save keeps what was chosen. */
+export const NotSaved: Story = {
+  args: { onSave: fn(async () => {
+      throw new Error("The connection was lost.");
+    }) },
+  play: async () => {
+    await userEvent.click(await screen.findByRole("combobox", { name: "How often" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Every week/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save schedule" }));
+    await waitFor(() => expect(screen.getByText("The connection was lost.")).toBeVisible());
+    await expect(screen.getByRole("combobox", { name: "Day" })).toHaveTextContent("Monday");
+  },
+};
 
 /** The scheduled reports couldn't load. */
 export const LoadFailed: Story = { args: { emails: failedReport } };

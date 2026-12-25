@@ -13,24 +13,17 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState } from "react";
+import { FileTextIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { siNotion } from "simple-icons";
 
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
@@ -40,7 +33,6 @@ import { GuidelineUploadSection } from "@/packages/guidelines/adding-guidelines/
 import { hasEditableText, type Guideline } from "./guideline";
 import { guidelineTextDialogMessages as messages } from "./guideline-text-dialog.messages";
 import { GUIDELINE_TEMPLATE_CONTENT, GUIDELINE_TEMPLATE_TITLE } from "./guideline-template";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 const TITLE_MAX_LENGTH = 200;
 const CONTENT_MAX_LENGTH = 50_000;
@@ -198,110 +190,99 @@ export function GuidelineTextDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="4xl" scroll="body">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...(editing ? messages.editTitle : messages.createTitle)} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...(linked
-                ? messages.editLinkedDescription
-                : editing
-                  ? messages.editDescription
-                  : messages.createDescription)}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="4xl"
+      title={<FormattedMessage {...(editing ? messages.editTitle : messages.createTitle)} />}
+      description={
+        <FormattedMessage
+          {...(linked
+            ? messages.editLinkedDescription
+            : editing
+              ? messages.editDescription
+              : messages.createDescription)}
+        />
+      }
+      failure={failure.notice}
+      otherAction={
+        editing ? null : (
+          <Button variant="ghost" onClick={applyTemplate} disabled={pending}>
+            <FileTextIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.useTemplate} />
+          </Button>
+        )
+      }
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitDisabled={loadingContent || (contentEditable && savedTextFailed)}
+      pending={pending}
+      onSubmit={handleSave}
+    >
+      <FormDialogName
+        label={intl.formatMessage(messages.titleLabel)}
+        placeholder={intl.formatMessage(messages.titlePlaceholder)}
+        value={title}
+        maxLength={TITLE_MAX_LENGTH + 1}
+        disabled={pending || loadingContent}
+        error={titleError ?? undefined}
+        onValueChange={(value) => {
+          setTitle(value);
+          setTitleError(null);
+        }}
+      />
+      {linked ? (
+        <Row spacing="1u" alignY="center">
+          <SimpleBrandIcon icon={siNotion} colored className="size-4 shrink-0" />
+          <Text size="small" tone="subtle" wrapStyle="pretty">
+            <FormattedMessage {...messages.linkedHint} />
+          </Text>
+        </Row>
+      ) : null}
+      {editing && !linked && selectedFile ? (
+        <GuidelineUploadSection
+          showTitle={false}
+          allowRemove={false}
+          className="space-y-3"
+          selectedFile={selectedFile}
+          onFilesSelected={(files) => {
+            setReplacementFile(files[0] ?? null);
+            setContentError(null);
+          }}
+        />
+      ) : null}
+      {contentEditable ? (
+        <Field density="compact" invalid={contentError != null}>
+          <FieldLabel visuallyHidden htmlFor="guideline-text-content">
+            <FormattedMessage {...messages.contentLabel} />
+          </FieldLabel>
+          {loadingContent ? (
+            <Skeleton height={48} width="full" />
+          ) : (
+            <MarkdownEditor
+              key={editorEpoch}
+              id="guideline-text-content"
+              value={content}
+              onChange={(value) => {
+                setContent(value);
+                setContentError(null);
+              }}
+              onInitialContent={handleInitialContent}
+              disabled={pending}
+              placeholder={intl.formatMessage(messages.contentPlaceholder)}
+              ariaLabel={intl.formatMessage(messages.contentLabel)}
+              images={images}
+              className="min-h-48"
             />
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea overscroll="contain" height="fill">
-          <Box display="grid" spacing="2u" paddingX="1u">
-            <Field density="compact">
-              <FieldLabel htmlFor="guideline-text-title">
-                <FormattedMessage {...messages.titleLabel} />
-              </FieldLabel>
-              <Input
-                id="guideline-text-title"
-                value={title}
-                maxLength={TITLE_MAX_LENGTH + 1}
-                onChange={(event) => setTitle(event.target.value)}
-                disabled={pending || loadingContent}
-              />
-              {titleError ? <FieldError>{titleError}</FieldError> : null}
-            </Field>
-            {linked ? (
-              <Text size="small" tone="subtle" wrapStyle="pretty">
-                <FormattedMessage {...messages.linkedHint} />
-              </Text>
-            ) : null}
-            {editing && !linked && selectedFile ? (
-              <GuidelineUploadSection
-                showTitle={false}
-                allowRemove={false}
-                className="space-y-3"
-                selectedFile={selectedFile}
-                onFilesSelected={(files) => setReplacementFile(files[0] ?? null)}
-              />
-            ) : null}
-            {contentEditable ? (
-              <Field density="compact">
-                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                  <FieldLabel htmlFor="guideline-text-content">
-                    <FormattedMessage {...messages.contentLabel} />
-                  </FieldLabel>
-                  {!editing ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={applyTemplate}
-                      disabled={pending}
-                    >
-                      <FormattedMessage {...messages.useTemplate} />
-                    </Button>
-                  ) : null}
-                </Row>
-                {loadingContent ? (
-                  <Skeleton height={48} width="full" />
-                ) : (
-                  <MarkdownEditor
-                    key={editorEpoch}
-                    id="guideline-text-content"
-                    value={content}
-                    onChange={setContent}
-                    onInitialContent={handleInitialContent}
-                    disabled={pending}
-                    placeholder={intl.formatMessage(messages.contentPlaceholder)}
-                    ariaLabel={intl.formatMessage(messages.contentLabel)}
-                    images={images}
-                    className="min-h-48"
-                  />
-                )}
-                {savedTextFailed ? (
-                  <FieldError>
-                    <FormattedMessage {...messages.loadFailed} />
-                  </FieldError>
-                ) : null}
-                {contentError ? <FieldError>{contentError}</FieldError> : null}
-              </Field>
-            ) : null}
-          </Box>
-        </ScrollArea>
-        {failure.notice}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={pending || loadingContent || (contentEditable && savedTextFailed)}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.save} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          )}
+          {savedTextFailed ? (
+            <FieldError>
+              <FormattedMessage {...messages.loadFailed} />
+            </FieldError>
+          ) : null}
+          {contentError ? <FieldError>{contentError}</FieldError> : null}
+        </Field>
+      ) : null}
+    </FormDialog>
   );
 }

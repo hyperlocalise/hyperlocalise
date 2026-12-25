@@ -41,6 +41,18 @@ export const Create: Story = {
   },
 };
 
+/** What is missing shows under its field, and goes once people type. */
+export const NothingWritten: Story = {
+  play: async ({ args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Save guideline" }));
+    await waitFor(() => expect(screen.getByText("Enter a title.")).toBeVisible());
+    await expect(screen.getByText("Enter some content.")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Title" }), "Tone");
+    await expect(screen.queryByText("Enter a title.")).not.toBeInTheDocument();
+    await expect(args.onSave).not.toHaveBeenCalled();
+  },
+};
+
 export const EditText: Story = {
   args: {
     guideline: exampleGuideline(),
