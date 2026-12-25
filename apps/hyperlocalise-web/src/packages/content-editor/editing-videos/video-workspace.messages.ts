@@ -278,10 +278,11 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage: "Review after generation",
     description: "Video refinement workspace: pending",
   },
-  readOnly: {
-    id: "1/q2vPpCOT",
-    defaultMessage: "You have view-only access to this video.",
-    description: "Video refinement workspace: readOnly",
+  askToChange: {
+    id: "/aoWj+Q2R3",
+    defaultMessage: "Ask an admin or localization manager for access to change this video.",
+    description:
+      "Follows 'View only.' below the video's directions, for people who can't change them",
   },
   at: {
     id: "q4WnfaCzcx",

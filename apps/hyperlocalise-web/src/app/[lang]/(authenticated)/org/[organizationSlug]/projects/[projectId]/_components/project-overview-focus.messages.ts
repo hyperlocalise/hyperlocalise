@@ -331,17 +331,6 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "/GET6Syfl9",
     description: "Project overview focus panel: description for a connected TMS project",
   },
-  tmsDelayedTitle: {
-    defaultMessage: "Sync delayed",
-    id: "03tKBvOW08",
-    description: "Project overview focus panel: heading when the TMS sync failed recently",
-  },
-  tmsDelayedDescription: {
-    defaultMessage:
-      "We couldn't reach {provider}. Progress below may be out of date until the next sync.",
-    id: "uGo6LaR6Fk",
-    description: "Project overview focus panel: description when sync failed",
-  },
   tmsDisconnectedTitle: {
     defaultMessage: "{provider} disconnected",
     id: "mCDAXaA7+E",
@@ -354,54 +343,6 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "sqzKlfWQlP",
     description:
       "Project overview focus panel: description when the TMS connection needs to be renewed",
-  },
-  tmsReconnectedTitle: {
-    defaultMessage: "{provider} reconnected",
-    id: "bIFsUSNSEG",
-    description: "Project overview focus panel: heading after the TMS connection was renewed",
-  },
-  tmsReconnectedDescription: {
-    defaultMessage: "Syncing {project} from {provider} again.",
-    id: "OWHwR1ytJ/",
-    description: "Project overview focus panel: description after the TMS connection was renewed",
-  },
-  tmsLastSyncSucceeded: {
-    defaultMessage: "Last sync succeeded · {count, plural, one {# language} other {# languages}}",
-    id: "NOwrPYr1nF",
-    description: "Project overview focus panel: status line after a successful sync",
-  },
-  tmsSyncComplete: {
-    defaultMessage:
-      "Sync complete · {count, plural, one {# language} other {# languages}} refreshed",
-    id: "oYt1vtg/Sr",
-    description: "Project overview focus panel: status line after reconnecting",
-  },
-  tmsLastAttempt: {
-    defaultMessage: "Last attempt {when} · {reason}",
-    id: "ml9QKTho4F",
-    description: "Project overview focus panel: status line when the sync failed",
-  },
-  tmsNoResponse: {
-    defaultMessage: "No response",
-    id: "nprqnX/ffz",
-    description:
-      "Project overview focus panel: fallback reason when the sync failed without a message",
-  },
-  tmsAuthorizationRequired: {
-    defaultMessage: "Sync paused · Authorization required",
-    id: "tmNkOfcMiD",
-    description:
-      "Project overview focus panel: status line when the TMS connection needs to be renewed",
-  },
-  retrySync: {
-    defaultMessage: "Retry sync",
-    id: "s9nz3K0DZV",
-    description: "Project overview focus panel: button that retries the sync",
-  },
-  retryingSync: {
-    defaultMessage: "Retrying…",
-    id: "Ekei42K4gq",
-    description: "Project overview focus panel: button label while the sync retries",
   },
   reconnect: {
     defaultMessage: "Reconnect {provider}",
@@ -546,5 +487,11 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "suIWiQzEFj",
     description:
       "Project overview focus panel: opens the editor filtered to strings awaiting approval",
+  },
+  syncFailedTitle: {
+    defaultMessage: "Couldn't sync {name}",
+    id: "VXnMRNuOQQ",
+    description:
+      "Project overview focus panel: a sync that stopped; name is the repository or what people called the sync",
   },
 });

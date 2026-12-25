@@ -182,4 +182,10 @@ export const distributionSettingsDialogMessages = defineMessages({
     id: "XMEHDoOlUm",
     description: "Button that discards unsaved CDN distribution settings",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this distribution.",
+    id: "1m8N3O5iZv",
+    description:
+      "Follows 'View only.' in the settings of a CDN distribution, for members who can't change them",
+  },
 });

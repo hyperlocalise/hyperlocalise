@@ -50,11 +50,9 @@ export type ExperimentScheduleValue = {
 export function HyperlabScheduleFields({
   value,
   onChange,
-  disabled,
 }: {
   value: ExperimentScheduleValue;
   onChange: (patch: Partial<ExperimentScheduleValue>) => void;
-  disabled?: boolean;
 }) {
   const start = inspectWallTime(
     value.startDate,
@@ -79,7 +77,6 @@ export function HyperlabScheduleFields({
         onDate={(startDate) => onChange({ startDate })}
         onTime={(startTime) => onChange({ startTime })}
         onOccurrence={(startOccurrence) => onChange({ startOccurrence })}
-        disabled={disabled}
       />
       <MomentFields
         id="end"
@@ -93,7 +90,6 @@ export function HyperlabScheduleFields({
         onDate={(endDate) => onChange({ endDate })}
         onTime={(endTime) => onChange({ endTime })}
         onOccurrence={(endOccurrence) => onChange({ endOccurrence })}
-        disabled={disabled}
       />
       {start.iso && end.iso && end.iso <= start.iso ? (
         <FieldError>
@@ -112,7 +108,6 @@ export function HyperlabScheduleFields({
               onChange({ timezone });
             }
           }}
-          disabled={disabled}
         >
           <SelectTrigger id="hyperlab-timezone" width="xl">
             <SelectValue />
@@ -144,7 +139,6 @@ function MomentFields({
   onDate,
   onTime,
   onOccurrence,
-  disabled,
 }: {
   id: "start" | "end";
   legend: ReactNode;
@@ -157,7 +151,6 @@ function MomentFields({
   onDate: (value: string) => void;
   onTime: (value: string) => void;
   onOccurrence: (value: WallTimeOccurrence) => void;
-  disabled?: boolean;
 }) {
   const intl = useIntl();
   const earlier = inspectWallTime(date, time, timezone, "earlier");
@@ -185,21 +178,11 @@ function MomentFields({
       <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-date`}>{dateLabel}</FieldLabel>
-          <DateInput
-            id={`hyperlab-${id}-date`}
-            value={date}
-            onValueChange={onDate}
-            disabled={disabled}
-          />
+          <DateInput id={`hyperlab-${id}-date`} value={date} onValueChange={onDate} />
         </Field>
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-time`}>{timeLabel}</FieldLabel>
-          <TimeInput
-            id={`hyperlab-${id}-time`}
-            value={time}
-            onValueChange={onTime}
-            disabled={disabled}
-          />
+          <TimeInput id={`hyperlab-${id}-time`} value={time} onValueChange={onTime} />
         </Field>
       </Grid>
       {earlier.status === "nonexistent" ? (
@@ -220,7 +203,6 @@ function MomentFields({
                 onOccurrence(next);
               }
             }}
-            disabled={disabled}
           >
             <SelectTrigger id={`hyperlab-${id}-occurrence`} width="xl">
               <SelectValue />

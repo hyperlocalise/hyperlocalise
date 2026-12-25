@@ -240,7 +240,9 @@ describe("project content sync routes", () => {
 
     const empty = await routeFor().$get({ query: {}, param }, { headers });
     expect(empty.status).toBe(200);
-    expect(await empty.json()).toEqual({ contentSync: { sync: null, runs: [] } });
+    expect(await empty.json()).toEqual({
+      contentSync: { sync: null, runs: [], lastSyncedAt: null },
+    });
 
     const connections = await routeFor().connections.$get({ param, query: {} }, { headers });
     expect(await connections.json()).toEqual({
@@ -260,6 +262,16 @@ describe("project content sync routes", () => {
         zendesk: { status: "not_connected", connections: [] },
         notion: { status: "not_connected", connections: [] },
         google_drive: { status: "not_connected", connections: [] },
+        intercom: { status: "not_connected", connections: [] },
+        sanity: { status: "not_connected", connections: [] },
+        webflow: { status: "not_connected", connections: [] },
+        storyblok: { status: "not_connected", connections: [] },
+        braze: { status: "not_connected", connections: [] },
+        iterable: { status: "not_connected", connections: [] },
+        customer_io: { status: "not_connected", connections: [] },
+        loops: { status: "not_connected", connections: [] },
+        hubspot: { status: "not_connected", connections: [] },
+        mailchimp: { status: "not_connected", connections: [] },
       },
       account: null,
     });
@@ -476,7 +488,7 @@ describe("project content sync routes", () => {
       { headers },
     );
     expect(intercom.status).toBe(400);
-    expect(await intercom.json()).toMatchObject({ error: "content_sync_provider_not_ready" });
+    expect(await intercom.json()).toMatchObject({ error: "content_sync_items_required" });
 
     const noFolder = await routeFor().$put(
       {
@@ -1161,6 +1173,113 @@ describe("project content sync routes", () => {
       });
     });
 
+    it("asks for a Help Center, and lets two syncs share one with other collections", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const save = (container: unknown, ...ids: string[]) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              {
+                provider: "intercom",
+                container,
+                items: ids.map((id) => ({ kind: "collection", id, title: "" })),
+              },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      const missing = await save(undefined);
+      expect(missing.status).toBe(400);
+      expect(await missing.json()).toMatchObject({ error: "content_sync_items_required" });
+
+      const helpCenter = { id: "77", title: "Harbour Help" };
+      expect(await (await save(helpCenter, "11")).json()).toMatchObject({
+        sync: {
+          syncConfig: {
+            resourceKey: "Harbour Help",
+            projectFolder: "intercom/harbour-help",
+            container: helpCenter,
+          },
+        },
+      });
+      expect((await save(helpCenter, "12")).status).toBe(201);
+      expect((await save({ id: "78", title: "Partners" })).status).toBe(201);
+      const everything = await save(helpCenter);
+      expect(everything.status).toBe(409);
+      expect(await everything.json()).toMatchObject({ error: "content_sync_items_taken" });
+    });
+
+    it("tells a Customer.io campaign from a broadcast with the same number", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const save = (kind: string) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              { provider: "customer_io", items: [{ kind, id: "1", title: "Ferry welcome" }] },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      expect((await save("campaign")).status).toBe(201);
+      expect((await save("broadcast")).status).toBe(201);
+      const again = await save("campaign");
+      expect(again.status).toBe(409);
+      expect(await again.json()).toMatchObject({ error: "content_sync_items_taken" });
+    });
+
+    it("names a sync that brings in everything after its service", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const saved = await routeFor().$post(
+        { param, json: bodyOf({ provider: "loops", items: [] }, "daily") },
+        { headers },
+      );
+      expect(await saved.json()).toMatchObject({
+        sync: { syncConfig: { resourceKey: "Loops", projectFolder: "loops" } },
+      });
+    });
+
+    it("saves Storyblok folders, and refuses a folder inside one that comes in already", async () => {
+      const { organization, headers, param, bodyOf } = await seedServices();
+      const [connection] = await db
+        .insert(schema.storyblokConnections)
+        .values({
+          organizationId: organization.id,
+          displayName: "Harbour space",
+          spaceId: "284716",
+          pipesWorkosUserId: "user_ada",
+        })
+        .returning();
+      const save = (id: string, connectionId = connection!.id) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              { provider: "storyblok", connectionId, items: [{ kind: "folder", id, title: "" }] },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      expect(await (await save("news")).json()).toMatchObject({
+        sync: {
+          syncConfig: { resourceKey: "Harbour space", projectFolder: "storyblok/284716" },
+        },
+      });
+      expect((await save("news/2026")).status).toBe(409);
+      expect((await save("newsroom")).status).toBe(201);
+      const removed = await save("places", crypto.randomUUID());
+      expect(await removed.json()).toMatchObject({
+        error: "content_sync_service_connection_removed",
+      });
+    });
+
     it("refuses a Google Drive folder that a colleague added", async () => {
       const { admin, organization, colleague, headers, param, bodyOf } = await seedServices();
       getPipesAccountStatusMock.mockResolvedValue(connected);
@@ -1842,6 +1961,7 @@ describe("project content sync routes", () => {
         status: "succeeded",
         summary: { pulled: { uploaded: 1, failed: 2 } },
         completedAt: new Date("2026-01-03T00:00:00Z"),
+        createdAt: new Date("2026-01-03T00:00:00Z"),
       });
       await addFile(workspace, { path: "github/acme/web/en.json", surfaces: ["content_sync"] });
 
@@ -1857,11 +1977,43 @@ describe("project content sync routes", () => {
           fileCount: 1,
           trigger: "manual",
           status: "needs_look",
-          lastRunAt: "2026-01-03T00:00:00.000Z",
+          cause: null,
+          filesSkipped: 2,
+          lastSyncedAt: "2026-01-03T00:00:00.000Z",
         }),
       ]);
       // Files a sync brings in are counted on the sync, not a second time.
       expect(files).toEqual([]);
+
+      // A run that fails keeps the time of the one that worked.
+      await db.insert(schema.projectContentSyncRuns).values({
+        syncId: sync!.id,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        status: "failed",
+        errorCode: "content_sync_folder_invalid",
+        errorMessage: "The provider folder was not found in this repository.",
+        completedAt: new Date("2026-01-05T00:00:00Z"),
+        createdAt: new Date("2026-01-05T00:00:00Z"),
+      });
+      const afterFailure = await readSources(admin, project.id);
+      expect(afterFailure.sources).toEqual([
+        expect.objectContaining({
+          status: "failed",
+          cause: "folder_not_found",
+          filesSkipped: 0,
+          lastSyncedAt: "2026-01-03T00:00:00.000Z",
+        }),
+      ]);
+      const single = await routeFor().$get(
+        { param: paramFor(admin, project.id), query: {} },
+        { headers: await projectFixture.authHeadersFor(admin) },
+      );
+      const body = await single.json();
+      expect("contentSync" in body && body.contentSync.lastSyncedAt).toBe(
+        "2026-01-03T00:00:00.000Z",
+      );
     });
 
     it("lists GitHub repositories and automations, and only managers see them", async () => {
@@ -1890,8 +2042,16 @@ describe("project content sync routes", () => {
         {
           ...job,
           idempotencyKey: randomUUID(),
+          status: "succeeded",
+          createdAt: new Date("2025-12-30T00:00:00Z"),
+          completedAt: new Date("2025-12-30T00:01:00Z"),
+        },
+        {
+          ...job,
+          idempotencyKey: randomUUID(),
           status: "failed",
           createdAt: new Date("2026-01-01T00:00:00Z"),
+          completedAt: new Date("2026-01-01T00:01:00Z"),
         },
         // A push to another branch.
         {
@@ -1905,6 +2065,13 @@ describe("project content sync routes", () => {
         name: "Help center",
         triggerConfig: { mode: "scheduled", schedule: { cadence: "daily" } },
         toolConfig: { zendesk: { enabled: true } },
+      });
+      await db.insert(schema.workspaceAutomationRuns).values({
+        automationId: zendesk.id,
+        organizationId: organization.id,
+        triggerSource: "scheduled",
+        status: "succeeded",
+        completedAt: new Date("2026-01-04T00:00:00Z"),
       });
       await addAutomation(workspace, {
         name: "Translate new files",
@@ -1962,6 +2129,7 @@ describe("project content sync routes", () => {
             trigger: "push",
             branch: "main",
             status: "failed",
+            lastSyncedAt: "2025-12-30T00:01:00.000Z",
           }),
           expect.objectContaining({
             setUpIn: "automation",
@@ -1971,7 +2139,8 @@ describe("project content sync routes", () => {
             newContent: "ai",
             projectFolder: "help",
             fileCount: 1,
-            status: "never",
+            status: "synced",
+            lastSyncedAt: "2026-01-04T00:00:00.000Z",
           }),
           expect.objectContaining({ service: "notion", name: "Notes", status: "paused" }),
         ]),

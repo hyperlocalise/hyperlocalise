@@ -24,6 +24,7 @@ import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
@@ -144,29 +145,31 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
           </Text>
         ) : null}
         {children}
-        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-          {canSave ? (
-            <Button
-              type="button"
-              disabled={!canManage || !isReady || save.isPending}
-              done={done.labelAt("save")}
-              onClick={() => save.start()}
-            >
-              <FloppyDiskIcon />
-              <FormattedMessage {...messages.saveConnection} />
-            </Button>
-          ) : null}
-          {connection ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!canManage || !isReady || disconnectQuestion.isPending}
-              onClick={() => disconnectQuestion.ask(connection)}
-            >
-              <FormattedMessage {...messages.disconnect} />
-            </Button>
-          ) : null}
-        </Row>
+        <EditOnly>
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+            {canSave ? (
+              <Button
+                type="button"
+                disabled={!isReady || save.isPending}
+                done={done.labelAt("save")}
+                onClick={() => save.start()}
+              >
+                <FloppyDiskIcon />
+                <FormattedMessage {...messages.saveConnection} />
+              </Button>
+            ) : null}
+            {connection ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!isReady || disconnectQuestion.isPending}
+                onClick={() => disconnectQuestion.ask(connection)}
+              >
+                <FormattedMessage {...messages.disconnect} />
+              </Button>
+            ) : null}
+          </Row>
+        </EditOnly>
       </Box>
       {disconnectQuestion.dialog}
     </CollapsibleIntegrationRow>

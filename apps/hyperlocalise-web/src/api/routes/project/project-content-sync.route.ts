@@ -68,6 +68,7 @@ import {
   getProjectContentSync,
   githubAutomationCoversProject,
   listProjectContentSyncs,
+  lastSyncedTimes,
   listProjectContentSyncRuns,
   otherContentSyncConfigs,
   saveProjectContentSync,
@@ -77,6 +78,7 @@ import {
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
 import { getProjectContentSources } from "@/lib/projects/content-sync/project-content-sources";
+import { syncCause } from "@/lib/projects/content-sync/sync-cause";
 import {
   listSyncServices,
   loadServiceSyncAccount,
@@ -287,6 +289,7 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: SyncProvider)
     pushed && typeof pushed === "object" && "pullRequestUrl" in pushed
       ? pushed.pullRequestUrl
       : null;
+  const pushError = readPushError(pushed);
   return {
     id: run.id,
     provider: isSyncProvider(provider) ? provider : syncProvider,
@@ -318,11 +321,12 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: SyncProvider)
     kept: pushed ? readSummaryCount(pushed, "kept") : null,
     notReached: pushed ? readSummaryCount(pushed, "remaining") : null,
     missingLocales: readMissingLocales(pushed),
-    pushError: readPushError(pushed),
+    pushError,
     pullRequestUrl: typeof pullRequestUrl === "string" ? pullRequestUrl : null,
     errorCode: run.errorCode,
     // Stored messages are the provider's own user-facing text; thrown errors are stored generically.
     errorMessage: run.errorMessage,
+    cause: syncCause(run.errorCode ?? pushError?.code),
     startedAt: run.startedAt.toISOString(),
     completedAt: run.completedAt?.toISOString() ?? null,
   };
@@ -955,12 +959,18 @@ export function createProjectContentSyncRoutes(
             limit: RECENT_RUN_LIMIT,
           })
         : [];
+      // The recent runs may all have failed.
+      const lastSynced = await lastSyncedTimes({
+        organizationId: resolved.project.organizationId,
+        syncIds: sync ? [sync.id] : [],
+      });
 
       return c.json(
         {
           contentSync: {
             sync: sync ? serializeSync(sync) : null,
             runs: runs.map((run) => serializeRun(run, syncProvider(sync))),
+            lastSyncedAt: (sync && lastSynced.get(sync.id)?.toISOString()) ?? null,
           },
         },
         200,

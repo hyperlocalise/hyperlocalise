@@ -1,5 +1,5 @@
 {
-  "id": "1533803a-7f98-466e-8bc8-af78255a2755",
+  "id": "4a978b34-3cbb-47fd-a0f8-73d1b80d0ce7",
   "prevId": "4a46d765-4ea1-4411-80e7-eb40f01bd0c8",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -35822,6 +35815,20 @@
           "notNull": true,
           "default": true
         },
+        "inbox_off": {
+          "name": "inbox_off",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "email_off": {
+          "name": "email_off",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -35850,6 +35857,100 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user_project_notification_levels": {
+      "name": "user_project_notification_levels",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_user_project_notification_levels_project": {
+          "name": "idx_user_project_notification_levels_project",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "user_project_notification_levels_user_id_users_id_fk": {
+          "name": "user_project_notification_levels_user_id_users_id_fk",
+          "tableFrom": "user_project_notification_levels",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_project_notification_levels_project_id_projects_id_fk": {
+          "name": "user_project_notification_levels_project_id_projects_id_fk",
+          "tableFrom": "user_project_notification_levels",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_project_notification_levels_user_id_project_id_pk": {
+          "name": "user_project_notification_levels_user_id_project_id_pk",
+          "columns": [
+            "user_id",
+            "project_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_project_notification_levels_level": {
+          "name": "user_project_notification_levels_level",
+          "value": "\"user_project_notification_levels\".\"level\" in ('mentions', 'muted')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.repo_tms_mutation_logs": {

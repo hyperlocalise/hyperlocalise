@@ -10,80 +10,134 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { NotificationPreferencesForm } from "./notification-preferences-form";
+import { Box } from "@/components/ui/layout/box";
+
+import {
+  NotificationPreferencesForm,
+  type NotificationPreferencesFormProps,
+  type ProjectWithLevel,
+} from "./notification-preferences-form";
+
+const projects: ProjectWithLevel[] = [
+  ["Spring launch website", "all"],
+  ["Marketing site", "mentions"],
+  ["Help center", "all"],
+  ["Mobile app", "all"],
+  ["Checkout and billing", "all"],
+  ["Emails", "muted"],
+].map(([name, level], index) => ({
+  id: `project_${index}`,
+  name: name!,
+  level: level as ProjectWithLevel["level"],
+}));
+
+/** Keeps what is chosen, as the app does. */
+function Settings({ values, projects: given = [], ...props }: NotificationPreferencesFormProps) {
+  const [saved, setSaved] = useState(values);
+  const [levels, setLevels] = useState(given);
+  return (
+    <NotificationPreferencesForm
+      values={saved}
+      projects={levels}
+      onChange={(change) => {
+        props.onChange(change);
+        setSaved((current) => ({ ...current, ...change }));
+      }}
+      onProjectLevelChange={(projectId, level) => {
+        props.onProjectLevelChange(projectId, level);
+        setLevels((current) =>
+          current.map((project) => (project.id === projectId ? { ...project, level } : project)),
+        );
+      }}
+    />
+  );
+}
 
 const meta = {
   title: "Packages/Workspace/Setting preferences/Notification preferences",
   component: NotificationPreferencesForm,
-  parameters: {
-    layout: "centered",
-  },
+  render: (args) => <Settings {...args} />,
   decorators: [
     (Story) => (
-      <div className="w-full max-w-xl rounded-lg border border-border bg-background p-6">
+      <Box maxWidth="form" padding="3u">
         <Story />
-      </div>
+      </Box>
     ),
   ],
   args: {
-    onEmailEnabledChange: fn(),
-    onEmailFormatChange: fn(),
+    values: { emailEnabled: true, emailFormat: "digest", inboxOff: [], emailOff: [] },
+    projects,
+    onChange: fn(),
+    onProjectLevelChange: fn(),
   },
 } satisfies Meta<typeof NotificationPreferencesForm>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const Default: Story = {
+  args: {
+    values: {
+      emailEnabled: true,
+      emailFormat: "digest",
+      inboxOff: [],
+      emailOff: ["claimable", "qa", "glossaries"],
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "QA: Email" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith({ emailOff: ["claimable", "glossaries"] });
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Queries: Inbox" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith({ inboxOff: ["queries"] });
+
+    const helpCenter = within(canvas.getByRole("radiogroup", { name: "Help center" }));
+    await userEvent.click(helpCenter.getByRole("radio", { name: "Muted" }));
+    await expect(args.onProjectLevelChange).toHaveBeenLastCalledWith("project_2", "muted");
+  },
+};
+
+/** The email column shows what comes back when emails are on again. */
 export const EmailOff: Story = {
   args: {
-    values: {
-      emailEnabled: false,
-      emailFormat: "digest",
-    },
+    values: { emailEnabled: false, emailFormat: "digest", inboxOff: [], emailOff: ["qa"] },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByLabelText("Email notifications")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Email format" })).toBeDisabled();
+    await expect(
+      await canvas.findByRole("combobox", { name: "When emails are sent" }),
+    ).toBeDisabled();
+    await expect(canvas.getByRole("checkbox", { name: "Queries: Email" })).toBeDisabled();
+    await expect(canvas.getByRole("checkbox", { name: "Queries: Inbox" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("switch", { name: "Email" }));
+    await expect(canvas.getByRole("checkbox", { name: "Queries: Email" })).toBeEnabled();
   },
 };
 
-export const Digest: Story = {
+export const NoProjects: Story = { args: { projects: [] } };
+
+export const ManyProjects: Story = {
   args: {
-    values: {
-      emailEnabled: true,
-      emailFormat: "digest",
-    },
+    projects: Array.from({ length: 40 }, (_, index) => ({
+      id: `project_${index}`,
+      name:
+        index === 3
+          ? "Internal documentation, onboarding guides and release notes for every regional support team"
+          : `Client website ${index + 1}`,
+      level: "all",
+    })),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Email format")).toBeInTheDocument();
-  },
-};
-
-export const Immediate: Story = {
-  args: {
-    values: {
-      emailEnabled: true,
-      emailFormat: "immediate",
-    },
-  },
-};
-
-export const Saving: Story = {
-  args: {
-    values: {
-      emailEnabled: true,
-      emailFormat: "digest",
-    },
-    isSaving: true,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Saving…")).toBeInTheDocument();
-    await userEvent.click(canvas.getByLabelText("Email notifications"));
+    const search = await canvas.findByRole("searchbox", { name: "Find a project" });
+    await userEvent.type(search, "site 12");
+    await expect(canvas.getAllByRole("radiogroup")).toHaveLength(1);
+    await userEvent.type(search, "x");
+    await expect(canvas.getByText("No project matches your search.")).toBeInTheDocument();
+    await userEvent.clear(search);
   },
 };

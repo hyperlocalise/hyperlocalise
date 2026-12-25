@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { connectionDisconnectDialogMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
@@ -134,7 +135,7 @@ export function ConnectionsRow<Connection extends ListedConnection>({
     onDisconnect,
     onDone: () => done.show(intl.formatMessage(doneMarkMessages.disconnected)),
   });
-  const isFormDisabled = !canManage || add.isPending;
+  const isFormDisabled = add.isPending;
 
   return (
     <CollapsibleIntegrationRow
@@ -173,35 +174,33 @@ export function ConnectionsRow<Connection extends ListedConnection>({
                   </Badge>
                 ) : null}
                 {renderActions?.(connection)}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={!canManage || disconnectQuestion.isPending}
-                  aria-label={intl.formatMessage(connectionDisconnectDialogMessages.label, {
-                    name: connection.displayName,
-                  })}
-                  onClick={() => disconnectQuestion.ask(connection)}
-                >
-                  <LinkBreakIcon />
-                </Button>
+                <EditOnly>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={disconnectQuestion.isPending}
+                    aria-label={intl.formatMessage(connectionDisconnectDialogMessages.label, {
+                      name: connection.displayName,
+                    })}
+                    onClick={() => disconnectQuestion.ask(connection)}
+                  >
+                    <LinkBreakIcon />
+                  </Button>
+                </EditOnly>
               </>
             )}
           />
         ) : null}
 
         {isConnected && !adding ? (
-          <Row spacing="0" alignX="end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canManage}
-              onClick={() => setAdding(true)}
-            >
-              <FormattedMessage {...messages.addConnection} />
-            </Button>
-          </Row>
+          <EditOnly>
+            <Row spacing="0" alignX="end">
+              <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+                <FormattedMessage {...messages.addConnection} />
+              </Button>
+            </Row>
+          </EditOnly>
         ) : (
           <Box display="grid" spacing="1.5u">
             <Field>

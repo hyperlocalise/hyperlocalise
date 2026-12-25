@@ -172,8 +172,9 @@ describe("WorkspaceZendeskConnectionPanel", () => {
   it("lets members look at a connection but not change it", async () => {
     const user = renderPanel({ disabled: true });
     await user.click(await screen.findByRole("button", { name: "View only" }));
-    expect(await screen.findByRole("button", { name: "Edit Acme Help" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Disconnect Acme Help" })).toBeDisabled();
+    expect(await screen.findByText("View only.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Edit Acme Help" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Disconnect Acme Help" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add another help center" })).toBeNull();
   });
 

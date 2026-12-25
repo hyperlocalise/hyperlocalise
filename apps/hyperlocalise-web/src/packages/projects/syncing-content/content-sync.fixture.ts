@@ -42,6 +42,7 @@ const run: SyncRun = {
   pullRequestUrl: "https://gitlab.com/acme/app/-/merge_requests/7",
   errorCode: null,
   errorMessage: null,
+  cause: null,
   startedAt: "2026-11-04T00:30:00.000Z",
 };
 
@@ -75,6 +76,7 @@ export const contentSync = {
     },
     run,
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** A workspace with GitLab and GitHub, and no Bitbucket. */
@@ -128,6 +130,25 @@ export const connections: SyncConnections = {
     },
     notion: { status: "connected", connections: [] },
     google_drive: { status: "needs_reconnect", connections: [] },
+    intercom: { status: "connected", connections: [] },
+    sanity: { status: "connected", connections: [] },
+    webflow: {
+      status: "connected",
+      connections: [
+        { id: "site-1", name: "Harbour site", detail: "66f6e966c9e1dc700a857ca3" },
+        { id: "site-2", name: "Campaign pages", detail: "66f6e966c9e1dc700a857cb7" },
+      ],
+    },
+    storyblok: {
+      status: "connected",
+      connections: [{ id: "space-3", name: "Harbour space", detail: "284716" }],
+    },
+    braze: { status: "connected", connections: [] },
+    iterable: { status: "connected", connections: [] },
+    customer_io: { status: "connected", connections: [] },
+    loops: { status: "connected", connections: [] },
+    hubspot: { status: "connected", connections: [] },
+    mailchimp: { status: "connected", connections: [] },
   },
   account: null,
 };
@@ -171,6 +192,106 @@ export const googleDriveContent: SyncContentLoad = {
       description: "Marketing / Campaigns / Website",
     },
     { kind: "file", id: "file-1", title: "Price list.xlsx", description: "My Drive" },
+  ],
+};
+
+/** Two Help Centers, and the collections of the one that is chosen. */
+export const intercomContent: SyncContentLoad = {
+  ...loadedContent,
+  containers: [
+    { id: "77", title: "Harbour Help" },
+    { id: "78", title: "Partners" },
+  ],
+  items: [
+    { kind: "collection", id: "11", title: "Visits" },
+    { kind: "collection", id: "12", title: "Boats" },
+  ],
+};
+
+/** Two Sanity projects with a dataset of the same name. */
+export const sanityContent: SyncContentLoad = {
+  ...loadedContent,
+  containers: [
+    { id: "ab1/production", title: "Harbour / production", name: "production", place: "Harbour" },
+    { id: "ab1/staging", title: "Harbour / staging", name: "staging", place: "Harbour" },
+    { id: "cd2/production", title: "Travel / production", name: "production", place: "Travel" },
+  ],
+  items: [
+    { kind: "document_type", id: "page", title: "Page" },
+    { kind: "document_type", id: "blogPost", title: "Blog post" },
+  ],
+};
+
+export const webflowContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "collection", id: "posts", title: "Blog posts" },
+    { kind: "collection", id: "authors", title: "Authors" },
+  ],
+};
+
+export const storyblokContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "folder", id: "news", title: "News", description: "news" },
+    { kind: "folder", id: "places/harbour", title: "Harbour", description: "places/harbour" },
+    { kind: "folder", id: "archive/harbour", title: "Harbour", description: "archive/harbour" },
+  ],
+};
+
+export const brazeContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "template", id: "t-1", title: "Welcome" },
+    { kind: "template", id: "t-2", title: "Booking confirmed, with directions to the harbour" },
+    { kind: "content_block", id: "b-1", title: "Footer" },
+    { kind: "campaign", id: "c-1", title: "Summer sale" },
+    { kind: "canvas", id: "v-1", title: "Win back" },
+  ],
+};
+
+export const iterableContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "template", id: "101", title: "Welcome" },
+    { kind: "snippet", id: "footer", title: "footer" },
+  ],
+};
+
+/** Customer.io numbers each kind of message on its own. */
+export const customerIoContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "campaign", id: "3", title: "Onboarding" },
+    { kind: "broadcast", id: "3", title: "New timetable" },
+    { kind: "newsletter", id: "7", title: "Harbour news" },
+    { kind: "transactional", id: "3", title: "Receipt" },
+  ],
+};
+
+export const loopsContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "transactional", id: "tr-1", title: "Reset password" },
+    { kind: "campaign", id: "ca-1", title: "Spring sale" },
+    { kind: "workflow", id: "wo-1", title: "Welcome series" },
+  ],
+};
+
+export const hubspotContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "email", id: "9001", title: "Launch" },
+    { kind: "blog_post", id: "9101", title: "How we rebuilt the pier" },
+    { kind: "form", id: "f-1", title: "Newsletter sign-up" },
+  ],
+};
+
+export const mailchimpContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "campaign", id: "ab12", title: "Spring sale" },
+    { kind: "template", id: "4401", title: "Monthly letter" },
   ],
 };
 
@@ -239,6 +360,7 @@ export const contentfulSync = {
       pullRequestUrl: null,
     },
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** A saved Notion sync that a colleague set up, with a run for each kind of result. */
@@ -302,6 +424,7 @@ export const notionSync = {
       errorMessage: "Connect the account again in Integrations, then try again.",
     },
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** Runs with every kind of result. */

@@ -27,7 +27,9 @@ import { Input } from "@/components/ui/input";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { HyperlabRequestError } from "@/packages/hyperlab/explaining-failures/request-error";
 import { SaveErrorAlert } from "@/packages/hyperlab/explaining-failures/save-error-alert";
@@ -248,6 +250,11 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
         {!isReady && detail.isPending ? <HyperlabLoadingRows /> : null}
         {isReady ? (
           <Rows spacing="3u">
+            {canWrite ? null : (
+              <LockedNote kind="viewOnly">
+                <FormattedMessage {...messages.viewOnly} />
+              </LockedNote>
+            )}
             {isNew ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.newAudienceIntro} />
@@ -299,7 +306,7 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
             ) : saving.error && !isReviewing && saveCode !== "audience_changed" ? (
               <SaveErrorAlert error={saving.error} />
             ) : null}
-            {inUse ? (
+            {inUse && canWrite ? (
               <Alert intent="warning" announce="static">
                 <WarningIcon aria-hidden />
                 <AlertTitle>
@@ -323,59 +330,58 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
                 </AlertDescription>
               </Alert>
             ) : null}
-            <Grid columns={{ small: 2, base: 1 }} spacing="2u">
-              <Field>
-                <FieldLabel htmlFor="hyperlab-audience-name">
-                  <FormattedMessage {...messages.audienceNameLabel} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-audience-name"
-                  value={store.name}
-                  maxLength={255}
-                  aria-invalid={showProblems && nameMissing}
-                  placeholder={intl.formatMessage(messages.audienceNamePlaceholder)}
-                  onChange={(event) => store.setName(event.target.value)}
-                  disabled={!canWrite}
-                />
-                {showProblems && nameMissing ? (
-                  <FieldError>
-                    <FormattedMessage {...messages.nameProblem} />
-                  </FieldError>
+            <ViewOnlyFields when={!canWrite}>
+              <Grid columns={{ small: 2, base: 1 }} spacing="2u">
+                <Field>
+                  <FieldLabel htmlFor="hyperlab-audience-name">
+                    <FormattedMessage {...messages.audienceNameLabel} />
+                  </FieldLabel>
+                  <Input
+                    id="hyperlab-audience-name"
+                    value={store.name}
+                    maxLength={255}
+                    aria-invalid={showProblems && nameMissing}
+                    placeholder={intl.formatMessage(messages.audienceNamePlaceholder)}
+                    onChange={(event) => store.setName(event.target.value)}
+                  />
+                  {showProblems && nameMissing ? (
+                    <FieldError>
+                      <FormattedMessage {...messages.nameProblem} />
+                    </FieldError>
+                  ) : null}
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="hyperlab-audience-note">
+                    <FormattedMessage {...messages.audienceDescriptionLabel} />
+                  </FieldLabel>
+                  <Input
+                    id="hyperlab-audience-note"
+                    value={store.description}
+                    onChange={(event) => store.setDescription(event.target.value)}
+                  />
+                </Field>
+              </Grid>
+              <Rows tagName="section" spacing="1.5u">
+                <Title tagName="h2" typographyRole="section-title">
+                  <FormattedMessage {...messages.audienceRulesTitle} />
+                </Title>
+                {showProblems && hasProblems ? (
+                  <TypographyP size="small" tone="critical" role="alert">
+                    <FormattedMessage {...messages.fixProblems} />
+                  </TypographyP>
                 ) : null}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="hyperlab-audience-note">
-                  <FormattedMessage {...messages.audienceDescriptionLabel} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-audience-note"
-                  value={store.description}
-                  onChange={(event) => store.setDescription(event.target.value)}
-                  disabled={!canWrite}
+                <HyperlabCriterionBuilder
+                  group={store.group}
+                  onChange={(group) => store.setGroup(group)}
+                  showProblems={showProblems}
                 />
-              </Field>
-            </Grid>
-            <Rows tagName="section" spacing="1.5u">
-              <Title tagName="h2" typographyRole="section-title">
-                <FormattedMessage {...messages.audienceRulesTitle} />
-              </Title>
-              {showProblems && hasProblems ? (
-                <TypographyP size="small" tone="critical" role="alert">
-                  <FormattedMessage {...messages.fixProblems} />
-                </TypographyP>
-              ) : null}
-              <HyperlabCriterionBuilder
-                group={store.group}
-                onChange={(group) => store.setGroup(group)}
-                disabled={!canWrite}
-                showProblems={showProblems}
-              />
-              {store.group.rules.length + store.group.nested.length === 0 ? (
-                <TypographyP size="small">
-                  <FormattedMessage {...messages.everyoneNote} />
-                </TypographyP>
-              ) : null}
-            </Rows>
+                {store.group.rules.length + store.group.nested.length === 0 ? (
+                  <TypographyP size="small">
+                    <FormattedMessage {...messages.everyoneNote} />
+                  </TypographyP>
+                ) : null}
+              </Rows>
+            </ViewOnlyFields>
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">

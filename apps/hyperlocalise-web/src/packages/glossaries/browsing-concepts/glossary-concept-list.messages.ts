@@ -350,9 +350,4 @@ export const glossaryConceptListMessages = defineMessages({
     id: "5Bc+gFzN2N",
     description: "Label for concept subject metadata",
   },
-  providerReadOnly: {
-    defaultMessage: "This glossary is managed by its provider and is read-only here.",
-    id: "+cqoUEt5BX",
-    description: "Read-only explanation for provider-backed glossary detail",
-  },
 });

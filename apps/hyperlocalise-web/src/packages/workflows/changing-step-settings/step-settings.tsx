@@ -163,8 +163,7 @@ import {
   contentSyncNeedsProviderFolder,
   contentSyncNeedsPathTemplate,
   defaultContentSyncProjectFolder,
-  type ContentSyncProvider,
-  type ServiceSyncProvider,
+  type WorkflowSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 
 import { changingStepSettingsMessages as messages } from "./changing-step-settings.messages";
@@ -6211,7 +6210,7 @@ function ContentSyncConfigFields({
   ]);
 
   function applyResource(next: {
-    provider: Exclude<ContentSyncProvider, ServiceSyncProvider>;
+    provider: WorkflowSyncProvider;
     connectionId: string;
     resourceKey: string;
   }) {
@@ -7370,7 +7369,7 @@ function isContentSyncProvider(value: string): value is StepSyncProvider {
   return CONTENT_SYNC_PROVIDERS.some((provider) => provider === value);
 }
 
-function contentSyncProviderMessage(provider: Exclude<ContentSyncProvider, ServiceSyncProvider>) {
+function contentSyncProviderMessage(provider: WorkflowSyncProvider) {
   switch (provider) {
     case "github":
       return messages.providerGithub;

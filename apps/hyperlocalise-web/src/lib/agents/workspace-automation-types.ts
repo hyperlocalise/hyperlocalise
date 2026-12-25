@@ -560,6 +560,9 @@ const webflowToolConfigSchema = z
     // When false (default), approved translations are written as staged
     // secondary-locale drafts. When true, pushed locales go live immediately.
     publishOnPush: z.boolean().default(false),
+    // When false, a push leaves text alone that somebody wrote or changed in Webflow. Automations
+    // leave it out and replace that text.
+    overwriteRemoteChanges: z.boolean().optional(),
   })
   .default({
     enabled: false,
@@ -583,6 +586,9 @@ const storyblokToolConfigSchema = z
       .enum(["seed_empty", "refresh_imported", "overwrite_all"])
       .default("seed_empty"),
     runQa: z.boolean().default(true),
+    // When false, a push leaves text alone that somebody wrote or changed in Storyblok. Automations
+    // leave it out and replace that text.
+    overwriteRemoteChanges: z.boolean().optional(),
   })
   .default({
     enabled: false,

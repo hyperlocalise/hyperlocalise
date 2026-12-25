@@ -60,13 +60,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
-import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
 import {
   ProjectDueDateButton,
   ProjectDueDate,
 } from "@/packages/projects/tracking-projects/project-due-date";
+import { ConnectionState } from "@/packages/integrations/browsing-integrations/connection-state";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import { SourceState } from "@/packages/projects/tracking-syncs/source-state";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -249,6 +251,8 @@ export type ProjectOverviewHeaderProps = {
   isSavingDueDate?: boolean;
   /** Shown under the due date. */
   dueDateFailure?: ReactNode;
+  /** The sync that speaks for all syncs of the project. Null when it has none. */
+  sync?: ContentSource | null;
   /** "Saved" beside the due date. */
   dueDateMark?: ReactNode;
 };
@@ -273,6 +277,7 @@ export function ProjectOverviewHeader({
   isSavingDueDate = false,
   dueDateFailure,
   dueDateMark,
+  sync = null,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -318,6 +323,7 @@ export function ProjectOverviewHeader({
         <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
+          <ConnectionState state={mode === "tms-disconnected" ? "sign-in-expired" : "connected"} />
         </Box>
       ) : showBranch ? (
         <BranchSwitcher
@@ -348,19 +354,14 @@ export function ProjectOverviewHeader({
               values={{ source, count: project.targetLocales.length }}
             />
           </Text>
-          {project.lastSyncedAt ? (
-            <>
-              <Dot />
-              <Text tagName="span" size="inherit">
-                <FormattedMessage
-                  {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
-                  values={{ when: <RelativeTime value={project.lastSyncedAt} /> }}
-                />
-              </Text>
-            </>
-          ) : null}
         </>
       )}
+      {sync ? (
+        <>
+          <Dot />
+          <SourceState source={sync} layout="inline" />
+        </>
+      ) : null}
       {!isTms && (onDueDateChange || project.dueAt) ? (
         <>
           <Dot />

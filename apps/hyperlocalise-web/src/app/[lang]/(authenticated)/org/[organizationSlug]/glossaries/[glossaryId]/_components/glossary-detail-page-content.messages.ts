@@ -266,9 +266,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Last modified timestamp column in the concept table",
   },
   providerReadOnly: {
-    defaultMessage: "This glossary is managed by its provider and is read-only here.",
-    id: "+cqoUEt5BX",
-    description: "Read-only explanation for provider-backed glossary detail",
+    defaultMessage: "Change this glossary in the connected TMS.",
+    id: "shXg/lY9cC",
+    description:
+      "Follows 'View only.' above the concepts of a glossary that comes from a connected TMS",
   },
   conceptsDescription: {
     defaultMessage: "Group terms by meaning, then add locale-specific terms inside each concept.",

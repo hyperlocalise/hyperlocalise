@@ -225,13 +225,11 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
               value={store.name}
               maxLength={255}
               onChange={(event) => store.setName(event.target.value)}
-              disabled={!canEdit}
             />
           </Field>
           <HyperlabScheduleFields
             value={store.detailsDraft}
             onChange={(patch) => store.patchSchedule(patch)}
-            disabled={!canEdit}
           />
         </FieldGroup>
       </SettingsCard>
@@ -252,14 +250,12 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
             renderAudienceLink={renderAudienceLink}
             value={store.audienceId}
             onChange={(value) => store.setAudienceId(value)}
-            disabled={!canEdit}
             hint={intl.formatMessage(experimentWordsMessages.audienceRolloutHint)}
           />
           <HyperlabRolloutControl
             id="hyperlab-experiment-rollout"
             value={store.rolloutPercentage}
             onChange={(value) => store.setRolloutPercentage(value)}
-            disabled={!canEdit}
           />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.rolloutHint} />
@@ -286,7 +282,6 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
                 id={`hyperlab-variant-split-${variant.id}`}
                 value={store.variantSplits[variant.id] ?? variant.rolloutPercentage}
                 onChange={(next) => store.setVariantSplit(variant.id, next)}
-                disabled={!canEdit}
                 label={variant.key}
               />
             ))}
@@ -378,7 +373,6 @@ const VariantAudience = observer(function VariantAudience({
         renderAudienceLink={renderAudienceLink}
         value={audienceId}
         onChange={(value) => store.setVariantAudience(variant.id, value)}
-        disabled={!canEdit}
         hint={intl.formatMessage(experimentWordsMessages.variantAudienceHint)}
       />
       {canEdit && audienceId !== (variant.audienceId ?? "") ? (

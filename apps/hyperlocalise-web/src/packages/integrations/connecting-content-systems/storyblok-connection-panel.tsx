@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import {
   isStoryblokRegion,
@@ -104,7 +105,6 @@ export function StoryblokConnectionPanel({
   const [spaceId, setSpaceId] = useState("");
   const [folderSlugs, setFolderSlugs] = useState<string[]>([]);
   const [discovery, setDiscovery] = useState<StoryblokDiscovery | null>(null);
-  const disabled = !props.canManage;
 
   useEffect(() => {
     if (!connection) {
@@ -179,7 +179,6 @@ export function StoryblokConnectionPanel({
         <Input
           id={displayNameId}
           value={displayName}
-          disabled={disabled}
           onChange={(event) => setDisplayName(event.currentTarget.value)}
         />
       </Field>
@@ -192,7 +191,6 @@ export function StoryblokConnectionPanel({
         </FieldDescription>
         <Select
           value={region}
-          disabled={disabled}
           onValueChange={(value) => {
             if (!isStoryblokRegion(value)) {
               return;
@@ -217,30 +215,33 @@ export function StoryblokConnectionPanel({
         </Select>
       </Field>
 
-      <TokenField
-        label={messages.accessTokenLabel}
-        description={messages.accessTokenDescription}
-        placeholder={connection ? messages.accessTokenKeepPlaceholder : undefined}
-        showLabel={messages.showToken}
-        hideLabel={messages.hideToken}
-        value={accessToken}
-        disabled={disabled}
-        onValueChange={(token) => {
-          setAccessToken(token);
-          setDiscovery(null);
-        }}
-      />
+      <EditOnly>
+        <TokenField
+          label={messages.accessTokenLabel}
+          description={messages.accessTokenDescription}
+          placeholder={connection ? messages.accessTokenKeepPlaceholder : undefined}
+          showLabel={messages.showToken}
+          hideLabel={messages.hideToken}
+          value={accessToken}
+          onValueChange={(token) => {
+            setAccessToken(token);
+            setDiscovery(null);
+          }}
+        />
+      </EditOnly>
 
-      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={disabled || !props.isReady || discover.isPending}
-          onClick={() => discover.start({ spaceId })}
-        >
-          <FormattedMessage {...messages.loadSpaces} />
-        </Button>
-      </Row>
+      <EditOnly>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!props.isReady || discover.isPending}
+            onClick={() => discover.start({ spaceId })}
+          >
+            <FormattedMessage {...messages.loadSpaces} />
+          </Button>
+        </Row>
+      </EditOnly>
 
       {spaces.length > 0 ? (
         <Field>
@@ -249,7 +250,7 @@ export function StoryblokConnectionPanel({
           </FieldLabel>
           <Select
             value={spaceId}
-            disabled={disabled || discover.isPending}
+            disabled={discover.isPending}
             onValueChange={(value) => {
               if (!value) {
                 return;
@@ -311,7 +312,6 @@ export function StoryblokConnectionPanel({
             slug: fullSlug,
           }))}
           checkedIds={folderSlugs}
-          disabled={disabled}
           onCheckedIdsChange={setFolderSlugs}
         />
       ) : null}

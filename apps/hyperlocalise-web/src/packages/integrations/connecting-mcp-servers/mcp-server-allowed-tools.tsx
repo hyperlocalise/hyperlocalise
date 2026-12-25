@@ -37,6 +37,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
 import { mcpServerAllowedToolsMessages as messages } from "./mcp-server-allowed-tools.messages";
@@ -87,9 +88,11 @@ export function McpServerAllowedTools({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} disabled={disabled}>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
-          <FormattedMessage {...messages.chooseTools} />
-        </CollapsibleTrigger>
+        <EditOnly>
+          <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
+            <FormattedMessage {...messages.chooseTools} />
+          </CollapsibleTrigger>
+        </EditOnly>
         <Text size="xsmall" tone={allowedCount === 0 ? "warn" : "subtle"}>
           {allowedCount === 0 ? (
             <FormattedMessage {...messages.noneAllowed} />

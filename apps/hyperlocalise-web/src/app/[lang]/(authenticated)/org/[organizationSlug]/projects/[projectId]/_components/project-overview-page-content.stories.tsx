@@ -25,6 +25,9 @@ import {
   projectOverviewSourceChangesFixture,
   projectOverviewTmsFixture,
 } from "./project-overview.fixture";
+import { busyProject } from "@/packages/projects/tracking-syncs/sources.fixture";
+
+import { projectSyncsOf } from "./project-overview-focus-model";
 import { ProjectOverviewPageContentView } from "./project-overview-page-content";
 
 const meta = {
@@ -163,6 +166,25 @@ export const ConnectedTms: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Connected to Crowdin" })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Recent jobs" })).toBeInTheDocument();
+  },
+};
+
+/** A repository sync works, so the header says when content last came in. */
+export const Synced: Story = {
+  args: { jobs: [], syncs: busyProject.sources.filter((source) => source.status === "synced") },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Synced")).toBeInTheDocument();
+    await expect(canvas.getAllByText("Project content synced")[0]).toBeInTheDocument();
+  },
+};
+
+/** A sync stopped: the header and the list both say so, with the last time that it worked. */
+export const SyncStopped: Story = {
+  args: { syncs: projectSyncsOf(busyProject.sources) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Needs attention" })).toBeInTheDocument();
+    await expect(canvas.getAllByText("Couldn't sync Help center articles")[0]).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "See why" })[0]).toBeInTheDocument();
   },
 };
 

@@ -46,11 +46,6 @@ export const screenshotEditorMessages = defineMessages({
     id: "waMmK9cTd8",
     description: "How to tag strings in screenshot edit mode",
   },
-  readOnlyHint: {
-    defaultMessage: "You can view the tags on this screenshot but not change them.",
-    id: "pftUInwx+S",
-    description: "Shown in screenshot edit mode to people without permission to change tags",
-  },
   matchAgain: {
     defaultMessage: "Match strings again",
     id: "nPH39x4CkC",
@@ -306,5 +301,11 @@ export const screenshotEditorMessages = defineMessages({
       "Existing tags are kept. We’ll try to move their markers to the text in the new image and flag any we can’t place.",
     id: "U41frvLe5M",
     description: "Explains marker relocation before replacing an image",
+  },
+  askToChange: {
+    defaultMessage: "Ask an admin or localization manager to change these tags.",
+    id: "B3AFuT3cJ8",
+    description:
+      "Follows 'View only.' above the strings tagged on a screenshot, for people who can't change them",
   },
 });

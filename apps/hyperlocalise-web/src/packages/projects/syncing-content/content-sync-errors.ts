@@ -33,7 +33,7 @@ const requestErrorMessages: Record<string, PanelMessage> = {
   content_sync_items_required: messages.errorItemsRequired,
   content_sync_items_missing: messages.errorItemsMissing,
   content_sync_items_taken: messages.errorItemsTaken,
-  content_sync_zendesk_connection_removed: messages.errorZendeskConnectionRemoved,
+  content_sync_service_connection_removed: messages.errorServiceConnectionRemoved,
   content_sync_service_not_connected: messages.errorServiceNotConnected,
   content_sync_service_needs_reconnect: messages.errorServiceNeedsReconnect,
   content_sync_service_unavailable: messages.errorServiceUnavailable,

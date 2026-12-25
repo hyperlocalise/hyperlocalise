@@ -15,6 +15,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import * as SDK from "@ui-sdk/react/textarea";
 
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 const VARIANTS = {
@@ -86,6 +87,20 @@ function Textarea({
   defaultValue,
   ...props
 }: TextareaProps) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue
+        id={props.id}
+        label={props["aria-label"]}
+        font={font}
+        lines="several"
+        dir={props.dir}
+      >
+        {String(value ?? defaultValue ?? "")}
+      </ViewOnlyValue>
+    );
+  }
   return (
     <SDK.Textarea
       {...withoutLayoutOverrides(props)}

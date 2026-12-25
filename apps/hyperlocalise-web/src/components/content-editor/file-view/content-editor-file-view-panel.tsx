@@ -367,13 +367,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
 
   const targetFileActions = (
     <>
-      {onUpload && uploadAccept ? (
+      {onUpload && uploadAccept && canEdit ? (
         <>
           <Button
             type="button"
             variant="outline"
             size="xs"
-            disabled={!canEdit || isImageBusy}
+            disabled={isImageBusy}
             onClick={() => uploadInputRef.current?.click()}
           >
             <UploadSimpleIcon data-icon="inline-start" aria-hidden />
@@ -390,7 +390,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             className="sr-only"
             tabIndex={-1}
             aria-hidden
-            disabled={!canEdit || isImageBusy}
+            disabled={isImageBusy}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
@@ -404,7 +404,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
     </>
   );
 
-  const hasTargetFileActions = Boolean(onRegenerate || (onUpload && uploadAccept));
+  const hasTargetFileActions = canEdit && Boolean(onRegenerate || (onUpload && uploadAccept));
 
   const sourcePane = (
     <FileViewPane
@@ -561,7 +561,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     <DropdownMenuGroup>
                       {onRegenerate ? (
                         <DropdownMenuItem
-                          disabled={!canEdit || isImageBusy}
+                          disabled={isImageBusy}
                           onClick={() => ui.setFileViewGenerateDialogOpen(true)}
                         >
                           <FormattedMessage
@@ -573,7 +573,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                       ) : null}
                       {onUpload && uploadAccept ? (
                         <DropdownMenuItem
-                          disabled={!canEdit || isImageBusy}
+                          disabled={isImageBusy}
                           onClick={() => uploadInputRef.current?.click()}
                         >
                           <FormattedMessage {...contentEditorFileViewMessages.uploadFile} />
@@ -871,14 +871,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </FileViewWorkspace>
         )}
       </ContentEditorPanelErrorBoundary>
-      {!isMediaViewer && onUpload && uploadAccept ? (
+      {canEdit && !isMediaViewer && onUpload && uploadAccept ? (
         <input
           ref={uploadInputRef}
           type="file"
           accept={uploadAccept}
           className="sr-only"
           aria-label={intl.formatMessage(contentEditorFileViewMessages.uploadFile)}
-          disabled={!canEdit || isImageBusy}
+          disabled={isImageBusy}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void uploadPickedFile(file);

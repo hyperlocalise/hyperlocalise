@@ -22,6 +22,7 @@ import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
 import { sourceKeysMissingApprovedTranslations } from "@/lib/sanity/push-sanity-translations";
 
 import { STORYBLOK_PUSH_CONCURRENCY } from "./constants";
@@ -267,8 +268,25 @@ export async function runPushStoryblokTranslations(input: {
           approved: approvedMap,
           langCode: target.storyblokLanguage.code,
         });
+        // Remembered so that the next import does not take this text for a change made in Storyblok.
+        const record = recordRemoteText(
+          existingStoryblokTranslations({ source: sourceMap, target: payload }),
+        );
         if (changedKeys === 0) {
+          pushRecords[target.projectLocale] = record;
           recordOutcome(syncState.storyId, target.projectLocale, "skipped", "unchanged");
+          continue;
+        }
+
+        const currentTexts = existingStoryblokTranslations({
+          source: sourceMap,
+          target: currentTarget.value,
+        });
+        if (
+          storyblok.overwriteRemoteChanges === false &&
+          !isKnownRemoteText(currentTexts, pushRecords[target.projectLocale])
+        ) {
+          recordOutcome(syncState.storyId, target.projectLocale, "skipped", "changed_in_storyblok");
           continue;
         }
 
@@ -284,11 +302,7 @@ export async function runPushStoryblokTranslations(input: {
           continue;
         }
 
-        // Remembered so that the next import does not take the pushed text for a change made in
-        // Storyblok.
-        pushRecords[target.projectLocale] = hashStoryblokTranslationMap(
-          existingStoryblokTranslations({ source: sourceMap, target: payload }),
-        );
+        pushRecords[target.projectLocale] = record;
         pushedForStory += 1;
         recordOutcome(syncState.storyId, target.projectLocale, "translated");
       } catch (error) {
@@ -303,12 +317,10 @@ export async function runPushStoryblokTranslations(input: {
       }
     }
 
-    if (pushedForStory > 0) {
-      await db
-        .update(schema.storyblokStorySyncStates)
-        .set({ lastPushedAt: new Date(), pushRecords })
-        .where(eq(schema.storyblokStorySyncStates.id, syncState.id));
-    }
+    await db
+      .update(schema.storyblokStorySyncStates)
+      .set({ pushRecords, ...(pushedForStory > 0 ? { lastPushedAt: new Date() } : {}) })
+      .where(eq(schema.storyblokStorySyncStates.id, syncState.id));
   });
 
   return result;

@@ -14,10 +14,12 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+
 import { parseJsonText } from "./flag-json";
 import { HyperlabJsonEditor, JsonProblemText } from "./json-editor";
 
-function Example({ value, disabled = false }: { value: string; disabled?: boolean }) {
+function Example({ value }: { value: string }) {
   const [text, setText] = useState(value);
   const result = parseJsonText(text);
   return (
@@ -28,7 +30,6 @@ function Example({ value, disabled = false }: { value: string; disabled?: boolea
         labelledBy="json-label"
         value={text}
         result={result}
-        disabled={disabled}
         onChange={setText}
         onFormat={() => result.ok && setText(JSON.stringify(result.value, null, 2))}
       />
@@ -61,7 +62,16 @@ export const Invalid: Story = { args: { value: '{"palette":' } };
 /** JSON allows this, but only the last value would count. */
 export const RepeatedKey: Story = { args: { value: '{"palette":"grove","palette":"dusk"}' } };
 
-export const ReadOnly: Story = { args: { disabled: true } };
+/** For people who may only look at it. */
+export const ReadOnly: Story = {
+  decorators: [
+    (Story) => (
+      <ViewOnlyFields>
+        <Story />
+      </ViewOnlyFields>
+    ),
+  ],
+};
 
 /** The problem alone, for a field with its own layout. */
 export const ProblemText: Story = {

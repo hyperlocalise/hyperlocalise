@@ -135,4 +135,10 @@ export const audiencePageMessages = defineMessages({
     id: "A4zzMcm4YV",
     description: "Shown when no experiment uses an audience",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this audience.",
+    id: "w1Zn6CribS",
+    description:
+      "Follows 'View only.' under the title of an audience, for people who can't change it",
+  },
 });

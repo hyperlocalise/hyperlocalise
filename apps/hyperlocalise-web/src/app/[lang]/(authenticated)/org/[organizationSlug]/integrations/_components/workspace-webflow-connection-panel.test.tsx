@@ -142,8 +142,9 @@ describe("WorkspaceWebflowConnectionPanel", () => {
   it("lets members look at a connection but not change it", async () => {
     const user = renderPanel({ disabled: true });
     await user.click(await screen.findByRole("button", { name: "View only" }));
-    expect(await screen.findByLabelText("Site API token")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    expect(await screen.findByText("View only.")).toBeVisible();
+    expect(screen.queryByLabelText("Site API token")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
   });
 
   it("sends members to an admin when nothing is connected", async () => {

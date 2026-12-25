@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 
 import { audienceSelectorMessages as messages } from "./audience-selector.messages";
 
@@ -33,19 +34,18 @@ export function HyperlabAudienceSelector({
   audiences,
   value,
   onChange,
-  disabled,
   hint,
   renderAudienceLink,
 }: {
   audiences: readonly { id: string; name: string }[];
   value: string;
   onChange: (next: string) => void;
-  disabled?: boolean;
   hint?: string;
   /** A link without content, to the chosen audience. */
   renderAudienceLink: (audienceId: string) => ReactElement;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const items = [
     { value: "none", label: intl.formatMessage(messages.audienceEveryone) },
     ...audiences.map((audience) => ({ value: audience.id, label: audience.name })),
@@ -61,7 +61,6 @@ export function HyperlabAudienceSelector({
           value={value || "none"}
           items={items}
           onValueChange={(next) => onChange(next === "none" || !next ? "" : next)}
-          disabled={disabled}
         >
           <SelectTrigger width="xl">
             <SelectValue />
@@ -78,7 +77,7 @@ export function HyperlabAudienceSelector({
         </Select>
         {value ? (
           <Button variant="outline" size="sm" render={renderAudienceLink(value)}>
-            <FormattedMessage {...messages.editAudience} />
+            <FormattedMessage {...(viewOnly ? messages.viewAudience : messages.editAudience)} />
           </Button>
         ) : null}
       </Row>

@@ -10,7 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, isNotNull, lt, lte, ne, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  max,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import {
   contentSyncFingerprintFromConfig,
@@ -18,6 +31,7 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
+  isSameSyncItem,
   isServiceSyncProvider,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
@@ -137,13 +151,29 @@ function foldersOverlap(left: string, right: string) {
   return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
 }
 
-/** Whether two syncs of one service bring in the same content. No items means everything there. */
+/**
+ * Whether two syncs of one service bring in the same content. No items means everything in the
+ * workspace, site or space that the project folder is named after.
+ */
 function itemsOverlap(left: ContentSyncConfig, right: ContentSyncConfig) {
-  const taken = new Set(right.items?.map(({ id }) => id));
-  const hasEverything = !left.items?.length || !right.items?.length;
-  return hasEverything
-    ? left.connectionId === right.connectionId
-    : Boolean(left.items?.some(({ id }) => taken.has(id)));
+  const isSamePlace =
+    left.projectFolder === right.projectFolder ||
+    (left.container !== undefined && left.container.id === right.container?.id);
+  return (
+    isSamePlace &&
+    (!left.items?.length ||
+      !right.items?.length ||
+      left.items.some((item) =>
+        right.items!.some(
+          (other) =>
+            isSameSyncItem(item, other) ||
+            // A folder of Storyblok has its path as an id, and brings in the folders inside it.
+            (item.kind === "folder" &&
+              other.kind === "folder" &&
+              foldersOverlap(item.id, other.id)),
+        ),
+      ))
+  );
 }
 
 /**
@@ -468,6 +498,33 @@ export async function listProjectContentSyncRuns(input: {
     )
     .orderBy(desc(schema.projectContentSyncRuns.createdAt))
     .limit(input.limit);
+}
+
+/** When each sync last brought content in. A sync that never did is left out. */
+export async function lastSyncedTimes(input: {
+  organizationId: string;
+  syncIds: string[];
+}): Promise<Map<string, Date>> {
+  if (input.syncIds.length === 0) {
+    return new Map();
+  }
+  const runs = schema.projectContentSyncRuns;
+  const rows = await db
+    .select({ syncId: runs.syncId, lastSyncedAt: max(runs.completedAt) })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.organizationId, input.organizationId),
+        inArray(runs.syncId, input.syncIds),
+        eq(runs.status, "succeeded"),
+      ),
+    )
+    .groupBy(runs.syncId);
+  return new Map(
+    rows.flatMap(({ syncId, lastSyncedAt }) =>
+      lastSyncedAt ? [[syncId, lastSyncedAt] as const] : [],
+    ),
+  );
 }
 
 async function failStaleContentSyncRuns(input: {

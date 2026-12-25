@@ -226,41 +226,6 @@ export const sourcesTableMessages = defineMessages({
     id: "kjkVAjwQev",
     description: "The sync only sends translations back",
   },
-  never: {
-    defaultMessage: "Not run yet",
-    id: "Rkh6srC6mW",
-    description: "Status of a sync without runs",
-  },
-  running: {
-    defaultMessage: "Syncing",
-    id: "c33EeufDkp",
-    description: "Status of a sync that is running",
-  },
-  synced: {
-    defaultMessage: "Synced",
-    id: "vkA26dHv2G",
-    description: "Status of a sync whose last run went well",
-  },
-  needs_look: {
-    defaultMessage: "Needs a look",
-    id: "DGUxRp/pWT",
-    description: "Status of a sync whose last run left out some files",
-  },
-  failed: {
-    defaultMessage: "Couldn't sync",
-    id: "HghABmNS9g",
-    description: "Status of a sync whose last run failed",
-  },
-  skipped: {
-    defaultMessage: "Skipped",
-    id: "UXXjcaPp4S",
-    description: "Status of a sync whose last run was skipped or cancelled",
-  },
-  paused: {
-    defaultMessage: "Paused",
-    id: "LFgSGbGwF1",
-    description: "Status of a sync that is turned off",
-  },
   lastAdded: {
     defaultMessage: "Added {time}",
     id: "cuBpL1wLBh",
@@ -381,5 +346,20 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "Brought in by a sync",
     id: "coYWEmuoE9",
     description: "Detail of files from a service whose sync is not listed",
+  },
+  reconnect: {
+    defaultMessage: "Reconnect",
+    id: "pFgzgSYNRP",
+    description: "Button that opens Integrations, where the account of a sync is connected again",
+  },
+  reconnectLabel: {
+    defaultMessage: "Reconnect: {name}",
+    id: "DE+aAxZu76",
+    description: "Accessible name of the Reconnect button; name is the sync",
+  },
+  askAnAdmin: {
+    defaultMessage: "Ask an admin",
+    id: "sJtZF8QyuD",
+    description: "In place of the Reconnect button for people who may not connect accounts",
   },
 });

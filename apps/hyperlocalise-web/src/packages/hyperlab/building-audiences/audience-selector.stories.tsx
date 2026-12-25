@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import {
   hyperlabAudiencesFixture,
   hyperlabJapanAudience,
@@ -46,6 +47,14 @@ export const Everyone: Story = {
   args: { value: "" },
 };
 
-export const Disabled: Story = {
-  args: { disabled: true, hint: "Archived experiments can't be changed." },
+/** For people who may only look at it. */
+export const ViewOnly: Story = {
+  args: { hint: "Archived experiments can't be changed." },
+  decorators: [
+    (Story) => (
+      <ViewOnlyFields>
+        <Story />
+      </ViewOnlyFields>
+    ),
+  ],
 };

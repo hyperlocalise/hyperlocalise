@@ -13,9 +13,12 @@
 import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
   SERVICE_SYNC_PROVIDERS,
+  type ContentSyncConfig,
   type ContentSyncItem,
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
+
+import type { SyncCause } from "@/packages/projects/tracking-syncs/content-source";
 
 export type SyncSchedule = "manual" | "hourly" | "daily";
 
@@ -40,6 +43,9 @@ export const SYNC_MESSAGE_VALUES = {
   placeholder: CONTENT_SYNC_LOCALE_PLACEHOLDER,
 };
 
+/** What holds the content of a service: a Help Center in Intercom, a dataset in Sanity. */
+export type SyncContainer = NonNullable<ContentSyncConfig["container"]>;
+
 /** A sync of a project, as it was saved. */
 export type SavedSync = {
   schedule: SyncSchedule;
@@ -53,6 +59,7 @@ export type SavedSync = {
     branch?: string;
     pathTemplate?: string;
     contentTypeIds?: string[];
+    container?: SyncContainer;
     items?: ContentSyncItem[];
     includeDrafts?: boolean;
     publishTranslations?: boolean;
@@ -109,11 +116,18 @@ export type SyncRun = {
   pullRequestUrl: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** What the error stands for in a word or two, where that is known. */
+  cause: SyncCause | null;
   startedAt: string;
 };
 
 /** A sync of a project and its latest runs, newest first. */
-export type ContentSync = { sync: SavedSync | null; runs: SyncRun[] };
+export type ContentSync = {
+  sync: SavedSync | null;
+  runs: SyncRun[];
+  /** When content last came in, which may be before the oldest of `runs`. */
+  lastSyncedAt: string | null;
+};
 
 /** What the connected services offer to sync with. */
 export type SyncConnections = {
@@ -169,6 +183,8 @@ export type SyncContentItem = ContentSyncItem & {
 
 /** What the chosen service offers. The app loads it for the service and the connection chosen. */
 export type SyncContentLoad = {
+  /** For a service that has containers: which ones, with the heading to list each under. */
+  containers?: (SyncContainer & { name?: string; place?: string })[];
   items: SyncContentItem[];
   isLoading: boolean;
   isError: boolean;
@@ -188,12 +204,13 @@ export type SyncDraft = {
   pathTemplate: string;
   /** Contentful only: what to bring in. */
   contentTypeIds: string[];
-  /** Connected services only: what to bring in. For Zendesk, nothing chosen means everything. */
+  /** Services with containers only: the one chosen. */
+  container: SyncContainer | null;
+  /** Connected services only: what to bring in. */
   items: ContentSyncItem[];
-  /** Zendesk only. */
+  /** Only for the services that have these choices. */
   includeDrafts: boolean;
   publishTranslations: boolean;
-  /** Notion only. */
   includeSubpages: boolean;
   /** GitLab only: the workspace connection to run with; empty means the default one. */
   gitlabConnectionId: string;
@@ -213,6 +230,7 @@ const EMPTY_DRAFT: SyncDraft = {
   branch: "",
   pathTemplate: "",
   contentTypeIds: [],
+  container: null,
   items: [],
   includeDrafts: false,
   publishTranslations: false,
@@ -236,6 +254,7 @@ export function savedSyncDraft(saved: SavedSync | null): SyncDraft | null {
         branch: saved.syncConfig.branch ?? "",
         pathTemplate: saved.syncConfig.pathTemplate ?? "",
         contentTypeIds: saved.syncConfig.contentTypeIds ?? [],
+        container: saved.syncConfig.container ?? null,
         items: saved.syncConfig.items ?? [],
         includeDrafts: saved.syncConfig.includeDrafts === true,
         publishTranslations: saved.syncConfig.publishTranslations === true,
@@ -247,6 +266,17 @@ export function savedSyncDraft(saved: SavedSync | null): SyncDraft | null {
         schedule: saved.schedule,
       }
     : null;
+}
+
+/** The container a draft uses. Where there is only one, nobody has to choose it. */
+export function chosenContainer(
+  draft: Pick<SyncDraft, "container">,
+  containers: SyncContentLoad["containers"] = [],
+): SyncContainer | null {
+  const [only] = containers;
+  return (
+    draft.container ?? (only && containers.length === 1 ? { id: only.id, title: only.title } : null)
+  );
 }
 
 /** What the form shows before people change anything. */

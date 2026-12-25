@@ -170,16 +170,6 @@ export const memoryEntrySheetMessages = defineMessages({
     id: "uCdYlw2611",
     description: "Audit event label for a provider-synced translation memory entry",
   },
-  readOnlyNotice: {
-    defaultMessage: "This entry is read-only.",
-    id: "rsXJHUa4+k",
-    description: "Notice shown when a translation memory entry cannot be edited",
-  },
-  reviewOnlyNotice: {
-    defaultMessage: "You can change the review state of this entry, but not its text.",
-    id: "fM10mD2S8t",
-    description: "Notice shown to a reviewer who cannot edit a translation memory entry",
-  },
   changeReviewState: {
     defaultMessage: "Change review state",
     id: "duNvN9m0rO",
@@ -296,5 +286,28 @@ export const memoryEntrySheetMessages = defineMessages({
     id: "x3uCmPlZfn",
     description:
       "Shown for a change of a translation memory entry from before older texts were stored",
+  },
+  textViewOnly: {
+    defaultMessage: "The text is view only.",
+    id: "8LvDGnUGlB",
+    description:
+      "Bold start of the line shown to a reviewer who can't edit a translation memory entry. 'You can still change its review state.' follows",
+  },
+  canStillReview: {
+    defaultMessage: "You can still change its review state.",
+    id: "gBqS61Fgny",
+    description: "Follows 'The text is view only.' on a translation memory entry",
+  },
+  changeInTms: {
+    defaultMessage: "Change this entry in the connected TMS.",
+    id: "YWl2giIvOv",
+    description:
+      "Follows 'View only.' on a translation memory entry that comes from a connected TMS",
+  },
+  askToChange: {
+    defaultMessage: "Ask an admin or localization manager to change this entry.",
+    id: "JVRsSVwf0I",
+    description:
+      "Follows 'View only.' on a translation memory entry, for people who can't change it",
   },
 });

@@ -172,14 +172,15 @@ describe("video refinement workspace", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't extract");
     expect(screen.getByLabelText("Original text")).toHaveValue("Hello");
   });
-  it("allows read-only playback but disables edits and generation", async () => {
+  it("lets viewers play the video, without what changes it", async () => {
     const user = userEvent.setup();
     show({ canEdit: false });
-    expect(screen.getByLabelText("Voice & pacing")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Generate new version" })).toBeDisabled();
+    expect(screen.getByText("View only.")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Generate new version" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "On-screen text" }));
-    expect(screen.getByRole("button", { name: "Add text manually" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Extract text at playhead" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Add text manually" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Extract text at playhead" })).toBeNull();
   });
   it("blocks approval when video directions have not been applied", async () => {
     const user = userEvent.setup();

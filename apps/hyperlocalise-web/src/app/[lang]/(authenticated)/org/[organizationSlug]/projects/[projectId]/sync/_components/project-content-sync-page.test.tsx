@@ -31,7 +31,26 @@ const api = vi.hoisted(() => ({
   getHelpCenter: vi.fn(),
 }));
 
-const goSvc = vi.hoisted(() => ({ listPages: vi.fn(), listFolders: vi.fn() }));
+const goSvc = vi.hoisted(() => ({
+  listPages: vi.fn(),
+  listFolders: vi.fn(),
+  cms: {
+    listIntercomHelpCenters: vi.fn(),
+    listIntercomCollections: vi.fn(),
+    listSanityProjects: vi.fn(),
+    listSanityDatasets: vi.fn(),
+    listSanityTypeNames: vi.fn(),
+    listSanityDocumentTypes: vi.fn(),
+    discoverWebflow: vi.fn(),
+    getStoryblokConnection: vi.fn(),
+    discoverStoryblok: vi.fn(),
+  },
+  marketing: {
+    brazeLibrary: vi.fn(),
+    brazeCampaigns: vi.fn(),
+    customerIoResources: vi.fn(),
+  },
+}));
 
 const leaveTo = vi.hoisted(() => vi.fn());
 
@@ -54,6 +73,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       notion: { listPages: goSvc.listPages },
       googleDrive: { listFolders: goSvc.listFolders },
+      cms: goSvc.cms,
+      marketing: goSvc.marketing,
     },
   }),
 }));
@@ -143,6 +164,7 @@ const runs = [
     pullRequestUrl: null,
     errorCode: "content_sync_connection_required",
     errorMessage: "Enable this repository in Integrations before syncing.",
+    cause: "could_not_connect",
     startedAt: "2026-11-03T23:00:00.000Z",
     completedAt: "2026-11-03T23:01:00.000Z",
   },
@@ -196,6 +218,7 @@ function renderPanel(
     contentful?: unknown;
     services?: Record<string, unknown>;
     runs?: unknown[];
+    lastSyncedAt?: string;
   } = {},
 ) {
   api.get.mockResolvedValue(
@@ -203,6 +226,7 @@ function renderPanel(
       contentSync: {
         sync: input.sync === undefined ? savedSync : input.sync,
         runs: input.runs ?? (input.sync === null ? [] : runs),
+        lastSyncedAt: input.lastSyncedAt ?? null,
       },
     }),
   );
@@ -219,6 +243,16 @@ function renderPanel(
         zendesk: { status: "not_connected", connections: [] },
         notion: { status: "not_connected", connections: [] },
         google_drive: { status: "not_connected", connections: [] },
+        intercom: { status: "not_connected", connections: [] },
+        sanity: { status: "not_connected", connections: [] },
+        webflow: { status: "not_connected", connections: [] },
+        storyblok: { status: "not_connected", connections: [] },
+        braze: { status: "not_connected", connections: [] },
+        iterable: { status: "not_connected", connections: [] },
+        customer_io: { status: "not_connected", connections: [] },
+        loops: { status: "not_connected", connections: [] },
+        hubspot: { status: "not_connected", connections: [] },
+        mailchimp: { status: "not_connected", connections: [] },
         ...input.services,
       },
       account: null,
@@ -279,6 +313,32 @@ describe("ProjectContentSyncPage", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Started by hand")).toBeInTheDocument();
+  });
+
+  it("says in the header why the last run stopped and when content last came in", async () => {
+    renderPanel({ runs: [runs[1]], lastSyncedAt: "2026-01-04T00:31:00.000Z" });
+
+    expect(await screen.findByText("Couldn't connect")).toBeInTheDocument();
+    expect(screen.getByText(/^Last synced/)).toHaveTextContent("Last synced Jan 4");
+    // The run itself says that it failed, and its reason is under it.
+    expect(screen.getByText("Couldn't sync")).toBeInTheDocument();
+  });
+
+  it("counts what the last run left out", async () => {
+    renderPanel({
+      runs: [{ ...runs[0], pulled: { uploaded: 3, skipped: 1, failed: 2, unmatched: 0 } }],
+      lastSyncedAt: "2026-01-04T00:31:00.000Z",
+    });
+
+    expect(await screen.findByText("2 files skipped")).toBeInTheDocument();
+    expect(screen.getByText("Partly synced")).toBeInTheDocument();
+  });
+
+  it("says that a sync without runs hasn't synced yet", async () => {
+    renderPanel({ runs: [] });
+
+    expect(await screen.findByText("Not synced yet")).toBeInTheDocument();
+    expect(screen.getByText("Starts at the next run")).toBeInTheDocument();
   });
 
   it("saves edited settings and blocks Sync now until they are saved", async () => {
@@ -455,6 +515,147 @@ describe("ProjectContentSyncPage", () => {
     await user.click(await screen.findByRole("button", { name: /^Folders and files:/ }));
     expect(await screen.findByRole("option", { name: /Website/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Payroll/ })).not.toBeInTheDocument();
+  });
+
+  it("uses the only Intercom Help Center, and lists its collections", async () => {
+    const user = userEvent.setup();
+    goSvc.cms.listIntercomHelpCenters.mockResolvedValue({
+      helpCenters: [{ id: "77", displayName: "Harbour Help" }],
+    });
+    goSvc.cms.listIntercomCollections.mockResolvedValue({
+      collections: [{ id: "11", name: "Visits" }],
+    });
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { intercom: { status: "connected", connections: [] } },
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Help Center: Harbour Help" }),
+    ).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Collections: All collections" }));
+    await user.click(await screen.findByRole("option", { name: "Visits" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add sync" }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(goSvc.cms.listIntercomCollections).toHaveBeenCalledWith("acme", "77", expect.anything());
+    expect(api.post.mock.calls[0]![0].json.syncConfig).toMatchObject({
+      provider: "intercom",
+      container: { id: "77", title: "Harbour Help" },
+      items: [{ kind: "collection", id: "11", title: "Visits" }],
+    });
+  });
+
+  it("lists the Sanity document types that can be translated", async () => {
+    const user = userEvent.setup();
+    goSvc.cms.listSanityProjects.mockResolvedValue({
+      projects: [{ id: "ab1", displayName: "Harbour" }],
+    });
+    goSvc.cms.listSanityDatasets.mockResolvedValue({
+      datasets: [{ name: "production" }, { name: "staging" }],
+    });
+    goSvc.cms.listSanityTypeNames.mockResolvedValue({ typeNames: ["blogPost", "seo"] });
+    goSvc.cms.listSanityDocumentTypes.mockResolvedValue({
+      types: [
+        { name: "blogPost", title: "", i18nMode: "document", languages: ["en", "fr"] },
+        { name: "seo", title: "", i18nMode: "none", languages: [] },
+      ],
+    });
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { sanity: { status: "connected", connections: [] } },
+    });
+
+    await user.click(await screen.findByRole("button", { name: /^Dataset:/ }));
+    await user.click(await screen.findByRole("option", { name: "staging" }));
+    await user.click(await screen.findByRole("button", { name: /^Document types:/ }));
+    expect(await screen.findAllByRole("option")).toHaveLength(1);
+    expect(goSvc.cms.listSanityTypeNames).toHaveBeenCalledWith(
+      "acme",
+      "ab1",
+      "staging",
+      expect.anything(),
+    );
+  });
+
+  it("says that the Webflow collections couldn't be loaded when Webflow refuses the token", async () => {
+    goSvc.cms.discoverWebflow.mockResolvedValue({
+      webflowDiscovery: { site: null, collections: [], scopes: {} },
+    });
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: {
+        webflow: { status: "connected", connections: [{ id: "s1", name: "Site", detail: "1" }] },
+      },
+    });
+    expect(await screen.findByText(/Couldn.t load/, {}, { timeout: 8000 })).toBeInTheDocument();
+  }, 10_000);
+
+  it("lists the folders of the Storyblok space of the connection", async () => {
+    const user = userEvent.setup();
+    goSvc.cms.getStoryblokConnection.mockResolvedValue({ storyblokConnection: { spaceId: "284" } });
+    goSvc.cms.discoverStoryblok.mockResolvedValue({
+      storyblokDiscovery: { folders: [{ id: "5", name: "News", fullSlug: "blog/news" }] },
+    });
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: {
+        storyblok: { status: "connected", connections: [{ id: "c1", name: "Space", detail: "1" }] },
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: /^Folders:/ }));
+    expect(await screen.findByRole("option", { name: /blog\/news/ })).toBeInTheDocument();
+    expect(goSvc.cms.discoverStoryblok).toHaveBeenCalledWith(
+      "acme",
+      { connectionId: "c1", spaceId: "284" },
+      expect.anything(),
+    );
+  });
+
+  it("lists the Braze templates when the key may not read campaigns", async () => {
+    const user = userEvent.setup();
+    goSvc.marketing.brazeLibrary.mockResolvedValue({
+      templates: [{ id: "t1", name: "Ferry welcome" }],
+      contentBlocks: [{ id: "b1", name: "footer" }],
+    });
+    goSvc.marketing.brazeCampaigns.mockRejectedValue(new Error("forbidden"));
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { braze: { status: "connected", connections: [] } },
+    });
+    await user.click(await screen.findByRole("button", { name: /^Messages:/ }));
+    expect(await screen.findByRole("option", { name: /Ferry welcome/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
+  it("keeps apart Customer.io messages that have the same number", async () => {
+    const user = userEvent.setup();
+    goSvc.marketing.customerIoResources.mockImplementation(async (_slug, kind) => ({
+      campaigns: kind === "campaigns" ? [{ id: "1", name: "Ferry welcome" }] : [],
+      broadcasts: kind === "broadcasts" ? [{ id: "1", name: "Storm warning" }] : [],
+      newsletters: [],
+      transactionalMessages: [],
+    }));
+    renderPanel({
+      sync: null,
+      connections: [],
+      services: { customer_io: { status: "connected", connections: [] } },
+    });
+    await user.click(await screen.findByRole("button", { name: /^Messages:/ }));
+    await user.click(await screen.findByRole("option", { name: /Storm warning/ }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add sync" }));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]![0].json.syncConfig).toMatchObject({
+      provider: "customer_io",
+      items: [{ kind: "broadcast", id: "1", title: "Storm warning" }],
+    });
   });
 
   it("starts a run with Sync now", async () => {

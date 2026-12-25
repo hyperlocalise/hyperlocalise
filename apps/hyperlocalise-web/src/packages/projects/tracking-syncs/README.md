@@ -4,6 +4,7 @@ A project's Sync page: everything that brings content in or sends translations b
 
 - `sync-page.tsx`: `SyncPage`, the whole page with its "Add content" menu
 - `sources-table.tsx`: `SourcesTable`, one row for each sync, automation, workflow and group of added files
+- `source-state.tsx`: `SourceState`, how a sync is doing and when content last came in; `SourceOutcomeBadge`, how one run went
 - `origin-icon.tsx`: `OriginIcon`, the logo of a service or the icon of a tool
 - `content-source.ts`: `ProjectSources` and what it consists of
 

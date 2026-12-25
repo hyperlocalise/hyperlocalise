@@ -20,6 +20,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -101,14 +102,22 @@ function resolvePushLocales(input: {
     .filter((locale) => locale && locale.toLowerCase() !== input.sourceLocale.toLowerCase());
 }
 
+type LoopsCopyText = { subject?: string; previewText?: string; lmx?: string };
+
+/** Tells whether somebody changed a copy in Loops since a push left it. */
+function hashCopy({ subject, previewText, lmx }: LoopsCopyText): string {
+  return hashLoopsContent(JSON.stringify([subject ?? "", previewText ?? "", lmx ?? ""]));
+}
+
 /** Saves the copy. A team without translations cannot label it with a language, but gets its text. */
 async function saveCopy(
   client: LoopsClient,
   update: Parameters<LoopsClient["updateEmailMessage"]>[0],
-): Promise<{ languageProblem: string | null }> {
+): Promise<{ languageProblem: string | null; saved: LoopsCopyText }> {
   try {
     const saved = await client.updateEmailMessage(update);
     return {
+      saved,
       languageProblem:
         update.languageCode && isLoopsLanguageCodeMismatch(saved.languageCode, update.languageCode)
           ? "Loops kept another language"
@@ -118,8 +127,8 @@ async function saveCopy(
     if (!update.languageCode || !isLoopsLanguageLabelUnsupportedError(error)) {
       throw error;
     }
-    await client.updateEmailMessage({ ...update, languageCode: undefined });
-    return { languageProblem: error instanceof Error ? error.message : String(error) };
+    const saved = await client.updateEmailMessage({ ...update, languageCode: undefined });
+    return { saved, languageProblem: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -133,6 +142,7 @@ type PushLocaleInput = {
   loadSourceSettings: () => Promise<LoopsEmailSettings>;
   approved: Record<string, string>;
   pushWarning: (message: string) => void;
+  sync?: SyncPush;
 };
 
 type PushLocaleOutcome = "pushed" | "skipped";
@@ -199,14 +209,22 @@ async function pushLocale(input: PushLocaleInput): Promise<PushLocaleOutcome> {
     copy.subject === texts.subject &&
     (copy.previewText || undefined) === (texts.previewText || undefined) &&
     copy.lmx === texts.lmx;
+  if (input.sync && copy && !isSame && hashCopy(copy) !== mapping.lastPushContentHash?.[locale]) {
+    input.sync.onSkipped("remote_newer", locale);
+    pushWarning(`${copyName}: left as it is, because the copy was changed in Loops`);
+    return "skipped";
+  }
+  let pushed: LoopsCopyText = copy ?? texts;
   if (!isSame) {
-    const { languageProblem } = await saveCopy(client, {
+    const { languageProblem, saved } = await saveCopy(client, {
       emailMessageId,
       expectedRevisionId,
       ...texts,
       languageCode,
       settings: missingLoopsSettings(await input.loadSourceSettings(), copy),
     });
+    // Loops may write the same email in another way than we sent it.
+    pushed = saved.lmx ? saved : texts;
     if (languageProblem) {
       pushWarning(
         `${copyName}: pushed without a language label for ${locale}. Enable LLM translation in the ` +
@@ -219,7 +237,7 @@ async function pushLocale(input: PushLocaleInput): Promise<PushLocaleOutcome> {
       );
     }
   }
-  await persistCopySuccess(mapping, locale, copyId, copyName, hashLoopsContent(texts.lmx));
+  await persistCopySuccess(mapping, locale, copyId, copyName, hashCopy(pushed));
   return isSame ? "skipped" : "pushed";
 }
 
@@ -267,6 +285,8 @@ export async function runPushLoopsEmails(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
   workflowRunId?: string | null;
   fetchImpl?: typeof fetch;
 }): Promise<PushLoopsEmailsResult> {
@@ -320,10 +340,16 @@ export async function runPushLoopsEmails(input: {
   if (input.sourcePaths?.length) {
     filters.push(inArray(schema.loopsEmailSyncStates.sourcePath, input.sourcePaths));
   }
-  const mappings = await db
+  const saved = await db
     .select()
     .from(schema.loopsEmailSyncStates)
     .where(and(...filters));
+  // An email that was taken out of a sync isn't sent any more.
+  const chosen = new Set([...loops.transactionalIds, ...loops.campaignIds, ...loops.workflowIds]);
+  const mappings =
+    input.sync && chosen.size > 0
+      ? saved.filter(({ sourceId, parentId }) => chosen.has(parentId ?? sourceId))
+      : saved;
 
   const result: PushLoopsEmailsResult = {
     pushedLocales: 0,
@@ -371,7 +397,11 @@ export async function runPushLoopsEmails(input: {
           approvedTranslationsOnly: true,
           readyTranslationsOnly: true,
         });
-        if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
+        if (
+          waitsForApproval(input.sync, approved, locale) ||
+          approved.translatedKeyCount === 0 ||
+          approved.loadedKeyCount === 0
+        ) {
           result.skippedLocales += 1;
           continue;
         }
@@ -384,6 +414,7 @@ export async function runPushLoopsEmails(input: {
           loadSourceSettings,
           approved: approved.prefilled,
           pushWarning,
+          sync: input.sync,
         });
         if (outcome === "skipped") {
           result.skippedLocales += 1;

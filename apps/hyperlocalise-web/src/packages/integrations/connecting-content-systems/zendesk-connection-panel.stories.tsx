@@ -91,9 +91,9 @@ export const ReadOnly: Story = {
   args: { canManage: false },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await expect(
-      await canvas.findByRole("button", { name: "Disconnect Acme Help" }),
-    ).toBeDisabled();
+    const note = await canvas.findByText("View only.");
+    await waitFor(() => expect(note).toBeVisible());
+    await expect(canvas.queryByRole("button", { name: "Disconnect Acme Help" })).toBeNull();
   },
 };
 

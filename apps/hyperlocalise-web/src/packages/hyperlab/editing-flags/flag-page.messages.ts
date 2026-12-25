@@ -64,4 +64,9 @@ export const flagPageMessages = defineMessages({
     id: "2rqZDH2l5f",
     description: "Notice above the always-on JSON editor",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this flag.",
+    id: "5sWXCi2GNZ",
+    description: "Follows 'View only.' under the title of a flag, for people who can't change it",
+  },
 });
