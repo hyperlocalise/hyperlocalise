@@ -23,7 +23,7 @@ import {
   EMPTY_CONCEPT_FILTERS,
   type ConceptFilters,
   type ConceptListState,
-} from "../store/glossary-detail-page-store";
+} from "./concept-list-store";
 
 const MODIFIED_PRESETS = ["24h", "7d", "30d"] as const;
 

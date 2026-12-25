@@ -14,12 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const glossarySettingsTabMessages = defineMessages({
-  tab: {
-    defaultMessage: "Settings",
-    id: "wPEU0pa5ZQ",
-    description: "Glossary detail tab with the glossary settings",
-  },
+export const glossarySettingsPanelMessages = defineMessages({
   matchingTitle: {
     defaultMessage: "Matching for new terms",
     id: "UsfMzx7uV7",

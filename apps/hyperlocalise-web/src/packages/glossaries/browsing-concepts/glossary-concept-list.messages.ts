@@ -14,37 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const glossaryConceptStatusTableMessages = defineMessages({
-  conceptsTab: {
-    defaultMessage: "Concepts",
-    id: "SZY1y/NSoL",
-    description: "Glossary detail tab that lists the glossary's concepts",
-  },
-  activityTab: {
-    defaultMessage: "Activity",
-    id: "miZH1JzDap",
-    description: "Glossary detail tab that opens every change made to the glossary",
-  },
-  sectionNavLabel: {
-    defaultMessage: "Glossary sections",
-    id: "J8dxr3mHcs",
-    description: "Accessible label for the glossary detail tab list",
-  },
-  subtitleSourceLocale: {
-    defaultMessage: "Source locale: {language}",
-    id: "6BH+w2wUbd",
-    description: "Glossary detail subtitle part naming the glossary's source language",
-  },
-  viewOnlyTitle: {
-    defaultMessage: "View only.",
-    id: "PX9wV1DTOQ",
-    description: "Bold start of the banner shown to people who can only read a glossary",
-  },
-  viewOnlyDescription: {
-    defaultMessage: "You can view this glossary. Ask a workspace admin to make changes.",
-    id: "FlR+aO8lQ7",
-    description: "Banner shown to people who can only read a glossary",
-  },
+export const glossaryConceptListMessages = defineMessages({
   termsTitle: {
     defaultMessage: "Terms",
     id: "z4zuHgZE5R",
@@ -74,26 +44,6 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     defaultMessage: "All",
     id: "H+H+q+yswa",
     description: "Term status filter chip that shows every concept",
-  },
-  statusPreferred: {
-    defaultMessage: "Preferred",
-    id: "QAbTTwWytT",
-    description: "Term status: the term to use in translations",
-  },
-  statusAdmitted: {
-    defaultMessage: "Admitted",
-    id: "Xur3wbqBQi",
-    description: "Term status: an accepted alternative to the preferred term",
-  },
-  statusDeprecated: {
-    defaultMessage: "Deprecated",
-    id: "USYSnPPye/",
-    description: "Term status: a term that should no longer be used",
-  },
-  statusForbidden: {
-    defaultMessage: "Forbidden",
-    id: "6E93GLufBJ",
-    description: "Term status: a term that must not appear in translations",
   },
   clearFilters: {
     defaultMessage: "Clear",
@@ -289,5 +239,120 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     defaultMessage: "Deleting concepts",
     id: "9lTyXR9BAH",
     description: "Label beside a count and bar while the selected concepts are deleted",
+  },
+  filterLastModifiedLabel: {
+    defaultMessage: "Last modified",
+    id: "cQSqlKCiLK",
+    description: "Label for the last modified filter",
+  },
+  lastModified24h: {
+    defaultMessage: "Last 24 hours",
+    id: "FTQusXXeii",
+    description: "Last modified preset for the past 24 hours",
+  },
+  lastModified7d: {
+    defaultMessage: "Last 7 days",
+    id: "T+wNPndB+u",
+    description: "Last modified preset for the past 7 days",
+  },
+  lastModified30d: {
+    defaultMessage: "Last 30 days",
+    id: "zPBtoUzMcl",
+    description: "Last modified preset for the past 30 days",
+  },
+  filterStatusLabel: {
+    defaultMessage: "Status",
+    id: "bWmtHKaMZX",
+    description: "Label for the term status filter",
+  },
+  filterTypeLabel: {
+    defaultMessage: "Type",
+    id: "q7SdbOvVNG",
+    description: "Label for the term type filter",
+  },
+  filterGenderLabel: {
+    defaultMessage: "Gender",
+    id: "Ou1XbnhiV6",
+    description: "Label for the term gender filter",
+  },
+  filterAuthorLabel: {
+    defaultMessage: "Author",
+    id: "0bOKrrr5rc",
+    description: "Label for the concept author filter",
+  },
+  filterPartOfSpeechLabel: {
+    defaultMessage: "Part of speech",
+    id: "wobLh+Wm0f",
+    description: "Label for the part of speech filter",
+  },
+  filterLanguageLabel: {
+    defaultMessage: "Language",
+    id: "5yHjmdoTP6",
+    description: "Filter menu field for the language a concept has a term in",
+  },
+  searchConceptsLabel: {
+    defaultMessage: "Search concepts",
+    id: "iDUmWNeRZ7",
+    description: "Accessible label for the concept search input",
+  },
+  refreshingConcepts: {
+    defaultMessage: "Refreshing concepts…",
+    id: "1g8M6J7skz",
+    description: "Loading signal shown while the concept list refetches",
+  },
+  previousPage: {
+    defaultMessage: "Previous",
+    id: "hwSDOPvp/l",
+    description: "Previous page button",
+  },
+  nextPage: {
+    defaultMessage: "Next",
+    id: "wDyvFZ3QEZ",
+    description: "Next page button",
+  },
+  searchConceptsPlaceholder: {
+    defaultMessage: "Search concepts",
+    id: "xv78aoTwI/",
+    description: "Placeholder for the concept search input",
+  },
+  noConcepts: {
+    defaultMessage: "No concepts yet.",
+    id: "x34JY9BvGw",
+    description: "Empty state for a glossary with no native concepts",
+  },
+  importGlossary: {
+    defaultMessage: "Import glossary",
+    id: "xhz41Pr74m",
+    description: "Button to import a glossary file",
+  },
+  conceptsTitle: {
+    defaultMessage: "Concepts",
+    id: "jI9SFqJ4/5",
+    description: "Section title for the native glossary concept table",
+  },
+  loadConceptsFailed: {
+    defaultMessage: "Couldn't load concepts",
+    id: "3hExeUKz7y",
+    description: "Fallback error when glossary concepts fail to load",
+  },
+  addConcept: {
+    defaultMessage: "Add concept",
+    id: "C3/uLnFZyi",
+    description: "Button to add a glossary concept",
+  },
+  definitionLabel: {
+    defaultMessage: "Definition",
+    id: "hz4nxyNP9X",
+    description: "Label for the concept definition",
+  },
+  subjectLabel: {
+    defaultMessage: "Subject",
+    id: "5Bc+gFzN2N",
+    description: "Label for concept subject metadata",
+  },
+  providerReadOnly: {
+    defaultMessage: "This glossary is managed by its provider and is read-only here.",
+    id: "+cqoUEt5BX",
+    description: "Read-only explanation for provider-backed glossary detail",
   },
 });

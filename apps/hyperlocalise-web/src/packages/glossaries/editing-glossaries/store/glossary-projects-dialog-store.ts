@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { GlossaryProject, GlossarySaveProjectsBody } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryProject, GlossaryProjectChanges } from "../glossary-project";
 
 export type AssignableProject = { id: string; name: string };
 export type GlossaryInOrder = { glossaryId: string; name: string };
@@ -49,13 +49,13 @@ export class GlossaryProjectsDialogStore {
   projects: ProjectDraft[];
   private readonly saved: ReadonlyMap<string, ProjectDraft>;
 
-  constructor(projects: GlossaryProject[]) {
+  constructor(projects: readonly GlossaryProject[]) {
     this.projects = projects.map((project) => ({
       projectId: project.projectId,
       projectName: project.projectName,
       isNew: false,
       targetLocales: project.targetLocales,
-      order: (project.glossaries ?? []).map(({ glossaryId, name }) => ({ glossaryId, name })),
+      order: project.glossaries.map(({ glossaryId, name }) => ({ glossaryId, name })),
     }));
     this.saved = new Map(this.projects.map((project) => [project.projectId, project]));
     makeAutoObservable<this, "saved">(this, { saved: false }, { autoBind: true });
@@ -65,7 +65,7 @@ export class GlossaryProjectsDialogStore {
     return new Set(this.projects.map((project) => project.projectId));
   }
 
-  get body(): GlossarySaveProjectsBody {
+  get changes(): GlossaryProjectChanges {
     const current = this.projectIds;
     return {
       attach: this.projects.filter((project) => project.isNew).map((project) => project.projectId),
@@ -83,8 +83,8 @@ export class GlossaryProjectsDialogStore {
   }
 
   get isDirty() {
-    const { attach, detach, orders } = this.body;
-    return Boolean(attach?.length || detach?.length || orders?.length);
+    const { attach, detach, orders } = this.changes;
+    return Boolean(attach.length || detach.length || orders.length);
   }
 
   /** Projects that can be added and match the search. */

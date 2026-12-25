@@ -24,7 +24,7 @@ const projects = (names: readonly string[]) => ({
 });
 
 const meta = {
-  title: "App/Glossaries/DeleteGlossaryDialog",
+  title: "Packages/Glossaries/Editing glossaries/Delete dialog",
   component: DeleteGlossaryDialog,
   args: {
     open: true,

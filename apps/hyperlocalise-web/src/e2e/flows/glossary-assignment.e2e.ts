@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
@@ -18,7 +19,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { glossariesTableMessages } from "@/packages/glossaries/browsing-glossaries/listing-glossaries/glossaries-table.messages";
 
@@ -165,7 +166,7 @@ async function expectUsedIn(
   if (used.length === 0) {
     await page
       .getByTestId("page-glossary")
-      .getByText(uiText(messages.noProjectsAssigned), { exact: true })
+      .getByText(uiText(glossaryHeaderMessages.noProjectsAssigned), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
   }
   for (const project of used) {

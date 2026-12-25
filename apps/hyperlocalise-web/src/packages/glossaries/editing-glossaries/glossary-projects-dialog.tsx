@@ -20,7 +20,6 @@ import {
   FolderSimpleIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -42,14 +41,12 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
-import type { GlossaryProject } from "@/lib/go-svc/go-svc-client.types";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
@@ -58,21 +55,22 @@ import {
   type AssignableProject,
   type GlossaryInOrder,
   type ProjectDraft,
-} from "../store/glossary-projects-dialog-store";
+} from "./store/glossary-projects-dialog-store";
+import type { GlossaryProject, GlossaryProjectChanges } from "./glossary-project";
 import { glossaryProjectsDialogMessages as messages } from "./glossary-projects-dialog.messages";
-import { invalidateGlossaryContents } from "./invalidate-glossary";
 
 /** Projects offered before the person has to search. */
 const SHOWN_ASSIGNABLE_PROJECTS = 5;
 
 type DialogProps = {
-  organizationSlug: string;
   glossaryId: string;
   /** The languages the glossary has terms in. */
   glossaryLocales: string[];
-  projects: GlossaryProject[];
+  projects: readonly GlossaryProject[];
+  /** Projects that could use it too. They may include the ones that already do. */
   assignable: AssignableProject[];
-  onSaved: () => void;
+  /** Closes the dialog once it resolves. Rejects when it can't be saved, with the reason. */
+  onSave: (changes: GlossaryProjectChanges) => Promise<void>;
 };
 
 /** Sets which projects use a glossary, and its place among their glossaries, in one save. */
@@ -99,33 +97,32 @@ export function GlossaryProjectsDialog({
 }
 
 const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
-  organizationSlug,
   glossaryId,
   glossaryLocales,
   projects,
   assignable,
-  onSaved,
+  onSave,
   onClose,
 }: DialogProps & { onClose: () => void }) {
   const intl = useIntl();
   const searchId = useId();
-  const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
   // Made once per opening, so a refetch behind the dialog does not drop unsaved changes.
   const [store] = useState(() => new GlossaryProjectsDialogStore(projects));
   const matches = store.assignable(assignable);
   const shown = matches.slice(0, SHOWN_ASSIGNABLE_PROJECTS);
 
-  const save = useMutation({
-    mutationFn: () => goSvcClient.glossary.projects.save(organizationSlug, glossaryId, store.body),
-    onSuccess: () => {
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave(store.changes);
       onClose();
-      onSaved();
-    },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
-    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
-  });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <>
@@ -215,9 +212,9 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
         </Button>
         <Button
           type="button"
-          pending={save.isPending}
+          pending={saving}
           disabled={!store.isDirty}
-          onClick={() => save.mutate()}
+          onClick={() => void save()}
         >
           <FormattedMessage {...messages.save} />
         </Button>
@@ -302,9 +299,11 @@ const ProjectRow = observer(function ProjectRow({
               variant="quiet"
               size="xs"
               aria-expanded={expanded}
-              aria-label={intl.formatMessage(messages.showOrder, { name: project.projectName })}
               onClick={() => store.toggleExpanded(project.projectId)}
             >
+              <VisuallyHidden>
+                {intl.formatMessage(messages.showOrder, { name: project.projectName })}:{" "}
+              </VisuallyHidden>
               {projectPriorityLabel(project.order, glossaryId, intl)}
               <CaretDownIcon
                 data-icon="inline-end"

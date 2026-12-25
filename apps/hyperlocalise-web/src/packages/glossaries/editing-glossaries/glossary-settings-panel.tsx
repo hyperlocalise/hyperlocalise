@@ -19,7 +19,6 @@ import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
 import { useId, useState, type ReactNode } from "react";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -39,69 +38,78 @@ import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
-import type { GlossaryProject, GlossaryUpdateBody } from "@/lib/go-svc/go-svc-client.types";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { List, ListItem } from "@/components/ui/list";
 import { Language, LanguageFlag } from "@/components/ui/language";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
+import type { GlossaryProject } from "./glossary-project";
 import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
-import { glossarySettingsTabMessages as messages } from "./glossary-settings-tab.messages";
-import { invalidateGlossaryContents } from "./invalidate-glossary";
+import { glossarySettingsPanelMessages as messages } from "./glossary-settings-panel.messages";
+
+export type GlossarySettings = {
+  defaultIncludeWordForms: boolean;
+  defaultCaseSensitive: boolean;
+  requiredLocales: string[];
+  allowProposals: boolean;
+};
 
 /** Matching defaults, required languages, proposals and project priority of a glossary. */
-export function GlossarySettingsTab({
-  organizationSlug,
-  glossary,
+export function GlossarySettingsPanel({
+  glossaryId,
+  sourceLocale,
+  locales,
+  settings: savedSettings,
   canManage,
   missingRequiredLocaleCount,
   projects,
+  onSave,
   onManageProjects,
 }: {
-  organizationSlug: string;
-  glossary: GlossaryRecord;
+  glossaryId: string;
+  sourceLocale: string;
+  /** The languages the glossary has terms in, offered first as required ones. */
+  locales: readonly string[];
+  settings: GlossarySettings;
   canManage: boolean;
+  /** How many concepts miss a required language. */
   missingRequiredLocaleCount: number;
-  projects: GlossaryProject[];
+  projects: readonly GlossaryProject[];
+  /**
+   * Resolves once `settings` has the new value, so a switch keeps showing it. Rejects when it can't
+   * be saved, with the reason.
+   */
+  onSave: (changes: Partial<GlossarySettings>) => Promise<void>;
   onManageProjects: () => void;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
   /** Marks the settings that were just saved, by their key. */
   const saved = useDoneMark();
-  const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  /** What was changed last. A failed change stays here to say where it failed. */
+  const [changes, setChanges] = useState<Partial<GlossarySettings>>({});
+  const [saving, setSaving] = useState(false);
 
-  const update = useMutation({
-    onMutate: failure.clear,
-    mutationFn: (body: GlossaryUpdateBody) =>
-      goSvcClient.glossary.update(organizationSlug, glossary.id, body),
-    onError: (error) => {
-      const title = intl.formatMessage(messages.saveFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-    // Awaited, so a switch shows its new value until the saved one has loaded.
-    onSettled: async (_, error, body) => {
-      await invalidateGlossaryContents(queryClient, organizationSlug, glossary.id);
-      if (!error) saved.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(body));
-    },
-  });
-  // Show the change while it saves; a failure falls back to the stored value.
-  const settings = {
-    defaultIncludeWordForms: glossary.defaultIncludeWordForms ?? true,
-    defaultCaseSensitive: glossary.defaultCaseSensitive ?? false,
-    requiredLocales: glossary.requiredLocales ?? [],
-    allowProposals: glossary.allowProposals ?? true,
-    ...(update.isPending ? update.variables : {}),
+  const save = async (newChanges: Partial<GlossarySettings>) => {
+    failure.clear();
+    setChanges(newChanges);
+    setSaving(true);
+    try {
+      await onSave(newChanges);
+      saved.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(newChanges));
+    } catch (error) {
+      failure.show(intl.formatMessage(messages.saveFailed), error);
+    } finally {
+      setSaving(false);
+    }
   };
-  const disabled = !canManage || update.isPending;
+  // Show the change while it saves; a failure falls back to the stored value.
+  const settings = { ...savedSettings, ...(saving ? changes : {}) };
+  const disabled = !canManage || saving;
   /** The notice, in the place of the setting that was not saved. */
-  const failureOf = (setting: keyof GlossaryUpdateBody) =>
-    update.variables && setting in update.variables ? failure.notice : null;
+  const failureOf = (setting: keyof GlossarySettings) =>
+    setting in changes ? failure.notice : null;
   const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
 
   return (
@@ -121,7 +129,7 @@ export function GlossarySettingsTab({
             help={messages.wordFormsHelp}
             checked={settings.defaultIncludeWordForms}
             disabled={disabled}
-            onChange={(defaultIncludeWordForms) => update.mutate({ defaultIncludeWordForms })}
+            onChange={(defaultIncludeWordForms) => void save({ defaultIncludeWordForms })}
             mark={saved.markAt("defaultIncludeWordForms")}
             failure={failureOf("defaultIncludeWordForms")}
           />
@@ -130,7 +138,7 @@ export function GlossarySettingsTab({
             help={messages.caseSensitiveHelp}
             checked={settings.defaultCaseSensitive}
             disabled={disabled}
-            onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
+            onChange={(defaultCaseSensitive) => void save({ defaultCaseSensitive })}
             mark={saved.markAt("defaultCaseSensitive")}
             failure={failureOf("defaultCaseSensitive")}
           />
@@ -158,7 +166,7 @@ export function GlossarySettingsTab({
                 onRemove={
                   canManage
                     ? () =>
-                        update.mutate({
+                        void save({
                           requiredLocales: settings.requiredLocales.filter(
                             (item) => item !== locale,
                           ),
@@ -174,16 +182,15 @@ export function GlossarySettingsTab({
                 disabled={disabled}
                 locales={[
                   ...new Set([
-                    ...glossary.languages.map((language) => language.locale),
+                    ...locales,
                     ...projects.flatMap((project) => project.targetLocales),
                     ...COMMON_LOCALES,
                   ]),
                 ].filter(
-                  (locale) =>
-                    locale !== glossary.sourceLocale && !settings.requiredLocales.includes(locale),
+                  (locale) => locale !== sourceLocale && !settings.requiredLocales.includes(locale),
                 )}
                 onAdd={(locale) =>
-                  update.mutate({ requiredLocales: [...settings.requiredLocales, locale] })
+                  void save({ requiredLocales: [...settings.requiredLocales, locale] })
                 }
               />
             ) : null}
@@ -214,7 +221,7 @@ export function GlossarySettingsTab({
             help={messages.allowProposalsHelp}
             checked={settings.allowProposals}
             disabled={disabled}
-            onChange={(allowProposals) => update.mutate({ allowProposals })}
+            onChange={(allowProposals) => void save({ allowProposals })}
             mark={saved.markAt("allowProposals")}
             failure={failureOf("allowProposals")}
           />
@@ -233,7 +240,7 @@ export function GlossarySettingsTab({
                       {project.projectName}
                     </Text>
                     <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-                      {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
+                      {projectPriorityLabel(project.glossaries, glossaryId, intl)}
                     </Text>
                   </Row>
                 </ListItem>

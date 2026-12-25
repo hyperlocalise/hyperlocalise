@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryDetailPageContentMessages = defineMessages({
-  editName: {
-    defaultMessage: "Edit glossary name",
-    id: "8Pm5sD+4i4",
-    description: "Accessible label for editing the glossary name",
-  },
   saveName: {
     defaultMessage: "Save glossary name",
     id: "oHlz44sQOv",
@@ -29,11 +24,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Cancel glossary name edit",
     id: "fxdG0zsb5y",
     description: "Accessible label for canceling the glossary name edit",
-  },
-  updateGlossaryNameFailed: {
-    defaultMessage: "Couldn't update the glossary name",
-    id: "U5B8lNphXN",
-    description: "Fallback error when updating the glossary name fails",
   },
   loadGlossaryFailed: {
     defaultMessage: "Couldn't load the glossary",
@@ -54,11 +44,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Couldn't save the term",
     id: "YuBDggDkK8",
     description: "Fallback error when saving a glossary term fails",
-  },
-  importGlossary: {
-    defaultMessage: "Import glossary",
-    id: "xhz41Pr74m",
-    description: "Button to import a glossary file",
   },
   importDeduplicate: {
     defaultMessage: "Merge entries that are already in the glossary",
@@ -83,25 +68,10 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "iJugkYnd2S",
     description: "Screen reader name of the terms table column that holds each term's buttons",
   },
-  moreActions: {
-    defaultMessage: "More actions",
-    id: "eBdsauAtw2",
-    description: "Accessible label for the glossary detail overflow menu",
-  },
-  usedInLabel: {
-    defaultMessage: "Used in",
-    id: "1vv2uOrXKR",
-    description: "Label for projects that use this glossary",
-  },
   glossaryHistory: {
     defaultMessage: "View history",
     id: "DzmZ+KrwIu",
     description: "Link to the glossary history page",
-  },
-  glossaryInterchangeHistory: {
-    defaultMessage: "Import/export history",
-    id: "V9MdNbgEBM",
-    description: "Link to glossary import and export history",
   },
   exportAsTbx: {
     defaultMessage: "Export as TBX",
@@ -202,16 +172,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Org",
     id: "P/pTxjwRBx",
     description: "Badge and option for an org-controlled glossary",
-  },
-  controlLevelTeam: {
-    defaultMessage: "Team",
-    id: "XcO+si/Q8F",
-    description: "Badge and option for a team-controlled glossary",
-  },
-  deleteGlossary: {
-    defaultMessage: "Delete glossary",
-    id: "M66Lw6ds7d",
-    description: "Button to delete the current glossary",
   },
   deleteGlossaryFailed: {
     defaultMessage: "Couldn't delete the glossary",
@@ -368,11 +328,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "Nke6y6zMfg",
     description: "Empty state when a glossary has no terms",
   },
-  noProjectsAssigned: {
-    defaultMessage: "No projects yet",
-    id: "ASj+5iGoin",
-    description: "Empty state when no projects are assigned to a glossary",
-  },
   loadConceptsFailed: {
     defaultMessage: "Couldn't load concepts",
     id: "3hExeUKz7y",
@@ -408,11 +363,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "+cqoUEt5BX",
     description: "Read-only explanation for provider-backed glossary detail",
   },
-  conceptsTitle: {
-    defaultMessage: "Concepts",
-    id: "jI9SFqJ4/5",
-    description: "Section title for the native glossary concept table",
-  },
   conceptsDescription: {
     defaultMessage: "Group terms by meaning, then add locale-specific terms inside each concept.",
     id: "6PTSot2cji",
@@ -422,11 +372,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Add concept",
     id: "C3/uLnFZyi",
     description: "Button to add a glossary concept",
-  },
-  addTermAction: {
-    defaultMessage: "Add term",
-    id: "Rrxq86fWQ6",
-    description: "Primary action to add a term to the glossary",
   },
   termReviewTitle: {
     defaultMessage: "Term review",
@@ -585,11 +530,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "/2Rg3XAZX2",
     description: "Accessible label for opening a term reference URL",
   },
-  noConcepts: {
-    defaultMessage: "No concepts yet.",
-    id: "x34JY9BvGw",
-    description: "Empty state for a glossary with no native concepts",
-  },
   conceptId: {
     defaultMessage: "Concept {id}",
     id: "VIdL/n+uK8",
@@ -610,16 +550,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "TmON06MWzq",
     description: "Toast after a concept term is saved",
   },
-  searchConceptsPlaceholder: {
-    defaultMessage: "Search concepts",
-    id: "xv78aoTwI/",
-    description: "Placeholder for the concept search input",
-  },
-  searchConceptsLabel: {
-    defaultMessage: "Search concepts",
-    id: "iDUmWNeRZ7",
-    description: "Accessible label for the concept search input",
-  },
   clearFilters: {
     defaultMessage: "Clear all",
     id: "tzNTVPZse0",
@@ -629,11 +559,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "{count, plural, one {# concept} other {# concepts}}",
     id: "xag/YAbxm/",
     description: "Result count for the concept table",
-  },
-  refreshingConcepts: {
-    defaultMessage: "Refreshing concepts…",
-    id: "1g8M6J7skz",
-    description: "Loading signal shown while the concept list refetches",
   },
   filterLocaleLabel: {
     defaultMessage: "Locale",
@@ -654,11 +579,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Term status",
     id: "HpiB8HnD5r",
     description: "Label for the term status filter",
-  },
-  filterPartOfSpeechLabel: {
-    defaultMessage: "Part of speech",
-    id: "wobLh+Wm0f",
-    description: "Label for the part of speech filter",
   },
   filterTermTypeLabel: {
     defaultMessage: "Term type",
@@ -725,111 +645,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "a47BwElJHx",
     description: "Allowed-only option",
   },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "hwSDOPvp/l",
-    description: "Previous page button",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "wDyvFZ3QEZ",
-    description: "Next page button",
-  },
-  exportGlossary: {
-    defaultMessage: "Export",
-    id: "ozZX+gMokY",
-    description: "Button to open the glossary export dialog",
-  },
-  exportGlossaryTitle: {
-    defaultMessage: "Export glossary",
-    id: "IdZ/OCkOGH",
-    description: "Title of the glossary export dialog",
-  },
-  exportGlossaryDescription: {
-    defaultMessage: "Choose a format and whether to export everything or just the current filters.",
-    id: "A/akVJbrwZ",
-    description: "Description of the glossary export dialog",
-  },
-  exportFormatLabel: {
-    defaultMessage: "Format",
-    id: "MOiNP4mQEn",
-    description: "Label for the export format picker",
-  },
-  exportScopeLabel: {
-    defaultMessage: "Content",
-    id: "sT0h9owCog",
-    description: "Label for the export scope picker",
-  },
-  exportScopeComplete: {
-    defaultMessage: "Complete glossary",
-    id: "GQ4/nfQnyH",
-    description: "Option to export the complete glossary",
-  },
-  exportScopeFiltered: {
-    defaultMessage: "Current filters",
-    id: "9ks0sE9gB3",
-    description: "Option to export the filtered glossary",
-  },
-  exportFilteredHint: {
-    defaultMessage: "Apply a search or filter above to enable filtered export.",
-    id: "d8sLFKKZce",
-    description: "Hint when filtered export is unavailable",
-  },
-  exportFilteredSummary: {
-    defaultMessage: "Exports concepts matching the current search and filters.",
-    id: "JwEz/zOZWk",
-    description: "Summary for the filtered export scope",
-  },
-  exportStart: {
-    defaultMessage: "Export",
-    id: "aLgr7cq8Pf",
-    description: "Confirm button in the export dialog",
-  },
-  filterLanguageLabel: {
-    defaultMessage: "Language",
-    id: "5yHjmdoTP6",
-    description: "Filter menu field for the language a concept has a term in",
-  },
-  filterLastModifiedLabel: {
-    defaultMessage: "Last modified",
-    id: "cQSqlKCiLK",
-    description: "Label for the last modified filter",
-  },
-  lastModified24h: {
-    defaultMessage: "Last 24 hours",
-    id: "FTQusXXeii",
-    description: "Last modified preset for the past 24 hours",
-  },
-  lastModified7d: {
-    defaultMessage: "Last 7 days",
-    id: "T+wNPndB+u",
-    description: "Last modified preset for the past 7 days",
-  },
-  lastModified30d: {
-    defaultMessage: "Last 30 days",
-    id: "zPBtoUzMcl",
-    description: "Last modified preset for the past 30 days",
-  },
-  filterStatusLabel: {
-    defaultMessage: "Status",
-    id: "bWmtHKaMZX",
-    description: "Label for the term status filter",
-  },
-  filterTypeLabel: {
-    defaultMessage: "Type",
-    id: "q7SdbOvVNG",
-    description: "Label for the term type filter",
-  },
-  filterGenderLabel: {
-    defaultMessage: "Gender",
-    id: "Ou1XbnhiV6",
-    description: "Label for the term gender filter",
-  },
-  filterAuthorLabel: {
-    defaultMessage: "Author",
-    id: "0bOKrrr5rc",
-    description: "Label for the concept author filter",
-  },
   loadAuthorsFailed: {
     defaultMessage: "Couldn't load authors",
     id: "Z1ThzkGUUX",
@@ -885,12 +700,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
       "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
     id: "Lb1ep5DP6N",
     description: "Explains the replace-all glossary import mode",
-  },
-  targetLanguageCount: {
-    defaultMessage:
-      "{count, plural, =0 {No target languages} one {# target language} other {# target languages}}",
-    id: "ml4qXSGEiE",
-    description: "How many target languages a glossary has, in the glossary header",
   },
   conceptHistory: {
     defaultMessage: "History",

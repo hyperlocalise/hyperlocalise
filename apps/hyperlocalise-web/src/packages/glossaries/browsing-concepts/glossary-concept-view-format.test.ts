@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { EMPTY_CONCEPT_FILTERS } from "../store/glossary-detail-page-store";
+import { EMPTY_CONCEPT_FILTERS } from "./concept-list-store";
 import { glossaryConceptViewFormat } from "./glossary-concept-view-format";
 
 const format = glossaryConceptViewFormat(["en", "fr"]);

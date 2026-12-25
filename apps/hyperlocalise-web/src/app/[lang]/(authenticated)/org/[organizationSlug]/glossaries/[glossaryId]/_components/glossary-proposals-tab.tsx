@@ -55,7 +55,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Language } from "@/components/ui/language";
 
-import { usageStatusMessages } from "./glossary-concept-status-table";
+import { usageStatusMessages } from "@/packages/glossaries/describing-terms/term-usage-status";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
 import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";

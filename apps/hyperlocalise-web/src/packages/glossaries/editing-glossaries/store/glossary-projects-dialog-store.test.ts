@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GlossaryProject } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryProject } from "../glossary-project";
 
 import {
   GlossaryProjectsDialogStore,
@@ -43,14 +43,14 @@ describe("GlossaryProjectsDialogStore", () => {
 
     store.add({ id: "web", name: "Web" });
     store.move("mobile", "legal", -1);
-    expect(store.body).toEqual({
+    expect(store.changes).toEqual({
       attach: ["web"],
       detach: [],
       orders: [{ projectId: "mobile", glossaryIds: ["legal", "brand"] }],
     });
 
     store.remove("mobile");
-    expect(store.body).toEqual({ attach: ["web"], detach: ["mobile"], orders: [] });
+    expect(store.changes).toEqual({ attach: ["web"], detach: ["mobile"], orders: [] });
   });
 
   it("has nothing to save once every change is taken back", () => {

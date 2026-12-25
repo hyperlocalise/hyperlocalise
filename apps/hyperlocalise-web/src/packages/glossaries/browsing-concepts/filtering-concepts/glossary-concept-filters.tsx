@@ -41,13 +41,13 @@ import {
   glossaryTermTypeValues,
 } from "@/lib/glossary/glossary-term-properties";
 
-import type { ConceptFilterField, ConceptFilters } from "../store/glossary-detail-page-store";
-import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";
-import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+import type { ConceptFilterField, ConceptFilters, ConceptListStore } from "../concept-list-store";
+import type { GlossaryConceptAuthor, GlossaryTableLanguage } from "../glossary-concept";
+import { glossaryConceptListMessages as messages } from "../glossary-concept-list.messages";
 
 type FilterOptions = {
-  languages: readonly { locale: string; name: string }[];
-  authors: readonly { userId: string; displayName: string; avatarUrl?: string | null }[];
+  languages: readonly GlossaryTableLanguage[];
+  authors: readonly GlossaryConceptAuthor[];
 };
 
 const enumOptions = (values: readonly string[]) =>
@@ -133,37 +133,37 @@ function selectedValues(filters: ConceptFilters) {
 }
 
 /** The Filter button above the concept table, with every field a concept can be found by. */
-export const GlossaryConceptFilterMenu = observer(function GlossaryConceptFilterMenu(
-  options: FilterOptions,
-) {
+export const GlossaryConceptFilterMenu = observer(function GlossaryConceptFilterMenu({
+  store,
+  ...options
+}: FilterOptions & { store: ConceptListStore }) {
   const intl = useIntl();
-  const store = useGlossaryDetailPageStore();
   return (
     <ViewToolbarFilterMenu<ConceptFilterField>
       categories={filterCategories(intl, options)}
-      selectedValues={selectedValues(store.conceptFilters)}
-      onToggleValue={(field, value) => store.toggleConceptFilter(field, value)}
+      selectedValues={selectedValues(store.filters)}
+      onToggleValue={(field, value) => store.toggleFilter(field, value)}
       activeCount={store.activeMenuFilterCount}
     />
   );
 });
 
 /** The filters that are on, in a row above the concept table. */
-export const GlossaryConceptActiveFilters = observer(function GlossaryConceptActiveFilters(
-  options: FilterOptions,
-) {
+export const GlossaryConceptActiveFilters = observer(function GlossaryConceptActiveFilters({
+  store,
+  ...options
+}: FilterOptions & { store: ConceptListStore }) {
   const intl = useIntl();
-  const store = useGlossaryDetailPageStore();
   const categories = filterCategories(intl, options);
-  const selected = selectedValues(store.conceptFilters);
+  const selected = selectedValues(store.filters);
   return (
     <ViewToolbarActiveFilters<ConceptFilterField>
       filters={activeFiltersOf(categories, selected)}
       categories={categories}
       selectedValues={selected}
-      onToggleValue={(field, value) => store.toggleConceptFilter(field, value)}
-      onRemove={(field) => store.clearConceptFilter(field)}
-      onClearAll={() => store.clearAllConceptFilters()}
+      onToggleValue={(field, value) => store.toggleFilter(field, value)}
+      onRemove={(field) => store.clearFilter(field)}
+      onClearAll={() => store.clearAllFilters()}
       variant="page"
     />
   );

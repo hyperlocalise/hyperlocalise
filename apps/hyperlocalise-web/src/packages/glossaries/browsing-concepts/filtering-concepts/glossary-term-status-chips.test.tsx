@@ -15,7 +15,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { GlossaryTermStatusChips } from "./glossary-concept-status-table";
+import { GlossaryTermStatusChips } from "./glossary-term-status-chips";
 
 afterEach(cleanup);
 
