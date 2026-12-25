@@ -18,10 +18,10 @@ import { Button } from "@/components/ui/button";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
 
-import { domainKeywordsOffMessages as messages } from "./domain-keywords-off.messages";
+import { domainSearchDataOffMessages as messages } from "./domain-search-data-off.messages";
 
-/** Stands in for keyword research and rank tracking in a workspace that does not have them. */
-export function DomainKeywordsOff() {
+/** Stands in for the pages of a domain that show search data, in a workspace that does not have it. */
+export function DomainSearchDataOff() {
   return (
     <DomainResearchEmpty
       title={<FormattedMessage {...messages.title} />}

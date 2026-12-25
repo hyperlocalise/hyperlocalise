@@ -920,10 +920,19 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 	if !ok {
 		return nil, 0, workspaceFailure(400, code, msg)
 	}
+	return api.suggestMarkets(r.Context(), a, d)
+}
+
+// suggestMarkets asks DataForSEO where the domain is found already. A workspace without the flag
+// gets no suggestions, and people choose from every market.
+func (api *linkedDomainAPI) suggestMarkets(ctx context.Context, a workspaceActor, d linkedDomainRow) (any, int, error) {
+	if !api.workspace.flagEnabled(ctx, a, workspaceDomainsFlag) {
+		return map[string]any{"marketRecommendations": map[string]any{"candidates": []map[string]any{}, "recommended": []map[string]any{}}}, http.StatusOK, nil
+	}
 	if api.research == nil {
 		return nil, 0, workspaceFailure(503, "provider_not_configured", "DataForSEO is not configured.")
 	}
-	html, _ := fetchRecommendationHomepage(r.Context(), d.SourceURL)
+	html, _ := fetchRecommendationHomepage(ctx, d.SourceURL)
 	languages := map[string]bool{}
 	if html != "" {
 		for _, match := range regexp.MustCompile(`(?i)<html\b[^>]*\blang=["']([^"']+)`).FindAllStringSubmatch(html, -1) {
@@ -963,7 +972,7 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[i].value, results[i].err = api.researchMarket(r.Context(), d.DomainKey, m)
+			results[i].value, results[i].err = api.researchMarket(ctx, d.DomainKey, m)
 		}(i, m)
 	}
 	wg.Wait()

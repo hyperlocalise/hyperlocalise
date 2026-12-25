@@ -348,8 +348,9 @@ describe("path builders", () => {
       ["Search Console", "/org/acme/domains/ld_1/search-console"],
       ["Localisation audit", "/org/acme/domains/ld_1/audit"],
     ]);
-    // The rest of Domains is on for every workspace.
+    // These get their data from DataForSEO. The rest of Domains is on for every workspace.
     expect(items.filter((item) => item.featureFlagKey).map((item) => item.label)).toEqual([
+      "Overview",
       "Keyword research",
       "Rank tracking",
     ]);

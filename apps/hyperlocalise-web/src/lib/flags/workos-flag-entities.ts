@@ -72,7 +72,7 @@ export const WORKSPACE_LARA_TRANSLATION_FLAG = "workspace-lara-translation";
  */
 export const WORKSPACE_LARA_THINK_FLAG = "workspace-lara-think";
 /** Domains itself is on for everyone. The slug is from when the flag covered all of it. */
-export const WORKSPACE_DOMAIN_KEYWORDS_FLAG = "workspace-domains";
+export const WORKSPACE_DOMAIN_SEARCH_DATA_FLAG = "workspace-domains";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {
@@ -81,8 +81,8 @@ export type WorkosFlagEntities = {
 };
 
 export type WorkspaceFeatureFlagState = {
-  /** Keyword research and rank tracking in Domains. Each lookup is paid for. */
-  domainKeywords: boolean;
+  /** What Domains gets from DataForSEO, which charges for each lookup. */
+  domainSearchData: boolean;
   /** Whether the plan includes AI. Every member gets it, also those who cannot read billing. */
   aiFeatures: boolean;
   /** Whether an admin has switched AI off for the whole workspace, whatever the plan. */
@@ -96,7 +96,7 @@ export type WorkspaceFeatureFlagState = {
 };
 
 export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
-  domainKeywords: false,
+  domainSearchData: false,
   aiFeatures: false,
   aiDisabled: false,
   automations: false,

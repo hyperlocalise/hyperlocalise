@@ -15,7 +15,7 @@ import type { NavigationGroup, NavigationItem } from "@/components/app-shell/nav
 import {
   WORKSPACE_AUTOMATIONS_FLAG,
   WORKSPACE_AUTOMATION_WORKFLOW_FLAG,
-  WORKSPACE_DOMAIN_KEYWORDS_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
@@ -30,7 +30,7 @@ function workspaceFlagEnabledByKey(flags: WorkspaceFeatureFlagState): Record<str
     [WORKSPACE_VISUAL_MOCK_FLAG]: flags.visualMock,
     [WORKSPACE_AUTOMATION_WORKFLOW_FLAG]: flags.visualWorkflows,
     [WORKSPACE_QUERIES_BOARD_FLAG]: flags.queriesBoard,
-    [WORKSPACE_DOMAIN_KEYWORDS_FLAG]: flags.domainKeywords,
+    [WORKSPACE_DOMAIN_SEARCH_DATA_FLAG]: flags.domainSearchData,
     [WORKSPACE_GLOSSARY_SEARCH_FLAG]: flags.glossarySearch,
   };
 }

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -259,4 +261,38 @@ func TestLinkedDomainClaimKeepsItsTokenAfterAFailedCheck(t *testing.T) {
 	require.Equal(t, id, againID)
 	require.Equal(t, token, againToken)
 	require.Equal(t, "pending_verification", status)
+}
+
+func TestSuggestedMarketsAskDataForSEOOnlyWithTheFlag(t *testing.T) {
+	site := linkedDomainRow{DomainKey: "example.com", SourceURL: "http://127.0.0.1/"}
+	for _, enabled := range []bool{false, true} {
+		var lookups atomic.Int64
+		api := &linkedDomainAPI{
+			workspace: &workspaceAPI{flags: stubWorkspaceFlags{enabled: enabled}},
+			research:  countingRankOverview{lookups: &lookups},
+		}
+
+		value, status, err := api.suggestMarkets(t.Context(), workspaceActor{}, site)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		body, err := json.Marshal(value)
+		require.NoError(t, err)
+		if enabled {
+			require.Equal(t, int64(len(defaultResearchMarketIDs)), lookups.Load())
+			require.NotContains(t, string(body), `"candidates":[]`)
+			continue
+		}
+		require.Zero(t, lookups.Load())
+		require.JSONEq(t, `{"marketRecommendations":{"candidates":[],"recommended":[]}}`, string(body))
+	}
+}
+
+type countingRankOverview struct {
+	fakeResearch
+	lookups *atomic.Int64
+}
+
+func (c countingRankOverview) DomainRankOverview(ctx context.Context, input dataforseo.DomainRankOverviewInput) (dataforseo.TaskResponse[[]dataforseo.DomainRankOverviewItem], error) {
+	c.lookups.Add(1)
+	return c.fakeResearch.DomainRankOverview(ctx, input)
 }

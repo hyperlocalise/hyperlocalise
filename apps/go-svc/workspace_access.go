@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// Domains is on for every workspace. This flag turns on keyword research and rank
-	// tracking, which pay for each lookup.
+	// Domains is on for every workspace. This flag turns on everything in it that asks
+	// DataForSEO, which charges for each lookup.
 	workspaceDomainsFlag = "workspace-domains"
 	workspaceEvalsFlag   = "workspace-evals"
 	gscPipesSlug         = "google-search-console"
@@ -108,14 +108,19 @@ func (api *workspaceAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 }
 
 func (api *workspaceAPI) requireFlag(ctx context.Context, actor workspaceActor, slug, message string) error {
-	if api.flags == nil {
-		return workspaceFailure(403, "feature_unavailable", message)
-	}
-	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
-	if err != nil || !enabled {
+	if !api.flagEnabled(ctx, actor, slug) {
 		return workspaceFailure(403, "feature_unavailable", message)
 	}
 	return nil
+}
+
+// flagEnabled is false too when the flag can't be read.
+func (api *workspaceAPI) flagEnabled(ctx context.Context, actor workspaceActor, slug string) bool {
+	if api.flags == nil {
+		return false
+	}
+	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
+	return err == nil && enabled
 }
 
 func (h *handler) workspaceHandle(

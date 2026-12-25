@@ -84,7 +84,7 @@ export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   visualMock: true,
   visualWorkflows: true,
   queriesBoard: true,
-  domainKeywords: true,
+  domainSearchData: true,
   glossarySearch: true,
 };
 

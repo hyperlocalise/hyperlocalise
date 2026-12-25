@@ -184,7 +184,7 @@ func TestDomainResearchExpandRejectsUnknownMarket(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "market_not_found")
 }
 
-func TestDomainKeywordsNeedTheFlagAndTheRestOfResearchDoesNot(t *testing.T) {
+func TestEverythingFromDataForSEONeedsTheFlag(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	linkedDomainID := mustVerifiedLinkedDomain(t, scope)
 	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: false})
@@ -192,11 +192,13 @@ func TestDomainKeywordsNeedTheFlagAndTheRestOfResearchDoesNot(t *testing.T) {
 	h.research = fakeResearch{}
 	base := scope.OrgPath("/domains/linked-domains/" + linkedDomainID + "/research")
 
-	for _, path := range []string{base, base + "/overview"} {
-		rec := workspaceRequest(t, h, scope, http.MethodGet, path, "")
-		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	}
+	rec := workspaceRequest(t, h, scope, http.MethodGet, base, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = workspaceRequest(t, h, scope, http.MethodGet, base+"/overview", "")
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	require.Contains(t, rec.Body.String(), `"feature_unavailable"`)
 	for _, path := range []string{
+		base + "/overview/refresh",
 		base + "/keywords/expand",
 		base + "/keywords/save",
 		base + "/serp",
