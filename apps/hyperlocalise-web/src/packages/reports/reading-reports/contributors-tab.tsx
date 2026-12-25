@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
 import { useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -34,7 +35,6 @@ import {
   formatCount,
   formatDuration,
   formatShare,
-  formatUsd,
   unitLabel,
 } from "@/packages/reports/showing-figures/report-format";
 import {
@@ -99,7 +99,7 @@ export function ContributorsTab({
           {data.financial ? (
             <Stat
               label={intl.formatMessage(messages.spent)}
-              value={formatUsd(intl, data.totals.spentUsd)}
+              value={<UsdAmount value={data.totals.spentUsd} />}
               detail={
                 data.totals.unpriced > 0
                   ? intl.formatMessage(messages.unpricedDetail, { count: data.totals.unpriced })
@@ -175,7 +175,9 @@ export function ContributorsTab({
                       </TableCell>
                       <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
                       {report.financial ? (
-                        <TableCell numeric>{formatUsd(intl, row.spentUsd)}</TableCell>
+                        <TableCell numeric>
+                          <UsdAmount value={row.spentUsd} />
+                        </TableCell>
                       ) : null}
                     </TableRow>
                   ))}

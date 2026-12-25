@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
@@ -65,7 +66,10 @@ export function ContentEditorSourceTextEditor({
   isLocked,
   readOnly = false,
   editing,
+  locale,
 }: {
+  /** The language of the source. */
+  locale?: string;
   segmentId: string;
   sourceText: string;
   isLocked: boolean;
@@ -151,6 +155,8 @@ export function ContentEditorSourceTextEditor({
           breakBehavior="word"
           preserveWhitespace
           tone="content"
+          dir="auto"
+          lang={contentLang(locale)}
         >
           <MessageText text={sourceText} />
         </Text>

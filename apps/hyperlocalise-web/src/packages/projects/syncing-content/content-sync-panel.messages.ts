@@ -763,15 +763,15 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   nothingConnected: {
     defaultMessage:
-      "No service is connected yet. Connect GitHub, GitLab, Bitbucket or Contentful in Integrations, then add a sync here.",
-    id: "42T0BHKKtf",
+      "No service is connected yet. Connect one in Integrations, then add a sync here.",
+    id: "Y/Cc4p4YnP",
     description:
       "Shown in the dialog of a new repository sync when the workspace has no repository service",
   },
   setUpOthers: {
-    defaultMessage: "Set up {services} in Integrations",
-    id: "Q2/+NsTsqs",
-    description: "Link under the service picker; services is a list such as GitHub and Bitbucket",
+    defaultMessage: "Connect more services in Integrations",
+    id: "EpBrvm9GaO",
+    description: "Link under the service picker, for services that aren't connected yet",
   },
   searchRepositories: {
     defaultMessage: "Search repositories…",
@@ -1003,5 +1003,308 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "s0AxLyocPY",
     description:
       "Summary of the strings a sync run hid because their Contentful entry or text is gone",
+  },
+  zendeskBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the articles as drafts, unless you publish them. Text that someone wrote in Zendesk is never replaced, and translations it already has come in while the project has none.",
+    id: "XHM1Svn+TN",
+    description: "Help under the service picker of a sync while Zendesk is chosen",
+  },
+  notionBehaviour: {
+    defaultMessage:
+      "Approved translations go back to a page of their own beside each original, one per language. Text that someone changed there is never replaced.",
+    id: "ap8rNHroYV",
+    description: "Help under the service picker of a sync while Notion is chosen",
+  },
+  googleDriveBehaviour: {
+    defaultMessage:
+      "Approved translations go back to a folder for each language beside the original file.",
+    id: "H9XfDf0Afq",
+    description: "Help under the service picker of a sync while Google Drive is chosen",
+  },
+  zendeskConnectionRequired: {
+    defaultMessage: "Choose a connection.",
+    id: "DBLrCMosPQ",
+    description: "Error when a new Zendesk sync has no connection",
+  },
+  errorZendeskConnectionRemoved: {
+    defaultMessage:
+      "This Zendesk connection was removed in Integrations. Choose another connection.",
+    id: "gxOKITsvuU",
+    description: "Shown when the Zendesk connection of a sync no longer exists",
+  },
+  sectionsLabel: {
+    defaultMessage: "Sections",
+    id: "6T6MPpB/9B",
+    description: "Label of the picker of the Zendesk help center sections that a sync brings in",
+  },
+  sectionsAll: {
+    defaultMessage: "All sections",
+    id: "D1bBClcwb/",
+    description:
+      "Shown in the Zendesk sections picker when nothing is chosen, so the whole help center comes in",
+  },
+  sectionsHelp: {
+    defaultMessage:
+      "Choose sections to bring in only their articles, with the sections inside them.",
+    id: "r86naQQSqe",
+    description: "Help under the picker of Zendesk sections",
+  },
+  sectionsSearch: {
+    defaultMessage: "Search sections…",
+    id: "/m1clIDwWM",
+    description: "Search field of the picker of Zendesk sections",
+  },
+  sectionsNone: {
+    defaultMessage: "This help center has no sections yet.",
+    id: "2yU8eATMl/",
+    description: "Shown when a Zendesk help center has nothing to choose from",
+  },
+  notionItemsLabel: {
+    defaultMessage: "Pages and databases",
+    id: "LA4jtVYRmk",
+    description: "Label of the picker of the Notion pages and databases that a sync brings in",
+  },
+  notionItemsPlaceholder: {
+    defaultMessage: "Choose pages or databases",
+    id: "SDHPPkI7Vy",
+    description: "Placeholder of the picker of Notion pages and databases",
+  },
+  notionItemsHelp: {
+    defaultMessage: "Each page comes in as a file of its own, and so does each row of a database.",
+    id: "DWleYJ8569",
+    description: "Help under the picker of Notion pages and databases",
+  },
+  notionItemsSearch: {
+    defaultMessage: "Search, or paste a link from Notion…",
+    id: "eV/tAmbT7C",
+    description: "Search field of the picker of Notion pages and databases",
+  },
+  notionItemsNone: {
+    defaultMessage: "Nothing found. Share the page with Hyperlocalise in Notion.",
+    id: "7LRwvBz7BL",
+    description: "Shown when Notion has no page or database to choose from",
+  },
+  notionPages: {
+    defaultMessage: "Pages",
+    id: "eRosByPXKD",
+    description: "Heading of the pages in the picker of Notion content",
+  },
+  notionDatabases: {
+    defaultMessage: "Databases",
+    id: "hRLM37rHda",
+    description: "Heading of the databases in the picker of Notion content",
+  },
+  foldersLabel: {
+    defaultMessage: "Folders and files",
+    id: "pjoTvD9Wwo",
+    description: "Label of the picker of the Google Drive folders that a sync brings in",
+  },
+  foldersPlaceholder: {
+    defaultMessage: "Choose folders or files",
+    id: "LWlwmbZMCS",
+    description: "Placeholder of the picker of Google Drive folders",
+  },
+  foldersHelp: {
+    defaultMessage:
+      "Every file in a folder comes in, also from the folders inside. Add more to this list in Integrations.",
+    id: "EmTTRptZc8",
+    description: "Help under the picker of Google Drive folders",
+  },
+  foldersSearch: {
+    defaultMessage: "Search folders and files…",
+    id: "/teNaE8pza",
+    description: "Search field of the picker of Google Drive folders",
+  },
+  foldersNone: {
+    defaultMessage: "No folders or files yet. Add them in Integrations.",
+    id: "ftTTOVxRJp",
+    description: "Shown when the person has added no Google Drive folders in Integrations",
+  },
+  untitledItem: {
+    defaultMessage: "Untitled",
+    id: "sSQyOpsX2q",
+    description: "Name of a page, database, folder or section that has no title",
+  },
+  includeDraftsLabel: {
+    defaultMessage: "Draft articles",
+    id: "W2BcJrmtxj",
+    description: "Label of the row with the checkbox that also brings in Zendesk drafts",
+  },
+  includeDraftsHelp: {
+    defaultMessage: "Bring in articles that aren't published yet",
+    id: "ppdjZ3vsv2",
+    description: "Checkbox that also brings in Zendesk articles that are still drafts",
+  },
+  publishTranslationsLabel: {
+    defaultMessage: "Publish",
+    id: "OJ0E0nNJor",
+    description: "Label of the row with the checkbox that publishes translations in Zendesk",
+  },
+  publishTranslationsHelp: {
+    defaultMessage: "Publish translations right away, instead of saving them as drafts",
+    id: "BYHyZto945",
+    description: "Checkbox that publishes translations in Zendesk as soon as they are sent",
+  },
+  includeSubpagesLabel: {
+    defaultMessage: "Subpages",
+    id: "CCWPVKBTov",
+    description:
+      "Label of the row with the checkbox that also brings in Notion pages inside the chosen ones",
+  },
+  includeSubpagesHelp: {
+    defaultMessage: "Bring in the pages inside them too",
+    id: "dYmKn6SrQ8",
+    description: "Checkbox that also brings in Notion pages inside the chosen ones",
+  },
+  accountOwn: {
+    defaultMessage: "Runs with your {service} account.",
+    id: "AhSKRcpHe1",
+    description: "Says whose account a sync uses to read and write in a service such as Notion",
+  },
+  accountOther: {
+    defaultMessage:
+      "Runs with the {service} account of {name}. Choosing other content switches it to yours.",
+    id: "AZ5JRoR8x3",
+    description: "Says whose account a sync uses, when a colleague set it up",
+  },
+  accountUnknown: {
+    defaultMessage:
+      "Runs with the {service} account of someone who left. Choose the content again to use yours.",
+    id: "mzUpy47tmw",
+    description: "Says that the person whose account a sync uses is no longer known",
+  },
+  serviceNotConnected: {
+    defaultMessage: "Connect your {service} account to choose what comes in.",
+    id: "VF3xgZZLCi",
+    description:
+      "Shown under a picker when the person has not connected the service themselves. A link to Integrations follows.",
+  },
+  serviceNeedsReconnect: {
+    defaultMessage: "Connect your {service} account again to choose what comes in.",
+    id: "q6Q1ukCqi7",
+    description:
+      "Shown under a picker when the person has to sign in to the service again. A link to Integrations follows.",
+  },
+  serviceContentFailed: {
+    defaultMessage: "Couldn't load what is in {service}. Try again or check the connection.",
+    id: "jssJNH6MBJ",
+    description:
+      "Shown under a picker when a service can not be read. A link to Integrations follows.",
+  },
+  errorItemsRequired: {
+    defaultMessage: "Choose what to bring in.",
+    id: "cT+uq8WqPX",
+    description: "Error when nothing is chosen in the service of a sync",
+  },
+  errorItemsMissing: {
+    defaultMessage:
+      "Some of the chosen content is no longer there, or isn't shared with your account. Choose it again.",
+    id: "bW5KlVZylu",
+    description: "Error when a chosen page, section or folder can no longer be used",
+  },
+  errorItemsTaken: {
+    defaultMessage:
+      "Another sync in this project already brings in some of this content. Change that sync, or choose other content.",
+    id: "dBcVqN9AvS",
+    description:
+      "Error when two syncs of a project would bring in the same pages, sections or folders",
+  },
+  errorServiceNotConnected: {
+    defaultMessage:
+      "The account this sync needs isn't connected. Connect it in Integrations, then try again.",
+    id: "wLo6fA9+bv",
+    description: "Error when a sync can not use its service because nobody connected it",
+  },
+  errorServiceNeedsReconnect: {
+    defaultMessage: "The account this sync uses has to be connected again in Integrations.",
+    id: "HVrezvka5z",
+    description: "Error when the sign-in to the service of a sync has expired",
+  },
+  errorServiceUnavailable: {
+    defaultMessage:
+      "Couldn't reach the service. Try again or check the connection in Integrations.",
+    id: "oG1O39oBwf",
+    description: "Error when the service of a sync does not answer",
+  },
+  runServicePullFailed: {
+    defaultMessage:
+      "Nothing could be imported. Check that the content can still be opened in the service.",
+    id: "74EUfqfHQG",
+    description: "Reason that a sync run failed: every page, article or file failed",
+  },
+  runSourceLocaleMissing: {
+    defaultMessage:
+      "The service doesn't have the project's source language. Turn it on there, or change the project's source language.",
+    id: "vpudx0g/cY",
+    description: "Reason that a sync run failed: the service lacks the source language",
+  },
+  runServiceFailed: {
+    defaultMessage:
+      "{count, plural, one {# file couldn't be imported. The next sync tries again.} other {# files couldn't be imported. The next sync tries again.}}",
+    id: "y+a2bRRhnV",
+    description: "Count of pages, articles or files that a sync run could not import",
+  },
+  runLeftOut: {
+    defaultMessage:
+      "{count, plural, one {# file left out: a draft, in another language, or a kind that can't be translated} other {# files left out: drafts, in another language, or a kind that can't be translated}}",
+    id: "VOPCthOoSZ",
+    description: "Count of pages, articles or files that a sync run did not import on purpose",
+  },
+  runLimited: {
+    defaultMessage: "There is more to import. The next sync goes on from here.",
+    id: "KHN/ZIQRCg",
+    description: "Shown when a sync run stopped before it had read everything in the service",
+  },
+  runTranslationsSent: {
+    defaultMessage:
+      "{count, plural, =0 {No new translations to send} one {# translation sent to {service}} other {# translations sent to {service}}}",
+    id: "olAcuKROBx",
+    description:
+      "Count of translated files a sync run sent to a service, one for each file and language",
+  },
+  runTranslationsHeldBack: {
+    defaultMessage:
+      "{count, plural, one {# translation waits until every string in it is approved} other {# translations wait until every string in them is approved}}",
+    id: "eGvHzbNiOY",
+    description:
+      "Count of translated files, one for each file and language, that a sync run did not send yet",
+  },
+  runTranslationsKept: {
+    defaultMessage:
+      "{count, plural, one {Kept # translation that someone changed or published in {service}} other {Kept # translations that someone changed or published in {service}}}",
+    id: "1xo5zX/wQP",
+    description:
+      "Count of translations that a sync run did not replace, because a person wrote, changed or published them in the service",
+  },
+  runTranslationsWaiting: {
+    defaultMessage:
+      "{count, plural, one {# translation waits for the next sync, because its source changed} other {# translations wait for the next sync, because their source changed}}",
+    id: "OkY+h4K2Zr",
+    description:
+      "Count of translations that a sync run did not send, because the original changed meanwhile",
+  },
+  runTranslationsFailed: {
+    defaultMessage:
+      "{count, plural, one {# translation couldn't be sent. The next sync tries again.} other {# translations couldn't be sent. The next sync tries again.}}",
+    id: "/7Oa1Q18FR",
+    description: "Count of translations that the service refused or that failed on the way",
+  },
+  runServiceMissingLocales: {
+    defaultMessage:
+      "{service} doesn't have {languages}. {count, plural, one {Nothing is sent for it.} other {Nothing is sent for them.}}",
+    id: "QXcV07INXm",
+    description: "Lists the project languages that are not switched on in the service",
+  },
+  contentSection: {
+    defaultMessage: "Content",
+    id: "nWvyk5tnz2",
+    description: "Heading of the options about what a sync brings in and sends back",
+  },
+  errorTooManyItems: {
+    defaultMessage:
+      "One sync brings in {count, number} at most. Choose fewer, or add another sync for the rest.",
+    id: "lnSImuOmD9",
+    description: "Error when more sections, pages or folders are chosen than one sync can bring in",
   },
 });

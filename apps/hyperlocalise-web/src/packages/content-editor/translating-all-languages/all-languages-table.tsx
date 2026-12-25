@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { reaction } from "mobx";
@@ -561,6 +562,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           render={
                             <span
                               dir="auto"
+                              lang={contentLang(segment.sourceLocale)}
                               className={cn(
                                 "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
                                 lines === 2 ? "line-clamp-2" : "line-clamp-1",

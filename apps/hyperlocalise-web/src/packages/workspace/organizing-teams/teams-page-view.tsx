@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
@@ -334,7 +335,7 @@ export function TeamsPageView({
                       {team.currentUserRole ? (
                         getTeamRoleLabel(team.currentUserRole, intl)
                       ) : (
-                        <FormattedMessage {...teamsPageViewMessages.noRole} />
+                        <NoValue label={intl.formatMessage(teamsPageViewMessages.noRole)} />
                       )}
                     </Text>
                   </TableCell>

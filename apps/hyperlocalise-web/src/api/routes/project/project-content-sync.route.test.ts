@@ -27,6 +27,7 @@ const {
   loadGitLabConnectionCredentialsMock,
   loadBitbucketAccessMock,
   forwardGitLabRequestMock,
+  getPipesAccountStatusMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
   enqueueActivityLogEventMock: vi.fn(async () => ({ ok: true as const, value: {} })),
@@ -37,6 +38,7 @@ const {
   loadGitLabConnectionCredentialsMock: vi.fn(),
   loadBitbucketAccessMock: vi.fn(),
   forwardGitLabRequestMock: vi.fn(),
+  getPipesAccountStatusMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
@@ -56,6 +58,11 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
 vi.mock("@/lib/bitbucket/pipes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/bitbucket/pipes")>()),
   loadBitbucketAccess: loadBitbucketAccessMock,
+}));
+
+vi.mock("@/lib/pipes/accounts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pipes/accounts")>()),
+  getPipesAccountStatus: getPipesAccountStatusMock,
 }));
 
 vi.mock("@/lib/gitlab/connections", async (importOriginal) => ({
@@ -84,6 +91,7 @@ vi.mock("@/lib/activity-log/activity-log-writer", () => ({
 import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
+import { listWorkspaceAutomations } from "@/lib/agents/workspace-automations";
 import { contentSyncFingerprintFromConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { createContentfulConnection } from "@/lib/contentful/connections";
 import { db, schema } from "@/lib/database/client";
@@ -94,6 +102,7 @@ import { bitbucketWebhookSecret } from "@/lib/bitbucket/webhooks";
 import { saveProjectContentSync } from "@/lib/projects/content-sync/project-content-sync";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
+import { createZendeskConnection } from "@/lib/zendesk/connections";
 import { createEmptyVisualWorkflowDefinition } from "@/lib/visual-workflows/schema/serializers";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
@@ -115,6 +124,9 @@ beforeEach(() => {
       code: "bitbucket_not_connected",
       message: "Connect Bitbucket in Integrations before syncing.",
     }),
+  );
+  getPipesAccountStatusMock.mockResolvedValue(
+    ok({ connected: false, needsReauthorization: false, apiKeyLast4: null }),
   );
   loadGitLabConnectionCredentialsMock.mockResolvedValue(ok(null));
   getGitLabTokenAbilitiesMock.mockReset();
@@ -244,6 +256,12 @@ describe("project content sync routes", () => {
       gitlab: { connected: false, available: false, connectionId: null, tokenCanSend: null },
       gitlabConnections: [],
       bitbucket: { connected: false, needsReconnect: false, available: false },
+      services: {
+        zendesk: { status: "not_connected", connections: [] },
+        notion: { status: "not_connected", connections: [] },
+        google_drive: { status: "not_connected", connections: [] },
+      },
+      account: null,
     });
 
     const saved = await routeFor().$put(
@@ -999,6 +1017,185 @@ describe("project content sync routes", () => {
     });
   });
 
+  describe("Connected services", () => {
+    async function seedServices() {
+      const { admin, organization, project } = await seedWorkspace();
+      const colleague = projectFixture.createWorkosIdentityForOrganization(
+        admin.organization,
+        "admin",
+      );
+      await projectFixture.createLocalWorkosIdentity(colleague);
+      const headers = await projectFixture.authHeadersFor(admin);
+      const colleagueHeaders = await projectFixture.authHeadersFor(colleague);
+      const param = paramFor(admin, project.id);
+      const bodyOf = (syncConfig: Record<string, unknown>, schedule: "daily" | "hourly") => ({
+        schedule,
+        syncConfig: {
+          provider: "notion" as const,
+          connectionId: "own",
+          resourceKey: "Anything",
+          providerFolder: "",
+          projectFolder: "anywhere",
+          items: [
+            {
+              kind: "page" as const,
+              id: "0b8f5c2e-6a1d-4e3f-9c7b-2d4a8e6f1b01",
+              title: "Handbook",
+            },
+          ],
+          ...syncConfig,
+        },
+      });
+      return { admin, organization, project, colleague, headers, colleagueHeaders, param, bodyOf };
+    }
+    const connected = ok({ connected: true, needsReauthorization: false, apiKeyLast4: null });
+
+    it("saves a Zendesk sync that stays out of the workspace's automations", async () => {
+      const { organization, project, headers, param, bodyOf } = await seedServices();
+      const connection = await createZendeskConnection({
+        organizationId: organization.id,
+        userId: project.createdByUserId!,
+        displayName: "Acme Support",
+        subdomain: "acme",
+        helpCenterSubdomain: "acme-help",
+        clientId: "client",
+        clientSecret: "secret",
+      });
+      const listed = await routeFor().connections.$get({ param, query: {} }, { headers });
+      expect(await listed.json()).toMatchObject({
+        services: {
+          zendesk: {
+            status: "connected",
+            connections: [
+              { id: connection!.id, name: "Acme Support", detail: "acme-help.zendesk.com" },
+            ],
+          },
+        },
+      });
+
+      const zendesk = { provider: "zendesk" as const, connectionId: connection!.id };
+      const json = bodyOf({ ...zendesk, items: [], includeDrafts: true }, "daily");
+      const saved = await routeFor().$post({ param, json }, { headers });
+      expect(saved.status).toBe(201);
+      expect(await saved.json()).toMatchObject({
+        sync: {
+          syncConfig: {
+            resourceKey: "Acme Support",
+            projectFolder: "zendesk/acme-help",
+            includeDrafts: true,
+          },
+        },
+      });
+
+      expect(await listWorkspaceAutomations({ organizationId: organization.id })).toEqual([]);
+      const own = await db
+        .select()
+        .from(schema.workspaceAutomations)
+        .where(eq(schema.workspaceAutomations.organizationId, organization.id));
+      expect(own).toMatchObject([{ status: "archived", projectId: project.id }]);
+
+      // The whole help center comes in already, so a section of it would come in twice.
+      const section = { kind: "section", id: "501", title: "First steps" };
+      const clash = await routeFor().$post(
+        { param, json: bodyOf({ ...zendesk, items: [section] }, "daily") },
+        { headers },
+      );
+      expect(clash.status).toBe(409);
+      expect(await clash.json()).toMatchObject({ error: "content_sync_items_taken" });
+
+      const removed = await routeFor().$delete({ query: {}, param }, { headers });
+      expect(removed.status).toBe(204);
+      expect(
+        await db
+          .select()
+          .from(schema.workspaceAutomations)
+          .where(eq(schema.workspaceAutomations.organizationId, organization.id)),
+      ).toEqual([]);
+    });
+
+    it("runs with the account of who chose the content", async () => {
+      const { admin, colleague, headers, colleagueHeaders, param, bodyOf } = await seedServices();
+      const refused = await routeFor().$post({ param, json: bodyOf({}, "daily") }, { headers });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: "content_sync_service_not_connected",
+      });
+
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const saved = await routeFor().$post({ param, json: bodyOf({}, "daily") }, { headers });
+      expect(await saved.json()).toMatchObject({
+        sync: {
+          syncConfig: {
+            connectionId: admin.user.workosUserId,
+            resourceKey: "Handbook",
+            projectFolder: "notion",
+          },
+        },
+      });
+
+      // A colleague who only changes the schedule doesn't need Notion, and takes nothing over.
+      getPipesAccountStatusMock.mockResolvedValue(
+        ok({ connected: false, needsReauthorization: false, apiKeyLast4: null }),
+      );
+      const rescheduled = await routeFor().$put(
+        { query: {}, param, json: bodyOf({}, "hourly") },
+        { headers: colleagueHeaders },
+      );
+      expect(await rescheduled.json()).toMatchObject({
+        sync: { schedule: "hourly", syncConfig: { connectionId: admin.user.workosUserId } },
+      });
+
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const items = [
+        { kind: "page", id: "0b8f5c2e-6a1d-4e3f-9c7b-2d4a8e6f1b01", title: "Handbook" },
+        { kind: "database", id: "0b8f5c2e-6a1d-4e3f-9c7b-2d4a8e6f1b02", title: "Articles" },
+      ];
+      const changed = await routeFor().$put(
+        { query: {}, param, json: bodyOf({ items }, "hourly") },
+        { headers: colleagueHeaders },
+      );
+      expect(await changed.json()).toMatchObject({
+        sync: {
+          syncConfig: { connectionId: colleague.user.workosUserId, resourceKey: "Handbook +1" },
+        },
+      });
+    });
+
+    it("refuses a Google Drive folder that a colleague added", async () => {
+      const { admin, organization, colleague, headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const [theirs, own] = await db
+        .insert(schema.googleDriveFolders)
+        .values(
+          [colleague, admin].map((person, index) => ({
+            organizationId: organization.id,
+            connectedByWorkosUserId: person.user.workosUserId,
+            folderId: `drive-${index}`,
+            name: `Folder ${index}`,
+            pathLabel: "My Drive",
+          })),
+        )
+        .returning();
+      const save = (id: string) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              { provider: "google_drive", items: [{ kind: "folder", id, title: "" }] },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      const refused = await save(theirs!.id);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: "content_sync_items_missing" });
+      expect(await (await save(own!.id)).json()).toMatchObject({
+        sync: { syncConfig: { resourceKey: "Folder 1" } },
+      });
+    });
+  });
+
   describe("GitLab", () => {
     const access = {
       id: "33333333-3333-4333-8333-333333333333",
@@ -1226,7 +1423,7 @@ describe("project content sync routes", () => {
       getGitLabProjectMock.mockResolvedValue(ok(gitlabProject()));
 
       const connections = await routeFor().connections.$get({ param, query: {} }, { headers });
-      expect(await connections.json()).toEqual({
+      expect(await connections.json()).toMatchObject({
         connections: [
           {
             provider: "github",

@@ -50,11 +50,6 @@ export const glossaryListRowsMessages = defineMessages({
     id: "QR/HxiItgI",
     description: "Resource type badge for a term base resource",
   },
-  unavailableTimestamp: {
-    defaultMessage: "—",
-    id: "kxi2ohyZnf",
-    description: "Placeholder when a glossary timestamp is unavailable",
-  },
   externalSync: {
     defaultMessage: "External TMS sync",
     id: "4B6VzfMNax",

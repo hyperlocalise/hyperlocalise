@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue, ValueLoadError } from "@/components/ui/no-value";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -138,30 +140,14 @@ function MemberProjects({
 }) {
   const intl = useIntl();
   if (projectAccess.status === "loading") {
-    return <Spinner size="xs" />;
+    return <Skeleton height={4} width={16} />;
   }
-  // "—" means no projects for this member, so a failed load must not look like it.
   if (projectAccess.status === "error") {
-    return (
-      <Button
-        type="button"
-        variant="link"
-        size="sm"
-        tone="critical"
-        weight="regular"
-        onClick={projectAccess.onRetry}
-      >
-        <FormattedMessage {...membersPageContentMessages.projectsFailed} />
-      </Button>
-    );
+    return <ValueLoadError onRetry={projectAccess.onRetry} />;
   }
   const summary = projectAccess.byWorkosUserId[member.workosUserId];
   if (!summary) {
-    return (
-      <Text tagName="span" size="small" tone="subtle">
-        —
-      </Text>
-    );
+    return <NoValue label={intl.formatMessage(membersPageContentMessages.noProjects)} />;
   }
   if (summary.allProjects) {
     return (
@@ -282,15 +268,7 @@ function MemberLastActive({
             </Button>
           </Box>
         ) : null}
-        <Box
-          tagName="span"
-          aria-hidden
-          textSize="small"
-          textTone="subtle"
-          hideBelow={lastActive.status === "loading" ? undefined : "medium"}
-        >
-          —
-        </Box>
+        {lastActive.status === "loading" ? <Skeleton height={4} width={16} /> : null}
       </>
     );
   }

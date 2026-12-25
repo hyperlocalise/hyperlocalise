@@ -1,5 +1,5 @@
 {
-  "id": "ea921691-2819-4896-967f-a801a0862926",
+  "id": "43c79bbd-9f7f-43a3-a9cc-cb34ab4ea5c3",
   "prevId": "8a1db1cd-8452-404b-ba26-272c362f3e45",
   "version": "7",
   "dialect": "postgresql",
@@ -24736,6 +24736,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "project_content_sync_id": {
+          "name": "project_content_sync_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "config_version": {
           "name": "config_version",
           "type": "integer",
@@ -24843,6 +24849,21 @@
           "method": "btree",
           "with": {}
         },
+        "workspace_automations_project_content_sync_key": {
+          "name": "workspace_automations_project_content_sync_key",
+          "columns": [
+            {
+              "expression": "project_content_sync_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "workspace_automations_content_sync_fingerprint_key": {
           "name": "workspace_automations_content_sync_fingerprint_key",
           "columns": [
@@ -24923,6 +24944,19 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_automations_project_content_sync_id_project_content_syncs_id_fk": {
+          "name": "workspace_automations_project_content_sync_id_project_content_syncs_id_fk",
+          "tableFrom": "workspace_automations",
+          "tableTo": "project_content_syncs",
+          "columnsFrom": [
+            "project_content_sync_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -33537,18 +33571,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "webhook_endpoint_id": {
-          "name": "webhook_endpoint_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "content_sync_id": {
-          "name": "content_sync_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "type": {
           "name": "type",
           "type": "text",
@@ -33799,36 +33821,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_issue_notifications_webhook_endpoint": {
-          "name": "idx_issue_notifications_webhook_endpoint",
-          "columns": [
-            {
-              "expression": "webhook_endpoint_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_issue_notifications_content_sync": {
-          "name": "idx_issue_notifications_content_sync",
-          "columns": [
-            {
-              "expression": "content_sync_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -34026,32 +34018,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "issue_notifications_webhook_endpoint_id_webhook_endpoints_id_fk": {
-          "name": "issue_notifications_webhook_endpoint_id_webhook_endpoints_id_fk",
-          "tableFrom": "issue_notifications",
-          "tableTo": "webhook_endpoints",
-          "columnsFrom": [
-            "webhook_endpoint_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "issue_notifications_content_sync_id_project_content_syncs_id_fk": {
-          "name": "issue_notifications_content_sync_id_project_content_syncs_id_fk",
-          "tableFrom": "issue_notifications",
-          "tableTo": "project_content_syncs",
-          "columnsFrom": [
-            "content_sync_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -34060,11 +34026,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\", \"issue_notifications\".\"webhook_endpoint_id\", \"issue_notifications\".\"content_sync_id\") = case when \"issue_notifications\".\"type\" in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (\"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null) then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null or \"issue_notifications\".\"webhook_endpoint_id\" is not null or \"issue_notifications\".\"type\" in ('ai_credit_low', 'ai_credit_used_up')"
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null"
         }
       },
       "isRLSEnabled": false

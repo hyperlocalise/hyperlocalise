@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -146,7 +147,7 @@ function EvalString({
       </Row>
       <DescriptionList labelWidth="wide">
         <DescriptionItem label={<FormattedMessage {...messages.source} />}>
-          <Text size="small" lang={sourceLocale} dir="auto" breakBehavior="anywhere">
+          <Text size="small" lang={contentLang(sourceLocale)} dir="auto" breakBehavior="anywhere">
             <MessageText text={sourceText} />
           </Text>
         </DescriptionItem>
@@ -161,7 +162,13 @@ function EvalString({
           </DescriptionItem>
         ))}
         <DescriptionItem label={<FormattedMessage {...messages.reference} />}>
-          <Text size="small" tone="subtle" lang={targetLocale} dir="auto" breakBehavior="anywhere">
+          <Text
+            size="small"
+            tone="subtle"
+            lang={contentLang(targetLocale)}
+            dir="auto"
+            breakBehavior="anywhere"
+          >
             <MessageText text={result.referenceText} source={sourceText} />
           </Text>
         </DescriptionItem>
@@ -188,7 +195,7 @@ function Answer({
   }
   return (
     <Row spacing="1u" alignY="center" wrap="wrap">
-      <Text size="small" lang={locale} dir="auto" breakBehavior="anywhere">
+      <Text size="small" lang={contentLang(locale)} dir="auto" breakBehavior="anywhere">
         <MessageText text={answer.text} source={source} />
       </Text>
       {answer.status === ACCEPTED ? null : (

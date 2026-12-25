@@ -134,6 +134,7 @@ export function PipesConnectionPanel({
         ) : null
       }
       isConnected={isConnected}
+      state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
       userIsAdmin={!disabled}
       expanded={expanded}
       onExpandedChange={setExpanded}

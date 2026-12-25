@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -107,9 +108,13 @@ function SearchResultRow({
   badge,
   canInsert = true,
   onInsert,
+  sourceLocale,
+  targetLocale,
 }: {
   target: string;
   source: string;
+  sourceLocale?: string;
+  targetLocale?: string;
   query: string;
   scope: ContentEditorTmSearchScope;
   meta: ReactNode;
@@ -134,7 +139,14 @@ function SearchResultRow({
     >
       <Rows spacing="0.5u">
         {hasTarget ? (
-          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
+          <Text
+            wrapStyle="pretty"
+            size="small"
+            lineHeight="relaxed"
+            tone="content"
+            dir="auto"
+            lang={contentLang(targetLocale)}
+          >
             <MessageText text={target} renderText={scope === "source" ? undefined : highlight} />
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
@@ -143,7 +155,14 @@ function SearchResultRow({
             <FormattedMessage {...messages.noTranslation} />
           </Text>
         )}
-        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
+        <Text
+          wrapStyle="pretty"
+          size="xsmall"
+          lineHeight="relaxed"
+          tone="subtlest"
+          dir="auto"
+          lang={contentLang(sourceLocale)}
+        >
           <MessageText text={source} renderText={scope === "target" ? undefined : highlight} />
         </Text>
       </Rows>
@@ -227,8 +246,12 @@ function SearchResults({
   query,
   scope,
   onInsert,
+  sourceLocale,
+  targetLocale,
 }: {
   results: ContentEditorTmSearchResults;
+  sourceLocale?: string;
+  targetLocale?: string;
   query: string;
   scope: ContentEditorTmSearchScope;
   onInsert?: (text: string) => void;
@@ -247,6 +270,8 @@ function SearchResults({
             key={entry.id}
             target={entry.targetText}
             source={entry.sourceText}
+            sourceLocale={entry.sourceLocale}
+            targetLocale={entry.targetLocale}
             query={query}
             scope={scope}
             onInsert={onInsert}
@@ -292,6 +317,8 @@ function SearchResults({
             key={term.conceptId}
             target={term.targetTerm}
             source={term.sourceTerm}
+            sourceLocale={sourceLocale}
+            targetLocale={targetLocale}
             query={query}
             scope={scope}
             onInsert={onInsert}
@@ -320,6 +347,8 @@ function SearchResults({
             key={match.translationKeyId}
             target={match.targetText}
             source={match.sourceText}
+            sourceLocale={sourceLocale}
+            targetLocale={targetLocale}
             query={query}
             scope={scope}
             onInsert={onInsert}
@@ -541,6 +570,8 @@ function ContentEditorTmSearchForm({
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) > 0 ? (
         <SearchResults
+          sourceLocale={tmSearch.sourceLocale}
+          targetLocale={tmSearch.targetLocale}
           results={visibleResults}
           query={state.query}
           scope={state.scope}

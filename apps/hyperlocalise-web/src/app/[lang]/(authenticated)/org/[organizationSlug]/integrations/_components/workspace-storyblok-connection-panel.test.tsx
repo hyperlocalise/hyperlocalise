@@ -132,7 +132,7 @@ describe("WorkspaceStoryblokConnectionPanel", () => {
       ],
     });
     const user = renderPanel();
-    await user.click(await screen.findByRole("button", { name: "Connect" }));
+    await user.click(await screen.findByRole("button", { name: "Reconnect" }));
     expect(await screen.findByText("Expired.")).toBeInTheDocument();
   });
 

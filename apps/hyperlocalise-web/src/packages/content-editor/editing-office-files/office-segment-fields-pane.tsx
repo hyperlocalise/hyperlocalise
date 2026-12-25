@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useState, useTransition } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -216,7 +217,13 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           <ContentEditorSourceReviewBadge size="sm" />
                         ) : null}
                       </Row>
-                      <Text size="xsmall" preserveWhitespace tone="subtle">
+                      <Text
+                        size="xsmall"
+                        preserveWhitespace
+                        tone="subtle"
+                        dir="auto"
+                        lang={contentLang(segment.sourceLocale)}
+                      >
                         <MessageText text={sourceText} />
                       </Text>
                       <ContentEditorPresenceField
@@ -232,6 +239,8 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           value={officeFieldText(segment.targetText)}
                           readOnly={readOnly}
                           minHeight="line"
+                          dir="auto"
+                          lang={contentLang(segment.targetLocale)}
                           onChange={(event) =>
                             onChange(
                               segment.id,

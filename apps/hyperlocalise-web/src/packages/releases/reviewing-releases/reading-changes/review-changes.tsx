@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { contentLang } from "@/lib/i18n/content-language";
 import type { ReactElement, ReactNode } from "react";
 import {
   ArrowSquareOutIcon,
@@ -340,7 +341,15 @@ function RowHeader({
   );
 }
 
-function ValueCell({ label, value }: { label: MessageDescriptor; value: string | null }) {
+function ValueCell({
+  label,
+  value,
+  locale,
+}: {
+  label: MessageDescriptor;
+  value: string | null;
+  locale: string;
+}) {
   return (
     <Rows spacing="0.5u" minWidth="0">
       <Text tagName="span" size="xsmall" tone="subtle">
@@ -363,6 +372,7 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
             tagName="span"
             display="block"
             dir="auto"
+            lang={contentLang(locale)}
             size="small"
             breakBehavior="word"
             preserveWhitespace
@@ -411,8 +421,16 @@ function ChangeRow({
           ) : null}
         </RowHeader>
         <Grid columns={{ base: 1, medium: 2 }} spacing="1u">
-          <ValueCell label={releaseReviewDialogMessages.columnLive} value={change.before} />
-          <ValueCell label={releaseReviewDialogMessages.columnProposed} value={change.after} />
+          <ValueCell
+            label={releaseReviewDialogMessages.columnLive}
+            value={change.before}
+            locale={change.locale}
+          />
+          <ValueCell
+            label={releaseReviewDialogMessages.columnProposed}
+            value={change.after}
+            locale={change.locale}
+          />
         </Grid>
       </Rows>
     </ListItem>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { useNow } from "@/hooks/use-now";
@@ -20,6 +21,7 @@ import {
   formatRelativeTimestamp,
   formatTimestamp,
 } from "@/lib/time-zone/format-timestamp";
+import { NoValue } from "./no-value";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 export type RelativeTimeProps = {
@@ -30,7 +32,7 @@ export type RelativeTimeProps = {
   /** After a month: the date, or "2 months ago". */
   distant?: "date" | "relative";
   /** Shown when there is no time. */
-  fallback?: string;
+  fallback?: ReactNode;
   /** Fixes the moment to count from. Without it the text follows the clock. */
   now?: number;
   /** Off where the time sits in something with a tooltip of its own. */
@@ -45,7 +47,7 @@ export function RelativeTime({
   value,
   format = "long",
   distant = "date",
-  fallback = "—",
+  fallback = <NoValue />,
   now: fixedNow,
   showTooltip = true,
 }: RelativeTimeProps) {

@@ -129,7 +129,7 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
 function assignees(job: ApiJob) {
   if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
   if (job.assigneeType === "agent") return "Agent";
-  return "—";
+  return "";
 }
 
 function formatJobName(value: string) {

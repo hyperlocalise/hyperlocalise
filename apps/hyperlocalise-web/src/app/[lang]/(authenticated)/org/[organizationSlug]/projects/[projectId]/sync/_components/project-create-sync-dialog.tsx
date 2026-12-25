@@ -22,6 +22,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { SyncDraft } from "@/packages/projects/syncing-content/content-sync";
 import { projectContentSyncPanelMessages as messages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { CreateSyncDialog } from "@/packages/projects/syncing-content/create-sync-dialog";
+import { syncForm } from "@/packages/projects/syncing-content/sync-form";
 
 import {
   contentSyncBody,
@@ -29,6 +30,7 @@ import {
   readContentSyncError,
   useSyncConnections,
 } from "./content-sync-requests";
+import { NO_CONTENT, useSyncContent } from "./use-sync-content";
 
 /** Sets up a new sync of a project, then opens its page. */
 export function ProjectCreateSyncDialog({
@@ -53,11 +55,22 @@ export function ProjectCreateSyncDialog({
     contentfulConnectionId: (draft?.provider === "contentful" && draft.connectionId) || null,
     enabled: true,
   });
+  // A new sync starts with the first service that is set up, which the form decides.
+  const { values } = syncForm({
+    saved: null,
+    draft,
+    connections,
+    content: NO_CONTENT,
+    canManage: true,
+    onDraftChange: setDraft,
+  });
+  const content = useSyncContent({ organizationSlug, draft: values, enabled: true });
 
   return (
     <>
       <CreateSyncDialog
         connections={connections}
+        content={content}
         draft={draft}
         renderIntegrationsLink={(props) => (
           <OrgNavLink href={`/org/${organizationSlug}/integrations`} {...props} />

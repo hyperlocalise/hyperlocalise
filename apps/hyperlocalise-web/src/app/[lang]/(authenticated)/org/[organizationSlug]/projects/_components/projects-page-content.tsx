@@ -124,13 +124,22 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         isError: nativeProjectsQuery.isLoadingError,
         isSuccess: nativeProjectsQuery.data !== undefined,
         error: loadingError(nativeProjectsQuery),
+        onRetry: () => void nativeProjectsQuery.refetch(),
       }}
       tms={{
         isKnown: activeTmsProviderQuery.isSuccess,
+        isUnknown: activeTmsProviderQuery.isLoadingError,
+        onRetry: () => void activeTmsProviderQuery.refetch(),
         isConnected: Boolean(activeTmsProvider),
         name: activeTmsProvider ? provider.name(activeTmsProvider.providerKind) : undefined,
         projects: tmsProjectsQuery.data ?? EMPTY_PROJECTS,
-        query: tmsProjectsQuery,
+        query: {
+          isLoading: tmsProjectsQuery.isLoading,
+          isError: tmsProjectsQuery.isError,
+          isSuccess: tmsProjectsQuery.isSuccess,
+          error: tmsProjectsQuery.error,
+          onRetry: () => void tmsProjectsQuery.refetch(),
+        },
         isFetching: tmsProjectsQuery.isFetching,
         problem: isTmsUserConnectionRequiredError(tmsProjectsQuery.error) ? (
           <TmsUserConnectionErrorPanel

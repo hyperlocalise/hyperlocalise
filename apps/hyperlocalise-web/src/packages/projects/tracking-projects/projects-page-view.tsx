@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ValueLoadError } from "@/components/ui/no-value";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -122,10 +124,16 @@ function RecentProjectsStrip({
   );
 }
 
+type TotalState = "loading" | "ready" | "failed";
+
 /** The projects of a connected TMS, and what is known about the connection. */
 export type TmsProjectList = {
   /** Whether it is known if a TMS is connected. */
   isKnown: boolean;
+  /** Finding out whether a TMS is connected failed. */
+  isUnknown?: boolean;
+  /** Finds out again. */
+  onRetry?: () => void;
   isConnected: boolean;
   /** The name of the connected TMS. */
   name?: string;
@@ -423,6 +431,43 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       </Rows>
     ) : null;
 
+  const nativeTotal: TotalState = nativeQuery.isSuccess
+    ? "ready"
+    : nativeQuery.isError
+      ? "failed"
+      : "loading";
+  const tmsTotal: TotalState = tms.isUnknown
+    ? "failed"
+    : !tms.isKnown
+      ? "loading"
+      : !hasTmsConnection || tms.query.isSuccess
+        ? "ready"
+        : tms.query.isError
+          ? "failed"
+          : "loading";
+  // A total over both sources is only right once both are in.
+  const allTotal: TotalState =
+    nativeTotal === "failed" || tmsTotal === "failed"
+      ? "failed"
+      : nativeTotal === "ready" && tmsTotal === "ready"
+        ? "ready"
+        : "loading";
+  const retryNative = nativeTotal === "failed" ? nativeQuery.onRetry : undefined;
+  // Signing in to the TMS is what helps then, and the list says so.
+  const retryTms =
+    tmsTotal !== "failed" || tms.problem
+      ? undefined
+      : tms.isUnknown
+        ? tms.onRetry
+        : tms.query.onRetry;
+  const retryAll =
+    retryNative || retryTms
+      ? () => {
+          retryNative?.();
+          retryTms?.();
+        }
+      : undefined;
+
   return (
     <PageShell minWidth="0" data-testid="page-projects">
       <PageHeader
@@ -436,25 +481,27 @@ export const ProjectsPageView = observer(function ProjectsPageView({
             {
               label: projectsPageViewMessages.pageTitle,
               value: allProjects.length,
-              ready:
-                nativeQuery.isSuccess && tms.isKnown && (!hasTmsConnection || tms.query.isSuccess),
+              state: allTotal,
+              onRetry: retryAll,
             },
             {
               label: projectsTableMessages.openJobsLabel,
               value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
-              ready:
-                nativeQuery.isSuccess && tms.isKnown && (!hasTmsConnection || tms.query.isSuccess),
+              state: allTotal,
+              onRetry: retryAll,
               accent: true,
             },
             {
               label: projectsTableMessages.nativeSource,
               value: nativeProjects.length,
-              ready: nativeQuery.isSuccess,
+              state: nativeTotal,
+              onRetry: retryNative,
             },
             {
               label: projectsPageViewMessages.tmsFallbackName,
               value: tmsProjects.length,
-              ready: tms.isKnown && (!hasTmsConnection || tms.query.isSuccess),
+              state: tmsTotal,
+              onRetry: retryTms,
             },
           ].map((metric) => (
             <Box
@@ -470,11 +517,17 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               </dt>
               <dd
                 className={cn(
-                  "mt-0.5 text-xl leading-6 font-medium tabular-nums",
+                  "mt-0.5 flex h-6 items-center text-xl leading-6 font-medium tabular-nums",
                   metric.accent && "text-primary",
                 )}
               >
-                {metric.ready ? intl.formatNumber(metric.value) : "—"}
+                {metric.state === "ready" ? (
+                  intl.formatNumber(metric.value)
+                ) : metric.state === "failed" ? (
+                  <ValueLoadError onRetry={metric.onRetry} />
+                ) : (
+                  <Skeleton height={5} width={10} />
+                )}
               </dd>
             </Box>
           ))}

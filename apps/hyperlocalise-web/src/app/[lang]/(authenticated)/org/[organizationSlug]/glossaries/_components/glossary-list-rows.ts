@@ -52,12 +52,12 @@ export type MappedGlossary = GlossaryListRow & {
   localePairLabel: string;
   languages: ApiGlossary["languages"];
   termCount: number | null;
-  createdAt: string;
+  createdAt: string | null;
   syncState: string | null;
   lastSyncedAt: string | null;
   lastSyncErrorAt: string | null;
   lastSyncErrorMessage: string | null;
-  updatedAt: string;
+  updatedAt: string | null;
 };
 
 const PROVIDER_LOGO_SOURCES: Record<string, string> = {
@@ -166,17 +166,13 @@ export function mapGlossaryToListRow(
     termCount: glossary.termCount,
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: glossary.projectCount ?? 0,
-    createdAt:
-      relativeTimestamp(glossary.createdAt, intl) ??
-      resolveMessage(intl, glossaryListRowsMessages.unavailableTimestamp),
+    createdAt: relativeTimestamp(glossary.createdAt, intl),
     syncState: glossary.syncState,
     externalUrl: glossary.externalProviderKind === "crowdin" ? null : glossary.externalUrl,
     lastSyncedAt: relativeTimestamp(glossary.lastSyncedAt, intl),
     lastSyncErrorAt: relativeTimestamp(glossary.lastSyncErrorAt, intl),
     lastSyncErrorMessage: glossary.lastSyncErrorMessage,
-    updatedAt:
-      relativeTimestamp(glossary.updatedAt, intl) ??
-      resolveMessage(intl, glossaryListRowsMessages.unavailableTimestamp),
+    updatedAt: relativeTimestamp(glossary.updatedAt, intl),
     updatedBy:
       glossary.source === "external_tms"
         ? resolveMessage(intl, glossaryListRowsMessages.externalSync)
@@ -241,15 +237,13 @@ export function mapLiveTmsProviderGlossaryToListRow(
     termCount: glossary.termCount,
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: null,
-    createdAt:
-      relativeTimestamp(glossary.createdAt, intl) ??
-      resolveMessage(intl, glossaryListRowsMessages.unavailableTimestamp),
+    createdAt: relativeTimestamp(glossary.createdAt, intl),
     syncState: null,
     externalUrl: isCrowdin ? null : glossary.externalUrl,
     lastSyncedAt: null,
     lastSyncErrorAt: null,
     lastSyncErrorMessage: null,
-    updatedAt: resolveMessage(intl, glossaryListRowsMessages.unavailableTimestamp),
+    updatedAt: null,
     updatedBy: null,
     createdAtIso: glossary.createdAt ?? null,
     updatedAtIso: null,

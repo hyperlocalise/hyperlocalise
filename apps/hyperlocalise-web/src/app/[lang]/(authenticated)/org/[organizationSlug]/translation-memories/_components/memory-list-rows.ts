@@ -46,7 +46,7 @@ export type MappedMemory = MemoryListRow & {
   lastSyncedAt: string | null;
   lastSyncErrorAt: string | null;
   lastSyncErrorMessage: string | null;
-  updatedAt: string;
+  updatedAt: string | null;
 };
 
 function relativeTimestamp(value: string | null | undefined, intl: MemoryListIntl) {
@@ -116,9 +116,7 @@ export function mapMemoryToListRow(
     lastSyncedAt: relativeTimestamp(memory.lastSyncedAt, intl),
     lastSyncErrorAt: relativeTimestamp(memory.lastSyncErrorAt, intl),
     lastSyncErrorMessage: memory.lastSyncErrorMessage,
-    updatedAt:
-      relativeTimestamp(memory.updatedAt, intl) ??
-      resolveMessage(intl, memoryListMessages.unavailableTimestamp),
+    updatedAt: relativeTimestamp(memory.updatedAt, intl),
     projectCount: memory.projectCount ?? 0,
     externalProjectName: null,
     projectLinkId: lookupKey ? (projectIdByExternalKey.get(lookupKey) ?? null) : null,
@@ -157,7 +155,7 @@ export function mapLiveTmsProviderMemoryToListRow(
     lastSyncedAt: null,
     lastSyncErrorAt: null,
     lastSyncErrorMessage: null,
-    updatedAt: resolveMessage(intl, memoryListMessages.unavailableTimestamp),
+    updatedAt: null,
     projectCount: null,
     externalProjectName: memory.projectName?.trim() || null,
     projectLinkId: encodeProviderProjectId({

@@ -12,27 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuHint,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuPanel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { FieldError } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Select, SelectContent, SelectItem } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
 
@@ -78,6 +68,7 @@ function BranchPatternSelector({
   addBranch: AddBranch;
 }) {
   const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [branchInput, setBranchInput] = useState("");
   const [inputError, setInputError] = useState<string | undefined>();
 
@@ -94,8 +85,8 @@ function BranchPatternSelector({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <Popover>
+      <PopoverTrigger
         disabled={disabled}
         render={
           <Button
@@ -111,39 +102,48 @@ function BranchPatternSelector({
           {formatBranchPatternLabel(intl, branches)}
         </Text>
         <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent minWidth="xs" align="start">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...messages.branchPatternsMenu} />
-          </DropdownMenuLabel>
-          {branches.length === 0 ? (
-            <DropdownMenuItem disabled>
-              <FormattedMessage {...messages.noBranchesAdded} />
-            </DropdownMenuItem>
-          ) : (
-            branches.map((branch) => (
-              <DropdownMenuItem
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        width="lg"
+        spacing="1.5u"
+        // The first control is a remove button, so Enter would take a branch away.
+        initialFocus={() => inputRef.current}
+      >
+        <PopoverTitle>
+          <FormattedMessage {...messages.branchPatternsMenu} />
+        </PopoverTitle>
+        {branches.length === 0 ? (
+          <Text tagName="p" size="small" tone="subtle">
+            <FormattedMessage {...messages.noBranchesAdded} />
+          </Text>
+        ) : (
+          <Row spacing="0.5u" wrap="wrap">
+            {branches.map((branch) => (
+              <RemovableChip
                 key={branch}
-                onClick={() => onChange(branches.filter((value) => value !== branch))}
+                tone="neutral"
+                icon={<GitBranchIcon aria-hidden className="size-3.5 shrink-0" />}
+                removeLabel={intl.formatMessage(messages.removeBranch, { branch })}
+                onRemove={() => {
+                  onChange(branches.filter((value) => value !== branch));
+                  // The button that had focus goes away with its branch.
+                  inputRef.current?.focus();
+                }}
               >
-                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                  {branch}
-                </Text>
-                <DropdownMenuHint>
-                  <FormattedMessage {...messages.removeShortcut} />
-                </DropdownMenuHint>
-              </DropdownMenuItem>
-            ))
-          )}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuPanel>
+                {branch}
+              </RemovableChip>
+            ))}
+          </Row>
+        )}
+        <Field density="compact">
+          <FieldLabel>
+            <FormattedMessage {...messages.branchPatternAriaLabel} />
+          </FieldLabel>
           <Row spacing="1u">
             <Input
-              aria-label={intl.formatMessage(messages.branchPatternAriaLabel)}
+              ref={inputRef}
               value={branchInput}
-              disabled={disabled}
               placeholder="main"
               size="sm"
               onChange={(event) => {
@@ -157,25 +157,14 @@ function BranchPatternSelector({
                 }
               }}
             />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={disabled}
-
-              onClick={handleAdd}
-            >
+            <Button type="button" size="sm" variant="outline" onClick={handleAdd}>
               <FormattedMessage {...messages.addBranch} />
             </Button>
           </Row>
-        </DropdownMenuPanel>
-        {inputError ? (
-          <Box tagName="p" paddingX="1u" paddingBottom="1u" textSize="xsmall" textTone="critical">
-            {inputError}
-          </Box>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {inputError ? <FieldError>{inputError}</FieldError> : null}
+        </Field>
+      </PopoverContent>
+    </Popover>
   );
 }
 

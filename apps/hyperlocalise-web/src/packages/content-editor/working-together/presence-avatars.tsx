@@ -103,7 +103,7 @@ export const ContentEditorPresenceHeaderAvatars = observer(
         <TooltipContent side="bottom">
           <List spacing="0">
             {people.map((person) => (
-              <Box tagName="li" key={person.userId} dir="auto">
+              <Box tagName="li" key={person.userId} dir="auto" lang="">
                 {nameOf(person)}
               </Box>
             ))}

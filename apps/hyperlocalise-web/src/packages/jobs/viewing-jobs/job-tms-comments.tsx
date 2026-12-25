@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -105,7 +106,7 @@ export function JobTmsComments({
                 <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle">
-                {comment.createdAt ? formatTimestamp(comment.createdAt, intl) : "—"}
+                {comment.createdAt ? formatTimestamp(comment.createdAt, intl) : <NoValue />}
               </Text>
             </Row>
             <Box paddingTop="1u">

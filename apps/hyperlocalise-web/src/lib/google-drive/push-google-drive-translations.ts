@@ -378,7 +378,8 @@ export async function resolveTranslatedBytes(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: true,
   });
-  if (prefilled.loadedKeyCount === 0 || prefilled.truncated) {
+  // Every source key is loaded, so without this a file with nothing approved goes out untranslated.
+  if (!prefilled.translatedKeyCount || prefilled.truncated) {
     return { status: "skipped", reason: "no_approved_translations" };
   }
 

@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { NO_VALUE_SIGN } from "@/components/ui/no-value";
 import { keywordScreenMessages as keywordMessages } from "@/packages/domains/researching-keywords/keyword-screen.messages";
 import { keywordResearchMessages as ideaMessages } from "@/packages/domains/researching-keywords/keyword-research.messages";
 import { domainOverviewMessages as overviewMessages } from "@/packages/domains/researching-domains/domain-overview.messages";
@@ -249,7 +250,7 @@ describe("search research", () => {
       await openDomainPage(page, admin, id, "ranks", FRANCE.id);
       await page.getByText(uiText(rankMessages.emptyTitle)).waitFor(LOADED);
       await addTrackedKeywords(page, typed);
-      const none = uiText(rankMessages.unranked);
+      const none = NO_VALUE_SIGN;
       await expect
         .poll(() => cells(climber), SOON)
         .toEqual(

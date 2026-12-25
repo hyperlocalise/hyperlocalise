@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { LockedNote } from "@/components/ui/locked";
+import { NoValue } from "@/components/ui/no-value";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
@@ -290,7 +291,7 @@ export function ProjectOverviewHeader({
   const source = project?.sourceLocale ? (
     <Language locale={project.sourceLocale} show="name" />
   ) : (
-    "—"
+    <NoValue label={intl.formatMessage(messages.noSourceLanguage)} />
   );
   const providerLabel =
     project?.externalProviderKind &&

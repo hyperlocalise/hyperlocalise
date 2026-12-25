@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { Grid } from "@/components/ui/layout/grid";
 import { useIntl } from "react-intl";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
@@ -147,7 +148,7 @@ function ActivityCards({ data }: { data: ActivityReport }) {
         />
         <Stat
           label={intl.formatMessage(messages.progress)}
-          value={formatShare(intl, progress)}
+          value={progress === null ? <NoValue /> : formatShare(intl, progress)}
           {...change(progress, progressOf(previous), true)}
           goodWhen="up"
           hint={intl.formatMessage(messages.progressDetail)}
@@ -291,7 +292,7 @@ function FinishedWordsChart({
         </BarChart>
       </ChartContainer>
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
-      {data.current.finishedByPerson > 0 ? (
+      {data.current.finishedByPerson > 0 && unchangedShare !== null ? (
         <Text size="small" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
             people: Math.round(data.current.finishedByPerson),

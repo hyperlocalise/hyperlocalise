@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { ChangedText } from "@/components/ui/changed-text";
 import type { ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
@@ -65,7 +66,7 @@ function VersionText({
         {label}
       </TypographyP>
       <TypographyP size="small">
-        <bdi lang={locale} className="wrap-anywhere">
+        <bdi lang={contentLang(locale)} className="wrap-anywhere">
           {before === undefined ? (
             after
           ) : (

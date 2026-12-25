@@ -566,21 +566,3 @@ export function reconcileProjectForm(
 export function projectFormRequiresLocales(mode: "create" | "edit", source: ProjectSource) {
   return mode === "create" || source === "native";
 }
-
-export function formatProjectLocaleSummary(
-  sourceLocale: string | null,
-  targetLocales: string[],
-  intl?: ProjectFormIntl,
-) {
-  if (!sourceLocale && targetLocales.length === 0) {
-    return resolveMessage(intl, projectFormMessages.noLocalesConfigured);
-  }
-
-  const source = sourceLocale ? (canonicalizeLocale(sourceLocale) ?? sourceLocale) : "—";
-  const targets =
-    targetLocales.length > 0
-      ? targetLocales.map((locale) => canonicalizeLocale(locale) ?? locale).join(", ")
-      : "—";
-
-  return resolveMessage(intl, projectFormMessages.localeSummary, { source, targets });
-}

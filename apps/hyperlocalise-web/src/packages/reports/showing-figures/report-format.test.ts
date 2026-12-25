@@ -45,7 +45,6 @@ describe("Reports formatting", () => {
     expect(formatShare(intl, 0.004)).toBe("under 1%");
     expect(formatShare(intl, 0)).toBe("0%");
     expect(formatShare(intl, 0.57)).toBe("57%");
-    expect(formatShare(intl, null)).toBe("—");
   });
 
   it("writes a change from zero in the card's own unit, and one day as a day", () => {

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { DueDate } from "@/components/ui/due-date";
 import { IntegrationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import {
@@ -230,7 +231,7 @@ export function jobDetailTaskProperties(
   const taskType =
     resolveProviderTaskTypeLabel(input.externalProviderKind, payload, kindLabel) ?? kindLabel;
   const wordsToDo = formatWordsToDo(readiness);
-  const emptyValue = intl.formatMessage(messages.emptyValue);
+  const emptyValue = <NoValue />;
 
   const properties: JobDetailViewProperty[] = [
     {

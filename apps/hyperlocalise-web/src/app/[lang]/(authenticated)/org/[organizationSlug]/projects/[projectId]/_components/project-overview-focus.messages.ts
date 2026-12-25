@@ -293,6 +293,13 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "zMd1s8Ldih",
     description: "Project overview focus panel: description when everything is translated",
   },
+  allCaughtUpNoBranch: {
+    defaultMessage:
+      "Every string is translated and approved in {count, plural, one {# language} other {# languages}}.",
+    id: "WvyqOEOVXL",
+    description:
+      "Project overview focus panel: description when everything is translated in a project without branches",
+  },
   noOpenIssues: {
     defaultMessage: "No open jobs or QA issues",
     id: "R6RHsAyNgR",

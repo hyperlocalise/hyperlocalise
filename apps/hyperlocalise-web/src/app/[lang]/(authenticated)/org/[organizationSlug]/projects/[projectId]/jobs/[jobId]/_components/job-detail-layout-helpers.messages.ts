@@ -121,11 +121,6 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     id: "fUojJ4Vzcu",
     description: "Secondary job property row label for external task ID",
   },
-  emptyValue: {
-    defaultMessage: "—",
-    id: "GpsLS8ojw/",
-    description: "Placeholder when a job layout property value is empty",
-  },
   kindTranslation: {
     defaultMessage: "Translation",
     id: "f54I24NQZz",

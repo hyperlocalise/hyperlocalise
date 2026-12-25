@@ -18,6 +18,7 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
+  isServiceSyncProvider,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
@@ -38,6 +39,8 @@ import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
+
+import { executeServiceContentSync, saveServiceSyncAutomation } from "./service-sync";
 
 const logger = createLogger("project-content-sync");
 
@@ -124,7 +127,8 @@ export type ContentSyncClash = {
   code:
     | "content_sync_folder_taken"
     | "content_sync_repository_taken"
-    | "content_sync_content_types_taken";
+    | "content_sync_content_types_taken"
+    | "content_sync_items_taken";
   /** The sync that is in the way. */
   resourceKey: string;
 };
@@ -133,11 +137,21 @@ function foldersOverlap(left: string, right: string) {
   return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
 }
 
+/** Whether two syncs of one service bring in the same content. No items means everything there. */
+function itemsOverlap(left: ContentSyncConfig, right: ContentSyncConfig) {
+  const taken = new Set(right.items?.map(({ id }) => id));
+  const hasEverything = !left.items?.length || !right.items?.length;
+  return hasEverything
+    ? left.connectionId === right.connectionId
+    : Boolean(left.items?.some(({ id }) => taken.has(id)));
+}
+
 /**
  * What keeps a sync from being saved next to the project's other ones. Two syncs can't share a
  * project folder, because each hides the files there that its own repository doesn't have. Nor can
  * they move the same files of one branch, because both would open a pull request for them, or the
  * same entries of one Contentful space, because each would take the other's translations for edits.
+ * The syncs of one connected service share its folder, and can't bring in the same content.
  */
 export function findContentSyncClash(
   config: ContentSyncConfig,
@@ -145,6 +159,12 @@ export function findContentSyncClash(
 ): ContentSyncClash | null {
   const next = normalizeStoredContentSyncConfig(config);
   for (const other of others.map(normalizeStoredContentSyncConfig)) {
+    if (isServiceSyncProvider(next.provider) && next.provider === other.provider) {
+      if (itemsOverlap(next, other)) {
+        return { code: "content_sync_items_taken", resourceKey: other.resourceKey };
+      }
+      continue;
+    }
     if (foldersOverlap(next.projectFolder, other.projectFolder)) {
       return { code: "content_sync_folder_taken", resourceKey: other.resourceKey };
     }
@@ -229,6 +249,7 @@ export async function saveProjectContentSync(input: {
       if (!created) {
         throw new Error("project content sync insert returned no row");
       }
+      await saveServiceSyncAutomation(tx, created, input.syncConfig);
       return ok(created);
     }
 
@@ -250,7 +271,11 @@ export async function saveProjectContentSync(input: {
         ),
       )
       .returning();
-    return updated ? ok(updated) : err({ code: "content_sync_not_found" as const });
+    if (!updated) {
+      return err({ code: "content_sync_not_found" as const });
+    }
+    await saveServiceSyncAutomation(tx, updated, input.syncConfig);
+    return ok(updated);
   });
 }
 
@@ -683,8 +708,9 @@ export async function executeProjectContentSyncRun(input: {
       runId: row.run.id,
       syncConfig: config.value,
     };
-    const result =
-      provider === "contentful"
+    const result = isServiceSyncProvider(provider)
+      ? await executeServiceContentSync({ ...run, syncId: row.sync.id, provider })
+      : provider === "contentful"
         ? await executeContentfulContentSync({ ...run, syncId: row.sync.id })
         : await executeContentSyncConfig({
             ...run,

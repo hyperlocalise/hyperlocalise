@@ -54,6 +54,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageRoute } from "@/components/ui/language";
 
 import { ProjectAvatar } from "./project-avatar";
+import { DueDate } from "@/components/ui/due-date";
 import { ProjectDueDate } from "./project-due-date";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
@@ -153,11 +154,6 @@ function ProjectRow({
   const localeRoute = (
     <LanguageRoute source={project.sourceLocale} targets={project.targetLocales} />
   );
-  const activityLabel = project.lastActivityAt ? (
-    <RelativeTime value={project.lastActivityAt} />
-  ) : (
-    project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable)
-  );
   const isNativeProject = project.source === "native";
 
   return (
@@ -228,10 +224,10 @@ function ProjectRow({
           : intl.formatNumber(0)}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
-        {project.dueAt ? <ProjectDueDate project={project} /> : "–"}
+        {project.dueAt ? <ProjectDueDate project={project} /> : <DueDate value={null} />}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
-        {activityLabel}
+        <RelativeTime value={project.lastActivityAt} />
       </TableCell>
       <TableCell>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
