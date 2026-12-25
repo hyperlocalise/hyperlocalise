@@ -14,29 +14,42 @@
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { IntlProvider } from "react-intl";
+import { IntlProvider, useIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { AutomationSetupCallSummary } from "@/lib/agents/workspace-automation-assistant";
-
+import type {
+  AutomationAssistantCallSummary,
+  AutomationAssistantPageEdit,
+} from "@/lib/agents/automation-assistant-editors";
 import {
-  AutomationAssistantPageEdits,
-  AutomationAssistantToolCall,
-} from "./automation-assistant-tool-call";
+  AssistantCallLine,
+  OwnEdits,
+} from "@/packages/automations/asking-the-assistant/assistant-changes";
 
-function show(summary: AutomationSetupCallSummary) {
+import { describeAssistantCall, describeAssistantEdit } from "./automation-assistant-words";
+
+function PageEdits({ edits }: { edits: AutomationAssistantPageEdit[] }) {
+  const intl = useIntl();
+  return <OwnEdits mode="detail" edits={edits.map((edit) => describeAssistantEdit(intl, edit))} />;
+}
+
+function ToolCall({ summary }: { summary: AutomationAssistantCallSummary }) {
+  return <AssistantCallLine mode="detail" call={describeAssistantCall(useIntl(), summary)} />;
+}
+
+function show(summary: AutomationAssistantCallSummary) {
   return render(
     <IntlProvider locale="en">
-      <AutomationAssistantToolCall summary={summary} />
+      <ToolCall summary={summary} />
     </IntlProvider>,
   );
 }
 
-describe("AutomationAssistantPageEdits", () => {
+describe("what the person changed", () => {
   it("opens to list what the person changed on the page themselves", async () => {
     render(
       <IntlProvider locale="en">
-        <AutomationAssistantPageEdits
+        <PageEdits
           edits={[
             { kind: "name", name: "Competitor news brief" },
             { kind: "name", name: "" },
@@ -65,7 +78,7 @@ describe("AutomationAssistantPageEdits", () => {
   it("is nothing when the person changed nothing", () => {
     const { container } = render(
       <IntlProvider locale="en">
-        <AutomationAssistantPageEdits edits={[]} />
+        <PageEdits edits={[]} />
       </IntlProvider>,
     );
 
@@ -73,7 +86,7 @@ describe("AutomationAssistantPageEdits", () => {
   });
 });
 
-describe("AutomationAssistantToolCall", () => {
+describe("what a call changed", () => {
   it("opens to list what the call changed and what it left out", async () => {
     show({
       state: "done",
@@ -161,7 +174,7 @@ describe("AutomationAssistantToolCall", () => {
   it("names a workflow's steps and settings as the editor shows them", async () => {
     render(
       <IntlProvider locale="en">
-        <AutomationAssistantToolCall
+        <ToolCall
           summary={{
             state: "done",
             changes: [
