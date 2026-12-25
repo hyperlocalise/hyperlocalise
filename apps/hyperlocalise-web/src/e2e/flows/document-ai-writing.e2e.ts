@@ -257,9 +257,7 @@ describe("asking AI about a selected passage", () => {
       await expectTranslations(uploaded, { ...SEEDED, [THANKS]: thanks });
 
       await clickParagraph(page, MD, WELCOME_FR);
-      await page.keyboard.press("Home");
-      await page.keyboard.press("Shift+ArrowDown");
-      await page.keyboard.press("Shift+End");
+      await selectLine(page, { next: true });
       await ask(page, aiMessages.rewrite);
       await popover(page)
         .getByText(suggested(TERMS_FR))

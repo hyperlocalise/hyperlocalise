@@ -1276,7 +1276,7 @@ function reply(request) {
   const targetLocale = line(prompt, "Target locale");
   if (source && targetLocale) {
     return json({
-      suggestion: suggest(targetLocale, source, textOf(system)),
+      suggestion: suggest(targetLocale, source, system),
       reasoning: "Suggested by the AI mock.",
     });
   }

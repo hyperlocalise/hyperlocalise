@@ -462,7 +462,9 @@ describe("a project's access list", () => {
       // And the Members page opens the same list for the team translator.
       await openMembersPage(page, admin);
       await memberRow(page, teamTranslator.email)
-        .getByRole("button", { name: uiPattern(membersPageContentMessages.projectCountLabel) })
+        .getByRole("button", {
+          name: uiPattern(membersPageContentMessages.projectCountLabel, { count: 2 }),
+        })
         .click();
       const sheet = page.getByRole("dialog");
       await sheet

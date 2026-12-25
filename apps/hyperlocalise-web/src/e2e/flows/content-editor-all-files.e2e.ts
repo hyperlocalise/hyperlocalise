@@ -661,7 +661,7 @@ describe("the editor on every file of a project", () => {
       const outside = editorRow(page, "Delivery");
       await openRow(outside);
       await outside
-        .getByRole("button", { name: uiText(contentEditorOutsideTaskMessages.banner), exact: true })
+        .getByRole("img", { name: uiText(contentEditorOutsideTaskMessages.banner), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(outside).count()).toBe(0);
       expect(await approveButton(outside).count()).toBe(0);

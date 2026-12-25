@@ -107,8 +107,8 @@ export async function readLanguageOrder(page: Page) {
     .all();
   return Promise.all(
     // Without the flag before the name.
-    rows.map((row) =>
-      row.getByRole("rowheader").locator('[data-slot="language"] > :last-child').innerText(),
+    rows.map(async (row) =>
+      (await row.getByRole("rowheader").innerText()).split("\n").at(-1)!.trim(),
     ),
   );
 }

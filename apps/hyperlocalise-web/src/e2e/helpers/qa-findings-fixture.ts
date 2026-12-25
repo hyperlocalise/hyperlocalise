@@ -38,7 +38,7 @@ import { attachGlossary } from "./glossary-access-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { seedGlossary } from "./library-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { escapeRegExp, uiText } from "./ui-text";
+import { escapeRegExp, uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;

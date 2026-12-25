@@ -159,9 +159,15 @@ async function expectTicked(page: Page, count: number) {
 
 /** Shift-clicks a row's tick box, which gives every row since the last box its new state. */
 async function shiftClickRow(page: Page, sourceText: string) {
-  await editorRow(page, sourceText)
-    .getByRole("checkbox")
-    .click({ modifiers: ["Shift"] });
+  const box = editorRow(page, sourceText).getByRole("checkbox");
+  // The list draws other rows while it scrolls, so a row can go before the click reaches it.
+  await vi.waitFor(
+    async () => {
+      await scrollGridUpTo(page, sourceText);
+      await box.click({ modifiers: ["Shift"], timeout: 2_000 });
+    },
+    { timeout: UI_TIMEOUT_MS },
+  );
 }
 
 async function searchFor(page: Page, text: string) {

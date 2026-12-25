@@ -225,7 +225,12 @@ async function changeFields(
       await openThresholds(page, scope);
       await page.getByRole("option", { name: thresholdLabel(Number(value)), exact: true }).click();
     } else {
-      const toggle = field(scope, "switch", SWITCHES[name as keyof typeof SWITCHES]);
+      const label = SWITCHES[name as keyof typeof SWITCHES];
+      // A dialog has a tick box beside the name, and a page has a switch.
+      const toggle =
+        scope === page
+          ? field(scope, "switch", label)
+          : scope.getByRole("group", { name: uiText(label), exact: true }).getByRole("checkbox");
       await toggle.click();
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(value), SAVED);
     }
