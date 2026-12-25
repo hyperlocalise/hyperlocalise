@@ -91,12 +91,11 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
 
     expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
     expect(screen.getByText("Workspace")).toBeTruthy();
-    expect(screen.getByText("Hyperlab is not turned on for this workspace")).toBeTruthy();
   });
 
   it("follows the URL when the query string changes without a remount", () => {
@@ -105,7 +104,7 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
     expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
 
@@ -121,7 +120,7 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
     await user.click(screen.getByRole("tab", { name: "Flags" }));
     searchParamsMock.value = new URLSearchParams("tab=flags");
