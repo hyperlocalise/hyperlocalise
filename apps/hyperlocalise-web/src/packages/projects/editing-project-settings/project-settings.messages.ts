@@ -76,10 +76,17 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "anx6vfTB7A",
     description: "Description for the general project settings section",
   },
-  readOnly: {
-    defaultMessage: "Read-only",
-    id: "N14/CQLyYb",
-    description: "Badge shown when a project settings section cannot be edited",
+  nameAndDescriptionViewOnly: {
+    defaultMessage: "The name and description are view only.",
+    id: "FFeVDzO24e",
+    description:
+      "Bold start of a line above a project's general settings, when the project comes from a connected TMS. 'Change them in the connected TMS.' follows",
+  },
+  changeInTms: {
+    defaultMessage: "Change them in the connected TMS.",
+    id: "v0qwOoUHyP",
+    description:
+      "Says where to change a project's name and description, when the project comes from a connected TMS such as Crowdin",
   },
   nameLabel: {
     defaultMessage: "Name",
@@ -140,9 +147,10 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Description when project locales can be edited",
   },
   localesReadOnlyDescription: {
-    defaultMessage: "Locales are managed by the connected TMS provider.",
-    id: "5r0yAGU35E",
-    description: "Description when project locales are provider-managed",
+    defaultMessage: "Change the locales in the connected TMS.",
+    id: "sqxpJrNJZK",
+    description:
+      "Follows 'View only.' above a project's languages, when the project comes from a connected TMS such as Crowdin",
   },
   sourceLocaleLockedDescription: {
     defaultMessage:

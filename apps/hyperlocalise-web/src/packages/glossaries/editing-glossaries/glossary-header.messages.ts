@@ -25,15 +25,10 @@ export const glossaryHeaderMessages = defineMessages({
     id: "J8dxr3mHcs",
     description: "Accessible label for the glossary detail tab list",
   },
-  viewOnlyTitle: {
-    defaultMessage: "View only.",
-    id: "PX9wV1DTOQ",
-    description: "Bold start of the banner shown to people who can only read a glossary",
-  },
   viewOnlyDescription: {
-    defaultMessage: "You can view this glossary. Ask a workspace admin to make changes.",
-    id: "FlR+aO8lQ7",
-    description: "Banner shown to people who can only read a glossary",
+    defaultMessage: "Ask a workspace admin to change this glossary.",
+    id: "FwtCu6Jhwi",
+    description: "Follows 'View only.' under a glossary's title, for people who can only read it",
   },
   activityTab: {
     defaultMessage: "Activity",

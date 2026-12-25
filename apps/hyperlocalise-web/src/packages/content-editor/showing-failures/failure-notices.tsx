@@ -118,7 +118,7 @@ export const ContentEditorStringFailure = observer(function ContentEditorStringF
     <div
       ref={scrollIntoSight}
       data-slot="string-failure"
-      className="absolute inset-x-0 top-full rounded-lg bg-background shadow-floating"
+      className="absolute inset-x-0 top-full z-30 rounded-lg bg-background shadow-floating"
     >
       {notice}
     </div>

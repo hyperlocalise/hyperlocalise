@@ -14,14 +14,14 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { LockedLabel } from "@/components/ui/locked";
 
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 
-export function ContentEditorLockedStringBadge({ size }: { size?: BadgeProps["size"] }) {
+export function ContentEditorLockedStringBadge({ size }: { size?: "sm" | "default" }) {
   return (
-    <Badge intent="neutral" appearance="outline" weight="regular" size={size}>
+    <LockedLabel kind="locked" size={size}>
       <FormattedMessage {...contentEditorLockedStringMessages.locked} />
-    </Badge>
+    </LockedLabel>
   );
 }

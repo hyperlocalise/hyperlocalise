@@ -12,6 +12,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
@@ -22,7 +23,6 @@ import {
   CopyIcon,
   EraserIcon,
   InfoIcon,
-  LockSimpleIcon,
 } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -606,7 +606,7 @@ const VariantEditor = observer(function VariantEditor({
                 {occurrence.sourcePath}
               </Text>
               {occurrence.isLocked && unlockedCount > 0 ? (
-                <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
+                <PadlockIcon className="size-3 shrink-0" aria-label={lockedLabel} />
               ) : null}
             </Row>
           ))}

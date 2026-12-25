@@ -15,7 +15,7 @@
 import { TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { LockedNote } from "@/components/ui/locked";
 import { Language, LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -74,20 +74,14 @@ export function LocalesSettings({
           tone="spruce"
           title={<FormattedMessage {...messages.localesTitle} />}
           description={
-            localesEditable ? (
-              <FormattedMessage {...messages.localesEditableDescription} />
-            ) : (
-              <FormattedMessage {...messages.localesReadOnlyDescription} />
-            )
-          }
-          actions={
-            !localesEditable ? (
-              <Badge variant="outline">
-                <FormattedMessage {...messages.readOnly} />
-              </Badge>
-            ) : null
+            localesEditable ? <FormattedMessage {...messages.localesEditableDescription} /> : null
           }
         />
+        {localesEditable ? null : (
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...messages.localesReadOnlyDescription} />
+          </LockedNote>
+        )}
         {localesEditable ? (
           <>
             <ProjectSourceLocalePicker

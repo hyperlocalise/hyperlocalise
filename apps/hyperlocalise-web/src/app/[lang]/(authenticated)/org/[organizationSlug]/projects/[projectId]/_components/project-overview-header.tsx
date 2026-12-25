@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedNote } from "@/components/ui/locked";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
@@ -26,7 +27,6 @@ import {
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
-  EyeIcon,
   GitBranchIcon,
   PlusCircleIcon,
   PlusIcon,
@@ -56,7 +56,6 @@ import {
   type PopoverController,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -411,24 +410,6 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.createJob} />
             </Button>
           ) : null}
-          {mode === "view-only" ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span
-                    tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  />
-                }
-              >
-                <EyeIcon className="size-4" />
-                <FormattedMessage {...messages.viewOnly} />
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.viewOnlyHint} />
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
         </>
       )}
     </Box>
@@ -546,6 +527,11 @@ export function ProjectOverviewHeader({
         </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </Row>
+      {mode === "view-only" ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnlyHint} />
+        </LockedNote>
+      ) : null}
     </Rows>
   );
 }
