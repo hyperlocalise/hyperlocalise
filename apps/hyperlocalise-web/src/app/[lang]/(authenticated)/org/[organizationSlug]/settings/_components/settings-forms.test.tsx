@@ -67,6 +67,7 @@ describe("Settings forms", () => {
         <NotificationPreferencesForm
           values={{ emailEnabled: false, emailFormat: "digest", inboxOff: ["qa"], emailOff: [] }}
           onChange={onChange}
+          dailyEmailHour={9}
           onProjectLevelChange={vi.fn()}
         />
       </IntlProvider>,

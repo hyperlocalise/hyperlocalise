@@ -26,11 +26,27 @@ export const notificationPreferencesFormMessages = defineMessages({
     id: "Mw2w8+8mJv",
     description: "Label of the switch that turns notification emails on",
   },
-  emailEnabledDescription: {
+  formatDaily: {
+    defaultMessage: "Once a day, {time}",
+    id: "YPUvuNkYyh",
+    description:
+      "Notification email choice: one email each morning. time is a time of day such as 9:00 AM",
+  },
+  immediateDescription: {
+    defaultMessage: "One email for each update that you have not read in the Inbox.",
+    id: "voj0w86vw3",
+    description: "Describes the choice Right away of notification emails",
+  },
+  digestDescription: {
+    defaultMessage: "One email every 15 minutes, with what you have not read in the Inbox.",
+    id: "CPTWnpghdb",
+    description: "Describes the choice Grouped of notification emails",
+  },
+  dailyDescription: {
     defaultMessage:
-      "What you have not read in the Inbox. Grouped sends one email every 15 minutes.",
-    id: "O54P0vOMb3",
-    description: "Description of the switch that turns notification emails on",
+      "One email with what you have not read in the Inbox. Late work and work due soon never waits for it.",
+    id: "1nKOINRW9k",
+    description: "Describes the choice Once a day of notification emails",
   },
   emailFormatLabel: {
     defaultMessage: "When emails are sent",

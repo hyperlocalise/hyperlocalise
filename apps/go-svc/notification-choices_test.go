@@ -126,3 +126,12 @@ func TestNotificationChoicesRefuseWhatDoesNotExist(t *testing.T) {
 		require.Equal(t, test.status, rec.Code, test.body)
 	}
 }
+
+func TestNotificationEmailsOnceADay(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	putNotificationChoices(t, api, scope, "/notification-preferences", `{"emailEnabled":true,"emailFormat":"daily"}`)
+	var format string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select email_format from user_notification_preferences where user_id = $1`, scope.UserID).Scan(&format))
+	require.Equal(t, "daily", format)
+}
