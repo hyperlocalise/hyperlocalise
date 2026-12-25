@@ -15,6 +15,7 @@
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
 import { changedTextMessages } from "@/components/ui/changed-text.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
@@ -313,7 +314,7 @@ describe("glossary settings, priority and restore", () => {
       expect(await readGlossaryOrder(project.projectId)).toEqual([brand.id, product.id]);
       expect(await offeredTerms(owner, project, STRING)).toEqual(fromBrand);
       await cancelled
-        .getByRole("button", { name: uiText(projectsMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await cancelled.waitFor({ state: "hidden" });
       expect(await readGlossaryOrder(project.projectId)).toEqual([brand.id, product.id]);

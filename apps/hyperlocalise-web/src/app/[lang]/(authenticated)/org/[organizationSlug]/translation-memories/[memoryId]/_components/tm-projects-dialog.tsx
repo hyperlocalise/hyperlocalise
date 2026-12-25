@@ -24,7 +24,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { observer } from "mobx-react-lite";
 import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
@@ -33,14 +32,10 @@ import { memoryRoleSelectMessages } from "@/components/translation-memory/memory
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { LanguageList } from "@/components/ui/language";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -48,7 +43,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchField } from "@/components/ui/search-field";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -57,7 +51,6 @@ import type { MemoryProject } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -87,16 +80,21 @@ type DialogProps = {
  * Which projects use a memory, how each one uses it, and its place among the project's memories.
  * Changes are kept in the dialog until Save writes them all together.
  */
-export function TmProjectsDialog({
+export const TmProjectsDialog = observer(function TmProjectsDialog({
   open,
   onOpenChange,
   ...props
 }: DialogProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const intl = useIntl();
   const { organizationSlug, memory } = props;
+  const { canEdit, onSaved } = props;
+  const headingId = useId();
+  const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
-  // A new number starts the form again from the saved projects.
-  const [formVersion, setFormVersion] = useState(0);
+  const [store, setStore] = useState<TmProjectsDialogStore | null>(null);
+  const [isStale, setIsStale] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
   const projectsQuery = useQuery({
     queryKey: tmProjectsQueryKey(organizationSlug, memory.id),
     queryFn: async () => {
@@ -104,77 +102,36 @@ export function TmProjectsDialog({
       return body.projects;
     },
   });
+  const storeFrom = (projects: MemoryProject[]) =>
+    new TmProjectsDialogStore({ memoryId: memory.id, name: memory.name }, projects);
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="2xl" scroll="body">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} values={{ memoryName: memory.name }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-        {projectsQuery.data ? (
-          <TmProjectsForm
-            key={formVersion}
-            {...props}
-            projects={projectsQuery.data}
-            onStale={async () => {
-              await projectsQuery.refetch();
-              setFormVersion((version) => version + 1);
-            }}
-            onClose={() => onOpenChange(false)}
-          />
-        ) : projectsQuery.isError ? (
-          <LoadError
-            size="compact"
-            title={goSvcErrorMessage(projectsQuery.error, intl.formatMessage(messages.loadFailed))}
-            onRetry={() => void projectsQuery.refetch()}
-            retrying={projectsQuery.isFetching}
-          />
-        ) : (
-          <Spinner />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const TmProjectsForm = observer(function TmProjectsForm({
-  organizationSlug,
-  memory,
-  canEdit,
-  projects,
-  onStale,
-  onSaved,
-  onClose,
-}: DialogProps & {
-  projects: MemoryProject[];
-  onStale: () => Promise<void>;
-  onClose: () => void;
-}) {
-  const intl = useIntl();
-  const headingId = useId();
-  const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
   // Made once per opening, so a refetch behind the dialog does not drop unsaved changes.
-  const [store] = useState(
-    () => new TmProjectsDialogStore({ memoryId: memory.id, name: memory.name }, projects),
-  );
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setStore(null);
+      setIsStale(false);
+      failure.clear();
+    }
+  } else if (open && !store && projectsQuery.data) {
+    setStore(storeFrom(projectsQuery.data));
+  }
 
   const save = useMutation({
-    mutationFn: () =>
+    onMutate: () => {
+      failure.clear();
+      setIsStale(false);
+    },
+    mutationFn: (changes: TmProjectsDialogStore["body"]) =>
       goSvcClient.memory.projects.save(organizationSlug, memory.id, {
-        attach: [...store.body.attach],
-        update: [...store.body.update],
-        detach: [...store.body.detach],
-        orders: [...store.body.orders],
+        attach: [...changes.attach],
+        update: [...changes.update],
+        detach: [...changes.detach],
+        orders: [...changes.orders],
       }),
     onSuccess: async (body) => {
       queryClient.setQueryData(tmProjectsQueryKey(organizationSlug, memory.id), body.projects);
-      onClose();
+      onOpenChange(false);
       onSaved();
       await Promise.all([
         // The memories list shows how many projects use each memory.
@@ -189,21 +146,41 @@ const TmProjectsForm = observer(function TmProjectsForm({
     },
     onError: async (error) => {
       if (error instanceof GoSvcClientError && error.code === "memory_projects_stale") {
-        await onStale();
-        toast.error(intl.formatMessage(messages.stale));
+        const { data } = await projectsQuery.refetch();
+        if (data) setStore(storeFrom(data));
+        setIsStale(true);
         return;
       }
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)));
+      failure.show(intl.formatMessage(messages.saveFailed), goSvcErrorMessage(error, ""));
     },
   });
 
   return (
-    <>
-      <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
-        <Box display="flex" flexDirection="column" spacing="3u" paddingY="0.25u">
-          {canEdit ? (
-            <ProjectSearch organizationSlug={organizationSlug} memoryId={memory.id} store={store} />
-          ) : null}
+    <FormDialog
+      size="2xl"
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !save.isPending) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.title} values={{ memoryName: memory.name }} />}
+      description={<FormattedMessage {...messages.description} />}
+      top={
+        canEdit && store ? (
+          <ProjectSearch organizationSlug={organizationSlug} memoryId={memory.id} store={store} />
+        ) : null
+      }
+      warning={isStale ? <FormattedMessage {...messages.stale} /> : null}
+      failure={failure.notice}
+      closeOnly={canEdit ? undefined : <FormattedMessage {...messages.close} />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitDisabled={!store?.isDirty}
+      pending={save.isPending}
+      onSubmit={() => {
+        if (store) save.mutate(store.body);
+      }}
+    >
+      {store ? (
+        <>
           <Box tagName="section" display="grid" spacing="1u" aria-labelledby={headingId}>
             <Title tagName="h3" id={headingId} typographyRole="group-title">
               <FormattedMessage {...messages.assigned} values={{ count: store.projects.length }} />
@@ -228,7 +205,7 @@ const TmProjectsForm = observer(function TmProjectsForm({
               </Text>
             )}
           </Box>
-          <Alert intent="info" appearance="muted" announce="static">
+          <Alert intent="info" appearance="muted" size="compact" announce="static">
             <InfoIcon />
             <AlertTitle>
               <FormattedMessage {...messages.priorityTitle} />
@@ -238,34 +215,20 @@ const TmProjectsForm = observer(function TmProjectsForm({
               <FormattedMessage {...messages.accessDescription} />
             </AlertDescription>
           </Alert>
-        </Box>
-      </ScrollArea>
-      {canEdit ? (
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={save.isPending}
-            disabled={!store.isDirty}
-            onClick={() => save.mutate()}
-          >
-            <FormattedMessage {...messages.save} />
-          </Button>
-        </DialogFooter>
-      ) : null}
-    </>
+        </>
+      ) : projectsQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={goSvcErrorMessage(projectsQuery.error, intl.formatMessage(messages.loadFailed))}
+          onRetry={() => void projectsQuery.refetch()}
+          retrying={projectsQuery.isFetching}
+        />
+      ) : (
+        <Spinner />
+      )}
+    </FormDialog>
   );
 });
-
-function languagesLabel(targetLocales: readonly string[], intl: IntlShape) {
-  if (targetLocales.length === 0) return intl.formatMessage(messages.noLanguages);
-  return intl.formatList(
-    targetLocales.map((locale) => formatLocaleDisplayName(intl, locale)),
-    { type: "unit" },
-  );
-}
 
 function useDelayed(value: string, delayMs: number) {
   const [delayed, setDelayed] = useState(value);
@@ -341,22 +304,32 @@ const ProjectSearch = observer(function ProjectSearch({
                   onClick={() => store.add(project)}
                 >
                   <PlusIcon data-icon="inline-start" />
+                  <ProjectsIcon aria-hidden className="size-4" />
                   <Text tagName="span" lineClamp={1} size="inherit">
                     {project.projectName}
                   </Text>
                 </Button>
-                <Text
-                  tagName="span"
+                <Row
                   id={`${searchId}-${project.projectId}`}
-                  lineClamp={1}
-                  size="small"
-                  tone="subtle"
+                  spacing="1u"
+                  spacingY="0"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="xsmall"
+                  textTone="subtle"
                 >
-                  {`${languagesLabel(project.targetLocales, intl)} · ${intl.formatMessage(
-                    messages.otherMemories,
-                    { count: project.memories.length },
-                  )}`}
-                </Text>
+                  <LanguageList
+                    locales={project.targetLocales}
+                    show="code"
+                    limit={3}
+                    empty={<FormattedMessage {...messages.noLanguages} />}
+                  />
+                  <FormattedMessage
+                    {...messages.otherMemories}
+                    values={{ count: project.memories.length }}
+                  />
+                </Row>
               </Row>
             </ListItem>
           ))}
@@ -410,6 +383,7 @@ const ProjectRow = observer(function ProjectRow({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1.5u" alignY="start" width="auto">
+          <ProjectsIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle-foreground" />
           <Column alignY="start">
             <OrgNavLink
               href={`/org/${organizationSlug}/projects/${projectId}`}
@@ -418,7 +392,11 @@ const ProjectRow = observer(function ProjectRow({
               {projectName}
             </OrgNavLink>
             <Text size="small" wrapStyle="pretty" tone="subtle">
-              {languagesLabel(project.targetLocales, intl)}
+              <LanguageList
+                locales={project.targetLocales}
+                limit={6}
+                empty={<FormattedMessage {...messages.noLanguages} />}
+              />
             </Text>
           </Column>
           {store.isNew(projectId) ? (
@@ -467,7 +445,7 @@ const ProjectRow = observer(function ProjectRow({
               {priorityLabel(order, memory.id, intl)}
             </Text>
           )}
-          <Row spacing="1.5u" alignY="center" width="auto">
+          <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             {canEdit ? (
               <>
                 {/* Penalties work on the memories we store, not on a connected TMS's. */}

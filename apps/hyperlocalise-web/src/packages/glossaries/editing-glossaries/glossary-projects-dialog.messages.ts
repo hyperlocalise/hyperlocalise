@@ -144,11 +144,6 @@ export const glossaryProjectsDialogMessages = defineMessages({
     id: "TeJMn5X/rx",
     description: "Accessible label of the button that takes the glossary off a project",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Qo+4S7AuZj",
-    description: "Button that closes the dialog without saving",
-  },
   save: {
     defaultMessage: "Save projects",
     id: "Z1gPfmm+vx",

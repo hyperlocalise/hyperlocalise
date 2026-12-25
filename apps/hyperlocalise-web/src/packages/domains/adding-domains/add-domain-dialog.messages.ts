@@ -30,55 +30,25 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Edit locales",
     description: "Dialog title when editing saved research locales",
   },
-  editLocalesDescription: {
-    id: "x9Bzf0OHbt",
-    defaultMessage: "Choose the locales this domain researches.",
-    description: "Dialog description when editing saved research locales",
-  },
   editLocalesHelp: {
     id: "YT+yFQwxhg",
     defaultMessage: "These locales apply to every research view for {domain}.",
     description: "Help text when editing saved research locales",
   },
-  cancel: {
-    id: "/cTcrQO3Yh",
-    defaultMessage: "Cancel",
-    description: "Cancel button in edit locales dialog",
-  },
   detailsStep: {
-    id: "X6zab6Xiik",
-    defaultMessage: "Domain details",
+    defaultMessage: "Domain",
+    id: "b77NR2exB4",
     description: "Stepper label",
   },
   connectStep: {
-    id: "eETzHxrXFR",
-    defaultMessage: "Connect",
+    defaultMessage: "Verify",
+    id: "riommmxr6w",
     description: "Stepper label",
   },
   marketsStep: {
-    id: "ZYSBgdbiSM",
-    defaultMessage: "Research markets",
+    defaultMessage: "Markets",
+    id: "16TdQ8ugES",
     description: "Stepper label",
-  },
-  projectStep: {
-    id: "p4xkAKJ/3y",
-    defaultMessage: "Project",
-    description: "Stepper label",
-  },
-  currentStep: {
-    id: "huDI2cWszo",
-    defaultMessage: "Current step",
-    description: "Screen-reader label",
-  },
-  completedStep: {
-    id: "x3NCeF125H",
-    defaultMessage: "Completed",
-    description: "Screen-reader label",
-  },
-  errorTitle: {
-    id: "1e6LzoOCGq",
-    defaultMessage: "Something went wrong",
-    description: "Error title",
   },
   domainLabel: {
     id: "PNbl++WTJZ",
@@ -110,29 +80,19 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Verify {domain}",
     description: "Verification heading",
   },
-  verifyDescription: {
-    id: "CyWbjUsJQp",
-    defaultMessage: "Choose the verification method that works best for your site.",
-    description: "Verification help",
-  },
-  pending: {
-    id: "GIB7hmrXGj",
-    defaultMessage: "Pending",
-    description: "Verification status",
-  },
   verificationMethod: {
-    id: "z2bAu9ByVm",
-    defaultMessage: "Verification method",
+    defaultMessage: "Verify with",
+    id: "t5IDmXo3vO",
     description: "Verification method label",
   },
   dnsTxt: {
-    id: "bSLGYWqIO6",
-    defaultMessage: "DNS TXT",
+    defaultMessage: "DNS record",
+    id: "x/Cb+BMr3s",
     description: "Verification method",
   },
   dnsTxtDescription: {
-    id: "OlLKnWDUCM",
-    defaultMessage: "Best for most domains.",
+    defaultMessage: "Recommended. Add a TXT record where you manage your domain.",
+    id: "xOnno6YJNk",
     description: "Verification method help",
   },
   htmlFile: {
@@ -141,8 +101,8 @@ export const addDomainDialogMessages = defineMessages({
     description: "Verification method",
   },
   htmlFileDescription: {
-    id: "vcIHG9+CIG",
-    defaultMessage: "Upload a verification file.",
+    defaultMessage: "Upload a file to your site.",
+    id: "z2+eUSqHg1",
     description: "Verification method help",
   },
   metaTag: {
@@ -154,11 +114,6 @@ export const addDomainDialogMessages = defineMessages({
     id: "MNN5hxxIee",
     defaultMessage: "Add a tag to your homepage.",
     description: "Verification method help",
-  },
-  recommended: {
-    id: "vt4od28KGt",
-    defaultMessage: "Recommended",
-    description: "Recommended badge",
   },
   host: {
     id: "bfD0UZF1jK",
@@ -185,68 +140,28 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Contents",
     description: "Verification file field",
   },
-  copyTxt: {
-    id: "usnDliUsLA",
-    defaultMessage: "Copy TXT value",
-    description: "Copy button label",
-  },
-  copyFile: {
-    id: "VqCMClnRVk",
-    defaultMessage: "Copy verification file contents",
-    description: "Copy button label",
-  },
-  copyMeta: {
-    id: "roRELSt0Y8",
-    defaultMessage: "Copy meta tag",
-    description: "Copy button label",
-  },
   metaInstruction: {
-    id: "LIc/7+OiWx",
-    defaultMessage: "Add this meta tag inside your homepage header.",
+    defaultMessage: "Add this tag to the head of your homepage.",
+    id: "lHddYv9C+f",
     description: "Meta tag instruction",
   },
   dnsPropagation: {
-    id: "h7r8uM5Rio",
-    defaultMessage: "DNS changes can take a few minutes to propagate.",
+    defaultMessage:
+      "Add this TXT record where you manage your domain. It can take a few minutes to work.",
+    id: "NxnvAtQBYX",
     description: "DNS help",
   },
   fileReachable: {
-    id: "6F6TSGIXMs",
-    defaultMessage: "The file must be publicly reachable at the exact path.",
+    defaultMessage: "Put this file on your site, at exactly this path.",
+    id: "xy1OsF0O/f",
     description: "File verification help",
   },
-  homepageReachable: {
-    id: "kpX0H8ITNs",
-    defaultMessage: "The homepage must be publicly reachable for verification.",
-    description: "Meta verification help",
+  checkedLater: {
+    defaultMessage: "We check it when you add the domain, in the next step.",
+    id: "VL+l7IX5Xz",
+    description: "Footer of the Verify step of Add a domain: nothing is checked yet",
   },
   back: { id: "oo/YC7RzA/", defaultMessage: "Back", description: "Back button label" },
-  verify: {
-    id: "mssQ40NAcQ",
-    defaultMessage: "I’ve added it, verify now",
-    description: "Verify button label",
-  },
-  verifying: {
-    id: "ID8/Uh0hWv",
-    defaultMessage: "Verifying…",
-    description: "Loading button label",
-  },
-  marketsTitle: {
-    id: "UiokynE7a1",
-    defaultMessage: "Choose research markets",
-    description: "Markets heading",
-  },
-  marketsDescription: {
-    id: "hpEuLm7FAW",
-    defaultMessage:
-      "We found these markets with the strongest signals for {domain}. You can change the selection.",
-    description: "Markets help",
-  },
-  dataForSeo: {
-    id: "kzMTx+wIMg",
-    defaultMessage: "Powered by DataForSEO Labs’ Google Domain Rank Overview API.",
-    description: "Market data attribution",
-  },
   findingMarkets: {
     id: "luuUuOK83f",
     defaultMessage: "Finding recommended markets…",
@@ -278,41 +193,9 @@ export const addDomainDialogMessages = defineMessages({
     description: "Market metric",
   },
   topTen: {
-    id: "UMv47+iyoD",
-    defaultMessage: "{count} top-10",
+    defaultMessage: "{count} in the top 10",
+    id: "SE/4BIcI4d",
     description: "Market metric",
-  },
-  noRecommendations: {
-    id: "ONBegCBs6b",
-    defaultMessage:
-      "No recommendations were found. Select at least one supported market to continue.",
-    description: "Markets empty state",
-  },
-  continueToProject: {
-    id: "t2Wtf62nXs",
-    defaultMessage: "Continue to project",
-    description: "Continue button label",
-  },
-  projectTitle: {
-    id: "nUY9Xle8Ej",
-    defaultMessage: "Choose a project",
-    description: "Project heading",
-  },
-  projectDescription: {
-    id: "Rhnh/znHl6",
-    defaultMessage: "Decide where {domain} should be attached after verification.",
-    description: "Project help",
-  },
-  projectAttachment: {
-    id: "x6CTl1782r",
-    defaultMessage: "Project attachment",
-    description: "Project field label",
-  },
-  lastStep: {
-    id: "5nn7QilDF9",
-    defaultMessage:
-      "This is the last step. You can change the assignment later from the domain page.",
-    description: "Project help",
   },
   createProject: {
     id: "csuMeaGNQo",
@@ -329,21 +212,6 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Use existing project",
     description: "Project option",
   },
-  loadingProjects: {
-    id: "Sl1sz696FJ",
-    defaultMessage: "Loading projects…",
-    description: "Project option help",
-  },
-  availableProjects: {
-    id: "YJX0z4m/UU",
-    defaultMessage: "{count} available",
-    description: "Project option help",
-  },
-  noProjects: {
-    id: "OpuUJxk1lB",
-    defaultMessage: "No projects available",
-    description: "Project option help",
-  },
   leaveUnassigned: {
     id: "Fe3r00g1BD",
     defaultMessage: "Leave unassigned",
@@ -359,16 +227,6 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Select a project",
     description: "Project select placeholder",
   },
-  finishing: {
-    id: "oU++pjNQ2m",
-    defaultMessage: "Finishing…",
-    description: "Loading button label",
-  },
-  addSelectedMarkets: {
-    id: "pbPMcXnHkC",
-    defaultMessage: "Add selected markets",
-    description: "Submit button label",
-  },
   saveSelectedMarkets: {
     id: "FgFTX9ttZW",
     defaultMessage: "Save markets",
@@ -378,11 +236,6 @@ export const addDomainDialogMessages = defineMessages({
     id: "gV0ro12ITy",
     defaultMessage: "Select at least one market to continue.",
     description: "Required market selection validation message",
-  },
-  marketSelectionLimit: {
-    id: "6L6wa37ZDx",
-    defaultMessage: "You can select up to 16 markets.",
-    description: "Maximum market selection message",
   },
   invalidDomain: {
     id: "ezTvHw7x6I",
@@ -395,43 +248,70 @@ export const addDomainDialogMessages = defineMessages({
     description: "Duplicate domain error",
   },
   startError: {
-    id: "rh79VkWTKt",
-    defaultMessage: "Couldn't start domain setup.",
-    description: "Domain setup error",
-  },
-  verifyError: {
-    id: "ytXJ9hE4wk",
-    defaultMessage: "Verification failed.",
-    description: "Verification error",
+    defaultMessage: "Couldn't add this domain.",
+    id: "M05Fa5ZkYK",
+    description: "Title when claiming a domain failed, over the reason",
   },
   recommendationsError: {
     id: "Ddmwj+nLRm",
     defaultMessage: "Couldn't load market recommendations.",
     description: "Market recommendation error",
   },
-  selectProjectError: {
-    id: "DznPBLz/y6",
-    defaultMessage: "Select a project to continue.",
-    description: "Project validation error",
-  },
-  createProjectError: {
-    id: "Iv+3Dymv2t",
-    defaultMessage: "Couldn't create the project.",
-    description: "Project creation error",
-  },
-  attachProjectError: {
-    id: "LOCsMi7LIs",
-    defaultMessage: "Couldn't attach the project.",
-    description: "Project attachment error",
-  },
   saveMarketsError: {
     id: "IVahqA1Mnv",
     defaultMessage: "Couldn't save research markets.",
     description: "Market save error",
   },
-  finishError: {
-    id: "iaqYZMaI54",
-    defaultMessage: "Couldn't finish domain setup.",
-    description: "Domain setup error",
+  addError: {
+    defaultMessage: "Couldn't add {domain}.",
+    id: "kW1V6Aojdd",
+    description:
+      "Title when verifying and linking a domain failed, over the reason, such as a missing TXT record",
+  },
+  addDomain: {
+    defaultMessage: "Verify and add",
+    id: "x/vM8aSEke",
+    description: "Last button of Add a domain: checks who owns the domain, then links it",
+  },
+  searchMarkets: {
+    defaultMessage: "Search markets…",
+    id: "AfwJ8CzX8j",
+    description: "Search field over the list of research markets, such as French (France)",
+  },
+  noMarketFound: {
+    defaultMessage: "No market matches “{search}”.",
+    id: "7O0EQ06tfZ",
+    description: "Shown in the list of research markets when the search finds nothing",
+  },
+  marketNeeded: {
+    defaultMessage: "Choose at least one market",
+    id: "Emm3yGgBm3",
+    description: "Footer of the Markets step while no research market is ticked",
+  },
+  marketCount: {
+    defaultMessage: "{count, plural, one {# market chosen} other {# markets chosen}}",
+    id: "lA3yKXTe7H",
+    description: "Footer of the Markets step: how many research markets are ticked",
+  },
+  marketLimitReached: {
+    defaultMessage: "{max} markets chosen, the most a domain can have",
+    id: "nEBiuH9ROY",
+    description: "Footer of the Markets step, when no more research markets can be ticked",
+  },
+  project: {
+    defaultMessage: "Project",
+    id: "pUbv/lZU2g",
+    description: "Names the field for the project that a domain goes to",
+  },
+  newProject: {
+    defaultMessage: "New project {name}",
+    id: "PSPSwpiiF8",
+    description:
+      "The chosen project of a domain, when adding it makes one with the domain as its name",
+  },
+  projectsFailed: {
+    defaultMessage: "Couldn't load your projects.",
+    id: "V8Iy2Bz+2h",
+    description: "In the project menu of Add a domain, over the choices that don't need a project",
   },
 });

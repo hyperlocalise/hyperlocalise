@@ -14,7 +14,12 @@
  */
 import { useId, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsInSimpleIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,6 +38,8 @@ import { formDialogMessages as messages } from "@/components/ui/form-dialog.mess
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { cn } from "@/lib/primitives/cn";
 
 /**
  * A dialog that asks for something and does one thing with it, such as Create glossary or Export.
@@ -263,6 +270,59 @@ export function FormDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Where people are in a `FormDialog` that takes a few steps. Goes in `top`, with a Back button as
+ * `otherAction`.
+ */
+export function FormDialogSteps({
+  label,
+  steps,
+  current,
+}: {
+  label: string;
+  steps: readonly { id: string; label: string }[];
+  /** The ID of the step that is shown. */
+  current: string;
+}) {
+  const currentIndex = steps.findIndex(({ id }) => id === current);
+  return (
+    <ol aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      {steps.map((step, index) => (
+        <li
+          key={step.id}
+          aria-current={index === currentIndex ? "step" : undefined}
+          className={cn(
+            "flex items-center gap-1.5",
+            index === currentIndex ? "font-medium text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {index < currentIndex ? (
+            <CheckCircleIcon aria-hidden weight="fill" className="size-4 text-success" />
+          ) : (
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-4 items-center justify-center rounded-full text-2xs tabular-nums",
+                index === currentIndex
+                  ? "bg-primary-solid text-primary-foreground"
+                  : "bg-muted text-muted-foreground",
+              )}
+            >
+              {index + 1}
+            </span>
+          )}
+          {step.label}
+          {index < currentIndex ? (
+            <VisuallyHidden>
+              <FormattedMessage {...messages.stepDone} />
+            </VisuallyHidden>
+          ) : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
