@@ -66,10 +66,13 @@ export async function switchTo(page: Page, teammate: Teammate) {
   await loginAsIdentity(page, teammate.identity);
 }
 
-/** Opens a select and picks an option, which shows outside the dialog. */
+/**
+ * Opens a select and picks an option, which shows outside the dialog. An option can also have an
+ * explanation, or a language's name next to its code.
+ */
 export async function chooseOption(page: Page, trigger: Locator, name: string) {
   await trigger.click();
-  const option = page.getByRole("option", { name, exact: true });
+  const option = page.getByRole("option").filter({ has: page.getByText(name, { exact: true }) });
   await option.click();
   await option.waitFor({ state: "hidden" });
 }
