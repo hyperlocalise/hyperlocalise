@@ -42,10 +42,10 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Toast after the checked Drive folders and files are connected",
   },
   addPartial: {
-    defaultMessage: "Added {succeeded} of {total} items. The rest are still selected. {reason}",
-    id: "wRkNM0XEXl",
+    defaultMessage: "Added {succeeded} of {total} items. The rest are still selected.",
+    id: "mIqSE9FVLp",
     description:
-      "Toast when some of the checked Drive items could not be connected. {reason} is a sentence with the first failure",
+      "Shown under the Add folders button when some of the checked Drive items could not be connected. The reason follows",
   },
   addStopped: {
     defaultMessage: "Stopped. Added {succeeded} of {total} items. The rest are still selected.",
@@ -53,8 +53,8 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Toast after the person stops connecting Drive items part way",
   },
   addFailed: {
-    defaultMessage: "Could not add from Google Drive.",
-    id: "8Qt4acwvuc",
+    defaultMessage: "Couldn't add the files from Google Drive.",
+    id: "EmZEImM5JD",
     description: "Fallback error when a Drive folder or file can't be connected",
   },
   removeFolder: {
@@ -74,8 +74,8 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Empty state for connected Drive items",
   },
   browseFailed: {
-    id: "BojhT/dBm8",
-    defaultMessage: "Could not load Google Drive folders.",
+    id: "bx9A2yJmsl",
+    defaultMessage: "Couldn't load Google Drive folders.",
     description: "Error when tree browse fails",
   },
   emptyChildFolders: {
@@ -108,5 +108,10 @@ export const googleDriveFolderManagementMessages = defineMessages({
     id: "pq3SKrIrjR",
     description:
       "Says that a folder is in the My Drive area of Google Drive. Use the name Google uses.",
+  },
+  removeFailed: {
+    defaultMessage: "Couldn't remove the folder",
+    id: "sk/dmLCjao",
+    description: "Title of the message shown when removing a connected Google Drive folder failed",
   },
 });

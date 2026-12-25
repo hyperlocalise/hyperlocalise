@@ -57,8 +57,9 @@ vi.mock("./use-live-domain-research", () => ({
   }),
 }));
 
-vi.mock("./add-domain-dialog", () => ({
-  AddDomainDialog: ({ open }: { open: boolean }) => (open ? <div>edit locales dialog</div> : null),
+vi.mock("./workspace-add-domain-dialog", () => ({
+  WorkspaceAddDomainDialog: ({ open }: { open: boolean }) =>
+    open ? <div>edit locales dialog</div> : null,
 }));
 
 function renderShell(ui: ReactElement) {
@@ -144,7 +145,7 @@ describe("domain research locale URL", () => {
       </DomainResearchShell>,
     );
     expect(screen.queryByText("research")).not.toBeInTheDocument();
-    expect(screen.getByText("Could not load domain research.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load domain research.")).toBeInTheDocument();
   });
 
   it("does not fall back to prototype catalogs when research is missing", () => {

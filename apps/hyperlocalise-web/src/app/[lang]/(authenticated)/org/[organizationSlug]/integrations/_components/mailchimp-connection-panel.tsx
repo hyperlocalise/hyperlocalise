@@ -15,8 +15,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,6 +80,8 @@ export function MailchimpConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -93,6 +97,7 @@ export function MailchimpConnectionPanel({
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);
 
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       let url = "";
       try {
@@ -117,7 +122,7 @@ export function MailchimpConnectionPanel({
       }
       const opened = openMailchimpOAuthWindow(url);
       if (!opened) {
-        toast.error(intl.formatMessage(mailchimpConnectionPanelMessages.popupBlockedToast));
+        failure.show(intl.formatMessage(mailchimpConnectionPanelMessages.popupBlockedToast));
         return;
       }
       authWindowRef.current = opened;
@@ -125,15 +130,15 @@ export function MailchimpConnectionPanel({
     onError: (error) => {
       authWindowRef.current?.close();
       authWindowRef.current = null;
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(mailchimpConnectionPanelMessages.authorizeUrlFailedToast),
+      failure.show(
+        intl.formatMessage(mailchimpConnectionPanelMessages.authorizeUrlFailedToast),
+        error,
       );
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, MAILCHIMP_PIPES_SLUG);
@@ -146,14 +151,10 @@ export function MailchimpConnectionPanel({
         queryKey: ["pipes", organizationSlug, MAILCHIMP_PIPES_SLUG],
       });
       setExpanded(false);
-      toast.success(intl.formatMessage(mailchimpConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(mailchimpConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(mailchimpConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
@@ -207,12 +208,12 @@ export function MailchimpConnectionPanel({
   const handleConnect = useCallback(() => {
     const popup = openMailchimpOAuthWindow("about:blank");
     if (!popup) {
-      toast.error(intl.formatMessage(mailchimpConnectionPanelMessages.popupBlockedToast));
+      failure.show(intl.formatMessage(mailchimpConnectionPanelMessages.popupBlockedToast));
       return;
     }
     authWindowRef.current = popup;
     connect.mutate();
-  }, [connect, intl]);
+  }, [connect, failure, intl]);
 
   const action = !userCanManage ? "view-only" : isConnected ? "manage" : "connect";
   const description = statusQuery.isError
@@ -225,6 +226,9 @@ export function MailchimpConnectionPanel({
     <IntegrationRow
       name={providerName}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/mailchimp-logo.svg"} />}
       action={action}
       expanded={expanded}

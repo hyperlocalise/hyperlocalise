@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DEFAULT_GO_SVC_BASE_URL, GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import { type IssueDetailIssue } from "./issue-detail-utils";
+import type { IssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
 import { issueDetailQueryKey } from "./use-issue-detail-query";
 import { issueFeedQueryKey } from "./use-issue-feed";
 import { useIssueDetailMutations } from "./use-issue-detail-mutations";

@@ -31,7 +31,7 @@ import {
   useState,
 } from "react";
 
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorRowSelectGesture } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
@@ -52,7 +52,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorRowContextMenu,
@@ -632,7 +632,8 @@ export function ContentEditorSideBySideVirtualList({
               key={virtualRow.key}
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
-              className="absolute top-0 start-0 w-full"
+              // A failure floats from its row over the rows after it.
+              className="absolute top-0 start-0 w-full has-data-[slot=string-failure]:z-20"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
               onMouseDown={
                 onRowSelectGesture

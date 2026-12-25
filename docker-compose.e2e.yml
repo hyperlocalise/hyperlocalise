@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -171,15 +171,25 @@ x-app: &app
       condition: service_healthy
     mailchimp-mock:
       condition: service_healthy
+    notion-mock:
+      condition: service_healthy
     iterable-mock:
       condition: service_healthy
     phrase-mock:
+      condition: service_healthy
+    poeditor-mock:
+      condition: service_healthy
+    lilt-mock:
+      condition: service_healthy
+    string-tms-mock:
       condition: service_healthy
     smartling-mock:
       condition: service_healthy
     resend-mock:
       condition: service_healthy
     sanity-mock:
+      condition: service_healthy
+    seo-tools-mock:
       condition: service_healthy
     slack-mock:
       condition: service_healthy
@@ -194,6 +204,8 @@ x-app: &app
     website-mock:
       condition: service_healthy
     zendesk-mock:
+      condition: service_healthy
+    zernio-mock:
       condition: service_healthy
     mock-gateway:
       condition: service_healthy
@@ -306,6 +318,8 @@ services:
       - ai-mock-ca:/ca
     ports:
       - "127.0.0.1:4060:4060"
+      # The gateway, for the `hl` that tests run outside the stack. It also plays a model on their computer.
+      - "127.0.0.1:4010:4010"
     healthcheck:
       test:
         - CMD
@@ -422,9 +436,10 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for Phrase TMS's sign-in and API, behind mock-gateway. docker/phrase-mock-e2e/server.mjs
-  # keeps each account's term bases and translation memories in memory. Tests load them, make Phrase
-  # fail or take the app's access away, and read the requests it received on the published control port.
+  # Stands in for Phrase TMS's sign-in and API, and for Phrase Strings, behind mock-gateway.
+  # docker/phrase-mock-e2e/server.mjs keeps each account's term bases and translation memories in memory.
+  # Tests load them, make Phrase fail or take the app's access away, and read the requests it received
+  # on the published control port.
   phrase-mock:
     build:
       context: .
@@ -434,6 +449,52 @@ services:
       - "127.0.0.1:4200:4200"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4200/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for POEditor's API, behind mock-gateway. docker/poeditor-mock-e2e/server.mjs keeps each
+  # project's terms in memory. Tests load and read them on the published control port.
+  poeditor-mock:
+    build:
+      context: .
+      dockerfile: docker/poeditor-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4380:4380"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4380/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for LILT's API, behind mock-gateway. docker/lilt-mock-e2e/server.mjs keeps each project's
+  # documents in memory. Tests load and read them on the published control port.
+  lilt-mock:
+    build:
+      context: .
+      dockerfile: docker/lilt-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4390:4390"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4390/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the APIs of Weblate, Tolgee, Transifex and Pontoon, behind mock-gateway.
+  # docker/string-tms-mock-e2e/server.mjs keeps each project's strings in memory. Tests load and read
+  # them on the published control port.
+  string-tms-mock:
+    build:
+      context: .
+      dockerfile: docker/string-tms-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4400:4400"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4400/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -836,6 +897,54 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for the MCP servers of Ahrefs and Semrush, behind mock-gateway at https://api.ahrefs.com and
+  # https://mcp.semrush.com, for web. docker/seo-tools-mock-e2e/server.mjs says how it answers. Tests make
+  # keys, and the keywords each one finds, on the published control port.
+  seo-tools-mock:
+    build:
+      context: .
+      dockerfile: docker/seo-tools-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4420:4420"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4420/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Zernio, behind mock-gateway at https://zernio.com, for web.
+  # docker/zernio-mock-e2e/server.mjs says how it answers. Tests make keys with their ad accounts on the
+  # published control port.
+  zernio-mock:
+    build:
+      context: .
+      dockerfile: docker/zernio-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4410:4410"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4410/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the Notion API, behind mock-gateway at https://api.notion.com.
+  # docker/notion-mock-e2e/server.mjs says how it answers. Tests load the pages a person shared, change
+  # them as someone in Notion does, and make Notion fail or refuse the token on the published control port.
+  notion-mock:
+    build:
+      context: .
+      dockerfile: docker/notion-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4490:4490"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4490/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Zendesk help centers, behind mock-gateway at https://harbour-e2e.zendesk.com and
   # https://harbour-shop-e2e.zendesk.com. docker/zendesk-mock-e2e/server.mjs says how it answers. Tests load
   # a help center, edit its articles as an editor and read what the app wrote on the published control port.
@@ -845,9 +954,9 @@ services:
       dockerfile: docker/zendesk-mock-e2e/Dockerfile
     init: true
     ports:
-      - "127.0.0.1:4360:4360"
+      - "127.0.0.1:4370:4370"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4360/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4370/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -886,6 +995,8 @@ services:
       - mock-gateway-ca:/ca
     ports:
       - "127.0.0.1:4070:4070"
+      # The way in for the `hl` that tests run outside the stack.
+      - "127.0.0.1:4071:4071"
     networks:
       default:
         # Fixed, because `dns:` takes no name.
@@ -913,6 +1024,14 @@ services:
           - app.lokalise.com
           - api.smartling.com
           - cloud.memsource.com
+          - api.phrase.com
+          - api.poeditor.com
+          - api.lilt.com
+          - hosted.weblate.org
+          - weblate.harbour-e2e.test
+          - app.tolgee.io
+          - rest.api.transifex.com
+          - pontoon.mozilla.org
           - slack.com
           - api.github.com
           - github.com
@@ -934,12 +1053,17 @@ services:
           - app.loops.so
           - login.mailchimp.com
           - us21.api.mailchimp.com
+          - api.notion.com
+          - prod-files-secure.s3.us-west-2.amazonaws.com
           - harbour-e2e.zendesk.com
           - harbour-shop-e2e.zendesk.com
           - vacant-e2e.zendesk.com
           - api.iterable.com
           - api.eu.iterable.com
+          - api.ahrefs.com
+          - mcp.semrush.com
           - zernio.com
+          - no-mock.test
           - gitlab.com
           - api.bitbucket.org
     healthcheck:
@@ -961,10 +1085,10 @@ services:
       - workers:/out
       - mock-gateway-ca:/mock-gateway-ca:ro
 
-  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.sh creates the bucket, queues, secrets
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.py creates the bucket, queues, secrets
   # and functions at every start, and state is kept in memory.
   floci:
-    # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
+    # Official image. The -compat variant includes boto3, which setup-aws.py needs.
     image: floci/floci:2.7.0-compat
     # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
@@ -1000,7 +1124,7 @@ services:
       E2E_BLOB_READ_WRITE_TOKEN: *blob-token
       E2E_GO_SVC_URL: http://go-svc:8080
     volumes:
-      - ./docker/floci-e2e/setup-aws.sh:/etc/floci/init/ready.d/setup-aws.sh:ro
+      - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
       - workers:/opt/workers:ro
       # Functions run in their own containers. This gives Floci, and anyone who can call it, full
       # control of Docker on this machine, so its port stays on loopback.
@@ -1018,7 +1142,7 @@ services:
           # front of .localhost for a bucket.
           - s3.localhost
     healthcheck:
-      # The image's own check passes after 5 seconds even when setup-aws.sh is still running.
+      # The image's own check passes after 5 seconds even when setup-aws.py is still running.
       test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
       interval: 2s
       timeout: 5s
@@ -1201,6 +1325,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+      start_interval: 1s
 
 networks:
   default:

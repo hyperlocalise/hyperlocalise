@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 
-import type { InboxIssueNotification } from "../../inbox/_components/inbox-notifications-api";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
 import type { JobRow } from "../../jobs/_components/job-row";
 
 const MINUTE = 60_000;

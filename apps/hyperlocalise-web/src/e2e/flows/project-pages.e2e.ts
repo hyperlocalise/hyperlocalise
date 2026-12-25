@@ -13,8 +13,9 @@
 import { describe, it } from "vite-plus/test";
 
 import { projectOverviewFocusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { projectFilesEmptyMessages } from "@/packages/files/browsing-files/project-files-empty.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { updateAnnouncerMessages } from "@/components/app-shell/update-announcer/update-announcer.messages";
 
@@ -51,10 +52,10 @@ describe("project pages", () => {
       timeout: 60_000,
     });
     await page
-      .getByRole("button", { name: uiText(projectFilesPageContentMessages.addFiles) })
+      .getByRole("button", { name: uiText(addFilesButtonMessages.addFiles) })
       .waitFor({ state: "visible", timeout: 30_000 });
     await page
-      .getByText(uiText(projectFilesPageContentMessages.noFilesYet))
+      .getByText(uiText(projectFilesEmptyMessages.noFilesYet))
       .waitFor({ state: "visible" });
 
     const issueTitle = `E2E issue ${Date.now()}`;

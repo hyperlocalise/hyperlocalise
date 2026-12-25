@@ -15,6 +15,36 @@
 import { defineMessages } from "react-intl";
 
 export const hyperlabKeysMessages = defineMessages({
+  namePlaceholder: {
+    defaultMessage: "Key name, such as Production website",
+    id: "UTArRNbiNn",
+    description: "Placeholder of the name of a new Hyperlab key",
+  },
+  nameMissing: {
+    defaultMessage: "Enter a key name.",
+    id: "nwg6vd5r2U",
+    description: "Error under the name of a new Hyperlab key",
+  },
+  createFailedTitle: {
+    defaultMessage: "Couldn't create the key",
+    id: "T97fAH7jGp",
+    description: "Title of the failure when a Hyperlab key could not be created",
+  },
+  createFailed: {
+    defaultMessage: "Check your connection and try again.",
+    id: "BwXKV0hdVR",
+    description: "Why a Hyperlab key could not be created, when the server did not answer",
+  },
+  revealTitle: {
+    defaultMessage: "Hyperlab key created",
+    id: "GdPILL48VI",
+    description: "Title of the dialog that shows a new Hyperlab key once",
+  },
+  revokeFailedTitle: {
+    defaultMessage: "Couldn't revoke the key",
+    id: "MjG4kOwS0p",
+    description: "Title of the failure when a Hyperlab key could not be revoked",
+  },
   create: {
     defaultMessage: "Create Hyperlab key",
     id: "gikJ2LjKeN",
@@ -31,91 +61,31 @@ export const hyperlabKeysMessages = defineMessages({
     id: "WVFwDcgePy",
     description: "Label for the Hyperlab API key name field",
   },
-  namePlaceholder: {
-    defaultMessage: "Production website",
-    id: "awXOgSiEQE",
-    description: "Example of a Hyperlab API key name",
-  },
-  nameHint: {
-    defaultMessage: "Use an app or environment name your team will recognise.",
-    id: "+8DMOVUDg/",
-    description: "Hint below the Hyperlab API key name field",
-  },
   createSubmit: {
     defaultMessage: "Create key",
     id: "XjnJesOefX",
     description: "Submit button in the dialog for creating a Hyperlab API key",
-  },
-  creating: {
-    defaultMessage: "Creating key…",
-    id: "6lNEngQKor",
-    description: "Submit button label while a Hyperlab API key is being created",
-  },
-  createFailed: {
-    defaultMessage: "The key was not created. Check your connection and try again.",
-    id: "QSV8tmAv6x",
-    description: "Error in the dialog when creating a Hyperlab API key failed",
   },
   cancel: {
     defaultMessage: "Cancel",
     id: "7aNVFHioas",
     description: "Cancel button in Hyperlab API key dialogs",
   },
-  revealTitle: {
-    defaultMessage: "Copy your Hyperlab key",
-    id: "5exHyKOOtp",
-    description: "Dialog title that shows a new Hyperlab API key once",
-  },
-  revealDescription: {
-    defaultMessage: "This is the only time you can see the full key. Store it before you close.",
-    id: "qy5zVwdmJX",
-    description: "Description of the dialog that shows a new Hyperlab API key once",
-  },
-  secretLabel: {
-    defaultMessage: "Hyperlab key",
-    id: "5qk8C9maYI",
-    description: "Label for the field that shows a new Hyperlab API key",
-  },
   copy: {
     defaultMessage: "Copy key",
     id: "ug9aljRAcQ",
     description: "Button that copies a new Hyperlab API key",
-  },
-  copied: {
-    defaultMessage: "Key copied",
-    id: "rQDp6YiUg/",
-    description: "Button label and status after a Hyperlab API key was copied",
   },
   revealNote: {
     defaultMessage: "The key list will show only the prefix {prefix}.",
     id: "mokxNAJ4Vv",
     description: "Explains what stays visible after the Hyperlab API key dialog closes",
   },
-  done: {
-    defaultMessage: "Done",
-    id: "vdaLGM1t84",
-    description: "Closes the dialog that shows a new Hyperlab API key",
-  },
-  dismissTitle: {
-    defaultMessage: "Close without copying the key?",
-    id: "MqcmCF3kIl",
-    description: "Confirmation title when closing a new Hyperlab API key that was not copied",
-  },
   dismissDescription: {
     defaultMessage:
       "You cannot see this key again. If you lose it, create a replacement, switch your app to it, then revoke {name}.",
     id: "Tw2NGhhKsD",
     description: "Explains how to replace a Hyperlab API key that was not copied",
-  },
-  dismissStay: {
-    defaultMessage: "Go back to the key",
-    id: "okWJi93Hys",
-    description: "Keeps the dialog with the new Hyperlab API key open",
-  },
-  dismissConfirm: {
-    defaultMessage: "Close anyway",
-    id: "fDS5EW/WX2",
-    description: "Closes the dialog with a new Hyperlab API key that was not copied",
   },
   revoke: {
     defaultMessage: "Revoke",
@@ -147,16 +117,6 @@ export const hyperlabKeysMessages = defineMessages({
     defaultMessage: "Revoke key",
     id: "GZ3dJG1MT2",
     description: "Confirms revoking a Hyperlab API key",
-  },
-  revoking: {
-    defaultMessage: "Revoking key…",
-    id: "WWNAOIsHQ6",
-    description: "Button label while a Hyperlab API key is being revoked",
-  },
-  revokeFailedTitle: {
-    defaultMessage: "The key was not revoked",
-    id: "/APPb1Ohfv",
-    description: "Error title when revoking a Hyperlab API key failed",
   },
   revokeFailedDescription: {
     defaultMessage: "Apps can still use this key. Try again.",
@@ -254,8 +214,8 @@ export const hyperlabKeysMessages = defineMessages({
     description: "Empty state description for Hyperlab API keys for members who cannot create one",
   },
   loadFailed: {
-    defaultMessage: "Hyperlab keys could not be loaded.",
-    id: "8K/fCwgaec",
+    defaultMessage: "Couldn't load Hyperlab keys.",
+    id: "X+oVLgjIpK",
     description: "Error when the list of Hyperlab API keys failed to load",
   },
 });

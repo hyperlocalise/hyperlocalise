@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -44,15 +44,6 @@ const mocks = vi.hoisted(() => ({
   disconnectDelete: vi.fn(),
   sanityPut: vi.fn(),
   projectsGet: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
-  },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -120,8 +111,6 @@ describe("SanityConnectionPanel", () => {
     mocks.sanityPut.mockReset();
     mocks.projectsGet.mockReset();
     mocks.projectsGet.mockResolvedValue({ projects: sanityProjectsFixture });
-    mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     window.location.href = "http://localhost/";
   });
 
@@ -220,7 +209,9 @@ describe("SanityConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.sanityPut).toHaveBeenCalledWith("acme", "sk-sanity-test-token");
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Sanity API token saved.");
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
   });
 
   it.each([
@@ -238,7 +229,7 @@ describe("SanityConnectionPanel", () => {
         message: "go-svc request failed with status 400",
         status: 400,
       }),
-      "Could not save the Sanity API token.",
+      "Couldn't save the Sanity API token",
     ],
   ])("says why a token was not saved (%#)", async (error, message) => {
     mocks.availability = { ...mocks.availability, supportedAuthMethods: ["api_key"] };
@@ -250,7 +241,7 @@ describe("SanityConnectionPanel", () => {
     await user.type(await screen.findByTestId("sanity-api-token-input"), "bad-token");
     await user.click(screen.getByRole("button", { name: "Save token" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(message));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
   });
 
   describe("when connected", () => {
@@ -296,7 +287,9 @@ describe("SanityConnectionPanel", () => {
       renderPanel();
       fireEvent.click(screen.getByRole("button", { name: "Manage" }));
       fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
-      await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Sanity disconnected."));
+      expect(
+        await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+      ).toBeInTheDocument();
       expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "sanity");
     });
 

@@ -19,7 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Button } from "@/components/ui/button";
@@ -130,7 +130,10 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       } catch (error) {
         console.error(error);
         chatDock.requeueMessageFirst(conversationId, next);
-        toast.error(intlRef.current.formatMessage(chatDockMessages.queuedSendFailed));
+        const message = intlRef.current.formatMessage(chatDockMessages.queuedSendFailed);
+        chatDock.setLastError(conversationId, message);
+        // The dock shows it above the message box. A closed dock or another chat can't.
+        if (!chatDock.panelOpen || chatDock.activeTabId !== conversationId) toast.error(message);
       }
     });
 

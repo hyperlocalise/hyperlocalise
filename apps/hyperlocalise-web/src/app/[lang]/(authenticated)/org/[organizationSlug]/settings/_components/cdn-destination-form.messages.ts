@@ -244,8 +244,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Status while a bucket is checked during the creation of a distribution",
   },
   notVerifiedTitle: {
-    defaultMessage: "Could not verify the bucket",
-    id: "BmNjVGpj9d",
+    defaultMessage: "Couldn't verify the bucket",
+    id: "uMQekR4yJi",
     description: "Title of the error when a bucket check failed",
   },
   notSavedTitle: {
@@ -281,8 +281,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Bucket check failure: wrong region",
   },
   reasonUnreachable: {
-    defaultMessage: "We could not reach the storage service. Check the region and the endpoint.",
-    id: "fwbdOSOpZA",
+    defaultMessage: "Couldn't reach the storage service. Check the region and the endpoint.",
+    id: "klgIOaGoVx",
     description: "Bucket check failure: the endpoint did not answer",
   },
   reasonUnknown: {

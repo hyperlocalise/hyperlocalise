@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { runJobChangeEventPump } from "@/lib/job-change-events/job-change-event-pump";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { sweepHeldSourceUploads } from "@/lib/projects/source-review/held-source-uploads";
 import { fromThrowableAsync, isErr } from "@/lib/primitives/result/results";
 import { sweepPendingWorkflowMessages } from "@/lib/visual-workflows/pending-messages";
 import { sweepSourceUploadBatches } from "@/lib/visual-workflows/dispatch/source-batch";
@@ -23,7 +24,7 @@ const logger = createLogger("cron-job-change-events");
 
 /**
  * Every minute: fan job changes out to workflows and webhooks, send due webhook retries, and
- * start the workflow runs of uploads that have gone quiet.
+ * start the workflow runs of uploads that have gone quiet or whose source text was approved.
  */
 export function createJobChangeEventsCronRoutes() {
   return new Hono().get("/", async (c) => {
@@ -62,6 +63,9 @@ export function createJobChangeEventsCronRoutes() {
     // next tick, so it never fails the pump.
     await sweepSourceUploadBatches().catch((error: unknown) => {
       logger.error({ err: error }, "source upload batch sweep failed");
+    });
+    await sweepHeldSourceUploads().catch((error: unknown) => {
+      logger.error({ err: error }, "held source upload sweep failed");
     });
     return c.json({ results }, 200);
   });

@@ -149,41 +149,6 @@ export const integrationsPageContentMessages = defineMessages({
     id: "tSnciLV1cq",
     description: "Tooltip when another TMS provider blocks connecting this one",
   },
-  externalTmsConnectedToast: {
-    defaultMessage: "{displayName} connected",
-    id: "V1BIkH6W+O",
-    description: "Toast after connecting an external TMS provider",
-  },
-  crowdinPatSavedConnectTokenToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin token to continue.",
-    id: "/0FWG2SoFG",
-    description: "Toast after saving Crowdin PAT settings when user token is still required",
-  },
-  settingsSavedToast: {
-    defaultMessage: "{displayName} settings saved",
-    id: "nDPeOs1MH9",
-    description: "Toast after saving TMS OAuth or PAT settings",
-  },
-  crowdinOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin account to continue.",
-    id: "C+9nUAd/Jd",
-    description: "Toast after saving Crowdin OAuth app when user OAuth is still required",
-  },
-  phraseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Phrase account to continue.",
-    id: "C7FCjLc6gc",
-    description: "Toast after saving Phrase OAuth app when user OAuth is still required",
-  },
-  lokaliseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Lokalise account to continue.",
-    id: "4DV7znCLLI",
-    description: "Toast after saving Lokalise OAuth app when user OAuth is still required",
-  },
-  providerDisconnectedToast: {
-    defaultMessage: "Provider disconnected",
-    id: "rO3KPnsZEO",
-    description: "Toast after disconnecting an external TMS provider",
-  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "PJoDNnwjRj",
@@ -201,18 +166,35 @@ export const integrationsPageContentMessages = defineMessages({
   },
   disconnectTmsDialogDescription: {
     defaultMessage:
-      "This removes the saved encrypted provider credentials. Reconnecting this provider will require entering the secret again.",
-    id: "pM8pgX4u47",
+      "Its projects and jobs are no longer shown here, and translations can't be saved to it. Nothing is deleted in {providerName}.",
+    id: "nGvsw1BQXg",
     description: "Description for the external TMS disconnect confirmation dialog",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "wIG4YNHURU",
-    description: "Cancel button in the TMS disconnect confirmation dialog",
+  disconnectTmsDialogWarning: {
+    defaultMessage: "To connect again, you need to sign in or enter the key again.",
+    id: "8vAXyLemcJ",
+    description: "Warning in the external TMS disconnect confirmation dialog",
+  },
+  disconnectTmsConfirm: {
+    defaultMessage: "Disconnect {providerName}",
+    id: "EAFThIrzMi",
+    description: "Button that disconnects the external TMS, in the confirmation dialog",
   },
   contentfulHelpCenterDefaultName: {
     defaultMessage: "Contentful Help Center",
     id: "w9jgu/gyZT",
     description: "Default display name for a new Contentful CMS connection",
+  },
+  saveTmsFailed: {
+    defaultMessage: "Couldn't save the {providerName} connection",
+    id: "dmUksUu2cn",
+    description:
+      "Title of the message shown when saving a connection to a translation management system failed",
+  },
+  disconnectTmsFailed: {
+    defaultMessage: "Couldn't disconnect {providerName}",
+    id: "zitc8jM4LK",
+    description:
+      "Message in the confirm dialog when disconnecting a translation management system failed",
   },
 });

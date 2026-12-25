@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import {
   HoverPreviewNote,
   HoverPreviewRow,
@@ -27,7 +27,8 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { buildIssueDetailHref, issueStatusLabel } from "../issue-detail/issue-detail-utils";
+import { buildIssueDetailHref } from "../issue-detail/issue-detail-utils";
+import { issueStatusLabel } from "@/packages/queries/tracking-queries/issue-labels";
 import { navigationPreviewsMessages as messages } from "./navigation-previews.messages";
 import { PREVIEW_ROW_LIMIT, PREVIEW_STALE_TIME_MS } from "./preview-limits";
 

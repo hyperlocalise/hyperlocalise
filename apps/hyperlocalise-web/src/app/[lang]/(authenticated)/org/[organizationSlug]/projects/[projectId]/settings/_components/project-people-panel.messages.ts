@@ -59,14 +59,9 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "l4STwhw9iJ",
     description: "Description of the dialog that limits the owning team to some languages",
   },
-  owningTeamLanguagesSaved: {
-    defaultMessage: "Owning team languages saved",
-    id: "OiacPJCkyo",
-    description: "Toast after saving the owning team's languages",
-  },
   owningTeamLanguagesSaveFailed: {
-    defaultMessage: "Could not save the owning team's languages.",
-    id: "SFbs3D5J8K",
+    defaultMessage: "Couldn't save the owning team's languages.",
+    id: "t/eHY/AtVQ",
     description: "Error when saving the owning team's languages fails",
   },
   everyoneTitle: {
@@ -101,8 +96,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Column header for the languages someone works on in the project",
   },
   accessPeopleLoadFailed: {
-    defaultMessage: "Could not load everyone with access.",
-    id: "hcipgNeIWb",
+    defaultMessage: "Couldn't load everyone with access.",
+    id: "ZlPf1uETB+",
     description: "Error when the list of everyone with access cannot be loaded",
   },
   sharedWithLabel: {
@@ -121,8 +116,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Button to add a project access grant",
   },
   loadFailed: {
-    defaultMessage: "Could not load who has access.",
-    id: "ZiQG60+7ow",
+    defaultMessage: "Couldn't load who has access.",
+    id: "9Bq1IduK8q",
     description: "Error loading project access grants",
   },
   notManager: {
@@ -156,39 +151,14 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "gYYIf4WakI",
     description: "Remove grant button",
   },
-  removeTitle: {
-    defaultMessage: "Remove access?",
-    id: "8KQdzOyQ3b",
-    description: "Remove grant confirmation title",
-  },
-  removeDescription: {
-    defaultMessage: "{name} will no longer see this project, unless their team owns it.",
-    id: "D5fF6kcZjg",
-    description: "Remove grant confirmation description",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "qz9XeGmw0N",
-    description: "Cancel button",
-  },
-  removed: {
-    defaultMessage: "Access removed",
-    id: "hM8Whu7T/h",
-    description: "Toast after removing a grant",
-  },
   removeFailed: {
-    defaultMessage: "Could not remove access.",
-    id: "0JwMm9z5Xu",
+    defaultMessage: "Couldn't remove access.",
+    id: "KTx6AdIcoS",
     description: "Error removing a grant",
   },
-  saved: {
-    defaultMessage: "Access saved",
-    id: "UJICuo8Z1/",
-    description: "Toast after saving a grant",
-  },
   saveFailed: {
-    defaultMessage: "Could not save access.",
-    id: "0OgCZMd8r/",
+    defaultMessage: "Couldn't save access.",
+    id: "d2qqdHqYv/",
     description: "Error saving a grant",
   },
   dialogTitleCreate: {
@@ -211,30 +181,35 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "B8UieV2icn",
     description: "Label for team or person choice",
   },
-  principalTeam: {
-    defaultMessage: "A team",
-    id: "HkWCFt44Y1",
-    description: "Choice: share with a team",
+  choosePrincipal: {
+    defaultMessage: "Choose a team or a person",
+    id: "FfoAfxWjIz",
+    description: "Shown while nobody is chosen to share a project with, and in the search field",
   },
-  principalPerson: {
-    defaultMessage: "A person",
-    id: "tEPS75ibUx",
-    description: "Choice: share with a person",
+  principalMissing: {
+    defaultMessage: "Choose who to share the project with.",
+    id: "TVG5Ww1ZX0",
+    description: "Error when sharing a project without choosing a team or a person",
   },
-  teamLabel: {
-    defaultMessage: "Team",
-    id: "yHGK9U2Fsk",
-    description: "Team select label",
+  nobodyToShareWith: {
+    defaultMessage: "Everyone has access already.",
+    id: "gtWJq1UO+9",
+    description: "Shown when there is no team or person left to share a project with",
   },
-  personLabel: {
-    defaultMessage: "Person",
-    id: "wEdpL2pbCG",
-    description: "Person select label",
+  teamsHeading: {
+    defaultMessage: "Teams",
+    id: "mb9ToTRQqs",
+    description: "Heading over the teams to share a project with. The people are under People",
   },
-  selectPlaceholder: {
-    defaultMessage: "Choose…",
-    id: "OhuyLfINMz",
-    description: "Select placeholder",
+  allLanguagesNote: {
+    defaultMessage: "All languages, including ones added later",
+    id: "zP0UHE1XDg",
+    description: "Shown while no language is chosen, so a team or person works on all of them",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "JAZIebc4qO",
+    description: "How many languages the owning team works on",
   },
   roleLabel: {
     defaultMessage: "Role on this project",
@@ -251,11 +226,6 @@ export const projectPeoplePanelMessages = defineMessages({
     defaultMessage: "Languages",
     id: "M5uAv1LKH7",
     description: "Grant languages field label",
-  },
-  languagesHint: {
-    defaultMessage: "Leave all unticked for every language, including ones added later.",
-    id: "gtAwiMugZi",
-    description: "Hint under grant languages",
   },
   save: {
     defaultMessage: "Save",
@@ -301,5 +271,42 @@ export const projectPeoplePanelMessages = defineMessages({
     defaultMessage: "Also changes the project's files, jobs and settings.",
     id: "hZxNUdCgFB",
     description: "Grant role manager description",
+  },
+  removedEffect: {
+    defaultMessage: "No longer sees this project, unless their team owns it.",
+    id: "rUPZ9OeT+W",
+    description:
+      "Shown under a team or person after their access to the project was removed, beside an Undo button",
+  },
+  undoRemove: {
+    defaultMessage: "Undo removing {name}",
+    id: "/8ymaaTlYn",
+    description: "Name for screen readers of the Undo button after someone's access was removed",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't give access back",
+    id: "8RSxdjO73E",
+    description: "Title of the failure when undoing the removal of someone's access",
+  },
+  removeOwnTitle: {
+    defaultMessage: "Remove your own access?",
+    id: "iCBAN2Qbrc",
+    description: "Question before people remove their own access to a project",
+  },
+  removeOwnDescription: {
+    defaultMessage:
+      "You no longer see this project, unless your team owns it or you manage the workspace.",
+    id: "iKw1IJq7NE",
+    description: "What happens when people remove their own access to a project",
+  },
+  removeOwnWarning: {
+    defaultMessage: "You can't give yourself access again. Someone else has to.",
+    id: "YWH60ALBOb",
+    description: "Warning before people remove their own access to a project",
+  },
+  removeOwnConfirm: {
+    defaultMessage: "Remove my access",
+    id: "w6zMvvsTK6",
+    description: "Button that removes people's own access to a project",
   },
 });

@@ -26,8 +26,8 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Toast after a Mailchimp push automation run is queued",
   },
   pushFailed: {
-    id: "IKd49tYfPp",
-    defaultMessage: "Could not queue Mailchimp push",
+    id: "E6V6fQtKsf",
+    defaultMessage: "Couldn't start the Mailchimp push",
     description: "Toast when queuing a Mailchimp push automation run fails",
   },
   selectItemsTitle: {
@@ -41,11 +41,6 @@ export const mailchimpPushUiMessages = defineMessages({
       "Choose which mapped campaigns or templates to update with approved translations. This creates or updates draft locale copies and never sends, schedules, or edits the source.",
     description: "Description of the Mailchimp item picker dialog",
   },
-  pushPolicyLabel: {
-    id: "EY3bu6oe+F",
-    defaultMessage: "Push policy",
-    description: "Label for the selected automation Mailchimp overwrite rule",
-  },
   pushPolicyOverwrite: {
     id: "hB5ZTWFDwg",
     defaultMessage: "Overwrite Mailchimp copies when the remote copy is newer.",
@@ -56,30 +51,10 @@ export const mailchimpPushUiMessages = defineMessages({
     defaultMessage: "Keep Mailchimp copies that teammates edited after the last push.",
     description: "Explains the selected automation keeps newer Mailchimp copies",
   },
-  automationLabel: {
-    id: "ZoFvC2Y6/K",
-    defaultMessage: "Automation",
-    description: "Label for choosing which Mailchimp automation to push with",
-  },
-  searchItemsPlaceholder: {
-    id: "DTdpbMkjDX",
-    defaultMessage: "Search items",
-    description: "Placeholder for filtering mapped Mailchimp items",
-  },
   searchItemsLabel: {
     id: "+VUamUeb+A",
     defaultMessage: "Search items",
     description: "Accessible label for the Mailchimp item search field",
-  },
-  selectAllItems: {
-    id: "TPurI7fr5b",
-    defaultMessage: "Select all",
-    description: "Select every mapped Mailchimp item in the push dialog",
-  },
-  clearItemSelection: {
-    id: "P+L9qIX8Rd",
-    defaultMessage: "Clear",
-    description: "Clear the Mailchimp item selection",
   },
   loadingItems: {
     id: "eR+n3IPBGs",
@@ -87,8 +62,8 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Shown while mapped Mailchimp items load",
   },
   loadItemsError: {
-    id: "6/Rw622IOT",
-    defaultMessage: "Could not load items",
+    id: "77D+SbQApJ",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped Mailchimp items fail to load",
   },
   noItems: {
@@ -100,16 +75,6 @@ export const mailchimpPushUiMessages = defineMessages({
     id: "B0/2ASstHC",
     defaultMessage: "No matching items",
     description: "Empty state when item search matches nothing",
-  },
-  lastPushFailed: {
-    id: "3zToCXkiyk",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous Mailchimp push for this item failed",
-  },
-  cancelItemSelection: {
-    id: "0MlVUFY5rP",
-    defaultMessage: "Cancel",
-    description: "Cancel the Mailchimp item picker",
   },
   pushSelectedItems: {
     id: "WLGzcjbMSX",

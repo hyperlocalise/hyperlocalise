@@ -17,11 +17,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { projectOverviewHeaderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-header.messages";
 import { projectOverviewLanguagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { branchNotFoundMessages } from "@/packages/projects/managing-branches/branch-not-found.messages";
 import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -155,7 +157,7 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
   await chooseFileAction(page, SOURCE_PATH, projectFileTreeContextMenuMessages.importTranslations);
   const dialog = page.getByRole("dialog", { name: uiText(importTranslationsDialogMessages.title) });
   const file = jsonFile(`${TARGET_LOCALE}.json`, entries);
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: file.name,
     mimeType: file.mimeType,
     buffer: Buffer.from(file.content),
@@ -289,11 +291,13 @@ describe("everyday file work on a version branch", () => {
       await openFilesPage(page, project, SOURCE_PATH, BRANCH);
       await chooseFileAction(page, SOURCE_PATH, projectFileTreeContextMenuMessages.moveFile);
       const moveDialog = page.getByRole("dialog", {
-        name: uiPattern(projectFileMoveDialogMessages.title),
+        name: uiPattern(fileMoveDialogMessages.title),
       });
-      await moveDialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(movedPath);
       await moveDialog
-        .getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) })
+        .getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) })
+        .fill(movedPath);
+      await moveDialog
+        .getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) })
         .click();
       await moveDialog.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "visible", timeout: 30_000 });
@@ -309,9 +313,7 @@ describe("everyday file work on a version branch", () => {
       await openFilesPage(page, project, movedPath, BRANCH);
       await chooseFileAction(page, movedPath, projectFileTreeContextMenuMessages.deleteFile);
       const confirm = page.getByRole("alertdialog");
-      await confirm
-        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) })
-        .click();
+      await confirm.getByRole("button", { name: uiText(fileDeleteDialogMessages.confirm) }).click();
       await confirm.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "hidden", timeout: 30_000 });
       expect(await readBranchFilePaths(projectId, BRANCH)).toEqual([]);
@@ -422,15 +424,13 @@ describe("everyday file work on a version branch", () => {
 
       await gotoFilesPage(page, project, missing);
       await page
-        .getByText(uiText(projectFilesPageContentMessages.branchNotFoundTitle), { exact: true })
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundTitle), { exact: true })
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.branchNotFoundDescription, { branch: missing }),
-        )
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundDescription, { branch: missing }))
         .waitFor({ state: "visible" });
       for (const action of [
-        projectFilesPageContentMessages.addFiles,
+        addFilesButtonMessages.addFiles,
         projectFilesPageContentMessages.importTranslations,
       ]) {
         expect(await page.getByRole("button", { name: uiText(action), exact: true }).count()).toBe(
@@ -442,7 +442,7 @@ describe("everyday file work on a version branch", () => {
 
       await page
         .getByRole("button", {
-          name: uiText(projectFilesPageContentMessages.viewDefaultBranch, { branch: MAIN }),
+          name: uiText(branchNotFoundMessages.viewDefaultBranch, { branch: MAIN }),
           exact: true,
         })
         .click();

@@ -301,6 +301,44 @@ describe("IssueNotificationEmailService", () => {
     }
   });
 
+  it("sends the other digests when one person's fails", async () => {
+    // More people than are handled at once, so some come after the one that fails.
+    const recipients: string[] = [];
+    for (let index = 0; index < 7; index += 1) {
+      const { notification, assigneeUserId } = await createAssignedNotification();
+      await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+        emailEnabled: true,
+        emailFormat: "digest",
+      });
+      const age = ISSUE_NOTIFICATION_DIGEST_MIN_AGE_MS + (10 - index) * 1000;
+      await db
+        .update(schema.issueNotifications)
+        .set({ createdAt: new Date(Date.now() - age), emailedAt: null, readAt: null })
+        .where(eq(schema.issueNotifications.id, notification!.id));
+      recipients.push(assigneeUserId);
+    }
+    const [failing, ...others] = recipients;
+    enqueueMock.mockClear();
+    const getForUser = userNotificationPreferencesService.getForUser.bind(
+      userNotificationPreferencesService,
+    );
+    const preferenceSpy = vi
+      .spyOn(userNotificationPreferencesService, "getForUser")
+      .mockImplementation(async (userId, database) => {
+        if (userId === failing) throw new Error("connection lost");
+        return getForUser(userId, database);
+      });
+    try {
+      const results = await emailService.runDigestTick();
+      expect(results.recipientsFailed).toBe(1);
+      const emailed = enqueueMock.mock.calls.map(([email]) => email.recipientUserId);
+      expect(emailed).toEqual(expect.arrayContaining(others));
+      expect(emailed).not.toContain(failing);
+    } finally {
+      preferenceSpy.mockRestore();
+    }
+  });
+
   it("suppresses email and skips enqueue when recipient lacks project access", async () => {
     const { notification, assigneeUserId, project } = await createAssignedNotification();
     expect(notification).toBeTruthy();

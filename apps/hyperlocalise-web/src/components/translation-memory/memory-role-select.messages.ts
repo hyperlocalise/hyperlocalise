@@ -20,6 +20,12 @@ export const memoryRoleSelectMessages = defineMessages({
     id: "OQp0/K/Yqh",
     description: "Accessible label of the picker that sets how a project uses a translation memory",
   },
+  roleOf: {
+    defaultMessage: "Role of {name}",
+    id: "zgU+XEb+y7",
+    description:
+      "Accessible label of the picker that sets how a project uses the translation memory with this name",
+  },
   working: {
     defaultMessage: "Working",
     id: "sVWvXVSmA/",

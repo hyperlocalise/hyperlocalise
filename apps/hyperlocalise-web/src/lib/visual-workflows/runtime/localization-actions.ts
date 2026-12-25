@@ -23,15 +23,15 @@ import { db, schema } from "@/lib/database/client";
 import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaEstimationSummary,
   TranslationQaGlossaryTerm,
   TranslationQaScanScope,
 } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 import type { WorkflowTaskAudienceEntry } from "@/lib/projects/jobs/create-workflow-task-job";

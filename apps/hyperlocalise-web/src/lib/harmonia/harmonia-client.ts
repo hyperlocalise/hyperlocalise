@@ -22,6 +22,7 @@ import {
   applyDelta,
   applyRecord,
   confirmedVersion,
+  bringsTermsBack,
   emptyCache,
   isStored,
   overlay,
@@ -670,9 +671,9 @@ export class HarmoniaClient {
       sub.cache = { ...sub.snapshot, cursor: body.value.cursor };
       sub.snapshot = emptyCache();
       this.synced(sub);
-    } else if (body.case === "reset") {
+    } else if (body.case === "reset" || bringsTermsBack(sub.cache, body.value)) {
       // Keep showing the old rows until the new snapshot replaces them. The stored copy keeps its
-      // own cursor, which the server refuses again if this page closes first.
+      // own cursor, which leads here again if this page closes first.
       sub.cache = { ...sub.cache, cursor: "" };
       this.lost(sub);
       this.resubscribe(sub);

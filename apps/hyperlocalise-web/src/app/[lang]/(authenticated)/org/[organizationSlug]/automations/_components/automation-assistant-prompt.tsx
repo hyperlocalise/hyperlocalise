@@ -12,60 +12,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowUpIcon } from "@phosphor-icons/react";
-import { useState, type Ref } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import type { ComponentProps } from "react";
 
 import { AUTOMATION_ASSISTANT_TEXT_MAX_CHARS } from "@/api/routes/workspace-automation/automation-assistant.schema";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  PromptInputSubmit,
-  PromptInputTextarea,
-} from "@/packages/chatting-with-ai/prompt-input";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
-import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
+import {
+  AssistantPrompt,
+  AssistantPromptUpgrade,
+} from "@/packages/automations/asking-the-assistant/assistant-prompt";
 
-import { automationAssistantPromptMessages } from "./automation-assistant-prompt.messages";
-
-/**
- * The box where a person describes the automation they want the assistant to set up. A plan
- * without AI features gets an upgrade notice in its place.
- */
+/** The assistant's box, with a notice in its place where the workspace can't use AI. */
 export function AutomationAssistantPrompt({
   aiFeaturesStatus,
-  inputRef,
-  onSubmitPrompt,
   organizationSlug,
   pending = false,
-  label,
-  placeholder,
-  submitLabel,
-  compact = false,
-}: {
+  ...prompt
+}: Omit<ComponentProps<typeof AssistantPrompt>, "disabled" | "maxLength"> & {
   aiFeaturesStatus: AiFeaturesAccessStatus;
-  inputRef?: Ref<HTMLTextAreaElement>;
-  onSubmitPrompt: (text: string) => void;
   organizationSlug: string;
   /** The request was sent and the setup page is opening. */
   pending?: boolean;
-  /** Wording for a place other than the automations page, where the box starts a setup. */
-  label?: string;
-  placeholder?: string;
-  submitLabel?: string;
-  /** A shorter box, for the panel beside the form. */
-  compact?: boolean;
 }) {
-  const intl = useIntl();
-  const [prompt, setPrompt] = useState("");
-  const submitText =
-    submitLabel ?? intl.formatMessage(automationAssistantPromptMessages.submitPrompt);
-  const disabled = aiFeaturesStatus !== "allowed" || pending;
-
   if (aiFeaturesStatus === "switched_off") {
     return (
       <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="2u">
@@ -73,67 +43,16 @@ export function AutomationAssistantPrompt({
       </Box>
     );
   }
-
   if (aiFeaturesStatus === "denied") {
     return (
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignY="start"
-        spacing="1.5u"
-        borderRadius="panel"
-        border="standard"
-        background="muted"
-        paddingX="2u"
-        paddingY="2u"
-        textSize="small"
-      >
-        <Text tone="subtle" size="inherit">
-          <FormattedMessage {...automationAssistantPromptMessages.aiFeaturesRequired} />
-        </Text>
-        <UpgradePlanButton organizationSlug={organizationSlug} />
-      </Box>
+      <AssistantPromptUpgrade action={<UpgradePlanButton organizationSlug={organizationSlug} />} />
     );
   }
-
   return (
-    <PromptInput
-      onSubmit={({ text }) => {
-        const trimmed = text.trim();
-        if (trimmed && !disabled) {
-          onSubmitPrompt(trimmed);
-          // The box empties itself once sent; this keeps the send button in step with it.
-          setPrompt("");
-        }
-      }}
-    >
-      <PromptInputBody>
-        <PromptInputTextarea
-          ref={inputRef}
-          aria-label={label ?? intl.formatMessage(automationAssistantPromptMessages.promptLabel)}
-          disabled={disabled}
-          maxLength={AUTOMATION_ASSISTANT_TEXT_MAX_CHARS}
-          onChange={(event) => setPrompt(event.currentTarget.value)}
-          minHeight={compact ? "small" : "medium"}
-          maxHeight="large"
-          placeholder={
-            placeholder ?? intl.formatMessage(automationAssistantPromptMessages.promptPlaceholder)
-          }
-          rows={compact ? 2 : 3}
-        />
-      </PromptInputBody>
-      <PromptInputFooter>
-        <Box pushToEnd>
-          <PromptInputSubmit
-            size="sm"
-            aria-label={submitText}
-            disabled={disabled || !prompt.trim()}
-          >
-            <ArrowUpIcon />
-            {submitText}
-          </PromptInputSubmit>
-        </Box>
-      </PromptInputFooter>
-    </PromptInput>
+    <AssistantPrompt
+      {...prompt}
+      disabled={aiFeaturesStatus !== "allowed" || pending}
+      maxLength={AUTOMATION_ASSISTANT_TEXT_MAX_CHARS}
+    />
   );
 }

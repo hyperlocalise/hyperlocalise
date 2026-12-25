@@ -20,7 +20,7 @@ import {
   readCatQueueSelectionModePreference,
   writeCatQueueSelectionModePreference,
 } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
-import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorRowSelectGesture = "toggle" | "range";
 
@@ -317,6 +317,16 @@ export class ContentEditorQueueStore {
 
       const { isLocked: _ignored, ...rest } = existing;
       this.segmentMeta.set(segmentId, rest);
+    }
+  }
+
+  setSourceApproved(segmentIds: string[]) {
+    for (const segmentId of segmentIds) {
+      const existing = this.segmentMeta.get(segmentId);
+      if (existing?.sourceReviewPending) {
+        const { sourceReviewPending: _ignored, ...rest } = existing;
+        this.segmentMeta.set(segmentId, rest);
+      }
     }
   }
 

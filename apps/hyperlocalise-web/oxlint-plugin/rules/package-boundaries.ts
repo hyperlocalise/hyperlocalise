@@ -26,18 +26,91 @@ const FEATURE_NAME = /^[a-z]+ing(-[a-z0-9]+)*$/;
 const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
-  /^src\/hooks\/use-(is-mac|mobile)$/,
+  /^src\/components\/workspace-list-header(\.messages)?$/,
+  // Logos of the products we connect to.
+  /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  /^src\/components\/settings\/settings-(item|section)$/,
+  // A command to copy, which uses only the design system.
+  /^src\/components\/ai-elements\/snippet$/,
+  /^src\/components\/role-icons\/role-icons$/,
+  /^src\/components\/locale-menu\//,
+  /^src\/components\/projects-menu\//,
+  /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
+  /^src\/lib\/markdown\/strip-markdown$/,
+  // Reads and writes the rows of a CSV file.
+  /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
+  // The agent's name in comments, and the icons that a field of a query can have.
+  /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
+  // Whether the text of an uploaded file has been read, which imports no app code.
+  /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What the short code of a project, such as WEB in WEB-12, can be.
+  /^src\/lib\/projects\/issue-identifier\/project-issue-identifier$/,
+  // What the settings of a file can be: import filters and the rules that split strings.
+  /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
+  /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,
+  // What a file with translations says about itself, read in the browser.
+  /^src\/lib\/projects\/files\/bilingual-file-inspection$/,
+  // What a translation import may replace, and how it went.
+  /^src\/lib\/projects\/files\/translation-file-import-state-schema$/,
+  // The locales of a pseudo-translation, which import no app code.
+  /^src\/lib\/projects\/files\/pseudo-translation$/,
+  // Which locales there are, and their names.
+  /^src\/lib\/i18n\/locales$/,
+  // What counts as a dictionary word, by the same rules as go-svc.
+  /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
+  // What a glossary term can be: its status, part of speech, gender and type.
+  /^src\/lib\/glossary\/glossary-term-properties$/,
+  // The name of the team every workspace starts with.
+  /^src\/lib\/teams\/default-workspace-team-constants$/,
+  // Which term names a glossary concept, by the same rules as the server.
+  /^src\/lib\/glossary\/glossary-primary-term$/,
+  // Names of languages, days and how long ago something was, which the design system uses too.
+  /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
+  // The placeholder syntax of a file and how to find placeholders, which import no app code.
+  /^src\/lib\/i18n\/(message-format|interpolation-placeholders|placeholder-patterns)$/,
+  // The states of reading an uploaded file.
+  /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What an edit of an image, its text and a video consists of, shared with the server.
+  /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
+  // The extra parts of an assistant's message, such as a question with options, as the server sends them.
+  /^src\/lib\/agent-contracts\/inbox-chat-message$/,
+  // How close a memory match is, by the same rules as the server.
+  /^src\/lib\/translation\/memory-match-score$/,
+  // What a string's preview shows: a captured page, a video's captions or an animation.
+  /^src\/lib\/visual-context\/(html-preview-(bundle|captures|document|layout|text)|preview-bundle-manifest|video-captions)$/,
+  /^src\/lib\/translation\/lottie\/lottie-document$/,
+  // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
+  /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
+  // Which locale an app gets from a release, by the same rules as our SDKs, and where our CDN is.
+  /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
+  // What changed between two versions of a text.
+  /^src\/components\/content-editor\/activity-log\/content-editor-revision-diff-text$/,
+  /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */
 const APP_LIBRARIES = /^(next|@tanstack\/react-query|hono)(\/|$)/;
 
-/** Splits a path in src/packages into the package's name and the path inside it. */
+/** Names that say nothing about what is inside. */
+const VAGUE_AREAS = new Set([
+  "common",
+  "components",
+  "features",
+  "helpers",
+  "misc",
+  "shared",
+  "utils",
+]);
+
+/**
+ * Splits a path in src/packages into its area, such as `jobs`, the package's name with the area in
+ * front, such as `jobs/tracking-jobs`, and the path inside the package.
+ */
 function packagePath(path: string) {
   if (!path.startsWith(PACKAGES)) return null;
-  const [name = "", ...inside] = path.slice(PACKAGES.length).split("/");
-  return { name, inside };
+  const [area = "", feature = "", ...inside] = path.slice(PACKAGES.length).split("/");
+  return { area, feature, name: `${area}/${feature}`, inside };
 }
 
 export default defineRule({
@@ -93,9 +166,16 @@ export default defineRule({
     return {
       Program(node) {
         // A file straight in src/packages belongs to no package.
-        if (!own || own.inside.length === 0) return;
+        if (!own || !own.feature) return;
+        if (own.inside.length === 0 || FEATURE_NAME.test(own.area) || VAGUE_AREAS.has(own.area)) {
+          context.report({
+            node,
+            message: `Put a package in the folder of its area, named after what it is about, such as ${PACKAGES}jobs/tracking-jobs.`,
+          });
+          return;
+        }
         const folders = own.inside.slice(0, -1);
-        const badName = [own.name, ...folders.filter((name) => name !== "store")].find(
+        const badName = [own.feature, ...folders.filter((name) => name !== "store")].find(
           (name) => !FEATURE_NAME.test(name),
         );
         if (badName) {

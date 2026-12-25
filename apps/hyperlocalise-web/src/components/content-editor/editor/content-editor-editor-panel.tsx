@@ -12,11 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -123,6 +127,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   showKeyboardHints = false,
 }: ContentEditorEditorPanelProps) {
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
@@ -137,7 +142,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   // them, where a computation over `segment` itself is cached on its identity and goes stale.
   const targetText = segment.targetText;
   const targetAssetUrl = isAssetEditorSegment(segment) ? segment.targetAssetUrl : undefined;
-  const isSegmentLocked = Boolean(segment.isLocked);
+  const isSegmentLocked = isContentEditorSegmentReadOnly(segment);
   const actionState = (() => {
     const isActionBlocked = isApproving || isSavingDraft || isSegmentTargetLoading || isImageBusy;
     const hasTargetText = Boolean(targetAssetUrl) || targetText.trim().length > 0;
@@ -236,6 +241,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               <ContentEditorEditorSourceSection
                 sourceText={segment.sourceText}
                 targetText={segment.targetText}
+                translations={translationsToCompare}
                 sourceLocale={segment.sourceLocale}
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
@@ -305,6 +311,11 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                 />
               </ContentEditorGroupVariantsGate>
             )}
+            <ContentEditorStringFailure
+              segmentId={segment.id}
+              targetLocale={segment.targetLocale}
+              formatChecks={formatChecks}
+            />
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
@@ -350,7 +361,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               resetKeys={sectionResetKeys}
             >
               <ContentEditorEditorFormatChecksSection
-                formatChecks={formatChecks}
+                formatChecks={withoutSaveFailureChecks(formatChecks)}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}

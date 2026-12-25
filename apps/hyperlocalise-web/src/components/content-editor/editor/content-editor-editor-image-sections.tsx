@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
 import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -25,12 +26,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
+import { Language } from "@/components/ui/language";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorImagePreview } from "./content-editor-image-preview";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 
 function isImageMode(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -75,7 +77,7 @@ export const ContentEditorEditorImageSourceSection = observer(
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
-              values={{ locale: segment.sourceLocale }}
+              values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
             />
           </Title>
         </Rows>
@@ -88,7 +90,7 @@ export const ContentEditorEditorImageSourceSection = observer(
           />
         ) : (
           <p className="break-all text-pretty text-base leading-relaxed text-foreground lg:text-lg">
-            {segment.sourceText}
+            <MessageText text={segment.sourceText} />
           </p>
         )}
 
@@ -177,7 +179,7 @@ export const ContentEditorEditorImageTargetSection = observer(
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
-            values={{ locale: segment.targetLocale }}
+            values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
 

@@ -15,10 +15,12 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
+import { waitForDone } from "./done-mark";
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
@@ -86,8 +88,5 @@ export function saveLocalesButton(page: Page) {
 
 /** Waits for the message that the locales are saved. Until then, leaving the page asks first. */
 export async function waitForLocalesSaved(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectSettingsPageContentMessages.localesSaved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }

@@ -16,22 +16,16 @@ import { useRef, useState } from "react";
 import { DatabaseIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -48,6 +42,9 @@ import { List, ListItem } from "@/components/ui/list";
 
 import { projectTranslationMemoriesMessages as messages } from "./project-translation-memories-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+
+/** Where a promotion shows its count, apart from "Saved" beside the memory's name. */
+const promotedPlace = (memoryId: string) => `promoted:${memoryId}`;
 
 export function projectTranslationMemoriesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-translation-memories", organizationSlug, projectId];
@@ -68,6 +65,7 @@ export function ProjectTranslationMemoriesPanel({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const queryKey = projectTranslationMemoriesQueryKey(organizationSlug, projectId);
@@ -99,7 +97,9 @@ export function ProjectTranslationMemoriesPanel({
     },
   });
 
+  const done = useDoneMark();
   const updateAttachment = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       memoryId: string;
       role?: MemoryAttachmentRole;
@@ -118,17 +118,19 @@ export function ProjectTranslationMemoriesPanel({
         });
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, { memoryId }) => {
       await queryClient.invalidateQueries({ queryKey });
-      toast.success(intl.formatMessage(messages.updated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), memoryId);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.updateFailed), error),
   });
 
   // `isPending` reaches the button a moment after the click, so a double click would send the
   // promotion, and record it in the activity log, twice.
   const isPromoting = useRef(false);
+  const promoteFailure = useFailureNotice();
   const promote = useMutation({
+    onMutate: promoteFailure.clear,
     mutationFn: async (memoryId: string) => {
       try {
         return await goSvcClient.memory.entries.promoteFromProject(organizationSlug, memoryId, {
@@ -140,12 +142,15 @@ export function ProjectTranslationMemoriesPanel({
         });
       }
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, memoryId) => {
       setPromoteTarget(null);
       await queryClient.invalidateQueries({ queryKey });
-      toast.success(intl.formatMessage(messages.promoted, { count: result.promoted }));
+      done.show(
+        intl.formatMessage(messages.promoted, { count: result.promoted }),
+        promotedPlace(memoryId),
+      );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => promoteFailure.show(intl.formatMessage(messages.promoteFailed), error),
     onSettled: () => {
       isPromoting.current = false;
     },
@@ -230,6 +235,7 @@ export function ProjectTranslationMemoriesPanel({
                           <FormattedMessage {...messages.external} />
                         </Badge>
                       ) : null}
+                      {done.markAt(attachment.memoryId)}
                     </Row>
                     <Row
                       spacing="1.5u"
@@ -267,6 +273,9 @@ export function ProjectTranslationMemoriesPanel({
                       />
                     </Row>
                   </Row>
+                  {updateAttachment.variables?.memoryId === attachment.memoryId
+                    ? failure.notice
+                    : null}
                   {attachment.role === "master" && pending !== null ? (
                     <Row
                       spacing="1.5u"
@@ -279,17 +288,26 @@ export function ProjectTranslationMemoriesPanel({
                       <TypographyP size="small" tone="subtle" numeric="tabular">
                         <FormattedMessage {...messages.pendingCount} values={{ count: pending }} />
                       </TypographyP>
-                      {canManage ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={pending === 0 || promote.isPending}
-                          onClick={() => setPromoteTarget(attachment)}
-                        >
-                          <FormattedMessage {...messages.promoteNow} />
-                        </Button>
-                      ) : null}
+                      <Row
+                        spacing="1.5u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        {done.markAt(promotedPlace(attachment.memoryId))}
+                        {canManage ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pending === 0 || promote.isPending}
+                            onClick={() => setPromoteTarget(attachment)}
+                          >
+                            <FormattedMessage {...messages.promoteNow} />
+                          </Button>
+                        ) : null}
+                      </Row>
                     </Row>
                   ) : null}
                 </Box>
@@ -299,68 +317,57 @@ export function ProjectTranslationMemoriesPanel({
         </List>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={promoteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !promote.isPending) setPromoteTarget(null);
+          if (open) return;
+          setPromoteTarget(null);
+          promoteFailure.clear();
+        }}
+        title={
+          <FormattedMessage
+            {...messages.promoteTitle}
+            values={{ memoryName: promoteTarget?.memoryName ?? "" }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...messages.promoteDescription}
+            values={{
+              count: promoteTarget?.pendingPromotionCount ?? 0,
+              memoryName: promoteTarget?.memoryName ?? "",
+            }}
+          />
+        }
+        warning={
+          otherProjects > 0 ? (
+            <FormattedMessage
+              {...messages.promoteSharedWarning}
+              values={{ count: otherProjects }}
+            />
+          ) : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.promoteNow} />}
+        // Wait for the shared-project check, so the warning is seen before confirming.
+        confirmDisabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
+        pending={promote.isPending}
+        failure={promoteFailure.notice}
+        onConfirm={() => {
+          if (!promoteTarget || isPromoting.current) return;
+          isPromoting.current = true;
+          promote.mutate(promoteTarget.memoryId);
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.promoteTitle}
-                values={{ memoryName: promoteTarget?.memoryName ?? "" }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.promoteDescription}
-                values={{
-                  count: promoteTarget?.pendingPromotionCount ?? 0,
-                  memoryName: promoteTarget?.memoryName ?? "",
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {sharedProjectsQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={<FormattedMessage {...messages.sharedProjectsError} />}
-              onRetry={() => void sharedProjectsQuery.refetch()}
-              retrying={sharedProjectsQuery.isFetching}
-            />
-          ) : null}
-          {otherProjects > 0 ? (
-            <Alert intent="warning" announce="static">
-              <AlertDescription>
-                <FormattedMessage
-                  {...messages.promoteSharedWarning}
-                  values={{ count: otherProjects }}
-                />
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={promote.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              pending={promote.isPending || sharedProjectsQuery.isPending}
-              // Wait for the shared-project check, so the warning is seen before confirming.
-              disabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
-              onClick={() => {
-                if (!promoteTarget || isPromoting.current) return;
-                isPromoting.current = true;
-                promote.mutate(promoteTarget.memoryId);
-              }}
-            >
-              <FormattedMessage {...messages.promoteNow} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {sharedProjectsQuery.isError ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.sharedProjectsError} />}
+            onRetry={() => void sharedProjectsQuery.refetch()}
+            retrying={sharedProjectsQuery.isFetching}
+          />
+        ) : null}
+      </ConfirmDialog>
     </Box>
   );
 }

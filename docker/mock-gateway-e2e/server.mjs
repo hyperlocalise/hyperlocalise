@@ -19,18 +19,25 @@
 //   is optional.
 // - POST /dns { host, txt, address }: the TXT records of a name below WEBSITE_DOMAIN, and an address
 //   other than this gateway's. Both are optional, and replace what the name had.
+// - GET /ca.pem: the CA certificate, for a program outside the stack to trust.
+//
+// A program outside the stack, such as the `hl` that a test runs, reaches the same services through
+// the HTTPS proxy on 4071 (HTTPS_PROXY). It leads to the hosts in ROUTES and to the AI providers of
+// ai-mock, which has a CA certificate of its own. Any other host gets 403.
 import { copyFileSync, readFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
+import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
 import { pipeline } from "node:stream";
 
 import { startDns } from "./dns.mjs";
-import { ROUTES, WEBSITE_DOMAIN, WEBSITE_MOCK } from "./routes.mjs";
+import { AI_PROVIDER_HOSTS, AI_PROVIDER_MOCK, ROUTES, WEBSITE_DOMAIN, WEBSITE_MOCK } from "./routes.mjs";
 
 const SERVICE_PORT = 443;
 const CONTROL_PORT = 4070;
+const PROXY_PORT = 4071;
 const CERT_DIR = "/app/certs";
 /** Older requests are forgotten, so a long run does not fill the memory. */
 const MAX_RECORDED_REQUESTS = 10_000;
@@ -153,6 +160,38 @@ function handleService(req, res) {
   req.pipe(upstream);
 }
 
+/** Where the proxy leads a host, as "name:port": this gateway, ai-mock or nowhere. */
+function proxyTarget(target) {
+  const { hostname, port } = new URL(`https://${target}`);
+  if (port) {
+    return null; // Not 443.
+  }
+  if (AI_PROVIDER_HOSTS.includes(hostname)) {
+    return AI_PROVIDER_MOCK;
+  }
+  return Object.hasOwn(ROUTES, hostname) ? { host: "127.0.0.1", port: SERVICE_PORT } : null;
+}
+
+/** Joins a client of the proxy to the host it asked for. The TLS connection goes through it. */
+function handleConnect(req, client, head) {
+  client.on("error", () => {});
+  const target = proxyTarget(req.url);
+  if (!target) {
+    console.error(`mock-gateway: the proxy refused ${req.url}, which has no mock`);
+    client.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+    return;
+  }
+  const upstream = connect(target, () => {
+    client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+    upstream.write(head);
+    pipeline(client, upstream, client, () => {});
+  });
+  upstream.on("error", (error) => {
+    console.error(`mock-gateway: no connection to ${req.url}: ${error.message}`);
+    client.destroy();
+  });
+}
+
 async function readJson(req) {
   const chunks = [];
   for await (const chunk of req) {
@@ -165,6 +204,11 @@ async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
     sendJson(res, 200, { ok: true });
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/ca.pem") {
+    res.writeHead(200, { "content-type": "application/x-pem-file" });
+    res.end(readFileSync(`${CERT_DIR}/ca.pem`));
     return;
   }
   if (req.method === "GET" && url.pathname === "/requests") {
@@ -198,7 +242,11 @@ await assertHostsLeadHere();
 // The CA certificate goes to the shared volume, for the other services to trust.
 copyFileSync(`${CERT_DIR}/ca.pem`, "/ca/ca.pem");
 
+const proxy = createHttpServer((_req, res) => sendJson(res, 405, { error: "connect_only" }));
+proxy.on("connect", handleConnect);
+
 const servers = [
+  [proxy, PROXY_PORT],
   [
     createHttpsServer(
       {

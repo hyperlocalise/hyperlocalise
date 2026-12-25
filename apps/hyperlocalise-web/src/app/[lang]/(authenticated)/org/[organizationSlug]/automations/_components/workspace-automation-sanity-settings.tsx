@@ -15,7 +15,7 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,6 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { LanguageFlag } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
@@ -53,7 +54,6 @@ import type {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
-import type { SanityExistingTranslationPolicy } from "@/lib/sanity/existing-translation-policy";
 import {
   filterTranslatableSanityDocumentTypes,
   isSanityDocumentTypeLocalizable,
@@ -67,6 +67,8 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { pickSanitySourceLocale, resolveSanityLocaleKey } from "@/lib/sanity/sanity-locale";
 import type { SanityDocumentTypeSummary, SanityLocaleSource } from "@/lib/sanity/types";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const DEFAULT_SANITY_LOCALE_CATALOG = {
@@ -77,15 +79,6 @@ const DEFAULT_SANITY_LOCALE_CATALOG = {
 
 const SANITY_LOCALE_TAG_FIELD_SUGGESTIONS = ["tag", "code", "id"] as const;
 const SANITY_LOCALE_TITLE_FIELD_SUGGESTIONS = ["name", "title", "label"] as const;
-
-const SANITY_EXISTING_TRANSLATION_POLICY_LABELS: Record<
-  SanityExistingTranslationPolicy,
-  MessageDescriptor
-> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
 
 function uniqueLocales(values: Array<string | null | undefined>): string[] {
   const locales: string[] = [];
@@ -886,6 +879,7 @@ export function WorkspaceAutomationSanitySettings({
                         paddingY="0.25u"
                         textSize="xsmall"
                       >
+                        <LanguageFlag locale={entry.tag} />{" "}
                         {formatSanityLocaleLabel(intl, entry.tag, localeTitleByTag)}
                       </Box>
                     ))}
@@ -1113,6 +1107,7 @@ export function WorkspaceAutomationSanitySettings({
                 value={locale}
                 label={formatSanityLocaleLabel(intl, locale, localeTitleByTag)}
               >
+                <LanguageFlag locale={locale} />
                 {formatSanityLocaleLabel(intl, locale, localeTitleByTag)}
               </SelectItem>
             ))}
@@ -1188,40 +1183,12 @@ export function WorkspaceAutomationSanitySettings({
         <FormattedMessage {...connectorSettingsMessages.overwriteSanityDrafts} />
       </label>
 
-      <Rows spacing="1u">
-        <Label htmlFor="sanity-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingSanityTranslations} />
-        </Label>
-        <Select
-          value={form.sanityExistingTranslationPolicy}
-          onValueChange={(sanityExistingTranslationPolicy) =>
-            onChange({
-              ...form,
-              sanityExistingTranslationPolicy:
-                sanityExistingTranslationPolicy as SanityExistingTranslationPolicy,
-            })
-          }
-        >
-          <SelectTrigger id="sanity-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                SANITY_EXISTING_TRANSLATION_POLICY_LABELS[form.sanityExistingTranslationPolicy],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.keys(
-                SANITY_EXISTING_TRANSLATION_POLICY_LABELS,
-              ) as SanityExistingTranslationPolicy[]
-            ).map((policy) => (
-              <SelectItem key={policy} value={policy}>
-                {intl.formatMessage(SANITY_EXISTING_TRANSLATION_POLICY_LABELS[policy])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Rows>
+      <ExistingTranslationsField
+        id="sanity-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingSanityTranslations} />}
+        value={form.sanityExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, sanityExistingTranslationPolicy: policy })}
+      />
     </Box>
   );
 }

@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -35,15 +35,6 @@ const mocks = vi.hoisted(() => ({
   settings: vi.fn(),
   saveSettings: vi.fn(),
   disconnectDelete: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
-  },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -95,8 +86,6 @@ describe("BrazeConnectionPanel", () => {
     mocks.settings.mockReset();
     mocks.saveSettings.mockReset();
     mocks.disconnectDelete.mockReset();
-    mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     mocks.settings.mockResolvedValue({
       settings: { restEndpoint: "iad-03", apiKeyLast4: "abcd" },
     });
@@ -168,9 +157,9 @@ describe("BrazeConnectionPanel", () => {
         secret: "braze-rest-key",
       });
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Braze connection saved.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
   });
 
   it("shows an empty state when the pasted cluster does not match", async () => {
@@ -227,7 +216,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "Braze rejected this API key for that REST cluster. Check both and try again.",
       );
     });
@@ -252,7 +241,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "This API key is missing Braze permissions: content_blocks.list. Add them in Settings → APIs and Identifiers, then save again.",
       );
     });
@@ -274,9 +263,9 @@ describe("BrazeConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "braze");
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Braze disconnected.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
   });
 
   it("shows its own message when go-svc cannot be reached", async () => {
@@ -292,9 +281,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: "key" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        brazeConnectionPanelMessages.saveFailed.defaultMessage,
-      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the Braze connection");
     });
   });
 

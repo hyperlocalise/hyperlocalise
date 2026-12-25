@@ -13,22 +13,23 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { PlusIcon, UserFocusIcon, XIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  PlusIcon,
+  ProhibitIcon,
+  TranslateIcon,
+  UserFocusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { PersonIcon } from "@/components/ui/app-icons";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { LanguageFlag } from "@/components/ui/language";
+import { OptionInput, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { Input } from "@/components/ui/input";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -41,7 +42,7 @@ import {
   type HyperlabAudience,
   type HyperlabVisitorResult,
 } from "./hyperlab-api";
-import { criterionAttributeNames } from "./hyperlab-criterion";
+import { criterionAttributeNames } from "@/packages/hyperlab/building-audiences/audience-criterion";
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
 import { useHyperlabAudiencesQuery } from "./hyperlab-queries";
@@ -81,38 +82,33 @@ export function HyperlabTestVisitorDialog({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button type="button" variant="secondary" />}>
+    <>
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
         <UserFocusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.testVisitor} />
-      </DialogTrigger>
-      <DialogContent size="lg" scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.testTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.testBody} />
-          </DialogDescription>
-        </DialogHeader>
-        <VisitorForm
+      </Button>
+      {open ? (
+        <VisitorDialog
           organizationSlug={organizationSlug}
           experimentId={experimentId}
           audienceIds={audienceIds}
+          onClose={() => setOpen(false)}
         />
-      </DialogContent>
-    </Dialog>
+      ) : null}
+    </>
   );
 }
 
-function VisitorForm({
+function VisitorDialog({
   organizationSlug,
   experimentId,
   audienceIds,
+  onClose,
 }: {
   organizationSlug: string;
   experimentId: string;
   audienceIds: readonly string[];
+  onClose: () => void;
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
@@ -154,48 +150,72 @@ function VisitorForm({
   }
 
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        check.mutate();
-      }}
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={<FormattedMessage {...messages.testTitle} />}
+      description={<FormattedMessage {...messages.testBody} />}
+      showDescription
+      failure={check.isError ? <HyperlabLoadError size="compact" error={check.error} /> : null}
+      progress={check.data ? <VisitorResult {...check.data} /> : null}
+      submitLabel={<FormattedMessage {...messages.runTest} />}
+      submitDisabled={!visitorId.trim()}
+      pending={check.isPending}
+      onSubmit={() => check.mutate()}
     >
-      <Field>
-        <FieldLabel htmlFor="hyperlab-visitor-id">
-          <FormattedMessage {...messages.visitorIdLabel} />
-        </FieldLabel>
-        <Input
-          id="hyperlab-visitor-id"
+      <OptionRow
+        label={<FormattedMessage {...messages.visitorIdLabel} />}
+        help={<FormattedMessage {...messages.visitorIdHint} />}
+      >
+        <OptionInput
+          autoFocus
+          width="full"
+          label={intl.formatMessage(messages.visitorIdLabel)}
+          icon={<PersonIcon />}
           value={visitorId}
           maxLength={255}
-          onChange={(event) => setVisitorId(event.target.value)}
-          autoComplete="off"
-          required
+          spellCheck={false}
+          autoCapitalize="off"
+          onValueChange={setVisitorId}
         />
-        <FieldDescription>
-          <FormattedMessage {...messages.visitorIdHint} />
-        </FieldDescription>
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="hyperlab-visitor-locale">
-          <FormattedMessage {...messages.visitorLocaleLabel} />
-        </FieldLabel>
-        <Input
-          id="hyperlab-visitor-locale"
+      </OptionRow>
+      <OptionRow
+        label={<FormattedMessage {...messages.visitorLocaleLabel} />}
+        help={<FormattedMessage {...messages.visitorLocaleHint} />}
+      >
+        <OptionInput
+          label={intl.formatMessage(messages.visitorLocaleLabel)}
+          icon={locale.trim() ? <LanguageFlag locale={locale.trim()} /> : <TranslateIcon />}
           value={locale}
           maxLength={64}
-          onChange={(event) => setLocale(event.target.value)}
-          autoComplete="off"
+          spellCheck={false}
+          autoCapitalize="off"
+          onValueChange={setLocale}
         />
-        <FieldDescription>
-          <FormattedMessage {...messages.visitorLocaleHint} />
-        </FieldDescription>
-      </Field>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">
-          <FormattedMessage {...messages.visitorDetailsLabel} />
-        </legend>
+      </OptionRow>
+      <OptionSection
+        title={<FormattedMessage {...messages.visitorDetailsLabel} />}
+        actions={
+          <Button
+            type="button"
+            variant="quiet"
+            size="sm"
+            onClick={() =>
+              setEdited([
+                ...details,
+                {
+                  id: Math.max(-1, ...details.map((detail) => detail.id)) + 1,
+                  name: "",
+                  value: "",
+                },
+              ])
+            }
+          >
+            <PlusIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.addDetail} />
+          </Button>
+        }
+      >
         {details.map((detail) => (
           <Row key={detail.id} spacing="1u" alignY="center" width="auto">
             <Input
@@ -221,37 +241,20 @@ function VisitorForm({
             </Button>
           </Row>
         ))}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          width="content"
-          onClick={() =>
-            setEdited([
-              ...details,
-              { id: Math.max(-1, ...details.map((detail) => detail.id)) + 1, name: "", value: "" },
-            ])
-          }
-        >
-          <PlusIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.addDetail} />
-        </Button>
-      </fieldset>
-      {check.isError ? <HyperlabLoadError size="compact" error={check.error} /> : null}
-      {check.data ? <VisitorResult {...check.data} /> : null}
-      <DialogFooter>
-        <Button type="submit" pending={check.isPending} disabled={!visitorId.trim()}>
-          <FormattedMessage {...messages.runTest} />
-        </Button>
-      </DialogFooter>
-    </form>
+      </OptionSection>
+    </FormDialog>
   );
 }
 
 function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; locale: string }) {
   const isRunning = result.delivery === "running";
   return (
-    <Alert announce="polite" data-testid="visitor-result">
+    <Alert
+      announce="polite"
+      intent={result.outcome === "matched" ? (isRunning ? "success" : "info") : "neutral"}
+      data-testid="visitor-result"
+    >
+      {result.outcome === "matched" ? <CheckCircleIcon weight="fill" /> : <ProhibitIcon />}
       <AlertTitle>
         {result.outcome === "matched" ? (
           <FormattedMessage

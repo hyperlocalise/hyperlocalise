@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,
   ContentEditorWorkspaceEditing,
@@ -30,7 +31,7 @@ import type {
 import type {
   ContentEditorSegment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
@@ -116,6 +117,7 @@ export function useContentEditorWorkspaceRuntime({
   const runQaChecks = serviceOverrides?.runQaChecks;
   const lookupSegmentContext = serviceOverrides?.lookupSegmentContext;
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
+  const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
@@ -144,14 +146,16 @@ export function useContentEditorWorkspaceRuntime({
     [store],
   );
 
+  const failures = useContentEditorFailures();
   const reviewPorts = useMemo<ContentEditorReviewControllerPorts>(
     () => ({
       intl,
       services: serviceOverrides,
       review: reviewOverrides,
+      failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
     }),
-    [intelligenceController, intl, reviewOverrides, serviceOverrides],
+    [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),
@@ -400,6 +404,7 @@ export function useContentEditorWorkspaceRuntime({
       services: {
         generateAiRecommendation,
         lookupSegmentConcordance,
+        lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
       },
@@ -416,6 +421,7 @@ export function useContentEditorWorkspaceRuntime({
     generateAiRecommendation,
     intelligenceController,
     lookupSegmentConcordance,
+    lookupSyncedGlossaryTerms,
     navigationController,
     onAskQuestion,
     onReviewInSequence,
@@ -449,6 +455,10 @@ export function useContentEditorWorkspaceRuntime({
   const handleBulkUnhide = useCallback(() => reviewController.bulkUnhide(), [reviewController]);
   const handleBulkLock = useCallback(() => reviewController.bulkLock(), [reviewController]);
   const handleBulkUnlock = useCallback(() => reviewController.bulkUnlock(), [reviewController]);
+  const handleBulkApproveSource = useCallback(
+    () => reviewController.bulkApproveSource(),
+    [reviewController],
+  );
   const handleSetLocked = useCallback(
     (segmentIds: string[], isLocked: boolean) => reviewController.setLocked(segmentIds, isLocked),
     [reviewController],
@@ -485,6 +495,7 @@ export function useContentEditorWorkspaceRuntime({
     handleBulkUnhide,
     handleBulkLock,
     handleBulkUnlock,
+    handleBulkApproveSource,
     handleSetLocked,
     resolvedBuildSegmentShareUrl,
     canLookupContext,

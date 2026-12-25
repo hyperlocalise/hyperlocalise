@@ -17,6 +17,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
 import { hyperlabKeysMessages as keysMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-keys.messages";
 import { hyperlabLibraryMessages as libraryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.messages";
@@ -24,6 +25,7 @@ import { hyperlabMessages } from "@/app/[lang]/(authenticated)/org/[organization
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, openDialog, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import {
   createHyperlabKey,
@@ -453,7 +455,7 @@ describe("Hyperlab evaluation: experiments", () => {
       const remove = uiText(hyperlabMessages.deleteVariant);
       await removed.getByRole("button", { name: remove, exact: true }).click();
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(hyperlabMessages.deleteVariantConfirmTitle),
+        name: uiText(hyperlabMessages.deleteVariantConfirmTitle, { name: "blue" }),
       });
       await confirm.getByRole("button", { name: remove, exact: true }).click();
       // An open dialog hides the card behind it, so the card would look gone too early.
@@ -506,7 +508,7 @@ describe("Hyperlab evaluation: always-on flags", () => {
       await page
         .getByRole("button", { name: uiText(libraryMessages.saveChanges), exact: true })
         .click();
-      await page.getByText(uiText(libraryMessages.flagSaved), { exact: true }).first().waitFor();
+      await waitForDone(page, doneMarkMessages.saved);
 
       expect((await evaluateFlag(secret, "shipping", visitor)).value).toEqual(newValue);
       const all = await evaluateAllFlags(secret, { targetingKey: "visitor-2" });

@@ -132,13 +132,13 @@ describe("domains page content", () => {
     );
 
     expect(screen.getByText("hyperlocalise.com")).toBeInTheDocument();
-    expect(screen.queryByText("Could not load linked domains.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load linked domains.")).not.toBeInTheDocument();
   });
 
   it("shows the error when the first load fails", async () => {
     listLinkedDomains.mockRejectedValue(new Error("offline"));
     renderPage();
-    expect(await screen.findByText("Could not load linked domains.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load linked domains.")).toBeInTheDocument();
   });
 
   it("shows no locale badges when marketIds is an empty array", async () => {

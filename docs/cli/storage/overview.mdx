@@ -1,7 +1,7 @@
 ---
 title: "TMS integrations: one CLI for your translation platforms"
 sidebarTitle: "TMS integrations"
-description: "Use one localization CLI with Crowdin, Lokalise, Phrase Strings, Smartling, POEditor, and LILT AI. Compare file commands, entry sync, and Platform workflows."
+description: "Use one localization CLI with Crowdin, Lokalise, Phrase Strings, Smartling, Weblate, Tolgee, Transifex, and more. Compare file commands, entry sync, and Platform workflows."
 ---
 
 Hyperlocalise is an all-in-one localization CLI with provider-specific file
@@ -25,6 +25,10 @@ credentials, project IDs, locale mappings, and a review of provider behavior.
 | [Smartling](/cli/commands/smartling) | Sources, translations, file status, projects, glossary and TM operations | Flags and environment variables | [Experimental adapter](/cli/storage/smartling) |
 | POEditor | No dedicated file command family | — | [Experimental adapter](/cli/storage/poeditor) |
 | LILT AI | No dedicated file command family | — | [Experimental adapter](/cli/storage/lilt) |
+| Weblate, hosted or on your server | No dedicated file command family | — | [Experimental adapter](/cli/storage/weblate) |
+| Tolgee, hosted or on your server | No dedicated file command family | — | [Experimental adapter](/cli/storage/tolgee) |
+| Pontoon, Mozilla's or on your server | No dedicated file command family | — | [Experimental adapter](/cli/storage/pontoon) |
+| Transifex | No dedicated file command family | — | [Experimental adapter](/cli/storage/transifex) |
 
 Check each command reference for supported flags and compatibility gaps. Adapter
 maturity does not imply feature parity with a provider's official CLI. Pin a tested
@@ -60,8 +64,8 @@ provenance and draft/review state separate from user-facing translation text.
 3. Curate translations in your TMS.
 4. Preview and retrieve entries with `sync pull --dry-run`, then `sync pull`.
 
-Push protects curated remote values by default. Pull can apply curated-over-draft
-updates when enabled. Read [conflict rules](/cli/troubleshooting/conflicts) before
+Push protects curated remote values by default. Pull replaces local texts that you
+haven't changed since the last sync. Commit the sidecar files, which record that sync. Read [conflict rules](/cli/troubleshooting/conflicts) before
 using overwrite options.
 
 ### Platform file sync

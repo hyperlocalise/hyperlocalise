@@ -26,8 +26,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Shown while the saved versions of a translation load",
   },
   loadError: {
-    defaultMessage: "Versions could not be loaded.",
-    id: "KCT9updWm9",
+    defaultMessage: "Couldn't load versions.",
+    id: "jWH7q7ejQg",
     description: "Shown when the saved versions of a translation fail to load",
   },
   retry: {
@@ -55,35 +55,16 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "3UkcudWLuJ",
     description: "Shown in place of the text of a version that has no translation",
   },
-  byHuman: {
-    defaultMessage: "Human",
-    id: "KPMvXBlGyG",
-    description: "Badge on a version a person saved",
-  },
-  byAi: {
-    defaultMessage: "AI",
-    id: "0hgPMmB3pR",
-    description: "Badge on a version an AI agent saved",
-  },
   byApiKey: {
-    defaultMessage: "API key",
-    id: "0XdWtvKU5+",
-    description: "Badge on a change made with an API key",
+    defaultMessage: "{name} (API key)",
+    id: "xn+0bSgHXR",
+    description:
+      "Who made a change, when it was made with an API key. {name} is the key's owner, or the key's name",
   },
   byJob: {
     defaultMessage: "Translation job",
-    id: "SaAhfbpg4G",
-    description: "Badge on a version a translation job wrote",
-  },
-  byImport: {
-    defaultMessage: "Import",
-    id: "Byx9p4Jzwx",
-    description: "Badge on a version written by a translation file import",
-  },
-  bySystem: {
-    defaultMessage: "System",
-    id: "7oD6FrbZ/1",
-    description: "Badge on a version written by an automatic process",
+    id: "Sz3disOfEg",
+    description: "Who saved a version: a translation job",
   },
   restoredLabel: {
     defaultMessage: "Restored from an earlier version",
@@ -121,9 +102,15 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "IiGIsIulPY",
     description: "Toast when a restore is refused because the string is locked",
   },
+  restoreSourceReview: {
+    defaultMessage:
+      "The source text waits for review. You can restore a version once it's approved.",
+    id: "ZcuqNyX91R",
+    description: "Toast when a restore is refused because the source text is not approved yet",
+  },
   restoreFailed: {
-    defaultMessage: "The version could not be restored.",
-    id: "4Jz0LdypFu",
+    defaultMessage: "Couldn't restore the version.",
+    id: "5EcTuIhv68",
     description: "Toast when restoring a version fails",
   },
   undo: {
@@ -159,8 +146,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
   },
   undoSkipped: {
     defaultMessage:
-      "{count, plural, one {# string was left as it is because it changed or is locked.} other {# strings were left as they are because they changed or are locked.}}",
-    id: "GKZwvqmB92",
+      "{count, plural, one {# string was left as it is because it changed, is locked or waits for source review.} other {# strings were left as they are because they changed, are locked or wait for source review.}}",
+    id: "hQCRN1Wnk2",
     description: "Second line of the undo toast, with how many strings were not reverted",
   },
   undoTooLarge: {
@@ -169,13 +156,14 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Toast when an operation is too large to undo",
   },
   undoFailed: {
-    defaultMessage: "The change could not be undone.",
-    id: "Z6yIjKdK2x",
+    defaultMessage: "Couldn't undo the change.",
+    id: "mc+bq1Rw5i",
     description: "Toast when undoing an operation fails",
   },
   originHint: {
-    defaultMessage: "Whether a machine or a person wrote this version's text",
-    id: "BbkM1vD0OG",
-    description: "Tooltip on the origin badge of a translation revision",
+    defaultMessage: "Who wrote this version's text",
+    id: "3NrP0LUpMJ",
+    description:
+      "Tooltip on the icon and word that say who wrote a version's text, such as AI or Person",
   },
 });

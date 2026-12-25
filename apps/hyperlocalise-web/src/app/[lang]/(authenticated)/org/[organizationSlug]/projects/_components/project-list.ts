@@ -12,7 +12,8 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import { parseProjectIcon, type ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import { parseProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { projectListMessages } from "./project-list.messages";
@@ -57,43 +58,6 @@ export type ApiProject = {
   sourceLocaleLocked?: boolean;
 };
 
-export type ProjectListRow = {
-  id: string;
-  name: string;
-  identifier: string;
-  key: string;
-  description: string;
-  descriptionValue: string;
-  translationContext: string;
-  translationContextValue: string;
-  /** An ISO date and time, or a sentence that says there is none. Format it to show it. */
-  created: string;
-  /** Like `created`. */
-  updated: string;
-  source: "native" | "external_tms";
-  externalProviderKind: "crowdin" | "smartling" | "phrase" | "lokalise" | null;
-  externalProjectId: string | null;
-  sourceLocale: string | null;
-  targetLocales: string[];
-  externalProjectUrl: string | null;
-  isActive: boolean;
-  logoUrl: string | null;
-  lastActivityAt: string | null;
-  /** ISO, because the overview compares it with the clock and formats it for the person. */
-  lastSyncedAt: string | null;
-  lastSyncErrorAt: string | null;
-  lastSyncErrorMessage: string | null;
-  openJobCount: number;
-  /** The job template the create-job dialog preselects. Native projects only. */
-  defaultJobTemplateId?: string | null;
-  /** The icon people picked; null shows one picked from the project ID. */
-  icon?: ProjectIcon | null;
-  /** When the whole project is due, as ISO. Native projects only. */
-  dueAt?: string | null;
-  /** True once the project has strings, translations or source files; the source locale is fixed. */
-  sourceLocaleLocked?: boolean;
-};
-
 function createProjectKey(project: ApiProject) {
   if (project.identifier) {
     return project.identifier;
@@ -128,20 +92,6 @@ function normalizeIsoTimestamp(value: string | Date | null | undefined): string 
   }
 
   return date.toISOString();
-}
-
-export function formatProjectLocaleRoute(
-  sourceLocale: string | null,
-  targetLocales: readonly string[],
-) {
-  const source = sourceLocale ?? "—";
-  if (targetLocales.length === 0) {
-    return source;
-  }
-
-  const preview = targetLocales.slice(0, 2).join(", ");
-  const suffix = targetLocales.length > 2 ? ` +${targetLocales.length - 2}` : "";
-  return `${source} → ${preview}${suffix}`;
 }
 
 export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl): ProjectListRow {

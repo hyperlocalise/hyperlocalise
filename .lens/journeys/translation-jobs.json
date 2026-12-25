@@ -91,6 +91,16 @@
             { "id": "assign.answer.auto", "title": "Declined, so the next person gets it", "who": "Translator" }
           ]
         },
+        {
+          "id": "assign.away",
+          "title": "Says when they are away, and automatic assignment skips them",
+          "who": "Translator",
+          "steps": [
+            { "id": "assign.away.shown", "title": "Whoever gives out the task sees who is away", "who": "Manager" },
+            { "id": "assign.away.agency", "title": "The agency's lead sees which freelancer is away", "who": "Agency" },
+            { "id": "assign.away.time", "title": "Says they have time, and gets the task when others are just as busy", "who": "Translator" }
+          ]
+        },
         { "id": "assign.nobody", "title": "Left for a manager to hand out later", "who": "Manager" },
         {
           "id": "assign.agency",

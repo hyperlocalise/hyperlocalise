@@ -52,6 +52,7 @@ import {
   alignMemoryFiles,
   asWritten,
   countAttempts,
+  exportField,
   exportMemory,
   importEntriesButton,
   importMemoryFile,
@@ -530,20 +531,23 @@ describe("translation memory import and export", () => {
       await seedEntries(memoryId, [APPROVED, { ...APPROVED, targetLocale: "ja-JP" }]);
 
       const auth = await openMemoryPage(page, slug, memoryId);
-      const allLocales = page.getByRole("button", {
-        name: uiText(panelMessages.exportAll),
+      const download = page.getByRole("button", {
+        name: uiText(panelMessages.exportDownload),
         exact: true,
       });
-      const onePair = page.getByRole("button", {
-        name: uiText(panelMessages.exportPair),
-        exact: true,
+      const allLocales = page.getByRole("option", {
+        name: uiText(panelMessages.exportLocalesAll),
       });
-      await openExportDialog(page, slug, memoryId, "xliff");
-      expect(await allLocales.isDisabled()).toBe(true);
-      expect(await onePair.isEnabled()).toBe(true);
+      const xliff = await openExportDialog(page, slug, memoryId, "xliff");
+      expect(await download.isEnabled()).toBe(true);
+      await exportField(xliff, uiText(panelMessages.targetLocaleLabel)).waitFor();
+      await exportField(xliff, uiText(panelMessages.sourceLocaleLabel)).click();
+      await page.getByRole("option").first().waitFor({ state: "visible" });
+      expect(await allLocales.count()).toBe(0);
       // The other formats can hold every language.
-      await openExportDialog(page, slug, memoryId, "tmx");
-      expect(await allLocales.isEnabled()).toBe(true);
+      const tmx = await openExportDialog(page, slug, memoryId, "tmx");
+      await exportField(tmx, uiText(panelMessages.sourceLocaleLabel)).click();
+      await allLocales.waitFor({ state: "visible" });
 
       const url = goSvcOrgUrl(auth, slug, "translation-memories", memoryId, "entries", "export");
       const refused = await callGoSvc(auth, "POST", `${url}?format=xliff`);

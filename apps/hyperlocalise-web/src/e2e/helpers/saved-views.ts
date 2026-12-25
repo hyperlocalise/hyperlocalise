@@ -15,7 +15,7 @@ import type { MessageDescriptor } from "react-intl";
 
 import { viewToolbarMessages as messages } from "@/components/ui/view-toolbar.messages";
 
-import { savedViewEditorMessages as editorMessages } from "@/packages/saving-views/saved-view-editor.messages";
+import { savedViewEditorMessages as editorMessages } from "@/packages/workspace/saving-views/saved-view-editor.messages";
 
 import { uiText } from "./ui-text";
 

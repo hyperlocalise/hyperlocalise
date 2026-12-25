@@ -30,11 +30,16 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "rvkMSkhhL7",
     description: "Title of the read-only job template dialog for members who can't edit it",
   },
-  dialogDescription: {
-    defaultMessage:
-      "Steps run in order: each task opens when the one before it is done. Editing a template never changes jobs already made from it.",
-    id: "0VWCzCTNCK",
-    description: "Description of the job template dialog",
+  description: {
+    defaultMessage: "Each step opens when the one before it is done.",
+    id: "iGPLCbo+C7",
+    description: "Line under the title of the job template dialog",
+  },
+  editNote: {
+    defaultMessage: "Jobs already made from it stay as they are.",
+    id: "rp8/y0JthZ",
+    description:
+      "In the footer of the dialog that edits a job template: what saving does not change",
   },
   presetLabel: {
     defaultMessage: "Start from",
@@ -112,6 +117,16 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "d2tGxj4rki",
     description: "Label of the job template name field",
   },
+  namePlaceholder: {
+    defaultMessage: "Template name",
+    id: "jkxczfppK9",
+    description: "Placeholder of the job template name field",
+  },
+  nameTaken: {
+    defaultMessage: "Another job template already has this name.",
+    id: "GwlSUk7HQi",
+    description: "Error under the name of a job template when another template uses it",
+  },
   nameRequired: {
     defaultMessage: "Enter a name.",
     id: "my8Mrq3y5R",
@@ -127,21 +142,26 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "swRR2rLEpI",
     description: "Label of the job template description field",
   },
+  descriptionPlaceholder: {
+    defaultMessage: "Say when to use it…",
+    id: "/bbBnYdlbm",
+    description: "Placeholder of the job template description field",
+  },
+  startWithAiRow: {
+    defaultMessage: "Before step 1",
+    id: "dF/RUv3KO/",
+    description:
+      "Label of the option that has an AI translation job run before the steps of a job template",
+  },
   startWithAiLabel: {
     defaultMessage: "Start with AI translation",
-    id: "9+YAlvRJav",
-    description: "Label of the switch that makes a job template start with an AI translation job",
+    id: "nvgH2wPIe0",
+    description: "Checkbox that makes a job template start with an AI translation job",
   },
   startWithAiHint: {
-    defaultMessage:
-      "Applying the template also starts an AI translation job for each file, and the first step waits for it.",
-    id: "uJ5nweKixU",
-    description: "Hint under the Start with AI translation switch",
-  },
-  stepsLabel: {
-    defaultMessage: "Steps",
-    id: "+WXGa4I3fd",
-    description: "Heading of the ordered list of steps in a job template",
+    defaultMessage: "Each file gets an AI translation job, and step 1 waits for it.",
+    id: "laUf/H7pFI",
+    description: "Hint under the Start with AI translation checkbox",
   },
   stepsRequired: {
     defaultMessage: "Add at least one step.",
@@ -189,25 +209,27 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "HBz9wZo4b2",
     description: "Label of a job template step's optional task title prefix",
   },
-  stepTitlePlaceholder: {
-    defaultMessage: "Defaults to the task type",
-    id: "poEPaF64T7",
-    description: "Placeholder of a job template step's title field",
-  },
   dueInHoursLabel: {
-    defaultMessage: "Due in (hours)",
-    id: "va82JYjnna",
+    defaultMessage: "Due in hours",
+    id: "e8FDGgnS15",
     description: "Label of the field for how many hours after it opens a step's task is due",
   },
-  claimWithinHoursLabel: {
-    defaultMessage: "Tell managers if unclaimed after (hours)",
-    id: "YuPFbk7tzw",
-    description: "Label of the field for when managers hear that nobody claimed a step's task",
+  dueNever: {
+    defaultMessage: "No due date",
+    id: "mDvWN7gHQp",
+    description: "In the empty field for the hours until a job template step's task is due",
   },
   hoursInvalid: {
-    defaultMessage: "Enter a whole number of hours, or leave it empty.",
-    id: "1k7PECjLhL",
+    defaultMessage: "Enter a whole number from 1 to {max}, or leave it empty.",
+    id: "F3PGtJovae",
     description: "Error shown when an hours field in a job template step is not valid",
+  },
+  stepsToFix: {
+    defaultMessage:
+      "{count, plural, one {Step {steps} needs a change.} other {Steps {steps} need changes.}}",
+    id: "61ImoSbd3d",
+    description:
+      "Above the buttons of the job template dialog, when some steps can't be saved. steps is a list of numbers, such as 1 and 3",
   },
   differentReviewerLabel: {
     defaultMessage: "Different reviewer",
@@ -260,11 +282,6 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "kTIhU/6QGT",
     description: "Notice shown when saving a job template hit a newer saved version",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "BgZArWaGX+",
-    description: "Button that closes the job template dialog without saving",
-  },
   close: {
     defaultMessage: "Close",
     id: "vMpeET/uty",
@@ -274,10 +291,5 @@ export const jobTemplateDialogMessages = defineMessages({
     defaultMessage: "Save template",
     id: "bhVRLakxne",
     description: "Button that saves a job template",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "YZJhyZAiHc",
-    description: "Save button text while a job template is being saved",
   },
 });

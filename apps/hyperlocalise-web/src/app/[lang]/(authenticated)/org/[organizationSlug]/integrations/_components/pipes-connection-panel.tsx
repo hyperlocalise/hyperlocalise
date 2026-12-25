@@ -43,7 +43,7 @@ export function usePipesProviderAvailability(
         const { availability } = await goSvcClient.pipes.availability(organizationSlug, provider);
         return availability;
       } catch {
-        throw new Error("Failed to load Pipes availability");
+        throw new Error("Couldn't load Pipes availability");
       }
     },
     staleTime: 60_000,

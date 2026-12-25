@@ -14,15 +14,16 @@ import { createHmac, randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
 import { slackConnectChannelPurpose } from "@/lib/agents/slack/connect-channel-name";
 
 import { e2eUrl } from "../constants";
-import { toast } from "./bilingual-files";
+import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";
-import { uiPattern, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 /** docker/slack-mock-e2e/server.mjs, published on the host: Slack itself, and the test controls. */
 const SLACK_MOCK_URL = process.env.E2E_SLACK_MOCK_URL ?? "http://localhost:4120";
@@ -144,9 +145,7 @@ export async function disableSlack(page: Page) {
   await slackRow(page)
     .row.getByRole("button", { name: uiText(slackIntegrationRowMessages.disable), exact: true })
     .click({ timeout: UI_TIMEOUT });
-  await toast(page, uiPattern(slackIntegrationRowMessages.disabledToast)).waitFor({
-    timeout: UI_TIMEOUT,
-  });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Adds the bot to a channel, as `/invite` does. It hears only the channels it is in. */

@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -546,6 +547,10 @@ describe("Webflow", () => {
         .filter({ has: page.getByText("Webflow", { exact: true }) });
       await row.getByRole("button", { name: uiText(rowMessages.manage) }).click();
       await row.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Webflow" }) })
+        .click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toEqual([]);
       }, SAVED);

@@ -67,6 +67,11 @@
               "id": "term.find.columns",
               "title": "Hide a language, and see what is missing",
               "who": "Anyone"
+            },
+            {
+              "id": "term.find.save",
+              "title": "Save the filters as a view, and open it in another glossary",
+              "who": "Anyone"
             }
           ]
         }
@@ -123,6 +128,12 @@
             {
               "id": "term.import.smartling",
               "title": "Copy a Smartling glossary",
+              "bugs": [
+                {
+                  "ticket": "HL-2429",
+                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
+                }
+              ],
               "who": "Manager"
             }
           ]

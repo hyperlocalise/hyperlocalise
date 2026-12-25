@@ -16,29 +16,35 @@ import { defineMessages } from "react-intl";
 
 export const projectFileCatApiMessages = defineMessages({
   failedToLoadQueue: {
-    defaultMessage: "Failed to load Content Editor queue",
-    id: "RO0Hv9SR8x",
+    defaultMessage: "Couldn't load the Content Editor queue",
+    id: "0aIoGUUlU0",
     description: "Fallback error when the project file Content Editor queue request fails",
   },
   failedToLoadSegmentComments: {
-    defaultMessage: "Failed to load segment comments",
-    id: "v6QIe3eb5N",
+    defaultMessage: "Couldn't load segment comments",
+    id: "IGc8SuX9Te",
     description: "Fallback error when loading CAT segment comments fails",
   },
   failedToLoadSegmentTranslation: {
-    defaultMessage: "Failed to load segment translation",
-    id: "4MUAkFDjce",
+    defaultMessage: "Couldn't load the segment translation",
+    id: "1dsd5vgfLL",
     description: "Fallback error when loading a CAT segment target translation fails",
   },
   failedToExportQueue: {
-    defaultMessage: "Failed to download filtered view",
-    id: "0tcV3U/r5g",
+    defaultMessage: "Couldn't download the filtered view",
+    id: "7IGb+A6WDi",
     description: "Fallback error when downloading the filtered CAT queue export fails",
   },
   filteredExportEmpty: {
     defaultMessage: "No segments match the current filters.",
     id: "Vj/gZDKJUv",
     description: "Error when a filtered Content Editor export has no matching segments",
+  },
+  filteredExportIncomplete: {
+    defaultMessage: "Couldn't download every string",
+    id: "1TKeyUzUP3",
+    description:
+      "Above the string list, when a download holds only the first strings. How many, and how to get the rest, follows",
   },
   filteredExportTruncated: {
     defaultMessage:

@@ -44,8 +44,8 @@ export const emailIntegrationRowMessages = defineMessages({
     description: "Aria label for the email agent enable switch",
   },
   loadError: {
-    defaultMessage: "Unable to load email agent settings right now.",
-    id: "WnNeQt1daO",
+    defaultMessage: "Couldn't load the email agent settings.",
+    id: "4AFUGUObFY",
     description: "Error message when email agent settings fail to load",
   },
   intakeAddressAriaLabel: {
@@ -68,19 +68,9 @@ export const emailIntegrationRowMessages = defineMessages({
     id: "2jyWXfstrf",
     description: "Aria label for the copy inbound email address button",
   },
-  enabledToast: {
-    defaultMessage: "Email agent enabled",
-    id: "Z3S7OrVNyY",
-    description: "Toast after enabling the email agent",
-  },
-  disabledToast: {
-    defaultMessage: "Email agent disabled",
-    id: "bW5VkndWCk",
-    description: "Toast after disabling the email agent",
-  },
   updateFailedToast: {
-    defaultMessage: "Unable to update email agent right now",
-    id: "dCPFe2ny4S",
+    defaultMessage: "Couldn't update the email agent",
+    id: "4vK6p0BmQH",
     description: "Toast when enabling or disabling the email agent fails",
   },
 });

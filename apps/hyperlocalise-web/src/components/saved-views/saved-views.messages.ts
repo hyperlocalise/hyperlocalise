@@ -14,19 +14,15 @@ import { defineMessages } from "react-intl";
 
 export const savedViewsMessages = defineMessages({
   deleted: {
-    id: "tAVJFicMI+",
+    id: "lWY7GQAsOe",
     defaultMessage: "Deleted “{name}”",
-    description: "Notice after someone deletes a saved view of a list. It has an Undo button",
+    description:
+      "Shown in the toolbar where a saved view was that someone just deleted. An Undo button follows it",
   },
   undo: {
-    id: "I27cWKGeln",
+    id: "MNq4l8/tyE",
     defaultMessage: "Undo",
-    description: "Button in a notice that brings back the saved view that was just deleted",
-  },
-  updated: {
-    id: "5yiLuSDwVP",
-    defaultMessage: "Updated “{name}”",
-    description: "Notice after someone saves the current filters in a view that exists already",
+    description: "Button that brings back the saved view that was just deleted",
   },
   nameTaken: {
     id: "Qjfp3duSem",
@@ -39,13 +35,13 @@ export const savedViewsMessages = defineMessages({
     description: "Error when someone saves one more view of a list than it can hold",
   },
   saveFailed: {
-    id: "H5yxKNyCpl",
-    defaultMessage: "Your view wasn't saved. Try again.",
+    id: "eC1dsY9oLl",
+    defaultMessage: "Couldn't save the view",
     description: "Error when saving, renaming or updating a saved view fails",
   },
   deleteFailed: {
-    id: "Jml8b76Ur3",
-    defaultMessage: "Your view wasn't deleted. Try again.",
+    id: "k5OgYTZaqD",
+    defaultMessage: "Couldn't delete the view",
     description: "Error when deleting a saved view fails",
   },
 });

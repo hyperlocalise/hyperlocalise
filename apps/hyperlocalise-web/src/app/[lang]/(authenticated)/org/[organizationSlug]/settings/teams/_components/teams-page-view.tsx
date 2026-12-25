@@ -12,21 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { DotsThreeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -186,6 +180,8 @@ function TeamRowActions({
 export function TeamsPageView({
   organizationSlug,
   teams,
+  done,
+  removedMarkAt,
   canManageTeams,
   isLoading,
   error,
@@ -193,8 +189,10 @@ export function TeamsPageView({
   isCreating,
   editingTeam,
   isUpdatingTeam,
+  teamFailure,
   deletingTeam,
   isDeletingTeam,
+  deleteFailure,
   onCreateOpenChange,
   onCreateTeam,
   onEditingTeamChange,
@@ -205,6 +203,10 @@ export function TeamsPageView({
 }: {
   organizationSlug: string;
   teams: TeamSummaryRow[];
+  /** What just worked, by team id. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by team id. */
+  removedMarkAt?: (teamId: string) => ReactNode;
   canManageTeams: boolean;
   isLoading: boolean;
   error?: unknown;
@@ -212,8 +214,12 @@ export function TeamsPageView({
   isCreating: boolean;
   editingTeam: TeamSummaryRow | null;
   isUpdatingTeam: boolean;
+  /** Why the last save of the team dialog didn't work. */
+  teamFailure?: ReactNode;
   deletingTeam: TeamSummaryRow | null;
   isDeletingTeam: boolean;
+  /** Why the team was not deleted. */
+  deleteFailure?: ReactNode;
   onCreateOpenChange: (open: boolean) => void;
   onCreateTeam: (values: { name: string; slug: string }) => void;
   onEditingTeamChange: (team: TeamSummaryRow | null) => void;
@@ -317,6 +323,7 @@ export function TeamsPageView({
                                     <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
                                   </Badge>
                                 ) : null}
+                                {removedMarkAt?.(team.id) ?? done?.markAt(team.id)}
                               </Row>
                               <Box paddingTop="0.25u" hideAbove="medium">
                                 <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
@@ -354,14 +361,16 @@ export function TeamsPageView({
                   </TableCell>
 
                   <TableCell align="end">
-                    <TeamRowActions
-                      team={team}
-                      organizationSlug={organizationSlug}
-                      canManageTeams={pageState.canManageTeams}
-                      isDeletingTeam={isDeletingTeam}
-                      onEditTeam={onEditingTeamChange}
-                      onDeleteTeam={onDeletingTeamChange}
-                    />
+                    {removedMarkAt?.(team.id) ? null : (
+                      <TeamRowActions
+                        team={team}
+                        organizationSlug={organizationSlug}
+                        canManageTeams={pageState.canManageTeams}
+                        isDeletingTeam={isDeletingTeam}
+                        onEditTeam={onEditingTeamChange}
+                        onDeleteTeam={onDeletingTeamChange}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -377,6 +386,7 @@ export function TeamsPageView({
         description={intl.formatMessage(teamsPageViewMessages.createTeamDescription)}
         initialValues={createEmptyTeamForm()}
         isSaving={isCreating}
+        failure={teamFailure}
         onOpenChange={onCreateOpenChange}
         onSubmit={onCreateTeam}
       />
@@ -388,48 +398,32 @@ export function TeamsPageView({
         description={intl.formatMessage(teamsPageViewMessages.editTeamDescription)}
         initialValues={editingTeam ? createTeamFormFromSummary(editingTeam) : createEmptyTeamForm()}
         isSaving={isUpdatingTeam}
+        failure={teamFailure}
         onOpenChange={(open) => !open && onEditingTeamChange(null)}
         onSubmit={onUpdateTeam}
       />
 
-      <Dialog
+      <DeleteDialog
         open={deletingTeam !== null}
         onOpenChange={(open) => !open && onDeletingTeamChange(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...teamsPageViewMessages.deleteTeamTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              {deletingTeam
-                ? intl.formatMessage(
-                    deletingTeam.isVendor
-                      ? teamsPageViewMessages.deleteVendorTeamDescription
-                      : teamsPageViewMessages.deleteTeamDescription,
-                    {
-                      teamName: deletingTeam.name,
-                    },
-                  )
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onDeletingTeamChange(null)}>
-              <FormattedMessage {...teamsPageViewMessages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!deletingTeam || isDeletingTeam}
-              onClick={onDeleteTeam}
-            >
-              <TrashIcon />
-              <FormattedMessage {...teamsPageViewMessages.deleteTeamConfirm} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={
+          <FormattedMessage
+            {...teamsPageViewMessages.deleteTeamTitle}
+            values={{ teamName: deletingTeam?.name }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...(deletingTeam?.isVendor
+              ? teamsPageViewMessages.deleteVendorTeamDescription
+              : teamsPageViewMessages.deleteTeamDescription)}
+          />
+        }
+        confirmLabel={<FormattedMessage {...teamsPageViewMessages.deleteTeamConfirm} />}
+        pending={isDeletingTeam}
+        failure={deleteFailure}
+        onConfirm={onDeleteTeam}
+      />
     </PageShell>
   );
 }

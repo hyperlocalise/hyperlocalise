@@ -21,7 +21,6 @@ import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[or
 import { memoryDetailsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages";
 import { memoryRowActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages";
 import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
@@ -61,13 +60,14 @@ import {
 } from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import {
-  chooseLocale,
   memoryMenuButton,
   openMemoryPage,
   seedEntries,
   snapshotEntries,
   textField,
 } from "../helpers/translation-memory-fixture";
+import { deleteDialog } from "../helpers/delete-dialog";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const createMessages = createMemoryDialogMessages;
@@ -167,17 +167,11 @@ async function readCreated(organizationId: string, name: string) {
   );
 }
 
-/** The dialog that confirms deleting a memory, and the parts of it a test uses. */
-function deleteDialog(page: Page, memoryName: string) {
-  const dialog = page.getByRole("alertdialog", {
-    name: uiText(deleteMessages.title, { memoryName }),
-    exact: true,
+function deleteMemoryDialog(page: Page, memoryName: string) {
+  return deleteDialog(page, {
+    title: uiText(deleteMessages.title, { memoryName }),
+    confirm: uiText(deleteMessages.confirm),
   });
-  return {
-    dialog,
-    name: textField(dialog, uiText(deleteMessages.confirmNameLabel, { memoryName })),
-    confirm: dialog.getByRole("button", { name: uiText(deleteMessages.confirm), exact: true }),
-  };
 }
 
 async function countProjectLinks(memoryId: string) {
@@ -207,9 +201,9 @@ describe("the translation memory library", () => {
       const name = textField(dialog, uiText(detailsMessages.nameLabel));
       expect(await name.inputValue()).toBe(memory.name);
       // An entry has fixed the source language, and the dialog says so.
-      const sourceLocale = textField(dialog, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await sourceLocale.inputValue()).toContain("en-US");
-      expect(await sourceLocale.isEditable()).toBe(false);
+      expect(await propertyField(dialog, uiText(detailsMessages.sourceLocaleLabel)).count()).toBe(
+        0,
+      );
       await dialog
         .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
         .waitFor({ state: "visible" });
@@ -390,7 +384,7 @@ describe("the translation memory library", () => {
       await openLibrary(page, slug);
       const openDelete = () =>
         chooseMenuItem(page, rowMenuButton(page, memory.name), uiText(rowMessages.delete));
-      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      const { dialog, name, confirm, cancel } = deleteMemoryDialog(page, memory.name);
       await openDelete();
       for (const text of [
         uiText(deleteMessages.description, { count: 1 }),
@@ -410,9 +404,7 @@ describe("the translation memory library", () => {
       await vi.waitFor(async () => expect(await confirm.isEnabled()).toBe(true), SAVED);
 
       // Cancel, then Export first: neither deletes.
-      await dialog
-        .getByRole("button", { name: uiText(deleteMessages.cancel), exact: true })
-        .click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden" });
       await openDelete();
       await dialog.getByText(uiText(deleteMessages.exportFirst), { exact: true }).click();
@@ -458,7 +450,7 @@ describe("the translation memory library", () => {
       );
 
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
-      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      const { dialog, name, confirm } = deleteMemoryDialog(page, memory.name);
       await dialog
         .getByText(uiText(deleteMessages.noProjects), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -495,20 +487,18 @@ describe("the translation memory library", () => {
       const name = `Onboarding emails ${suffix}`;
 
       const dialog = await openCreateMemoryDialog(page, slug);
-      for (const text of [
-        uiText(createMessages.sourceLocaleHint),
-        uiText(createMessages.projectsHint, {
-          role: uiText(memoryRoleSelectMessages.reference),
-        }),
-      ]) {
-        await dialog.getByText(text, { exact: true }).waitFor({ state: "visible" });
-      }
       await createMemoryNameField(dialog).fill(name);
       await chooseMemoryLocales(dialog, {
         sourceLocale: "en-US",
         targetLocales: ["de-DE", "fr-FR"],
       });
+      const says = (text: string) =>
+        dialog.getByText(text, { exact: true }).waitFor({ state: "visible" });
+      await says(uiText(createMessages.sourceLocaleHint));
       await chooseMemoryProjects(dialog, [website.projectName, helpCenter.projectName]);
+      await says(
+        uiText(createMessages.projectsHint, { role: uiText(memoryRoleSelectMessages.reference) }),
+      );
       await submitCreateMemory(dialog);
 
       const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);
@@ -537,9 +527,9 @@ describe("the translation memory library", () => {
       // Without entries the source can still change.
       const auth = await openMemoryPage(page, slug, memoryId);
       const details = detailsDialog(page);
-      const sourceLabel = uiText(projectLocalePickerMessages.sourceLocaleLabel);
+      const sourceLabel = uiText(detailsMessages.sourceLocaleLabel);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      await chooseLocale(details, sourceLabel, "ja-JP");
+      await chooseProperty(details, sourceLabel, "ja-JP");
       await saveDetails(page);
       await details.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readCreated(organizationId, name)).toMatchObject([
@@ -557,9 +547,10 @@ describe("the translation memory library", () => {
       ]);
       await openMemoryPage(page, slug, memoryId);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      const fixed = textField(details, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await fixed.inputValue()).toContain("ja-JP");
-      expect(await fixed.isEditable()).toBe(false);
+      await details
+        .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
+        .waitFor({ state: "visible" });
+      expect(await propertyField(details, sourceLabel).count()).toBe(0);
       const refused = await callGoSvc(auth, "PATCH", memoryUrl(auth, slug, memoryId), {
         sourceLocale: "en-US",
       });

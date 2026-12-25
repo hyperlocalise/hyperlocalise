@@ -12,19 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import Link from "next/link";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
 import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
-import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
+import { ContentEditorSegmentMaxLengthEditor } from "@/packages/content-editor/changing-strings/length-limit";
 import {
   ContentEditorSourceTextEditor,
   useContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
@@ -44,51 +45,50 @@ import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-
 import type {
   ContentEditorVisualContextPreviewLoader,
   ContentEditorVisualContextVideoLoader,
-} from "@/components/content-editor/shared/dependencies";
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
 import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorVisualContextPanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorVisualContextPanelMessages } from "@/packages/content-editor/previewing-strings/visual-context-panel.messages";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import type {
   ContentEditorContentKind,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import type { ContentEditorDetailsSectionId } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+} from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 
 import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
   useDetailsHeadingTag,
-} from "./content-editor-details-sections";
-import { ContentEditorAgentContext } from "./content-editor-agent-context";
-import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
-import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
-import { ContentEditorTmFragmentList } from "./content-editor-tm-fragment-list";
-import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
+} from "@/packages/content-editor/describing-keys/details-sections";
+import { ContentEditorAgentContext } from "@/packages/content-editor/describing-keys/agent-context";
+import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
+import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
+import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
   hasKeyPlaces,
   useContentEditorKeyDetailsVisible,
-} from "./content-editor-key-details";
-import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
-import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
-import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
+} from "@/packages/content-editor/describing-keys/key-details";
+import { contentEditorKeyDetailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
+import { ContentEditorKeyContextEditor } from "@/packages/content-editor/describing-keys/key-context-editor";
+import { ContentEditorWorkspaceStringQuestions } from "./content-editor-workspace-string-questions";
 import { ExpandableContent } from "@/components/ui/expandable-content";
-import { splitAgentContext } from "./split-agent-context";
+import { splitAgentContext } from "@/packages/content-editor/describing-keys/split-agent-context";
+import { ContentEditorWorkspaceEditTmSegment } from "./content-editor-workspace-edit-tm-segment";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
-} from "./content-editor-html-preview";
-import { ContentEditorVideoPreview } from "./content-editor-video-preview";
+} from "@/packages/content-editor/previewing-strings/html-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/previewing-strings/video-preview";
 import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
-} from "./content-editor-visual-context-panel";
+} from "@/packages/content-editor/previewing-strings/visual-context-panel";
 
 /** What people have asked the team about a string, and how to ask. */
 export type ContentEditorStringQueries = {
@@ -132,6 +132,11 @@ export type ContentEditorDetailsSectionProps = {
   isMaxLengthSaving?: boolean;
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
+  /**
+   * The source text cannot be edited here either. A string whose source text waits for review
+   * has a locked translation only.
+   */
+  isSourceLocked?: boolean;
   onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
   /** Adds text at the end of the target, for when no target field is open to insert into. */
   onInsertCharacter?: (character: string) => void;
@@ -242,7 +247,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                 <TooltipTrigger
                   render={
                     <Badge
-                      variant="success"
+                      intent="success"
+                      appearance="muted"
                       size="sm"
                       numeric="tabular"
                       aria-label={tmMatchCountLabel}
@@ -267,9 +273,18 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                   ? { sourceText, locale: props.targetLocale }
                   : undefined
               }
-              organizationSlug={canUseMatches ? organizationSlug : undefined}
-              projectId={canUseMatches ? projectId : undefined}
-              sourceLocale={canUseMatches ? sourceLocale : undefined}
+              renderEditDialog={
+                canUseMatches && organizationSlug && projectId && sourceLocale
+                  ? (dialog) => (
+                      <ContentEditorWorkspaceEditTmSegment
+                        {...dialog}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        sourceLocale={sourceLocale}
+                      />
+                    )
+                  : undefined
+              }
               onTmSegmentMutated={onTmSegmentMutated}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />
@@ -447,7 +462,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
           {limitRow}
         </Rows>
 
-        <ContentEditorStringQuestionsSection segmentId={props.segmentId} />
+        <ContentEditorWorkspaceStringQuestions segmentId={props.segmentId} />
 
         {showCodeContext ? (
           <ContentEditorAgentContext
@@ -614,10 +629,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               canUpload={visualCanUpload}
               isUploading={isUploadingVisualContext}
               onUpload={onUploadVisualContext}
-              editTagsHref={
+              renderEditTagsLink={
                 canUploadVisualContext && organizationSlug && projectId
-                  ? (screenshotId) =>
-                      `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
+                  ? ({ screenshotId, ...link }) => (
+                      <Link
+                        href={`${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`}
+                        {...link}
+                      />
+                    )
                   : undefined
               }
             />
@@ -651,7 +670,7 @@ export function ContentEditorDetailsSourceSection(props: ContentEditorDetailsSec
         key={segmentId}
         segmentId={segmentId}
         sourceText={sourceText}
-        isLocked={Boolean(props.isTranslationLocked)}
+        isLocked={Boolean(props.isSourceLocked)}
         readOnly={props.canEditTranslations === false}
         editing={sourceTextEditing}
       />

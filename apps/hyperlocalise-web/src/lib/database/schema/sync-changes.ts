@@ -40,6 +40,8 @@ export const SYNC_CHANGE_ENTITY_KINDS = [
   "segment_lock",
   "query",
   "query_reply",
+  "glossary_concept",
+  "dictionary",
   "reset",
 ] as const;
 
@@ -52,9 +54,10 @@ export type SyncChangeActorKind = (typeof SYNC_CHANGE_ACTOR_KINDS)[number];
 
 /**
  * The Harmonia change log (HL-1098). Database triggers on the editor's tables write it, so go-svc,
- * the web app and the public API all feed it without code changes. Queries and their replies have no
- * trigger: their writers log them with `internal/querylog` or `query-changes.ts`, and nothing else
- * may insert rows. See `drizzle/0241_sync_changes_triggers.sql` for the triggers and the reader contract.
+ * the web app and the public API all feed it without code changes. Queries, their replies, glossary
+ * concepts and dictionaries have no trigger: their writers log them with `internal/querylog`,
+ * `internal/languagelog`, `query-changes.ts` or `language-changes.ts`, and nothing else may insert
+ * rows. See `drizzle/0241_sync_changes_triggers.sql` for the triggers and the reader contract.
  *
  * No foreign keys: a tombstone or a reset marker outlives the rows it names.
  */
@@ -75,8 +78,9 @@ export const syncChanges = pgTable(
     branchName: text("branch_name"),
     entityKind: text("entity_kind").$type<SyncChangeEntityKind>().notNull(),
     /**
-     * The entities a reset marker covers: `editor` or `queries`. The triggers do not name it: they
-     * log the editor's rows only. It means nothing on other rows, and a `deleted` marker covers everything.
+     * The entities a reset marker covers: `editor`, `queries` or `language`. The triggers do not
+     * name it: they log the editor's rows only. It means nothing on other rows, and a `deleted`
+     * marker covers everything.
      */
     resetFamily: text("reset_family").notNull().default("editor"),
     /** Null only on a reset marker. */
@@ -112,11 +116,11 @@ export const syncChanges = pgTable(
     index("idx_sync_changes_org_reset")
       .on(table.organizationId, table.txid, table.seq)
       .where(sql`${table.projectId} IS NULL`),
-    // Retention. Rows arrive in created_at order, so a BRIN range index stays tiny.
+    // Not used by retention, which walks the primary key: see migration 0343.
     index("idx_sync_changes_created_at").using("brin", table.createdAt),
     check(
       "sync_changes_entity_kind_check",
-      sql`${table.entityKind} IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'reset')`,
+      sql`${table.entityKind} IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'glossary_concept', 'dictionary', 'reset')`,
     ),
     check(
       "sync_changes_reset_shape_check",

@@ -67,6 +67,16 @@ export const projectTranslationKeys = pgTable(
      */
     sourceTextChangedAt: timestamp("source_text_changed_at", { withTimezone: true }),
     /**
+     * When a person approved the source text for translation, which a project may ask for
+     * (`projects.sourceReviewRequired`). Null while nobody has. A database trigger clears it when
+     * the source text changes, unless the same write approves the new text.
+     */
+    sourceApprovedAt: timestamp("source_approved_at", { withTimezone: true }),
+    /** Who approved it. Null when it was already translated as the project started asking. */
+    sourceApprovedByUserId: uuid("source_approved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /**
      * The source text as last imported from a file. Null until an import writes it; then the
      * three-way rule in `upsertKeysFromEntries` can tell a platform edit from a repository edit.
      */
@@ -185,6 +195,10 @@ export const projectTranslationKeys = pgTable(
     index("idx_project_translation_keys_source_file_version")
       .on(table.sourceFileVersionId)
       .where(sql`${table.sourceFileVersionId} is not null`),
+    // Deleting a person sets this to null.
+    index("idx_project_translation_keys_source_approved_by")
+      .on(table.sourceApprovedByUserId)
+      .where(sql`${table.sourceApprovedByUserId} is not null`),
   ],
 );
 

@@ -312,6 +312,7 @@ export const integrationCatalogEntries: IntegrationCatalogEntry[] = [
     workspace: true,
     iconKey: "notion",
     websiteUrl: "https://www.notion.so",
+    docsUrl: "https://hyperlocalise.dev/platform/connections/notion",
     relatedSlugs: ["lokalise", "contentful"],
     relatedUseCaseSlug: "localisation-quality-monitoring",
     keywords: ["Notion localization guidelines", "style guide import"],

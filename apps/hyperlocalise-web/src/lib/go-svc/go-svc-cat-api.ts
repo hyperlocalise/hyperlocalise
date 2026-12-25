@@ -24,10 +24,10 @@ import type {
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
   ProjectVisualContextCoverageResponse,
-  ProjectScreenshotMarker,
   ProjectScreenshotReplacementFinalizeResponse,
   ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type {
   ProjectCaptureBindingsResponse,
   ProjectCaptureFinalizeResponse,
@@ -36,9 +36,17 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
-  ProjectCaptureVideoRange,
+  ProjectCaptureScanFrame,
+  ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoResponse,
+  ProjectCaptureVideoScanCreateResponse,
 } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -893,6 +901,119 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Starts a search of a recording for strings: returns where to upload its frames. */
+  createVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { frames: ProjectCaptureScanFrame[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoScanCreateResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues a search whose frames are uploaded. */
+  startVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    scanId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ scan: ProjectCaptureVideoScan }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+        scanId,
+        "start",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** The latest search of a recording and the suggestions nobody decided on yet. */
+  visualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoSearch>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+      ),
+      options,
+    );
+  }
+
+  /** Saves suggestions as string ranges. Saves all of them or none. */
+  acceptVisualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { suggestions: ProjectCaptureAcceptedSuggestion[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        "accept",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Dismisses a suggestion. Later searches do not suggest it again. */
+  dismissVisualContextVideoSuggestion(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    suggestionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        suggestionId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
   /** Chooses the subtitle file that captions a video capture; null removes it. */
   setVisualContextCaptions(
     organizationSlug: string,
@@ -1018,6 +1139,39 @@ export class GoSvcCatApi {
       catPath(organizationSlug, projectId, "strings", "locked"),
       { method: "POST", body, ...options },
     );
+  }
+
+  /**
+   * Approves strings' source text, or sends it back to review, in projects that review source text
+   * before translation. An approval names the text that was read for each string, and strings whose
+   * text has changed since are left out and answered in `changedIds`. `group` covers every copy of
+   * the one merged row given. Taking approvals back names them by the `approvedAt` they were
+   * answered with, so any other approval stays.
+   */
+  setSourceApproved(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; externalStringIds: string[] } & (
+      | {
+          isApproved: true;
+          sourceTexts: string[];
+          group?: { sourcePath: string; sourcePaths?: string[] };
+        }
+      | { isApproved: false; approvedAt: string }
+    ),
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      updatedCount: number;
+      updatedIds: string[];
+      changedIds: string[];
+      isApproved: boolean;
+      approvedAt: string | null;
+    }>(catPath(organizationSlug, projectId, "strings", "source-approved"), {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   setMaxLength(

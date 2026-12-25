@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const webflowConnectionPanelMessages = defineMessages({
   fetchConnectionsFailed: {
-    id: "ma412fpUlF",
-    defaultMessage: "Could not load Webflow connections.",
+    id: "EFnnHfrGBY",
+    defaultMessage: "Couldn't load Webflow connections.",
     description: "Error toast when loading Webflow connections fails.",
   },
   saveFailed: {
-    id: "LbbsOcva1p",
-    defaultMessage: "Could not save the Webflow connection.",
+    id: "cMDUoCpLgo",
+    defaultMessage: "Couldn't save the Webflow connection.",
     description: "Error toast when saving the Webflow connection fails.",
   },
   saveLimitReached: {
@@ -32,24 +32,9 @@ export const webflowConnectionPanelMessages = defineMessages({
     description:
       "Error toast when saving the Webflow connection fails because the workspace integration limit is reached.",
   },
-  saveSuccess: {
-    id: "Xsoxk/Vr1O",
-    defaultMessage: "Webflow connection saved.",
-    description: "Success toast when the Webflow connection is saved.",
-  },
-  deleteFailed: {
-    id: "jxHawvN/1R",
-    defaultMessage: "Could not remove the Webflow connection.",
-    description: "Error toast when removing the Webflow connection fails.",
-  },
-  deleteSuccess: {
-    id: "Oam8wqCN9r",
-    defaultMessage: "Webflow connection removed.",
-    description: "Success toast when the Webflow connection is removed.",
-  },
   discoverFailed: {
-    id: "Lcf15eG/dh",
-    defaultMessage: "Could not discover Webflow sites for this token.",
+    id: "s/rrHUJcb6",
+    defaultMessage: "Couldn't find Webflow sites for this token.",
     description: "Error toast when Webflow site discovery fails.",
   },
   tokenRejected: {
@@ -132,5 +117,16 @@ export const webflowConnectionPanelMessages = defineMessages({
     defaultMessage: "Select site",
     id: "TA91imOOQY",
     description: "Placeholder of the dropdown that picks a Webflow site",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its content, and translations can't be saved to it. Translations that are already here and in Webflow stay.",
+    id: "4SOJnUy8ru",
+    description: "What happens after a Webflow connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need a site token.",
+    id: "hE99F5L/I1",
+    description: "What people need to connect Webflow again, in the question before it is removed",
   },
 });

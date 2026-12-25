@@ -16,7 +16,8 @@ import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +46,7 @@ import {
   type HyperlabUsage,
 } from "./hyperlab-api";
 import { HyperlabFlagAssignments } from "./hyperlab-flag-assignments";
-import { HyperlabJsonEditor } from "./hyperlab-json-editor";
+import { HyperlabJsonEditor } from "@/packages/hyperlab/editing-flags/json-editor";
 import { FLAG_KIND_BADGES } from "./hyperlab-library";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
@@ -100,6 +101,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
   const flag = detailQuery.data?.flag;
   const usage = usageOf(detailQuery.data);
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
     mutationFn: async () => {
       const saveError = intl.formatMessage(messages.saveFailed);
@@ -124,9 +126,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
         throw failed.reason;
       }
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(messages.flagSaved));
-    },
+    onSuccess: () => done.show(intl.formatMessage(doneMarkMessages.saved)),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey }),
@@ -166,6 +166,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                   type="button"
                   pending={saveMutation.isPending}
                   pendingLabel={<FormattedMessage {...messages.saving} />}
+                  done={done.labelAt()}
                   disabled={!store.isDirty || isInvalid}
                   onClick={() => saveMutation.mutate()}
                 >

@@ -21,7 +21,7 @@ import {
 import type {
   ProjectCapture,
   ProjectCaptureProblem,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 
 /**
  * Upload of a recorded walkthrough (MP4). The browser reads its length and size and makes the
@@ -58,7 +58,8 @@ export function isVideoCaptureFile(file: File) {
   return file.type === "video/mp4" || /\.mp4$/i.test(file.name);
 }
 
-function waitForVideo(video: HTMLVideoElement, event: string): Promise<boolean> {
+/** True once `event` fires; false when the video fails or takes too long. */
+export function waitForVideo(video: HTMLVideoElement, event: string): Promise<boolean> {
   return new Promise((resolve) => {
     const settle = (loaded: boolean) => {
       clearTimeout(timer);

@@ -11,15 +11,17 @@
  * Version 2.0 or later.
  */
 
-import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
+import {
+  savedViewSearchParams,
+  type SavedViewFormat,
+} from "@/packages/workspace/saving-views/saved-view";
 
-export const JOBS_LIST_STATUS_FILTERS = ["all", ...JOB_STATUS_FILTERS] as const;
+import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
-export type JobsListStatusFilter = (typeof JOBS_LIST_STATUS_FILTERS)[number];
+const JOBS_LIST_STATUS_FILTERS: readonly JobStatusFilter[] = ["all", ...JOB_STATUS_FILTERS];
 
-export const MY_JOBS_TABS = ["assigned", "created"] as const;
-
-export type MyJobsTab = (typeof MY_JOBS_TABS)[number];
+const MY_JOBS_TABS: readonly MyJobsTab[] = ["assigned", "created"];
 
 export const JOBS_SOURCES = ["native", "tms"] as const;
 
@@ -33,7 +35,7 @@ const SOURCE_PARAM = "source";
 
 export type JobsListUrlState = {
   search: string;
-  status: JobsListStatusFilter;
+  status: JobStatusFilter;
   /** My Jobs only: the open tab. Unset means the page picks one. */
   tab?: MyJobsTab;
   /** Only tasks nobody has yet that the reader may claim (`task-audience.ts`). */
@@ -47,7 +49,7 @@ const DEFAULT_STATE: JobsListUrlState = {
   status: "all",
 };
 
-function isJobsListStatusFilter(value: string | null): value is JobsListStatusFilter {
+function isJobStatusFilter(value: string | null): value is JobStatusFilter {
   return value != null && (JOBS_LIST_STATUS_FILTERS as readonly string[]).includes(value);
 }
 
@@ -65,7 +67,7 @@ export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsLi
   const source = searchParams.get(SOURCE_PARAM);
   return {
     search: searchParams.get("search")?.trim() ?? "",
-    status: isJobsListStatusFilter(status) ? status : "all",
+    status: isJobStatusFilter(status) ? status : "all",
     ...(isMyJobsTab(tab) ? { tab } : {}),
     ...(searchParams.get(AVAILABLE_PARAM) === "1" ? { availableOnly: true } : {}),
     ...(isJobsSource(source) && source !== "native" ? { source } : {}),
@@ -126,4 +128,39 @@ export function clearJobsListFilters(state: JobsListUrlState): JobsListUrlState 
 
 export function defaultJobsListUrlState(): JobsListUrlState {
   return { ...DEFAULT_STATE };
+}
+
+/** The lists that show jobs. My jobs has tabs of its own, so it keeps its own views. */
+export type JobsListKind = "workspace" | "project" | "personal";
+
+/** The list a job view is saved under. The workspace and its projects share theirs. */
+export function jobsSavedViewList(kind: JobsListKind) {
+  return kind === "personal" ? "my-jobs" : "jobs";
+}
+
+/** How a view of the jobs is saved: as the fields of the list's address that this list uses. */
+export function jobsListViewFormat(kind: JobsListKind): SavedViewFormat<JobsListUrlState> {
+  return {
+    write: ({ search, status, availableOnly, source, tab }) =>
+      Object.fromEntries(
+        buildJobsListSearchParams({
+          search,
+          status,
+          ...(kind === "personal"
+            ? // Assigned to me is the usual tab.
+              { tab: tab === "created" ? tab : undefined }
+            : { availableOnly }),
+          ...(kind === "workspace" ? { source } : {}),
+        }),
+      ),
+    read: (saved) => {
+      // A project has no Native and TMS tabs, so a view of the TMS jobs only shows in the workspace.
+      if (kind === "project" && saved[SOURCE_PARAM] === "tms") return null;
+      const state = parseJobsListSearchParams(savedViewSearchParams(saved));
+      return kind === "personal" ? { ...state, tab: state.tab ?? "assigned" } : state;
+    },
+    // An open tab alone is one click away already.
+    isWorthSaving: (written) =>
+      Object.keys(written).some((key) => key !== SOURCE_PARAM && key !== MY_JOBS_TAB_PARAM),
+  };
 }

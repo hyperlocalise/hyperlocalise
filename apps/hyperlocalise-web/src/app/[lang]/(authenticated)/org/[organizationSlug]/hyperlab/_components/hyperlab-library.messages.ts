@@ -221,21 +221,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "ZEqWiLBuqT",
     description: "Introduction on the page for creating an audience",
   },
-  ruleNameProblem: {
-    defaultMessage: "Enter the name of a visitor detail.",
-    id: "4jAtfW8Yk0",
-    description: "Error for an audience rule without an attribute name",
-  },
-  ruleValueProblem: {
-    defaultMessage: "Enter a value.",
-    id: "imdqdhiXeB",
-    description: "Error for an audience rule without a value",
-  },
-  ruleNumberProblem: {
-    defaultMessage: "Enter a number. This condition compares numbers only.",
-    id: "RxiQoD37h0",
-    description: "Error for an audience rule that needs a number",
-  },
   nameProblem: {
     defaultMessage: "Enter a name.",
     id: "+DLw9mNY68",
@@ -280,16 +265,6 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "View dependencies",
     id: "FEGPpHYFml",
     description: "Moves to the list of experiments that use an audience",
-  },
-  audienceSaved: {
-    defaultMessage: "Audience saved",
-    id: "UPCNuot7Vo",
-    description: "Confirmation after saving an audience",
-  },
-  audienceCreated: {
-    defaultMessage: "Audience created",
-    id: "dAemmaCxbA",
-    description: "Confirmation after creating an audience",
   },
   saveFailedTitle: {
     defaultMessage: "Your changes were not saved",
@@ -435,57 +410,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "/2QZ+v3EdD",
     description: "Shown when an experiment started or stopped using an audience during a review",
   },
-  testTitle: {
-    defaultMessage: "Test a visitor",
-    id: "5Wnn0hCwjl",
-    description: "Heading of the audience preview",
-  },
-  testDescription: {
-    defaultMessage:
-      "Enter sample values to see whether a visitor matches. Leave a field empty when your app does not send it.",
-    id: "7EDnM4RHIQ",
-    description: "Description of the audience preview",
-  },
-  testRun: {
-    defaultMessage: "Run test",
-    id: "9Fc7lvcSdd",
-    description: "Runs the audience preview",
-  },
-  testMatch: {
-    defaultMessage: "Matches this audience",
-    id: "t/5p4Bm7Mg",
-    description: "Audience preview result",
-  },
-  testNoMatch: {
-    defaultMessage: "Does not match this audience",
-    id: "CIdSvtZY3G",
-    description: "Audience preview result",
-  },
-  testPassed: {
-    defaultMessage: "Passed: {rules}",
-    id: "jEHUKEzI94",
-    description: "Audience rules a sample visitor passed",
-  },
-  testFailed: {
-    defaultMessage: "Not passed: {rules}",
-    id: "r1EFFVz9BO",
-    description: "Audience rules a sample visitor did not pass",
-  },
-  testInvalid: {
-    defaultMessage: "Complete the rules first.",
-    id: "yrypEH/dQD",
-    description: "Shown when the audience preview cannot run because a rule is incomplete",
-  },
-  testNoRules: {
-    defaultMessage: "There are no rules, so every visitor matches.",
-    id: "+ByR8VXLCW",
-    description: "Audience preview result without rules",
-  },
-  testNote: {
-    defaultMessage: "This preview uses sample values. It does not start or change an experiment.",
-    id: "+H7Vt8UG2w",
-    description: "Note below the audience preview",
-  },
   deleteAudience: {
     defaultMessage: "Delete audience",
     id: "FPeoaonnja",
@@ -502,19 +426,18 @@ export const hyperlabLibraryMessages = defineMessages({
     description: "Title of the confirmation for deleting a shared item",
   },
   deleteAudienceBody: {
-    defaultMessage: "No experiment uses this audience. This cannot be undone.",
-    id: "Cs6kaLwpNO",
+    defaultMessage: "No experiment uses this audience.",
+    id: "J2E16Jc/pK",
     description: "Confirmation for deleting an audience",
   },
   deleteFlagBody: {
-    defaultMessage:
-      "Apps that still read this flag will get their own default. This cannot be undone.",
-    id: "Ym+yCp2KKF",
+    defaultMessage: "Apps that still read this flag get their own default.",
+    id: "wxwV0LALpL",
     description: "Confirmation for deleting an experiment flag",
   },
   deleteConfigBody: {
-    defaultMessage: "Apps will no longer receive this JSON value. This cannot be undone.",
-    id: "DHfqO51M1D",
+    defaultMessage: "Apps no longer receive this JSON value.",
+    id: "WSS7Pcz5fq",
     description: "Confirmation for deleting an always-on setting",
   },
   deleteAudienceUsed: {
@@ -549,14 +472,9 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "ZziKwHlvPR",
     description: "Confirmation after deleting a shared item",
   },
-  deleting: {
-    defaultMessage: "Deleting…",
-    id: "3yv5S006Da",
-    description: "Shown while a shared item is being deleted",
-  },
   deleteFailedTitle: {
-    defaultMessage: "Nothing was deleted",
-    id: "9N37k8iRbn",
+    defaultMessage: "Couldn't delete {name}",
+    id: "Dfk6/lni+u",
     description: "Error title when deleting a shared item failed",
   },
   deleteFailed: {
@@ -596,20 +514,10 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "OzmENhIddU",
     description: "Copies the key of a flag",
   },
-  copyJson: {
-    defaultMessage: "Copy JSON",
-    id: "AkJ9rmbD0Q",
-    description: "Copies a JSON value",
-  },
   description: {
     defaultMessage: "Description",
     id: "16+ugPlssq",
     description: "Label of the description field of a flag",
-  },
-  flagSaved: {
-    defaultMessage: "Flag saved",
-    id: "OHVjU7p4bo",
-    description: "Confirmation after saving a flag",
   },
   assignmentsTitle: {
     defaultMessage: "Variant assignments",
@@ -728,15 +636,15 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "hixBoR05Iw",
     description: "Title of the confirmation for removing a flag from a variant",
   },
-  assignmentSaved: {
-    defaultMessage: "Assignment saved",
-    id: "kLD7rOd7c9",
-    description: "Confirmation after saving a flag assignment",
+  removeWarning: {
+    defaultMessage: "To use the flag here again, you need to assign it and enter its value again.",
+    id: "mjLobhH4U/",
+    description: "Warning in the question that removes a flag from a variant",
   },
-  assignmentRemoved: {
-    defaultMessage: "Assignment removed",
-    id: "QjAb4kQvqx",
-    description: "Confirmation after removing a flag from a variant",
+  removeConfirm: {
+    defaultMessage: "Remove flag",
+    id: "lRmJ8tRdFd",
+    description: "Button that removes a flag from a variant, in the question before it",
   },
   everyoneAudience: {
     defaultMessage: "Everyone",
@@ -765,8 +673,8 @@ export const hyperlabLibraryMessages = defineMessages({
   },
   columnFlagValue: {
     defaultMessage: "Flag",
-    id: "kr+Ar8nrql",
-    description: "Assignments table column for whether the flag is on, and its value",
+    id: "zPlZ0vsV3y",
+    description: "Assignments table column and dialog row for whether the flag is on",
   },
   columnActions: {
     defaultMessage: "Actions",
@@ -812,26 +720,6 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "Unsaved changes",
     id: "kxvpcdem7k",
     description: "Badge of an editor with changes",
-  },
-  formatJson: {
-    defaultMessage: "Format JSON",
-    id: "j9wTqt0glV",
-    description: "Lays out the JSON value again",
-  },
-  validJson: {
-    defaultMessage: "Valid JSON",
-    id: "0jKxnKHdk7",
-    description: "Shown when the text in the JSON editor is valid",
-  },
-  invalidJson: {
-    defaultMessage: "This is not valid JSON. Check quotes, commas and brackets.",
-    id: "r+z2S00Khq",
-    description: "Error for text that is not valid JSON",
-  },
-  duplicateKey: {
-    defaultMessage: "The key {key} appears twice in the same object. Keep one of them.",
-    id: "z0CsxHaTT3",
-    description: "Error for a JSON object with a repeated key",
   },
   currentValue: {
     defaultMessage: "Current value: {value}",

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { SettingsItem } from "@/components/settings/settings-item";
@@ -46,6 +46,8 @@ export function AiSwitch({
   offAbove = null,
   canChange,
   isSaving,
+  done,
+  failure,
   onChange,
 }: {
   scope: AiDisabledBy;
@@ -53,6 +55,10 @@ export function AiSwitch({
   offAbove?: "workspace" | "team" | null;
   canChange: boolean;
   isSaving: boolean;
+  /** The `markAt()` of `useDoneMark`, shown beside the switch. */
+  done?: ReactNode;
+  /** The `notice` of `useFailureNotice`, shown under the switch. */
+  failure?: ReactNode;
   onChange: (aiDisabled: boolean) => void;
 }) {
   const intl = useIntl();
@@ -66,6 +72,7 @@ export function AiSwitch({
         label={intl.formatMessage(messages.label)}
         description={intl.formatMessage(COPY[scope].description)}
       >
+        {done}
         <Switch
           id={id}
           checked={!aiDisabled}
@@ -86,6 +93,7 @@ export function AiSwitch({
           </Text>
         </Box>
       ) : null}
+      {failure ? <Box paddingBottom="2u">{failure}</Box> : null}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

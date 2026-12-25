@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import {
   ownKeyMachineTranslationChoice,
@@ -37,6 +38,7 @@ const visualWorkflowsApi = createVisualWorkflowsApi();
 export type VisualWorkflowProjectOption = {
   id: string;
   name: string;
+  icon?: ProjectIcon | null;
   source?: "native" | "external_tms";
   sourceLocale?: string | null;
 };
@@ -179,7 +181,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         return null;
       }
       if (!response.ok) {
-        throw new Error("Failed to fetch provider credential");
+        throw new Error("Couldn't fetch provider credential");
       }
       return (await response.json()) as {
         providerCredentials: VisualWorkflowModelKeyOption[];
@@ -199,7 +201,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         param: { organizationSlug: organizationSlug! },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub installation");
+        throw new Error("Couldn't load GitHub installation");
       }
       return (await response.json()).installation as { githubInstallationId: string } | null;
     },

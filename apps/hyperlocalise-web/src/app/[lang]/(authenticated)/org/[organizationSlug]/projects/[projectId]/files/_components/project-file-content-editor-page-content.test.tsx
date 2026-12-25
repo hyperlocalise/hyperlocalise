@@ -162,16 +162,9 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./project-files-tree", () => ({
+vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ProjectFilesTree: projectFilesTreeMock,
 }));
-
-vi.mock(
-  "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree",
-  () => ({
-    ProjectFilesTree: projectFilesTreeMock,
-  }),
-);
 
 import { ProjectFileContentEditorPageContent } from "./project-file-content-editor-page-content";
 

@@ -16,13 +16,15 @@ import { BracketsCurlyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
-} from "@/components/placeholder-patterns/placeholder-patterns-field";
+} from "@/packages/files/changing-files/placeholder-patterns-field";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
@@ -58,6 +60,8 @@ export function ProjectPlaceholderPatternsSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const queryKey = projectPlaceholderPatternsQueryKey(organizationSlug, projectId);
   const [draft, setDraft] = useState<string | null>(null);
@@ -90,6 +94,7 @@ export function ProjectPlaceholderPatternsSettings({
   const dirty = draft !== null && patterns.patterns.join("\n") !== savedText;
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (placeholderPatterns: string[]) => {
       const response = await placeholderPatternsApi().$put({
         param: { organizationSlug, projectId },
@@ -106,9 +111,9 @@ export function ProjectPlaceholderPatternsSettings({
       setDraft(null);
       // Files that use the project's patterns change with them.
       void queryClient.invalidateQueries({ queryKey: ["project-file-message-format"] });
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
@@ -161,6 +166,7 @@ export function ProjectPlaceholderPatternsSettings({
                 type="submit"
                 size="sm"
                 pending={save.isPending}
+                done={done.labelAt()}
                 disabled={!dirty || patterns.invalid}
               >
                 <FloppyDiskIcon className="size-4" data-icon="inline-start" />
@@ -168,6 +174,7 @@ export function ProjectPlaceholderPatternsSettings({
               </Button>
             </Box>
           ) : null}
+          {failure.notice}
         </form>
       )}
     </Box>

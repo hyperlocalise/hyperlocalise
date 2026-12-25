@@ -18,9 +18,9 @@ import { type RefObject, useMemo } from "react";
 import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { localizeCatMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import { localizeCatMessageParityIssue } from "@/packages/strings/showing-messages/message-format-i18n";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -82,9 +82,7 @@ export function TmEntryPlaceholderCheck({
         </Text>
         <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           {matching.map(({ text }, index) => (
-            <Badge key={`${index}:${text}`} intent="success" appearance="muted" font="mono">
-              {text}
-            </Badge>
+            <MessageText key={`${index}:${text}`} text={text} />
           ))}
         </Row>
       </Rows>

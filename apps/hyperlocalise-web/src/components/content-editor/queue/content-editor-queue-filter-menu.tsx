@@ -19,7 +19,6 @@ import {
   CircleDashedIcon,
   ClockCounterClockwiseIcon,
   EyeIcon,
-  RobotIcon,
   TagIcon,
   TextTIcon,
   TranslateIcon,
@@ -37,8 +36,8 @@ import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { CommentIcon, JobsIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Text } from "@/components/ui/typography";
 import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
@@ -48,6 +47,8 @@ import {
   ViewToolbarExtensionFilterMenu,
 } from "@/components/ui/view-toolbar-connected";
 import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import { writerMessage, WriterIcon, type Writer } from "@/components/ui/written-by";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
@@ -63,8 +64,11 @@ import {
   type ContentEditorCatLabel,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { TRANSLATED_BY_AGENT_QUALIFIER } from "@/lib/projects/translations/translated-by-qualifier";
-import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
-import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
+import {
+  translationQaScanCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import {
   contentEditorAdvancedFilterMessages as advancedMessages,
@@ -100,21 +104,47 @@ function humanizeQualifier(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-/** The name of a quick filter's submenu option, such as a QA check or a translation origin. */
-export function queueFilterQualifierLabel(intl: IntlShape, qualifier: string) {
+/** Who wrote the text a quick filter's submenu option finds, when that is what the option is about. */
+function qualifierWriter(qualifier: string): Writer | null {
+  if (isTranslationOrigin(qualifier)) return TRANSLATION_ORIGIN_WRITERS[qualifier];
   switch (qualifier) {
     case "tm":
-      return intl.formatMessage(contentEditorQueueFilterQualifierMessages.tm);
+      return "memory";
+    case "ai":
+      return "ai";
+    case "import":
+      return "import";
+    default:
+      return null;
+  }
+}
+
+/** The icon beside a quick filter's submenu option about where a translation came from. */
+function queueFilterQualifierIcon(qualifier: string): ReactNode {
+  const writer = qualifierWriter(qualifier);
+  if (writer) return <WriterIcon writer={writer} />;
+  switch (qualifier) {
+    case "mt":
+    case "agent":
+      return <UnicornIcon className="size-4" aria-hidden />;
+    case "translation_job":
+      return <JobsIcon className="size-4" aria-hidden />;
+    default:
+      return undefined;
+  }
+}
+
+/** The name of a quick filter's submenu option, such as a QA check or a translation origin. */
+export function queueFilterQualifierLabel(intl: IntlShape, qualifier: string) {
+  const writer = qualifierWriter(qualifier);
+  if (writer) return intl.formatMessage(writerMessage(writer));
+  switch (qualifier) {
     case "mt":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.mt);
-    case "ai":
-      return intl.formatMessage(contentEditorQueueFilterQualifierMessages.ai);
     case "translation_job":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.translationJob);
     case "agent":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.agent);
-    case "import":
-      return intl.formatMessage(contentEditorQueueFilterQualifierMessages.import);
     case "general_question":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.generalQuestion);
     case "translation_mistake":
@@ -127,20 +157,10 @@ export function queueFilterQualifierLabel(intl: IntlShape, qualifier: string) {
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.glossaryViolation);
     case "qa_failure":
       return intl.formatMessage(contentEditorQueueFilterQualifierMessages.qaFailure);
-    case "machine":
-      return intl.formatMessage(translationOriginMessages.machine);
-    case "machine_post_edited":
-      return intl.formatMessage(translationOriginMessages.machine_post_edited);
-    case "memory":
-      return intl.formatMessage(translationOriginMessages.memory);
-    case "human":
-      return intl.formatMessage(translationOriginMessages.human);
-    case "unknown":
-      return intl.formatMessage(translationOriginMessages.unknown);
     default:
       // A native project's QA issue qualifiers are its QA check types.
       return isTranslationQaScanCheckType(qualifier)
-        ? intl.formatMessage(qaMessages[qualifier])
+        ? intl.formatMessage(qaCheckMessages[qualifier])
         : humanizeQualifier(qualifier);
   }
 }
@@ -223,7 +243,11 @@ function buildFields({
   const text = intl.formatMessage;
   const any = { value: ANY_VALUE, label: text(messages.any) };
   const qualifiers = (values: readonly string[]) =>
-    values.map((value) => ({ value, label: queueFilterQualifierLabel(intl, value) }));
+    values.map((value) => ({
+      value,
+      label: queueFilterQualifierLabel(intl, value),
+      icon: queueFilterQualifierIcon(value),
+    }));
   const fields: Field[] = [];
   const add = (shown: boolean, field: Omit<Field, "icon"> & { icon: ReactNode }) => {
     if (shown && field.options.length > 0) fields.push(field);
@@ -404,12 +428,12 @@ function buildFields({
     choice: "one",
     operator: "none",
     secondary: true,
-    options: [any, ...qualifiers(translationOrigins)],
+    options: [any, ...qualifiers(Object.keys(TRANSLATION_ORIGIN_WRITERS))],
   });
   add(available.has("machine_translated"), {
     id: "machine_translated",
     label: text(contentEditorQueuePanelMessages.filterMachineTranslated),
-    icon: <RobotIcon className="size-4" aria-hidden />,
+    icon: <UnicornIcon className="size-4" aria-hidden />,
     choice: "one",
     operator: "none",
     secondary: true,

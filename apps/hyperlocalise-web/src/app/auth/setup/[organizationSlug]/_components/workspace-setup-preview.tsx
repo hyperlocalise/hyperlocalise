@@ -28,7 +28,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { Box } from "@/components/ui/layout/box";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -37,12 +36,11 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { Language } from "@/components/ui/language";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { cn } from "@/lib/primitives/cn";
 
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
-import { LocaleFlag } from "./setup-locale-fields";
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type WorkspaceSetupPreviewView =
@@ -77,16 +75,6 @@ function Detail({ label, value }: { label: ReactNode; value: ReactNode }) {
   );
 }
 
-function PreviewLocale({ locale }: { locale: string }) {
-  const intl = useIntl();
-  return (
-    <Row tagName="span" spacing="1u" alignY="center" width="auto">
-      <LocaleFlag flag={getLocaleFlagEmoji(locale)} />
-      {formatLocaleDisplayName(intl, locale)}
-    </Row>
-  );
-}
-
 function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
   const intl = useIntl();
   switch (view.kind) {
@@ -104,7 +92,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
           <div className="flex w-56 flex-col gap-2.5 rounded-xl border border-border px-3.5 py-3">
             <Detail
               label={<FormattedMessage {...messages.previewSourceLocale} />}
-              value={<PreviewLocale locale={view.sourceLocale} />}
+              value={<Language locale={view.sourceLocale} show="name" />}
             />
             <Detail
               label={<FormattedMessage {...messages.previewTargetLocales} />}
@@ -112,7 +100,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
                 view.targetLocales.length > 0 ? (
                   <Rows tagName="span" spacing="0.5u">
                     {view.targetLocales.map((locale) => (
-                      <PreviewLocale key={locale} locale={locale} />
+                      <Language key={locale} locale={locale} show="name" />
                     ))}
                   </Rows>
                 ) : (

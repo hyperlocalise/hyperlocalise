@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { WarningCircleIcon, type Icon } from "@phosphor-icons/react";
+import { WarningCircleIcon, WarningIcon, type Icon } from "@phosphor-icons/react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -43,8 +43,18 @@ type ConfirmDialogContentProps = {
   /** The action is running. The dialog can't be closed or confirmed again until it ends. */
   pending?: boolean;
   confirmDisabled?: boolean;
+  /** What to know before going on, in amber, such as strings that are not translated yet. */
+  warning?: React.ReactNode;
   /** Why the action failed. The dialog stays open so people can try again. */
   error?: React.ReactNode;
+  /** The same as a `FailureNotice`, which also has a reason. Use it instead of `error`. */
+  failure?: React.ReactNode;
+  /** What the action changes, under the description: a short list, or a link to something first. */
+  children?: React.ReactNode;
+  /** Another answer, at the start of the footer, such as an "Archive instead" button. */
+  otherAction?: React.ReactNode;
+  /** Takes the place of the confirm button while the action can't be done: a link to what is first, or `null`. */
+  insteadOfConfirm?: React.ReactNode;
   /** Runs the action. Close the dialog yourself once it has worked. */
   onConfirm: () => void;
 };
@@ -58,8 +68,8 @@ type ConfirmDialogProps = ConfirmDialogContentProps & {
 };
 
 /**
- * Asks "are you sure" before an action. For a question with more than text or with other answers,
- * use the `AlertDialog` parts.
+ * Asks "are you sure" before an action. To delete something for good, use `DeleteDialog`. For a
+ * question that this layout can't hold, use the `AlertDialog` parts.
  */
 function ConfirmDialog({
   open: openProp,
@@ -110,33 +120,61 @@ const ConfirmDialogBody = React.memo(
     destructive = false,
     pending = false,
     confirmDisabled = false,
+    warning,
     error,
+    failure,
+    children,
+    otherAction,
+    insteadOfConfirm,
     onConfirm,
   }: ConfirmDialogContentProps & { open: boolean }) {
+    const cancelRef = React.useRef<HTMLButtonElement>(null);
+    const canConfirm = insteadOfConfirm === undefined;
+    const couldConfirmRef = React.useRef(canConfirm);
+    React.useEffect(() => {
+      // The button that was just pressed is gone, so the focus goes to the one beside it.
+      if (couldConfirmRef.current && !canConfirm) cancelRef.current?.focus();
+      couldConfirmRef.current = canConfirm;
+    }, [canConfirm]);
     return (
       <>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {warning ? (
+          <Alert intent="warning" size="compact" announce="polite">
+            <WarningIcon weight="fill" />
+            <AlertDescription>{warning}</AlertDescription>
+          </Alert>
+        ) : null}
+        {children}
         {error && !pending ? (
           <Alert intent="destructive" announce="urgent">
             <WarningCircleIcon />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
+        {pending ? null : failure}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            type="button"
-            variant={destructive ? "destructive" : "default"}
-            pending={pending}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-          >
-            {Icon ? <Icon data-icon="inline-start" /> : null}
-            {confirmLabel}
-          </AlertDialogAction>
+          {otherAction ? <div className="flex flex-col sm:me-auto">{otherAction}</div> : null}
+          <AlertDialogCancel ref={cancelRef} disabled={pending}>
+            {cancelLabel}
+          </AlertDialogCancel>
+          {!canConfirm ? (
+            insteadOfConfirm
+          ) : (
+            <AlertDialogAction
+              type="button"
+              variant={destructive ? "destructive" : "default"}
+              pending={pending}
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+            >
+              {Icon ? <Icon data-icon="inline-start" /> : null}
+              {confirmLabel}
+            </AlertDialogAction>
+          )}
         </AlertDialogFooter>
       </>
     );
@@ -144,4 +182,4 @@ const ConfirmDialogBody = React.memo(
   (_, next) => !next.open,
 );
 
-export { ConfirmDialog };
+export { ConfirmDialog, type ConfirmDialogProps };

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import * as SDK from "@ui-sdk/react/button";
 import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -160,6 +160,8 @@ const buttonVariants = cva(
         outside: "absolute -end-2 -top-2",
         flush: "absolute end-0 top-0",
         near: "absolute end-1.5 top-1.5",
+        /** Level with the small title of a dialog with a compact header. */
+        snug: "absolute end-2.5 top-2.5",
         inset: "absolute end-4 top-4",
       },
       /**
@@ -325,6 +327,12 @@ type ButtonProps = WithoutStyling<
      */
     pendingLabel?: React.ReactNode;
     /**
+     * What just worked, such as "Saved". Takes the place of the label with a tick and keeps the
+     * width, also while disabled. Get it from `useDoneMark`, which takes it away again and tells
+     * screen readers. The button keeps its name.
+     */
+    done?: React.ReactNode;
+    /**
      * Why the action isn't available, as a short sentence. While it has text, the button is disabled,
      * stays in the tab order and shows the text on hover, focus and press. Pass `undefined` once the
      * action works, rather than leaving the prop out, so the button keeps focus when that changes.
@@ -379,6 +387,7 @@ function ButtonRoot({
   onClick,
   pending = false,
   pendingLabel,
+  done,
   disabled,
   focusableWhenDisabled,
   render,
@@ -416,7 +425,7 @@ function ButtonRoot({
       focusableWhenDisabled={pending || focusableWhenDisabled}
       className={cn(
         disabled && !pending && focusableWhenDisabled ? hoverableWhenDisabled(classes) : classes,
-        pending && "data-disabled:opacity-100",
+        (pending || done) && "disabled:opacity-100 data-disabled:opacity-100",
       )}
       // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
       // state, and some buttons are meant to be pressed again meanwhile, so it isn't passed on.
@@ -470,6 +479,8 @@ function ButtonRoot({
         <PendingContent size={size} label={pendingLabel}>
           {children}
         </PendingContent>
+      ) : done !== undefined ? (
+        <DoneContent label={done}>{children}</DoneContent>
       ) : (
         children
       )}
@@ -539,6 +550,52 @@ function PendingContent({
     <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
       <span className="inline-flex min-w-0 items-center gap-[inherit] opacity-0">{children}</span>
       <SpinnerIcon {...spinner} />
+    </span>
+  );
+}
+
+/** Same as `--duration-exit`. */
+const DONE_LEAVE_MS = 120;
+
+function DoneContent({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  // Kept a moment after `label` goes, so it can fade while the button's own label comes back.
+  const [shown, setShown] = React.useState(label);
+  if (label && label !== shown) setShown(label);
+  const leaving = !label && Boolean(shown);
+
+  React.useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setShown(null), DONE_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  if (!label && !shown) return children;
+
+  // The label is hidden, not removed: it still sets the button's width and its name.
+  return (
+    <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-center gap-[inherit]",
+          leaving ? "animate-in duration-exit ease-out-quint fade-in-0" : "opacity-0",
+        )}
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden
+        data-slot={leaving ? "button-done-leaving" : "button-done"}
+        // "Saved" is a little longer than "Save", so it may use some of the padding.
+        className={cn(
+          "-mx-1.5 inline-flex items-center gap-[inherit] whitespace-nowrap ease-out-quint",
+          leaving
+            ? "animate-out fill-mode-forwards duration-exit fade-out-0"
+            : "animate-in duration-enter fade-in-0 motion-safe:zoom-in-95",
+        )}
+      >
+        <CheckIcon weight="bold" />
+        {shown}
+      </span>
     </span>
   );
 }

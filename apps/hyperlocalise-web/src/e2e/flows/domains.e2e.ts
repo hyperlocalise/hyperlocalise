@@ -20,9 +20,9 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainResearchSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-research-shared.messages";
-import { domainsPageContentMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domains-page-content.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainStatusMessages } from "@/packages/domains/tracking-domains/domain-status-badge.messages";
+import { domainListMessages as listMessages } from "@/packages/domains/tracking-domains/domain-list.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {
@@ -36,6 +36,7 @@ import {
 import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   chooseMethod,
+  chooseDomainProject,
   chooseMethodAndMarkets,
   domainRow,
   expectNotLinked,
@@ -108,11 +109,10 @@ describe("linking a domain", () => {
       await chooseMethod(second, "dns_txt");
       await second.getByText(record, { exact: true }).waitFor({ state: "visible" });
       await chooseMethodAndMarkets(second, "dns_txt", [FRANCE.label, SPAIN.label]);
-      await second.getByRole("button", { name: uiText(addMessages.createProject) }).click();
       await finishLinking(second);
 
       const row = domainRow(page, domain);
-      await row.getByText(uiText(domainResearchSharedMessages.statusVerified)).waitFor();
+      await row.getByText(uiText(domainStatusMessages.statusVerified)).waitFor();
       for (const { label } of [FRANCE, SPAIN]) {
         await row.getByText(label, { exact: true }).waitFor({ state: "visible" });
       }
@@ -170,10 +170,7 @@ describe("linking a domain", () => {
       await dialog.getByText(FILE_PATH, { exact: true }).waitFor({ state: "visible" });
       await dialog.getByText(token, { exact: true }).waitFor({ state: "visible" });
       await chooseMethodAndMarkets(dialog, "html_file", [FRANCE.label]);
-      await dialog.getByRole("button", { name: uiText(addMessages.existingProject) }).click();
-      await dialog
-        .getByLabel(uiText(addMessages.existingProject), { exact: true })
-        .selectOption({ label: project.projectName });
+      await chooseDomainProject(dialog, project.projectName);
 
       // The file on a website of someone else proves nothing, even when this one leads there.
       await publishWebsite(elsewhere, { [FILE_PATH]: { body: token } });
@@ -231,7 +228,7 @@ describe("linking a domain", () => {
       const tag = `<meta name="hyperlocalise-site-verification" content="${claim!.verificationToken}" />`;
       await dialog.getByText(tag, { exact: true }).waitFor({ state: "visible" });
       await chooseMethodAndMarkets(dialog, "meta_tag", [FRANCE.label]);
-      await dialog.getByRole("button", { name: uiText(addMessages.leaveUnassigned) }).click();
+      await chooseDomainProject(dialog, uiText(addMessages.leaveUnassigned));
       await expectNotLinked(dialog, "Homepage meta tag did not match the verification token.");
       expect((await readDomainClaims(domain))[0]).toMatchObject({ status: "failed" });
 
@@ -241,7 +238,7 @@ describe("linking a domain", () => {
       });
       await finishLinking(dialog);
       await domainRow(page, domain)
-        .getByText(uiText(domainResearchSharedMessages.statusVerified))
+        .getByText(uiText(domainStatusMessages.statusVerified))
         .waitFor({ state: "visible" });
       expect((await readDomainClaims(domain))[0]).toMatchObject({
         status: "verified",
@@ -286,7 +283,7 @@ describe("a domain that two workspaces want", () => {
         });
 
         await chooseMethodAndMarkets(winner, "dns_txt", [FRANCE.label]);
-        await winner.getByRole("button", { name: uiText(addMessages.leaveUnassigned) }).click();
+        await chooseDomainProject(winner, uiText(addMessages.leaveUnassigned));
         await finishLinking(winner);
         await domainRow(page, domain).waitFor({ state: "visible" });
 

@@ -19,8 +19,8 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { WORKSPACE_DECIDE_MEDIA_FLAG } from "@/lib/flags/workos-flag-entities";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { pngWithText } from "../helpers/image-file";
@@ -100,7 +100,7 @@ describe("workflows that let AI decide", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateRouteByContentTypeTitle,
+        workflowTemplateCardsMessages.workflowTemplateRouteByContentTypeTitle,
       );
       await finishTemplate(page, project, workflowId);
 
@@ -162,7 +162,7 @@ describe("workflows that let AI decide", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateApproveImageTitle,
+        workflowTemplateCardsMessages.workflowTemplateApproveImageTitle,
       );
       await finishTemplate(page, project, workflowId);
       const upload = async (text: string) => {

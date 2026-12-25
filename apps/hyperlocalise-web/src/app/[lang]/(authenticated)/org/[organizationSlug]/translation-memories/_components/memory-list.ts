@@ -45,7 +45,6 @@ export type MemoryListRow = {
   externalProjectId: string | null;
   externalMemoryId: string | null;
   localeCoverage: string[];
-  localeSummary: string;
   /** The languages the entries are translated from. Empty for memories of a TMS. */
   sourceLocales: string[];
   /** The languages chosen for a workspace memory, before or besides those of its entries. */
@@ -87,20 +86,6 @@ function formatSegmentCount(count: number | null, intl: MemoryListIntl) {
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
   if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
   return `${count}`;
-}
-
-function formatLocaleCoverage(locales: string[], intl: MemoryListIntl) {
-  if (locales.length === 0) return resolveMessage(intl, memoryListMessages.noLocalesListed);
-  if (locales.length <= 3) return locales.join(", ");
-  const preview = locales.slice(0, 3).join(", ");
-  const overflowCount = locales.length - 3;
-  if (intl) {
-    return intl.formatMessage(memoryListMessages.localeCoverageOverflow, {
-      locales: preview,
-      count: overflowCount,
-    });
-  }
-  return `${preview} +${overflowCount}`;
 }
 
 function capabilityLabelFor(memory: ApiMemory, intl: MemoryListIntl) {
@@ -145,7 +130,6 @@ export function mapMemoryToListRow(
     externalProjectId: memory.externalProjectId,
     externalMemoryId: memory.externalMemoryId,
     localeCoverage: memory.localeCoverage,
-    localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
     sourceLocales: memory.sourceLocales ?? [],
     sourceLocale: memory.sourceLocale ?? null,
     targetLocales: memory.targetLocales ?? [],
@@ -184,7 +168,6 @@ export function mapLiveTmsProviderMemoryToListRow(
     externalProjectId: memory.externalProjectId,
     externalMemoryId: memory.id.split(":").at(-1) ?? memory.id,
     localeCoverage: memory.localeCoverage,
-    localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
     sourceLocales: [],
     sourceLocale: null,
     targetLocales: [],

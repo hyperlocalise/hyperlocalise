@@ -13,7 +13,8 @@
  * Version 2.0 or later.
  */
 import { Box } from "@/components/ui/layout/box";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -21,22 +22,22 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
-import { ContentEditorSegmentLockToggle } from "@/components/content-editor/segment/content-editor-segment-lock-toggle";
+import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
+} from "@/packages/strings/describing-strings/string-status";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 
 export const ContentEditorEditorHeader = observer(function ContentEditorEditorHeader({
   segment,
@@ -99,6 +100,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+        {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
         {isTargetDirty ? (
           <Badge variant="unsaved">
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
@@ -108,6 +110,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
       <Row spacing="0.5u" alignY="center" width="auto">
         {canEditTranslations && onToggleLocked ? (
           <ContentEditorSegmentLockToggle
+            segmentId={segment.id}
             isLocked={Boolean(segment.isLocked)}
             onToggle={onToggleLocked}
             disabled={isNavigationBlocked}

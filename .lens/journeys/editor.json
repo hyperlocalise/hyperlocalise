@@ -98,6 +98,11 @@
               "title": "The filter survives a reload and another file",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.save",
+              "title": "Save the filters as a view, and open it in another file",
+              "who": "Translator"
+            },
             { "id": "editor.find.hidden", "title": "Hidden strings stay out", "who": "Manager" },
             {
               "id": "editor.find.export",
@@ -122,6 +127,11 @@
               "title": "Work through the list with the keyboard",
               "who": "Translator"
             },
+            {
+              "id": "editor.type.shortcuts",
+              "title": "Look up the keyboard shortcuts",
+              "who": "Translator"
+            },
             { "id": "editor.type.leave", "title": "Leave with unsaved text", "who": "Translator" },
             {
               "id": "editor.type.failed",
@@ -132,6 +142,11 @@
             {
               "id": "editor.type.words",
               "title": "See words completed while you type",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.type.characters",
+              "title": "Insert a special character from a list",
               "who": "Translator"
             },
             {
@@ -330,7 +345,34 @@
         {
           "id": "editor.live",
           "title": "See each other's work as it happens",
-          "who": "Translator"
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.live.same",
+              "title": "Two people type in one string, and both are told",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.many",
+              "title": "Many strings change at once, and unsaved text stays",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.gone",
+              "title": "A string is deleted while someone types in it, and the text can be copied",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.new",
+              "title": "New strings arrive while the file is open",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.none",
+              "title": "There is no live connection, and the editor works without it",
+              "who": "Translator"
+            }
+          ]
         },
         {
           "id": "editor.clash",
@@ -350,6 +392,59 @@
             {
               "id": "editor.clash.source",
               "title": "The source changed meanwhile",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "offline-work",
+      "title": "Work without a connection",
+      "steps": [
+        {
+          "id": "editor.offline",
+          "title": "Go on translating without a connection, and it is sent later",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.offline.approve",
+              "title": "Approve and comment without a connection",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.closed",
+              "title": "Close the tab before it is sent, and open the file again",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.clash",
+              "title": "Someone else changed the same string meanwhile",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.refused",
+              "title": "The string was locked meanwhile, and the text stays with the reason",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.once",
+              "title": "The server's answer is lost, and the text is saved once",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.copy",
+              "title": "A file opened before shows at once, from the copy in the browser",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.signout",
+              "title": "Signing out deletes the copies in the browser",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.offline.off",
+              "title": "Live editing is switched off before the text is sent, and it can be copied",
               "who": "Translator"
             }
           ]

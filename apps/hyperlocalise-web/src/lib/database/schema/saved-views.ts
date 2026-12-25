@@ -41,7 +41,7 @@ export const savedViews = pgTable(
     description: text("description").notNull().default(""),
     // Null for a view that keeps the bookmark. Same shape as a project's icon.
     icon: jsonb("icon").$type<
-      import("@/packages/choosing-project-icons/project-icon").ProjectIcon
+      import("@/packages/projects/choosing-project-icons/project-icon").ProjectIcon
     >(),
     state: jsonb("state").$type<Record<string, unknown>>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

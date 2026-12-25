@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const iterableConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Iterable connection right now.",
-    id: "eZe13VGOpp",
+    defaultMessage: "Couldn't load the Iterable connection.",
+    id: "UBATXdxASX",
     description: "Iterable integration row description when connection status fails to load",
   },
   connectIntro: {
@@ -77,19 +77,14 @@ export const iterableConnectionPanelMessages = defineMessages({
     id: "rkO4qLi0GG",
     description: "Button label while the Iterable connection is being saved",
   },
-  savedToast: {
-    defaultMessage: "Iterable connection saved.",
-    id: "VyFYd54o21",
-    description: "Toast after the Iterable API key and region are saved",
-  },
   saveFailed: {
-    defaultMessage: "Failed to save the Iterable connection.",
-    id: "Ry2r5dDh9I",
+    defaultMessage: "Couldn't save the Iterable connection.",
+    id: "xz6pVIOaoD",
     description: "Error when the Iterable connection cannot be saved",
   },
   loadFailed: {
-    defaultMessage: "Failed to load the Iterable region.",
-    id: "hkJpZEzllE",
+    defaultMessage: "Couldn't load the Iterable region.",
+    id: "uIkEloY0XR",
     description: "Error when the Iterable region cannot be loaded",
   },
   disconnect: {
@@ -102,14 +97,9 @@ export const iterableConnectionPanelMessages = defineMessages({
     id: "wxpoZbENp1",
     description: "Disconnect button label while Iterable is being disconnected",
   },
-  disconnectedToast: {
-    defaultMessage: "Iterable disconnected.",
-    id: "A6HUkdtfW1",
-    description: "Toast after Iterable is disconnected",
-  },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Iterable.",
-    id: "udSN+qqsfw",
+    defaultMessage: "Couldn't disconnect Iterable.",
+    id: "UJTmFEL45d",
     description: "Toast when Iterable disconnect fails",
   },
 });

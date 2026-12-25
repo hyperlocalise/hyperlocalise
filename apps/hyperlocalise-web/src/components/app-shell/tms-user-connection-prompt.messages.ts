@@ -22,8 +22,8 @@ export const tmsUserConnectionPromptMessages = defineMessages({
       "Error heading when TMS provider data cannot load because the user has not connected their account",
   },
   loadFailed: {
-    defaultMessage: "Failed to load provider data.",
-    id: "LURuzj5+No",
+    defaultMessage: "Couldn't load the provider data.",
+    id: "dwjNbkTLh1",
     description: "Generic error heading when TMS provider data fails to load",
   },
 });

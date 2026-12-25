@@ -16,8 +16,10 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,9 @@ import type { WebflowDiscoveryResult } from "@/lib/webflow/types";
 
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { webflowConnectionPanelMessages } from "./webflow-connection-panel.messages";
 
@@ -73,10 +78,13 @@ export function WebflowConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const siteTokenId = useId();
+  const [disconnecting, setDisconnecting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [displayName, setDisplayName] = useState("Webflow");
   const [siteToken, setSiteToken] = useState("");
@@ -105,6 +113,7 @@ export function WebflowConnectionPanel({
   }, [connection]);
 
   const discoverMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const trimmedToken = siteToken.trim();
       try {
@@ -131,7 +140,7 @@ export function WebflowConnectionPanel({
       }
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Discover failed");
+      failure.show(intl.formatMessage(webflowConnectionPanelMessages.discoverFailed), error);
     },
   });
 
@@ -151,6 +160,7 @@ export function WebflowConnectionPanel({
   };
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const token = siteToken.trim();
       if (!connection && !token) {
@@ -185,32 +195,31 @@ export function WebflowConnectionPanel({
     onSuccess: async () => {
       setSiteToken("");
       await queryClient.invalidateQueries({ queryKey: ["webflow-connections", organizationSlug] });
-      toast.success(intl.formatMessage(webflowConnectionPanelMessages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      failure.show(intl.formatMessage(webflowConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       if (!connection) {
         return;
       }
       try {
         await client.cms.deleteWebflowConnection(organizationSlug, connection.id);
-      } catch {
-        throw new Error(intl.formatMessage(webflowConnectionPanelMessages.deleteFailed));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: async () => {
+      setDisconnecting(false);
       setDiscovery(null);
       setCollectionIds([]);
       await queryClient.invalidateQueries({ queryKey: ["webflow-connections", organizationSlug] });
-      toast.success(intl.formatMessage(webflowConnectionPanelMessages.deleteSuccess));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Delete failed");
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -226,7 +235,14 @@ export function WebflowConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={providerName}
-      description={summary?.detail ?? ""}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(webflowConnectionPanelMessages.fetchConnectionsFailed)
+          : (summary?.detail ?? "")
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />
@@ -409,6 +425,7 @@ export function WebflowConnectionPanel({
             <Button
               type="button"
               disabled={disabled || sessionLoading || saveMutation.isPending}
+              done={done.labelAt("save")}
               onClick={() => saveMutation.mutate()}
             >
               <FloppyDiskIcon />
@@ -420,13 +437,26 @@ export function WebflowConnectionPanel({
               type="button"
               variant="outline"
               disabled={disabled || sessionLoading || deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDisconnecting(true)}
             >
               <FormattedMessage {...webflowConnectionPanelMessages.disconnect} />
             </Button>
           ) : null}
         </Row>
       </Box>
+      <ConnectionDisconnectDialog
+        name={disconnecting ? (connection?.displayName ?? null) : null}
+        service="Webflow"
+        description={<FormattedMessage {...webflowConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...webflowConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(false);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </CollapsibleIntegrationRow>
   );
 }

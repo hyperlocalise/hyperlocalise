@@ -38,6 +38,8 @@ type guidelineDocumentRecord struct {
 	UpdatedAt       string   `json:"updatedAt"`
 	createdAtCursor string   `json:"-"`
 	Content         *string  `json:"content,omitempty"`
+	// Source is the document in another tool that this guideline takes its text from.
+	Source *guidelineDocumentSource `json:"source"`
 
 	organizationID    string
 	storageLocationID string
@@ -60,7 +62,7 @@ type guidelineDocumentInsert struct {
 
 const guidelineDocumentColumns = `d.id::text, d.organization_id::text, d.project_id, d.locale, d.locales, d.is_global, d.title, d.filename, d.content_type, d.byte_size,
 	char_length(d.content), d.truncated, d.revision_id::text, d.version, d.mandatory, d.status, d.error_code,
-	d.indexed_revision_id is not distinct from d.revision_id, d.created_at, d.updated_at, d.storage_location_id, d.storage_key`
+	d.indexed_revision_id is not distinct from d.revision_id, d.created_at, d.updated_at, d.storage_location_id, d.storage_key, ` + guidelineDocumentSourceColumn
 
 func scanGuidelineDocument(row pgx.Row, withContent bool) (guidelineDocumentRecord, error) {
 	var record guidelineDocumentRecord
@@ -68,15 +70,20 @@ func scanGuidelineDocument(row pgx.Row, withContent bool) (guidelineDocumentReco
 	var locales pgtype.Array[string]
 	var createdAt, updatedAt time.Time
 	var content string
+	var source []byte
 	dest := []any{
 		&record.ID, &record.organizationID, &projectID, &locale, &locales, &record.IsGlobal, &record.Title, &record.Filename, &record.ContentType, &record.ByteSize,
 		&record.CharacterCount, &record.Truncated, &record.RevisionID, &record.Version, &record.Mandatory, &record.Status, &errorCode,
-		&record.Indexed, &createdAt, &updatedAt, &record.storageLocationID, &record.storageKey,
+		&record.Indexed, &createdAt, &updatedAt, &record.storageLocationID, &record.storageKey, &source,
 	}
 	if withContent {
 		dest = append(dest, &content)
 	}
 	if err := row.Scan(dest...); err != nil {
+		return guidelineDocumentRecord{}, err
+	}
+	var err error
+	if record.Source, err = parseGuidelineDocumentSource(source); err != nil {
 		return guidelineDocumentRecord{}, err
 	}
 	record.ProjectID = guidelineOptionalText(projectID)

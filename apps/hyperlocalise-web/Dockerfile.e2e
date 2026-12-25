@@ -21,6 +21,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 RUN --mount=type=cache,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
+# src/e2e/sandbox/page-reader.cjs draws the pages of a website audit in this browser.
+RUN node_modules/.bin/playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/*
 # The CLI release that production installs in its sandboxes. src/e2e/sandbox runs it here.
 COPY src/lib/translation/sandbox-cli-version.ts /tmp/sandbox-cli-version.ts
 RUN set -eux; \

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -19,6 +20,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { allocationBarMessages } from "@/packages/hyperlab/splitting-traffic/allocation-bar.messages";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,8 +53,8 @@ import {
   type CreateExperimentStep,
   type ExperimentFlagDraft,
   type ExperimentVariantDraft,
-} from "../store/create-experiment-store";
-import { HyperlabAllocationBar } from "./hyperlab-allocation-bar";
+} from "@/packages/hyperlab/creating-experiments/create-experiment-store";
+import { HyperlabAllocationBar } from "@/packages/hyperlab/splitting-traffic/allocation-bar";
 import {
   hyperlabQueryKeys,
   readHyperlabJson,
@@ -67,16 +69,17 @@ import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
 import { HyperlabIssues } from "./hyperlab-issues";
 import { HyperlabPackComparison } from "./hyperlab-pack-comparison";
-import { HyperlabPackSelect } from "./hyperlab-pack-select";
+import { HyperlabPackSelect } from "@/packages/hyperlab/running-experiments/pack-select";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import {
   useHyperlabAudiencesQuery,
   useHyperlabDistributionsQuery,
   useHyperlabFlagsQuery,
 } from "./hyperlab-queries";
-import { HyperlabRolloutControl } from "./hyperlab-rollout-control";
-import { formatScheduleRange, rolloutToPercent } from "./hyperlab-schedule";
-import { HyperlabScheduleFields } from "./hyperlab-schedule-fields";
+import { HyperlabRolloutControl } from "@/packages/hyperlab/splitting-traffic/rollout-control";
+import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabScheduleFields } from "@/packages/hyperlab/scheduling-experiments/schedule-fields";
 import { HyperlabLoadError } from "./hyperlab-ui";
 
 const STEP_MESSAGES: Record<CreateExperimentStep, MessageDescriptor> = {
@@ -126,9 +129,12 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   const issues = store.readinessIssues(packsById(distributions));
   const isBlocked = issues.some((issue) => issue.blocking);
 
+  const failure = useFailureNotice();
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (activate: boolean) => {
-      const fallback = intl.formatMessage(sharedMessages.loadError);
+      // The notice's title already says that it failed.
+      const fallback = "";
       const created = await readHyperlabJson<{ experiment: HyperlabExperiment }>(
         await client.experiments.$post({ param: { organizationSlug }, json: store.payload }),
         fallback,
@@ -162,12 +168,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
       }
     },
     onSuccess: ({ experiment, outcome }) => {
+      // The experiment opens and shows its status. That it was not turned on needs a word.
       if (outcome === "needs_review") {
         toast.warning(intl.formatMessage(messages.draftNeedsReview));
-      } else {
-        toast.success(
-          intl.formatMessage(outcome === "active" ? messages.experimentOn : messages.draftSaved),
-        );
       }
       for (const queryKey of [
         hyperlabQueryKeys.experiments(organizationSlug),
@@ -178,7 +181,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
       }
       leaveTo(`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.createExperimentFailed), error),
   });
 
   function submit(activate: boolean) {
@@ -262,6 +265,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
             />
           ) : null}
 
+          {failure.notice}
           <Row spacing="1u" align="spaceBetween" alignY="center">
             {previousStep ? (
               <Button type="button" variant="ghost" onClick={() => store.goTo(previousStep)}>
@@ -764,7 +768,7 @@ const ReviewStep = observer(function ReviewStep({
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...messages.summaryTraffic} />}>
                 <FormattedMessage
-                  {...messages.percent}
+                  {...allocationBarMessages.percent}
                   values={{ value: rolloutToPercent(store.rolloutPercentage) }}
                 />
               </DescriptionItem>

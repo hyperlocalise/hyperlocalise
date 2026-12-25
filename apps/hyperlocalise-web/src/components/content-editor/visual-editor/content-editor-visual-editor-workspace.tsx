@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { useContentEditorEditorHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";

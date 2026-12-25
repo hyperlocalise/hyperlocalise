@@ -13,23 +13,17 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+
+import type { DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 
 import { contentfulConnectionPanelMessages } from "./contentful-connection-panel.messages";
 import { createApiClient } from "@/lib/api-client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -186,11 +180,16 @@ function useDiscoverContentfulSpace(input: {
   });
 }
 
-export function useSaveContentfulConnection(organizationSlug: string) {
+export function useSaveContentfulConnection(
+  organizationSlug: string,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: SaveContentfulConnectionPayload) => {
       const fieldConfig = { fieldMode: "auto" as const, overwriteDraftLocales: false };
       const accessToken = payload.accessToken?.trim();
@@ -235,49 +234,32 @@ export function useSaveContentfulConnection(organizationSlug: string) {
       }
       return res.json();
     },
-    onSuccess: async (result) => {
+    onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["contentful-connections", organizationSlug],
       });
-      toast.success(intl.formatMessage(contentfulConnectionPanelMessages.connectionSavedToast));
-      if (result.webhookSecret) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookRegisteredToastTitle),
-          {
-            description: intl.formatMessage(
-              contentfulConnectionPanelMessages.webhookRegisteredToastDescription,
-            ),
-          },
-        );
-      } else if (result.contentfulConnection.webhook?.providerWebhookId) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookSyncedToastTitle),
-          {
-            description: intl.formatMessage(
-              contentfulConnectionPanelMessages.webhookSyncedToastDescription,
-            ),
-          },
-        );
-      } else if (result.contentfulConnection.webhook?.lastError) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookNeedsAttentionToastTitle),
-          {
-            description: result.contentfulConnection.webhook.lastError,
-          },
-        );
-      }
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(
+        intl.formatMessage(contentfulConnectionPanelMessages.saveConnectionFailed),
+        error,
+      );
     },
   });
 }
 
-function useDisconnectContentful(organizationSlug: string, onDisconnected: () => void) {
+function useDisconnectContentful(
+  organizationSlug: string,
+  onDisconnected: () => void,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const res = await api.api.orgs[":organizationSlug"]["contentful-connections"][
         ":connectionId"
@@ -289,13 +271,10 @@ function useDisconnectContentful(organizationSlug: string, onDisconnected: () =>
     // Not on `mutate`: the button is gone once the list has no connection.
     onSuccess: async () => {
       onDisconnected();
-      toast.success(intl.formatMessage(contentfulConnectionPanelMessages.disconnectedToast));
       await queryClient.invalidateQueries({
         queryKey: ["contentful-connections", organizationSlug],
       });
-    },
-    onError: (error) => {
-      toast.error(error.message);
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 }
@@ -305,14 +284,19 @@ function DisconnectContentful({
   disabled,
   onDisconnected,
   organizationSlug,
+  failure,
+  done,
 }: {
   connection: ContentfulConnectionSummary;
+  failure: FailureNoticeState;
+  done: DoneMarkState;
   disabled: boolean;
   onDisconnected: () => void;
   organizationSlug: string;
 }) {
+  const intl = useIntl();
   const [confirming, setConfirming] = useState(false);
-  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected);
+  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected, failure, done);
 
   return (
     <>
@@ -320,41 +304,37 @@ function DisconnectContentful({
         type="button"
         variant="outline"
         disabled={disabled}
-        pending={disconnect.isPending}
-        pendingLabel={<FormattedMessage {...contentfulConnectionPanelMessages.disconnecting} />}
         onClick={() => setConfirming(true)}
       >
         <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
       </Button>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...contentfulConnectionPanelMessages.disconnectTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...contentfulConnectionPanelMessages.disconnectBody}
-                values={{ name: connection.displayName }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...contentfulConnectionPanelMessages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                setConfirming(false);
-                disconnect.mutate(connection.id);
-              }}
-            >
-              <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteDialog
+        open={confirming}
+        onOpenChange={(open) => {
+          setConfirming(open);
+          if (!open) disconnect.reset();
+        }}
+        title={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectTitle} />}
+        description={
+          <FormattedMessage
+            {...contentfulConnectionPanelMessages.disconnectBody}
+            values={{ name: connection.displayName }}
+          />
+        }
+        warning={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectWarning} />}
+        icon={LinkBreakIcon}
+        confirmLabel={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectConfirm} />}
+        pending={disconnect.isPending}
+        failure={
+          disconnect.error ? (
+            <FailureNotice
+              title={intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed)}
+              reason={disconnect.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => disconnect.mutate(connection.id)}
+      />
     </>
   );
 }
@@ -466,8 +446,12 @@ export function ContentfulConnectionPanel({
   form,
   onFormChange,
   organizationSlug,
+  failure,
+  done,
 }: {
   connection?: ContentfulConnectionSummary;
+  failure: FailureNoticeState;
+  done: DoneMarkState;
   disabled: boolean;
   lastWebhookSecret: string;
   onDisconnected: () => void;
@@ -695,6 +679,11 @@ export function ContentfulConnectionPanel({
                   })}
                 </Text>
               ) : null}
+              {lastWebhookSecret ? (
+                <Text tagName="span" size="inherit" tone="content">
+                  <FormattedMessage {...contentfulConnectionPanelMessages.webhookSecretHint} />
+                </Text>
+              ) : null}
               {connection.webhook.lastError ? (
                 <Text tagName="span" tone="critical" size="inherit">
                   {connection.webhook.lastError}
@@ -719,11 +708,14 @@ export function ContentfulConnectionPanel({
             disabled={disabled || isSaving}
             onDisconnected={onDisconnected}
             organizationSlug={organizationSlug}
+            failure={failure}
+            done={done}
           />
         ) : null}
         <Button
           type="button"
           pending={isSaving}
+          done={done.labelAt("save")}
           pendingLabel={intl.formatMessage(contentfulConnectionPanelMessages.saving)}
           disabled={disabled || !canSaveContentfulConnection}
           onClick={onSave}

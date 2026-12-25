@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorMultilingualImageGallery } from "./content-editor-multilingual-image-gallery";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
@@ -28,8 +28,10 @@ const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
   prepareImageEdit: vi.fn(),
 }));
-vi.mock("./image-edit/content-editor-image-edit-canvas", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./image-edit/content-editor-image-edit-canvas")>()),
+vi.mock("@/packages/content-editor/editing-images/image-edit-canvas", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/packages/content-editor/editing-images/image-edit-canvas")
+  >()),
   prepareImageEdit,
 }));
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
@@ -205,7 +207,7 @@ describe("multilingual image gallery", () => {
       signal: expect.any(AbortSignal),
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not localise this image. Try again.",
+      "Couldn't localise this image. Try again.",
     );
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
@@ -260,7 +262,7 @@ describe("multilingual image gallery", () => {
 
     expect(screen.queryByRole("button", { name: /Localise image for/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Markup" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Edit the copy in the German image" }));
+    await user.click(screen.getByRole("button", { name: "Edit copy in the German image" }));
     expect(onOpenTranslation).toHaveBeenCalledWith(segment, "de");
   });
 

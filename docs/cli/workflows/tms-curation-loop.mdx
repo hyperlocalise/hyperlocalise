@@ -14,11 +14,12 @@ Workflow guidance may shift as sync semantics and conflict policies continue to 
 1. generate drafts locally with `run`
 2. push drafts with `sync push`
 3. translators curate in POEditor/Lokalise/Crowdin
-4. pull curated updates with `sync pull`
+4. pull curated updates with `sync pull`, which replaces the texts that you haven't changed since the push
 5. verify with `status`
 
 ## Decision points
 
+- Commit the `*.meta.json` files next to your locale files. `sync push` and `sync pull` keep there what both sides last had.
 - Use `--force-conflicts` on push only after reviewing conflicts.
 
 ## Auditability

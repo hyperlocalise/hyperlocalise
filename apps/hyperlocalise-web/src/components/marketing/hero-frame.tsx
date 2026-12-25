@@ -24,7 +24,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { cn } from "@/lib/primitives/cn";
 
 import { heroFrameMessages } from "./hero-frame.messages";

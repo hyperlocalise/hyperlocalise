@@ -38,24 +38,26 @@ export const qaSendToLinearMenuMessages = defineMessages({
   sent: {
     defaultMessage:
       "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {destination}",
-    id: "WLyF1WRpDl",
-    description: "Toast after QA findings were filed as Linear issues",
+    id: "N5Rv7lj35v",
+    description: "Shown in the bar of selected findings after they were filed as Linear issues",
   },
   partlySent: {
     defaultMessage:
       "Created {count} of {total} Linear issues in {destination}. The findings still selected have no issue.",
-    id: "HQNRcYGabq",
-    description: "Toast when only some QA findings were filed as Linear issues",
+    id: "AONAXNMN8x",
+    description:
+      "Shown in the bar of selected findings when only some QA findings were filed as Linear issues",
   },
   alreadySent: {
     defaultMessage:
       "{count, plural, one {This finding already has a Linear issue} other {These # findings already have a Linear issue}}",
-    id: "9k5cj1A3AZ",
-    description: "Toast when every QA finding to send had been filed in Linear before",
+    id: "1u4ASgBa1m",
+    description:
+      "Shown in the bar of selected findings when every QA finding to send had been filed in Linear before",
   },
   sendError: {
-    defaultMessage: "Could not create Linear issues.",
-    id: "GgaVU1Vn/i",
+    defaultMessage: "Couldn't create Linear issues.",
+    id: "PVss/EH/xK",
     description: "Toast when no QA findings could be filed as Linear issues",
   },
 });

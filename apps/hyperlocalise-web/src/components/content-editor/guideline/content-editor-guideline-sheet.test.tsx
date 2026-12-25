@@ -95,7 +95,7 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("@/packages/editing-markdown/markdown-content", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value }: { value: string }) => <div>{value}</div>,
 }));
 
@@ -360,7 +360,7 @@ describe("ContentEditorGuidelineSheet", () => {
   it("shows an error without links to pages that may be closed when the guidance fails", async () => {
     renderSheet(undefined, { isError: true });
 
-    expect(await screen.findByText("Unable to load this guideline.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load this guideline.")).toBeTruthy();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 

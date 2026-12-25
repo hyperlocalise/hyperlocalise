@@ -464,6 +464,16 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "ZJtpLzte1C",
     description: "Activity log event type label for unhiding strings",
   },
+  stringSegmentSourceApprovedEventType: {
+    defaultMessage: "Source Text Approved",
+    id: "SXAmK4pax0",
+    description: "Activity log event type label for approving strings' source text",
+  },
+  stringSegmentSourceReviewRequestedEventType: {
+    defaultMessage: "Source Text Sent to Review",
+    id: "zM61P36f3I",
+    description: "Activity log event type label for sending strings' source text back to review",
+  },
   stringSegmentLockedEventType: {
     defaultMessage: "String Locked",
     id: "79CAb1uFN6",
@@ -725,8 +735,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Empty state description for activity logs",
   },
   loadErrorTitle: {
-    defaultMessage: "Activity logs could not be loaded",
-    id: "bVLy351hp/",
+    defaultMessage: "Couldn't load activity logs",
+    id: "gprBkxGY/y",
     description: "Error title when activity logs fail to load",
   },
   loadErrorFallback: {
@@ -1247,6 +1257,16 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "LCaZaBXgAV",
     description: "Action for an unhidden string activity",
   },
+  stringSegmentSourceApprovedAction: {
+    defaultMessage: "approved source text",
+    id: "3ajrlzwfuK",
+    description: "Action for an activity in which strings' source text was approved",
+  },
+  stringSegmentSourceReviewRequestedAction: {
+    defaultMessage: "sent source text back to review",
+    id: "Zisildviwk",
+    description: "Action for an activity in which strings' source text was sent back to review",
+  },
   stringSegmentLockedAction: {
     defaultMessage: "locked a string",
     id: "Lhr+5G4eBn",
@@ -1666,6 +1686,46 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "deleted a guideline document",
     id: "DEFsHe4667",
     description: "Activity log action for guideline document deleted",
+  },
+  guidelineDocumentLinkedEventType: {
+    defaultMessage: "Guideline Linked",
+    id: "pj/C3iRzkR",
+    description: "Activity log event type label: linked a guideline to a page in another tool",
+  },
+  guidelineDocumentLinkedAction: {
+    defaultMessage: "linked a guideline to a page in another tool",
+    id: "v63pfnchB1",
+    description: "Activity log action, after the name of who did it",
+  },
+  guidelineDocumentUnlinkedEventType: {
+    defaultMessage: "Guideline Unlinked",
+    id: "ZxJX+fC4lz",
+    description: "Activity log event type label: unlinked a guideline from its page",
+  },
+  guidelineDocumentUnlinkedAction: {
+    defaultMessage: "unlinked a guideline from its page",
+    id: "bwBsxTaU97",
+    description: "Activity log action, after the name of who did it",
+  },
+  guidelineDocumentSourceChangedEventType: {
+    defaultMessage: "Guideline Followed Its Page",
+    id: "6Dhe7Sf5wk",
+    description: "Activity log event type label: updated a guideline from its linked page",
+  },
+  guidelineDocumentSourceChangedAction: {
+    defaultMessage: "updated a guideline from its linked page",
+    id: "9LWsQbM5bQ",
+    description: "Activity log action, after the name of who did it",
+  },
+  guidelineDocumentSourceFailedEventType: {
+    defaultMessage: "Guideline Page Unreadable",
+    id: "2PcVqX1Rz3",
+    description: "Activity log event type label: could not read the page a guideline is linked to",
+  },
+  guidelineDocumentSourceFailedAction: {
+    defaultMessage: "found that the page a guideline is linked to can't be read",
+    id: "8d8ujcIOv0",
+    description: "Activity log action, after the name of who did it",
   },
   guidelineDocumentProjectAttachedEventType: {
     defaultMessage: "Guideline Attached",

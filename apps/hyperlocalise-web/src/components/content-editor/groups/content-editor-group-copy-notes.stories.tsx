@@ -187,7 +187,7 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      await canvas.findByText("Could not load the context notes of the other copies."),
+      await canvas.findByText("Couldn't load the context notes of the other copies."),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Header button. Keep it short.")).toBeInTheDocument();
   },

@@ -15,19 +15,19 @@
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
-} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
-import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
+} from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage";
+import { ContentEditorTmNeedsReviewBadge } from "@/packages/content-editor/reusing-translations/tm-needs-review-badge";
 import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
-import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
+import { MatchScore } from "@/components/ui/match-score";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -64,7 +64,7 @@ export function ContentEditorSideBySideTmSuggestion({
           <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
-          <ContentEditorTmMatchPercent matchPercent={match.matchPercent} size="xs" />
+          <MatchScore percent={match.matchPercent} size="xs" />
         </Column>
         {match.needsReview ? (
           <Column width="content">
@@ -73,7 +73,7 @@ export function ContentEditorSideBySideTmSuggestion({
         ) : null}
         <Column width="fluid">
           <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
-            {formatInternalMarkupForDisplay(match.targetText)}
+            <MessageText text={match.targetText} />
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}

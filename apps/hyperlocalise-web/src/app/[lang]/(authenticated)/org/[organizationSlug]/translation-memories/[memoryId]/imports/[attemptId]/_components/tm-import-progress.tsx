@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -35,7 +36,13 @@ export function TmImportProgress({
   attempt: MemoryInterchangeAttempt;
   canCancel: boolean;
 }) {
-  const cancel = useTmImportCancel({ organizationSlug, memoryId, attemptId: attempt.id });
+  const failure = useFailureNotice();
+  const cancel = useTmImportCancel({
+    organizationSlug,
+    memoryId,
+    attemptId: attempt.id,
+    failure,
+  });
   const isPreview = attempt.mode === "preview";
   return (
     <Rows spacing="1.5u">
@@ -58,6 +65,7 @@ export function TmImportProgress({
           </Button>
         </Row>
       ) : null}
+      {failure.notice}
     </Rows>
   );
 }

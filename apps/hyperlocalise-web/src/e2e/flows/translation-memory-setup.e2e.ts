@@ -16,6 +16,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { tmProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
@@ -325,7 +326,6 @@ describe("setting up a translation memory", () => {
       await createMemoryDescriptionField(dialog).fill(description);
       await chooseMemoryLocales(dialog, { sourceLocale: "en-US", targetLocales: ["fr-FR"] });
       await submitCreateMemory(dialog);
-      await expectToast(page, uiText(createMemoryDialogMessages.created));
 
       // It opens the new memory, with no entries and no projects.
       const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);
@@ -377,7 +377,6 @@ describe("setting up a translation memory", () => {
       await chooseFile(dialog, setupCsv(world, `${name}.csv`));
       await vi.waitFor(async () => expect(await nameBox(dialog).inputValue()).toBe(name), SHOWN);
       await submitCreate(dialog);
-      await expectToast(page, uiText(createMessages.memoryCreatedAndImported));
 
       const attempt = await waitForImportReport(page);
       expect(await readMemories(world.organizationId)).toMatchObject([
@@ -594,7 +593,7 @@ describe("setting up a translation memory", () => {
       const cancelled = await openMemoryProjects(page, memory.name, 2);
       await moveToTop(cancelled);
       await cancelled
-        .getByRole("button", { name: uiText(projectsMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await cancelled.waitFor({ state: "hidden" });
       expect(await readMemoryOrder(projectA)).toEqual([brand.id, memory.id]);
@@ -650,7 +649,7 @@ describe("setting up a translation memory", () => {
       await attachMemoryWithRole(projectA, late.id, "reference", { priority: 2 });
 
       await saveProjectsButton(dialog).click();
-      await expectToast(page, uiText(projectsMessages.stale));
+      await dialog.getByText(uiText(projectsMessages.stale), { exact: true }).waitFor();
       await priorityButton(row, 2, 3).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await memoryProjectRow(dialog, projectB).count()).toBe(0);
       expect(await readMemoryProjectIds(memory.id)).toEqual([projectA.projectId]);

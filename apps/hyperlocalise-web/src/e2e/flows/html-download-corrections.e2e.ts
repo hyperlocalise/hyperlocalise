@@ -26,6 +26,7 @@ import {
   editTargets,
   exportXliff,
   importXliff,
+  importResult,
   toast,
 } from "../helpers/bilingual-files";
 import {
@@ -361,16 +362,19 @@ describe("correcting a translated document", () => {
         }),
       );
 
-      await waitForImport(page, 1);
-      await toast(
+      await importResult(
         page,
         uiPattern(contentEditorImportDialogMessages.importTagMismatch, {
           count: 1,
           keys: keys[1]!,
         }),
-      )
-        .first()
-        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      ).waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      expect(
+        await importResult(
+          page,
+          uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+        ).count(),
+      ).toBe(1);
       expect(await readFrench(document)).toEqual([
         { ...before[0], text: "Bienvenue" },
         before[1],

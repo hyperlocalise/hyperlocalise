@@ -61,29 +61,14 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "bvVDo6L8kL",
     description: "Accessible name for the locales settings save button",
   },
-  generalSaved: {
-    defaultMessage: "General settings saved",
-    id: "83uneIShnG",
-    description: "Toast after the general project settings section is saved",
-  },
-  styleGuideSaved: {
-    defaultMessage: "Style guide saved",
-    id: "gx3gSLBIsF",
-    description: "Toast after the project style guide is saved",
-  },
-  localesSaved: {
-    defaultMessage: "Locales saved",
-    id: "iEputUZkuD",
-    description: "Toast after the project locales are saved",
-  },
   loading: {
     defaultMessage: "Loading project settings...",
     id: "YwhxAul31F",
     description: "Loading state for the project settings page",
   },
   loadError: {
-    defaultMessage: "Failed to load project settings.",
-    id: "OxbEfuCKvL",
+    defaultMessage: "Couldn't load the project settings.",
+    id: "smmaeEwto+",
     description: "Error state when project settings fail to load",
   },
   generalTitle: {
@@ -200,5 +185,11 @@ export const projectSettingsPageContentMessages = defineMessages({
     defaultMessage: "Target locales",
     id: "W9k7e8+aNn",
     description: "Label of the read-only list of target languages of the project",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't save the project settings",
+    id: "6k/agkm6po",
+    description:
+      "Title of the message shown under the Save button of a project settings section when saving fails",
   },
 });

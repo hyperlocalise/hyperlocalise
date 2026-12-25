@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import {
@@ -29,7 +31,6 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,14 +54,14 @@ import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
@@ -73,6 +74,7 @@ import {
 import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 import { groupMessages as m } from "./content-editor-groups.messages";
+import { occurrenceBadgeMessages } from "@/packages/strings/describing-strings/occurrence-badge.messages";
 import {
   ContentEditorGroupVariantsController,
   type ContentEditorGroupVariantsPorts,
@@ -570,7 +572,7 @@ const VariantEditor = observer(function VariantEditor({
   const group = controller.store;
   const intl = useIntl();
   const isMac = useIsMac();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const { segment } = group;
   const { occurrences } = variant.variant;
   const unlockedCount = variant.unlocked.length;
@@ -587,7 +589,9 @@ const VariantEditor = observer(function VariantEditor({
   });
   const highlightTokens = useMemo(() => qaHighlightTokens(firstIssue, text), [firstIssue, text]);
   const showInlineQa = variant.isCheckingFormat || variant.qaIssues.length > 0;
-  const occurrencesLabel = intl.formatMessage(m.occurrences, { count: occurrences.length });
+  const occurrencesLabel = intl.formatMessage(occurrenceBadgeMessages.occurrences, {
+    count: occurrences.length,
+  });
   const lockedLabel = intl.formatMessage(m.locked);
 
   return (
@@ -722,9 +726,9 @@ const VariantEditor = observer(function VariantEditor({
           onFix={variant.canEdit && !variant.pending ? (value) => variant.change(value) : undefined}
           explainingCheckId={variant.explainingGuidelineCheckId}
           onExplain={(check) => {
-            void controller.explainGuideline(variant, check).catch((error) => {
-              if (!notifyAiCreditRefusal(error)) throw error;
-            });
+            attemptOnString(segment.id, failureMessages.explain, () =>
+              controller.explainGuideline(variant, check),
+            );
           }}
         />
       ) : null}

@@ -16,7 +16,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
 import { ContentEditorKeyPluralTargetForms } from "./content-editor-key-plural-forms";
@@ -84,7 +84,7 @@ describe("Edit string panel with a plural stored as a key per form", () => {
     );
 
     expect(screen.getByText("1 of 2 forms")).toBeInTheDocument();
-    expect(screen.getByText("%d items {name}")).toBeInTheDocument();
+    expect(screen.getAllByText("{name}")[0]?.parentElement).toHaveTextContent("%d items {name}");
     const other = screen.getByRole("textbox", { name: "Translation for the other form" });
     // Nothing is flagged on an empty form until one form has text; `one` has.
     expect(other).toHaveAttribute("aria-invalid", "true");

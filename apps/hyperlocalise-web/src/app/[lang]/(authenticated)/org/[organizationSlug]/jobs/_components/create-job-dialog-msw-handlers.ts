@@ -13,6 +13,10 @@
 import { http, HttpResponse } from "msw";
 
 import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
+import {
+  initialPreferences,
+  managedMachineTranslationEngines,
+} from "@/lib/providers/shared/model-preferences";
 
 export const createJobDialogOrganizationSlug = "acme";
 export const createJobDialogNativeProjectId = "project_website";
@@ -92,7 +96,39 @@ export const createJobDialogProviderMembers = [
   },
 ];
 
+const fileStrings: [sourcePath: string, total: number][] = [
+  ["marketing/home.json", 640],
+  ["marketing/pricing.json", 415],
+  ["marketing/campaigns/spring.json", 96],
+  ["legal/terms.json", 2140],
+];
+
 export const createJobDialogMswHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/projects/:projectId/file-progress", () =>
+    HttpResponse.json({
+      files: fileStrings.map(([sourcePath, total]) => ({
+        sourcePath,
+        translationProgress: 0,
+        approvalProgress: 0,
+        phrases: { total, translated: 0, approved: 0 },
+      })),
+    }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/teams", () => HttpResponse.json({ teams: [] })),
+  http.get("*/v1/orgs/:organizationSlug/job-templates", () =>
+    HttpResponse.json({ jobTemplates: [] }),
+  ),
+  http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
+    HttpResponse.json({
+      models: {
+        canManage: false,
+        connections: [],
+        engineConnections: [],
+        preferences: initialPreferences(),
+        machineTranslationEngines: managedMachineTranslationEngines,
+      },
+    }),
+  ),
   http.get("*/v1/orgs/:organizationSlug/projects/:projectId/files", ({ params }) =>
     HttpResponse.json({
       files:

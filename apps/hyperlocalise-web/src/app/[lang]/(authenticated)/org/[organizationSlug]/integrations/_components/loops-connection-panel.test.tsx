@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -28,12 +28,6 @@ const mocks = vi.hoisted(() => ({
   tokenLoading: false,
   saveSettings: vi.fn(),
   disconnect: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -89,7 +83,7 @@ describe("LoopsConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(screen.getByText("Unable to load the Loops connection right now.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the Loops connection.")).toBeInTheDocument();
   });
 
   it("connects with a key", async () => {
@@ -106,9 +100,9 @@ describe("LoopsConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.saveSettings).toHaveBeenCalledWith("acme", "loops", { secret: "new-key" });
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Loops connection saved.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
   });
 
   it("waits for the access token before it can save", async () => {
@@ -121,7 +115,7 @@ describe("LoopsConnectionPanel", () => {
 
   it.each([
     ["loops_credentials_invalid", "Loops rejected this key.", "Loops rejected this key."],
-    ["network_error", "Unable to reach go-svc", "Failed to save the Loops connection."],
+    ["network_error", "Unable to reach go-svc", "Couldn't save the Loops connection"],
   ])("explains a failed save (%s)", async (code, message, shown) => {
     mocks.saveSettings.mockRejectedValue(new GoSvcClientError({ code, message }));
     renderPanel();
@@ -129,7 +123,7 @@ describe("LoopsConnectionPanel", () => {
     fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "bad" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(shown);
+      expect(screen.getByRole("alert")).toHaveTextContent(shown);
     });
     expect(screen.getByLabelText("API key")).toHaveValue("bad");
   });
@@ -143,9 +137,9 @@ describe("LoopsConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.disconnect).toHaveBeenCalledWith("acme", "loops");
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Loops disconnected.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
   });
 
   it("explains a failed disconnect", async () => {
@@ -155,7 +149,7 @@ describe("LoopsConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith("Failed to disconnect Loops.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't disconnect Loops");
     });
   });
 

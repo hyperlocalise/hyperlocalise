@@ -13,8 +13,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryConceptStatusTableMessages as tableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -37,7 +36,8 @@ import {
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
-import { uiText } from "../helpers/ui-text";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** The table's page size. */
@@ -132,7 +132,15 @@ async function openSearchFixture(page: Page) {
     organizationPath(identity.organizationSlug, `/glossaries/${glossary.id}`),
     "page-glossary",
   );
-  const fixture = { glossaryId: glossary.id, seeded, ordered, orderedIds, termById };
+  const fixture = {
+    identity,
+    organizationId,
+    glossaryId: glossary.id,
+    seeded,
+    ordered,
+    orderedIds,
+    termById,
+  };
   await expectPage(page, fixture, 0);
   return fixture;
 }
@@ -205,7 +213,7 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "forbidden");
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signout", "signup"]));
 
-      await chooseListFilter(page, messages.filterPartOfSpeechLabel, enumLabel("verb"));
+      await chooseListFilter(page, tableMessages.filterPartOfSpeechLabel, enumLabel("verb"));
       // Forbidden and a verb in the same term, and matching the search: not "webhook".
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signup"]));
       await listFilterButton(page, 1).waitFor({ state: "visible" });
@@ -240,6 +248,46 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find.save
+  it(
+    "saves a status, a search and a filter as a view, and opens it in another glossary",
+    async () => {
+      const page = getE2ePage();
+      const fixture = await openSearchFixture(page);
+      await searchConcepts(page, "sign");
+      await chooseStatusChip(page, "forbidden");
+      await chooseListFilter(page, tableMessages.filterPartOfSpeechLabel, enumLabel("verb"));
+      const found = ["signin", "signup"];
+      await expectOnlyResults(page, inOrder(fixture, found));
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Forbidden verbs");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Forbidden verbs", { open: true }).waitFor();
+
+      const other = await seedGlossary(fixture.organizationId, {
+        sourceLocale: SOURCE,
+        localeCoverage: [FRENCH],
+      });
+      await seedConcepts(
+        other.id,
+        CONCEPTS.filter(({ primaryTerm }) => ["signal", "signup"].includes(primaryTerm)),
+      );
+      await openPage(
+        page,
+        organizationPath(fixture.identity.organizationSlug, `/glossaries/${other.id}`),
+        "page-glossary",
+      );
+      await expectConceptRows(page, PRIMARY_TERMS, ["signal", "signup"]);
+      await savedView(page, "Forbidden verbs").click();
+      await savedView(page, "Forbidden verbs", { open: true }).waitFor();
+      await expectOnlyResults(page, ["signup"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey term.find.columns
   it(
     "HL-1391: hides and restores a language column, and marks the missing translation Missing",
@@ -248,7 +296,7 @@ describe("glossary search, filters and pagination", () => {
       const fixture = await openSearchFixture(page);
       const before = await storedTerms(fixture);
       const germanHeader = conceptTable(page).getByRole("columnheader", {
-        name: GERMAN,
+        name: languageNameText(GERMAN),
         exact: true,
       });
       const missing = conceptRow(page, MISSING_GERMAN).getByText(
@@ -309,7 +357,7 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "deprecated");
       await expectConceptRows(page, PRIMARY_TERMS, []);
       await page
-        .getByText(uiText(messages.noConcepts), { exact: true })
+        .getByText(uiText(tableMessages.noConcepts), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 
       await statusChips(page)
@@ -336,9 +384,9 @@ describe("glossary search, filters and pagination", () => {
       const page = getE2ePage();
       const fixture = await openSearchFixture(page);
 
-      await chooseListFilter(page, messages.filterPartOfSpeechLabel, enumLabel("verb"));
+      await chooseListFilter(page, tableMessages.filterPartOfSpeechLabel, enumLabel("verb"));
       await listFilterButton(page, 1).waitFor({ state: "visible" });
-      await removeListFilter(page, messages.filterPartOfSpeechLabel);
+      await removeListFilter(page, tableMessages.filterPartOfSpeechLabel);
       await listFilterButton(page, 0).waitFor({ state: "visible" });
       await expectPage(page, fixture, 0);
     },

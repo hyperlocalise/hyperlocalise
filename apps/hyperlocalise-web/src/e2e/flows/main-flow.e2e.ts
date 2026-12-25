@@ -14,13 +14,11 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorLockedStringMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -118,13 +116,13 @@ async function createProject(page: Page, identity: EmulatorIdentity) {
   await openPage(page, organizationProjectsPath(identity.organizationSlug), "page-projects");
   const dialog = await openDialog(
     page,
-    page.getByRole("button", { name: uiText(projectsPageContentMessages.createProject) }),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    page.getByRole("button", { name: uiText(projectsPageViewMessages.createProject) }),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
   await dialog
     .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
     .pressSequentially(name);
-  await dialog.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
+  await dialog.getByRole("button", { name: uiText(projectDialogMessages.createProject) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
   const [project] = await db

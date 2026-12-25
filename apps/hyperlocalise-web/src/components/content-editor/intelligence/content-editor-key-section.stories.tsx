@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
@@ -18,9 +19,8 @@ import { contentEditorIntelligenceFixture } from "@/components/content-editor/sh
 import type { CatSegmentQuestion } from "@/lib/go-svc/go-svc-cat-questions.types";
 
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
-import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
-import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
-import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
+import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
+import { ContentEditorKeyDetailsEditingContext } from "@/packages/content-editor/describing-keys/key-details";
 import {
   ContentEditorStringQuestionsContext,
   type ContentEditorStringQuestions,
@@ -61,11 +61,11 @@ const meta = {
   decorators: [
     (Story) => (
       <ContentEditorKeyDetailsEditingContext.Provider value={editing}>
-        <ContentEditorDetailsSectionsProvider resetKey="key-1" standalone>
+        <ContentEditorWorkspaceDetailsSections resetKey="key-1" standalone>
           <div className="w-77 bg-canvas p-4 text-foreground">
             <Story />
           </div>
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ContentEditorKeyDetailsEditingContext.Provider>
     ),
   ],

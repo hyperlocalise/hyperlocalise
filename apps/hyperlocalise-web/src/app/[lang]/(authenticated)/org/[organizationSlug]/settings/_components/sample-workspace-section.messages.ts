@@ -83,11 +83,6 @@ export const sampleWorkspaceSectionMessages = defineMessages({
     description:
       "Badge on a sample data step that could not run, such as guidelines on a plan without them",
   },
-  loadedToast: {
-    defaultMessage: "Sample data loaded",
-    id: "AwjpUt/AOn",
-    description: "Success toast after sample data has been created",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load sample data",
     id: "BNTnpFca07",
@@ -97,11 +92,6 @@ export const sampleWorkspaceSectionMessages = defineMessages({
     defaultMessage: "Couldn't check for sample data",
     id: "rmRbS0GoNu",
     description: "Error when reading whether sample data is loaded fails",
-  },
-  removedToast: {
-    defaultMessage: "Sample data removed",
-    id: "wv0BYwWOsy",
-    description: "Success toast after sample data has been deleted",
   },
   removeFailed: {
     defaultMessage: "Couldn't remove sample data",
@@ -115,18 +105,13 @@ export const sampleWorkspaceSectionMessages = defineMessages({
   },
   removeDialogDescription: {
     defaultMessage:
-      "This deletes the sample projects with their files and translations, and the sample glossary, translation memory, dictionary and guidelines. Your own content is not affected.",
-    id: "3A4mHcnJtI",
+      "The sample projects go with their files and translations, and so do the sample glossary, translation memory, dictionary and guidelines. Your own content stays.",
+    id: "wAWqTfsFos",
     description: "Body of the confirmation dialog before deleting sample data",
   },
-  removeDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "IBziNWxnaJ",
-    description: "Cancel button in the remove sample data dialog",
-  },
   removeDialogConfirm: {
-    defaultMessage: "Remove",
-    id: "6RUqnJxznS",
+    defaultMessage: "Remove sample data",
+    id: "DptLVNW8Sd",
     description: "Confirm button in the remove sample data dialog",
   },
 });

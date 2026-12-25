@@ -12,7 +12,7 @@
  */
 import { vi } from "vite-plus/test";
 
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
 import { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
@@ -64,7 +64,7 @@ export function createGroup({
     ports: {
       canEdit: true,
       saveVariant: vi.fn().mockResolvedValue(undefined),
-      saveFailedMessage: "Could not save the translation.",
+      saveFailedMessage: "Couldn't save the translation.",
       ...ports,
     },
     services: typeof services === "function" ? services : () => services ?? {},

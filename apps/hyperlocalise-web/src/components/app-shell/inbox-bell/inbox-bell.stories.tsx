@@ -15,7 +15,15 @@ import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoryFrame, AppShellStoryPlaceholder } from "../app-shell.stories.fixture";
-import { AGENT, hoursFromNow, inboxHandlers, JONAS, MIA, update } from "./inbox-bell.fixture";
+import {
+  AGENT,
+  hoursFromNow,
+  JONAS,
+  MIA,
+  update,
+} from "@/packages/inbox/following-updates/inbox-updates.fixture";
+
+import { inboxHandlers } from "./inbox-bell.fixture";
 
 const DAY = [
   update("approval_requested", {
@@ -182,11 +190,13 @@ export const Default: Story = {
       "Review onboarding.json",
       "checkout.summary.cta",
     ]);
-    await expect(rows[2]).toHaveTextContent("Source text changed on 12 approved strings · fr-FR");
+    await expect(rows[2]).toHaveTextContent(
+      "Source text changed on 12 approved strings · 🇫🇷French (France)",
+    );
     await expect(rows[3]).toHaveTextContent("Waits for your approval, 6 hours left");
-    await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · fr-FR");
+    await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · 🇫🇷French (France)");
     await expect(rows[5]).toHaveTextContent("Failed: open it to see why");
-    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · de-DE");
+    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · 🇩🇪German (Germany)");
     await expect(rows[6]).toHaveTextContent("I'm away until Monday");
     await expect(rows[9]).toHaveTextContent("@Minh can “Place order” stay in English");
     await expect(within(rows[9]!).getByRole("link")).toHaveAttribute(
@@ -316,6 +326,6 @@ export const LoadFailed: Story = {
   },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox");
-    await expect(await inbox.findByText("Could not load your updates.")).toBeInTheDocument();
+    await expect(await inbox.findByText("Couldn't load your updates.")).toBeInTheDocument();
   },
 };

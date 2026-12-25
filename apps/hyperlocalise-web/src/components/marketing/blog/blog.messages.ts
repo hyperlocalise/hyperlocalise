@@ -59,8 +59,8 @@ export const blogMessages = defineMessages({
   copy: { defaultMessage: "Copy link", id: "C4L9zo96d4", description: "Blog · copy" },
   copied: { defaultMessage: "Link copied", id: "/svLCkk3Mw", description: "Blog · copied" },
   copyError: {
-    defaultMessage: "Unable to copy link",
-    id: "aEteDGhcAp",
+    defaultMessage: "Couldn't copy the link",
+    id: "hXWaOrinJD",
     description: "Blog · copyError",
   },
   coverImageAlt: {

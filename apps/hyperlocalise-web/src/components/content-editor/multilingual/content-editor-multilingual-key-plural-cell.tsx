@@ -29,7 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { useContentEditorSegmentTargetQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-target";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorKeyPluralTargetForms } from "../editor/content-editor-key-plural-forms";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
@@ -174,7 +174,11 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const editable =
       config.canEdit !== false &&
       Boolean(config.onSaveTranslation) &&
-      forms.some((form) => !((form.isLocked || form.outsideTask) && locale === form.targetLocale));
+      forms.some(
+        (form) =>
+          !form.sourceReviewPending &&
+          !((form.isLocked || form.outsideTask) && locale === form.targetLocale),
+      );
     const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
     const label = intl.formatMessage(messages.open, {
       key: forms[0]?.pluralBase ?? forms[0]?.key ?? "",

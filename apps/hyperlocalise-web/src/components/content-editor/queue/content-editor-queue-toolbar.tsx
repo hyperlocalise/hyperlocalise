@@ -60,7 +60,7 @@ import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
 import {
   contentEditorBulkBarMessages,
@@ -68,8 +68,10 @@ import {
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
+  savedViews,
   extensionControls,
   search = "",
   onSearchChange,
@@ -99,6 +101,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   onBulkUnhide,
   onBulkLock,
   onBulkUnlock,
+  onBulkApproveSource,
   onBulkCreateTask,
   onBulkEditTags,
   onDismissNewTaskHint,
@@ -115,6 +118,8 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   isImportingBilingualFile = false,
   findReplace,
 }: {
+  /** The person's saved views, before the search. */
+  savedViews?: ReactNode;
   /** Controls other features contribute, placed before the built-in ones. */
   extensionControls?: ReactNode;
   search?: string;
@@ -145,6 +150,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   onBulkUnhide?: () => void;
   onBulkLock?: () => void;
   onBulkUnlock?: () => void;
+  onBulkApproveSource?: () => void;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
   /** Set while the new-task hint shows; called when it is dismissed. */
@@ -338,6 +344,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
           onBulkUnhide={onBulkUnhide}
           onBulkLock={onBulkLock}
           onBulkUnlock={onBulkUnlock}
+          onBulkApproveSource={onBulkApproveSource}
           actionLocale={bulkActionLocale}
           onBulkCreateTask={onBulkCreateTask}
           onBulkEditTags={onBulkEditTags}
@@ -345,6 +352,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
         />
       ) : (
         <>
+          {savedViews}
           {onSearchChange ? (
             <div className="relative min-w-0 flex-1 basis-full sm:basis-40">
               {tagSearch.active ? (
@@ -458,6 +466,7 @@ const BULK_ACTION_LABELS = {
   unhide: contentEditorBulkProgressMessages.unhide,
   lock: contentEditorBulkProgressMessages.lock,
   unlock: contentEditorBulkProgressMessages.unlock,
+  approve_source: contentEditorBulkProgressMessages.approveSource,
 } as const satisfies Record<ContentEditorBulkAction, unknown>;
 
 function ContentEditorBulkBar({
@@ -476,6 +485,7 @@ function ContentEditorBulkBar({
   onBulkUnhide,
   onBulkLock,
   onBulkUnlock,
+  onBulkApproveSource,
   actionLocale,
   onBulkCreateTask,
   onBulkEditTags,
@@ -499,6 +509,7 @@ function ContentEditorBulkBar({
   onBulkUnhide?: () => void;
   onBulkLock?: () => void;
   onBulkUnlock?: () => void;
+  onBulkApproveSource?: () => void;
   actionLocale?: string;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
@@ -508,6 +519,11 @@ function ContentEditorBulkBar({
   const language = actionLocale ? formatLocaleDisplayName(intl, actionLocale) : undefined;
   const messages = contentEditorQueuePanelMessages;
   const moreActions = [
+    {
+      key: "approve-source",
+      handler: onBulkApproveSource,
+      message: contentEditorSourceReviewMessages.approve,
+    },
     { key: "hide", handler: onBulkHide, message: messages.bulkHide },
     { key: "unhide", handler: onBulkUnhide, message: messages.bulkUnhide },
     {

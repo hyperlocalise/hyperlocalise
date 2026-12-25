@@ -15,16 +15,13 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
-import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
-import {
-  getJobStatusMessage,
-  getJobsStatusFilterMessage,
-  jobsPageViewMessages,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -45,6 +42,7 @@ import {
 } from "../helpers/jobs-list-fixture";
 import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
 import { toggleFilter } from "../helpers/filter-menu";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */
@@ -99,8 +97,8 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
 function toggleAvailableToMe(page: Page) {
   return toggleFilter(
     page,
-    uiText(jobsListToolbarMessages.availabilityLabel),
-    uiText(jobsListToolbarMessages.availableToMe),
+    uiText(jobToolbarMessages.availabilityLabel),
+    uiText(jobToolbarMessages.availableToMe),
   );
 }
 
@@ -115,8 +113,8 @@ function activeFilter(page: Page, field: string, value: string) {
 function activeStatus(page: Page, status: JobsListStatus) {
   return activeFilter(
     page,
-    uiText(jobsListToolbarMessages.statusLabel),
-    uiText(getJobsStatusFilterMessage(status)),
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
   );
 }
 
@@ -190,7 +188,7 @@ describe("finding jobs on the jobs list", () => {
     );
     await waitForListQuery(page, { status: "failed", search: world.projectB.name });
 
-    await removeFilterButton(page, uiText(jobsListToolbarMessages.statusLabel)).click();
+    await removeFilterButton(page, uiText(jobToolbarMessages.statusLabel)).click();
     await expectShownJobs(
       page,
       jobsWhere((job) => job.project === "b"),
@@ -208,6 +206,39 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs.save
+  it("saves the filters as a view with an icon, and opens it as a list in a project", async () => {
+    const page = getE2ePage();
+    const waiting = jobsWhere((job) => job.status === "waiting_for_review");
+    await openWorkspaceJobs(page);
+    await chooseStatus(page, "waiting_for_review");
+    await expectShownJobs(page, waiting);
+
+    await saveViewButton(page).click();
+    const newView = viewForm(page);
+    await newView.name.fill("To review");
+    await pickViewIcon(page, { icon: "eye", color: "Sky" });
+    await newView.create.click();
+    await savedView(page, "To review", { open: true }).waitFor();
+
+    // My jobs has tabs of its own, so its views are separate.
+    await openPage(page, organizationPath(admin.organizationSlug, "/my-jobs"), "page-my-jobs");
+    await page
+      .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+      .waitFor();
+    await expect(savedView(page, "To review").count()).resolves.toBe(0);
+
+    await showProjectAs(page, world.projectB.id, "board");
+    await savedView(page, "To review").click();
+    await savedView(page, "To review", { open: true }).waitFor();
+    await activeStatus(page, "waiting_for_review").waitFor();
+    await waitForListQuery(page, { status: "waiting_for_review" });
+    await expectShownJobs(
+      page,
+      waiting.filter((job) => job.project === "b"),
+    );
+  }, 120_000);
+
   // @journey home.jobs.scope
   it("Available to me shows only the open task the person may claim", async () => {
     const page = getE2ePage();
@@ -215,8 +246,8 @@ describe("finding jobs on the jobs list", () => {
 
     await toggleAvailableToMe(page);
     await expectShownJobs(page, [world.openTask]);
-    const availability = uiText(jobsListToolbarMessages.availabilityLabel);
-    await activeFilter(page, availability, uiText(jobsListToolbarMessages.availableToMe)).waitFor();
+    const availability = uiText(jobToolbarMessages.availabilityLabel);
+    await activeFilter(page, availability, uiText(jobToolbarMessages.availableToMe)).waitFor();
     await waitForListQuery(page, { available: "1" });
 
     await removeFilterButton(page, availability).click();
@@ -231,7 +262,7 @@ describe("finding jobs on the jobs list", () => {
 
     await expect(page.getByRole("tablist").count()).resolves.toBe(0);
     await expect(
-      page.getByRole("tab", { name: uiText(jobsGroupedListMessages.tms), exact: true }).count(),
+      page.getByRole("tab", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
     ).resolves.toBe(0);
   }, 120_000);
 
@@ -243,15 +274,13 @@ describe("finding jobs on the jobs list", () => {
     const groupNames = await page
       .getByRole("button", {
         name: new RegExp(
-          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])).join("|")}) \\d+$`,
+          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])).join("|")}) \\d+$`,
         ),
         expanded: true,
       })
       // The button ends with the number of jobs in the group.
       .evaluateAll((buttons) => buttons.map((button) => button.textContent?.replace(/\d+$/, "")));
-    expect(groupNames).toEqual(
-      DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])),
-    );
+    expect(groupNames).toEqual(DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])));
 
     for (const group of DATE_GROUP_ORDER) {
       // The page's own section holds every group: the group's section is the last, innermost one.
@@ -259,7 +288,7 @@ describe("finding jobs on the jobs list", () => {
         .locator("section")
         .filter({
           has: page.getByRole("button", {
-            name: new RegExp(`^${uiText(jobsGroupedListMessages[group])} \\d+$`),
+            name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
             expanded: true,
           }),
         })
@@ -296,7 +325,7 @@ describe("finding jobs on the jobs list", () => {
           .click();
       }
       const column = page.getByRole("region", {
-        name: uiText(jobsKanbanBoardMessages.columnAriaLabel, {
+        name: uiText(jobBoardMessages.columnAriaLabel, {
           status: label,
           count: expected.length,
         }),

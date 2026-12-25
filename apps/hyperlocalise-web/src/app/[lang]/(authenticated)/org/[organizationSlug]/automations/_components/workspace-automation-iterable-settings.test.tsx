@@ -146,7 +146,7 @@ describe("WorkspaceAutomationIterableSettings", () => {
   it("says when the list cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderSettings();
-    expect(await screen.findAllByText("Failed to load Iterable library.")).toHaveLength(2);
+    expect(await screen.findAllByText("Couldn't load the Iterable library.")).toHaveLength(2);
   });
 
   it("does not load without a connection", () => {

@@ -80,35 +80,15 @@ export const mcpServerConnectionPanelMessages = defineMessages({
     id: "3jvYXfkLHR",
     description: "Cancel adding MCP server connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "T+lSNezp+m",
-    description: "Delete MCP server connection button",
-  },
   fetchFailed: {
-    defaultMessage: "Failed to load MCP server connections.",
-    id: "8BNWbIB542",
+    defaultMessage: "Couldn't load MCP server connections.",
+    id: "Ndq6154RJx",
     description: "Error when MCP server connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save MCP server connection.",
-    id: "iMi751w5KI",
+    defaultMessage: "Couldn't save the MCP server connection.",
+    id: "Z0MeTsZwZg",
     description: "Error when MCP server connection save fails",
-  },
-  saveSucceeded: {
-    defaultMessage: "MCP server connection saved.",
-    id: "AK+FWYZO89",
-    description: "Toast when MCP server connection is saved",
-  },
-  deleteFailed: {
-    defaultMessage: "Failed to delete MCP server connection.",
-    id: "CvJnbfBP5e",
-    description: "Error when MCP server connection delete fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "MCP server connection deleted.",
-    id: "StgM1dze9o",
-    description: "Toast when MCP server connection is deleted",
   },
   invalidHeaders: {
     defaultMessage: "Headers must be a JSON object of string values.",
@@ -149,5 +129,17 @@ export const mcpServerConnectionPanelMessages = defineMessages({
     defaultMessage: "Secret ending in {suffix}",
     id: "yV9kjoqQN1",
     description: "Hint that an MCP auth secret is already stored",
+  },
+  disconnectBody: {
+    defaultMessage: "Automations can no longer use its tools.",
+    id: "hvL6IdwElB",
+    description: "What happens after a MCP server connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage:
+      "To connect again, you need its address and access details, and you choose the allowed tools again.",
+    id: "SHAEVoFTTG",
+    description:
+      "What people need to connect MCP server again, in the question before it is removed",
   },
 });

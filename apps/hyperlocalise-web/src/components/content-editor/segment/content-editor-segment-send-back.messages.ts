@@ -77,8 +77,8 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
       "Error when a send back is refused because another person changed the translation since the editor loaded it; the editor then shows their text",
   },
   failedToSendBack: {
-    defaultMessage: "Could not send the string back",
-    id: "Aul0VeyI8H",
+    defaultMessage: "Couldn't send the string back",
+    id: "hHrXuaGLSl",
     description: "Error shown when sending a string back to its translator fails",
   },
 });

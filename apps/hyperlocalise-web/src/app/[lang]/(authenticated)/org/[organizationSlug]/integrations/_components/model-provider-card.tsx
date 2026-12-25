@@ -18,6 +18,7 @@ import type { SimpleIcon } from "simple-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
@@ -79,9 +80,9 @@ export function ModelProviderCard({
           )}
         </div>
         {isConnected ? (
-          <Badge intent="success" appearance="muted" size="sm">
+          <StatusBadge status="done" size="sm">
             <FormattedMessage {...modelProviderCardMessages.connectedBadge} />
-          </Badge>
+          </StatusBadge>
         ) : null}
       </Row>
 

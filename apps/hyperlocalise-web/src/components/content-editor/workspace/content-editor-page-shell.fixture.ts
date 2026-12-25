@@ -29,7 +29,7 @@ import {
   STORY_TEAM_GLOSSARY,
   STORY_TEAM_ID,
 } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 /** A fixture file's workspace. String files open on the grid; the rest on their preview. */
 export type ContentEditorPageShellWorkspaceEntry = {

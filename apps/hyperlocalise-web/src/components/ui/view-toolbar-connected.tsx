@@ -48,7 +48,10 @@ export function useViewToolbarExtension(
 export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionViews({
   store,
   ...props
-}: { store: ViewToolbarStore } & Pick<ViewToolbarViewsProps, "maxSavedViewNameLength">) {
+}: { store: ViewToolbarStore } & Pick<
+  ViewToolbarViewsProps,
+  "maxSavedViewNameLength" | "maxVisibleSavedViews"
+>) {
   const views = store.views.map((view) =>
     view.kind === "saved"
       ? {
@@ -74,6 +77,7 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
       onCloseViewEditor={() => store.closeViewEditor()}
       onEditSavedView={store.canEditViews ? (viewId) => store.editView(viewId) : undefined}
       onUpdateSavedView={store.canUpdateViews ? (viewId) => store.updateView(viewId) : undefined}
+      savedViewResult={store.savedViewResult}
       onRetrySavedViews={store.viewsFailedToLoad ? () => store.retryViews() : undefined}
       onRenameSavedView={
         store.canRenameViews ? (viewId, name) => store.renameView(viewId, name) : undefined

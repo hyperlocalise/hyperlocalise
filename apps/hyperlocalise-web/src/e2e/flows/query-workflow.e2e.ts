@@ -18,33 +18,34 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-bulk-action-bar.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
-import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
-import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
-import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
-import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
-import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueBulkActionBarMessages } from "@/packages/queries/tracking-queries/issue-bulk-action-bar.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueDuplicateBannerMessages } from "@/packages/queries/answering-queries/issue-duplicate-banner.messages";
+import { issueRelationshipKindMessages as kinds } from "@/packages/queries/answering-queries/linking/issue-relationship-kind.messages";
+import { issueRelationshipPickerMessages } from "@/packages/queries/answering-queries/linking/issue-relationship-picker.messages";
+import { issueRelationshipRowsMessages } from "@/packages/queries/answering-queries/issue-relationship-rows.messages";
+import { issueWatchControlMessages } from "@/packages/queries/answering-queries/issue-watch-control.messages";
+import { issueGroupedListMessages } from "@/packages/queries/tracking-queries/issue-grouped-list.messages";
+import { issueListFiltersBarMessages as filters } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
-import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
+import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 
 import { savedViewsMessages } from "@/components/saved-views/saved-views.messages";
 import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolbar.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -87,7 +88,9 @@ import {
   viewForm,
 } from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;
@@ -115,9 +118,7 @@ async function selectQueries(page: Page, queries: readonly Query[]) {
       })
       .check();
   }
-  const bar = page.locator('[aria-live="polite"]').filter({
-    hasText: uiText(issueBulkActionBarMessages.selectedCount, { count: queries.length }),
-  });
+  const bar = selectionBar(page, queries.length);
   await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return bar;
 }
@@ -131,10 +132,11 @@ async function expectNoAccess(page: Page, path: string) {
 
 /** Checks that the open query shows its content and nothing that changes it. */
 async function expectReadOnlyQuery(page: Page, query: Query) {
-  await page
-    .getByRole("heading", { name: query.title, exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
+  // The page also has the title as an h1 that only screen readers get.
+  await content
+    .getByRole("heading", { name: query.title, exact: true, level: 2 })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   expect(await content.getByRole("combobox").count()).toBe(0);
   for (const field of [
     issueDetailPanelMessages.fieldStatus,
@@ -377,15 +379,15 @@ describe("query workflow", () => {
       const blockingCircle = "This would create a circular blocking relationship";
       await openQuery(page, project, second);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       await openQuery(page, project, third);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       expect(await linkGroup(page, kinds.blocks).count()).toBe(0);
 
       await openQuery(page, project, original);
       expect((await linkQuery(page, kinds.duplicateOf, copy)).status()).toBe(400);
-      await expectToast(page, "This would create a circular duplicate chain");
+      await expectFailure(page, "This would create a circular duplicate chain");
       expect(await linkGroup(page, kinds.duplicateOf).count()).toBe(0);
 
       expect(await readLinks(queries)).toEqual(before);
@@ -580,7 +582,7 @@ describe("query workflow", () => {
       await page
         .getByRole("button", { name: uiText(viewMessages.updateNamedView, { name: "Urgent" }) })
         .click();
-      await expectToast(page, uiText(savedViewsMessages.updated, { name: "Urgent" }));
+      await waitForDone(page, doneMarkMessages.updated);
 
       // The icon and the description come back from the server with the view.
       await openQueriesPage(page, workspaceQueries);

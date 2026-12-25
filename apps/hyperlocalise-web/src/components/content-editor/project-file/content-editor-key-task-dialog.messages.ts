@@ -29,13 +29,13 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
   },
   newTask: {
     defaultMessage: "New task",
-    id: "Oe7R6P8Y07",
-    description: "Tab for creating a new task from the ticked strings",
+    id: "BrzIAsM6fW",
+    description: "Choice: a new task in which people translate and review the ticked strings",
   },
   existingTask: {
     defaultMessage: "Open task",
-    id: "ivyviKAtVi",
-    description: "Tab and label for adding the ticked strings to a task that is still open",
+    id: "gg3UVal3sn",
+    description: "Choice: add the ticked strings to a task that is still open",
   },
   taskTitle: {
     defaultMessage: "Title",
@@ -43,18 +43,18 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Label of the new task's title field",
   },
   languages: {
-    defaultMessage: "Languages",
-    id: "kTq8UVI+8c",
+    defaultMessage: "Target locales",
+    id: "orcLJk5BrU",
     description: "Label of the new task's target languages",
   },
   dueDate: {
-    defaultMessage: "Due date (optional)",
-    id: "eYRgoht8gt",
+    defaultMessage: "Due date",
+    id: "XNwWJaXXHK",
     description: "Label of the new task's due date",
   },
   taskDescription: {
-    defaultMessage: "Description (optional)",
-    id: "4QS2swi+iA",
+    defaultMessage: "Description",
+    id: "XnphOMQToc",
     description: "Label of the new task's description",
   },
   chooseTask: {
@@ -62,25 +62,15 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     id: "xt4UbsNMQA",
     description: "Placeholder of the list of open tasks",
   },
-  loadingTasks: {
-    defaultMessage: "Loading open tasks…",
-    id: "Tpg/i8oxA2",
-    description: "Shown while the project's open tasks load",
-  },
   loadTasksFailed: {
-    defaultMessage: "Open tasks could not be loaded. Close the dialog and try again.",
-    id: "BkBN7J1KCM",
+    defaultMessage: "Couldn't load open tasks. Close the list and open it again.",
+    id: "FOeUBnewNo",
     description: "Error when the project's open tasks fail to load",
   },
   noOpenTasks: {
     defaultMessage: "This project has no open tasks made of strings.",
     id: "yUsnrwWvgz",
     description: "Empty state when the project has no open key job",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "mg4BLrDvVd",
-    description: "Closes the task dialog without changes",
   },
   create: {
     defaultMessage: "Create task",
@@ -109,25 +99,20 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Toast action that opens the task's page",
   },
   failed: {
-    defaultMessage: "The task could not be saved",
-    id: "Jhrm9Be1fa",
+    defaultMessage: "Couldn't save the task",
+    id: "FFl9X51NX0",
     description: "Fallback error when creating or adding to a task fails",
   },
   taskType: {
-    defaultMessage: "Task type",
-    id: "tQY42chiay",
+    defaultMessage: "What to do with the strings",
+    id: "JnJcR1ZMz3",
     description:
-      "Label of the choice between a task for people and AI translation of the ticked strings",
-  },
-  taskTypeProofread: {
-    defaultMessage: "Proofread",
-    id: "uuIjkOM24B",
-    description: "Task type option: people translate and review the ticked strings",
+      "Names the choice between a new task, AI translation and an open task, for screen readers",
   },
   taskTypeAi: {
     defaultMessage: "AI translation",
-    id: "CBJ++UvPFj",
-    description: "Task type option: AI translates the ticked strings in the background",
+    id: "yqiCl8c0OT",
+    description: "Choice: AI translates the ticked strings in the background",
   },
   aiDescription: {
     defaultMessage:
@@ -136,10 +121,9 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Explains what AI translation does with the ticked strings",
   },
   overwriteUnapproved: {
-    defaultMessage: "Also replace translations that are not approved yet",
-    id: "sdQvRHgv8W",
-    description:
-      "Option to let AI translation replace existing translations that are not approved; by default it fills only missing ones",
+    defaultMessage: "Missing and not approved yet",
+    id: "oVg4GOg7n7",
+    description: "Option of what AI translates: also replaces translations that are not approved",
   },
   translate: {
     defaultMessage: "Translate",
@@ -163,8 +147,86 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Toast action that opens the AI translation job's page",
   },
   aiFailed: {
-    defaultMessage: "AI translation could not be started",
-    id: "bj4SaG8kZ2",
+    defaultMessage: "Couldn't start AI translation",
+    id: "hquhViC5M3",
     description: "Fallback error when starting AI translation of the ticked strings fails",
+  },
+  addLanguages: {
+    defaultMessage: "Add target locales",
+    id: "l/sQEBEWQY",
+    description: "Shown while no language is chosen for the task",
+  },
+  dueDateValue: {
+    defaultMessage: "Due {date}",
+    id: "JULu0cQmPY",
+    description: "When the new task is due, such as Due Dec 24",
+  },
+  noDueDate: {
+    defaultMessage: "No due date",
+    id: "x5sBqJBzVn",
+    description: "Shown while the new task has no due date",
+  },
+  titlePlaceholder: {
+    defaultMessage: "Task title",
+    id: "eDzsr60t/Z",
+    description: "Placeholder of the new task's title",
+  },
+  descriptionPlaceholder: {
+    defaultMessage: "Add a description…",
+    id: "YO+LCwVJy6",
+    description: "Placeholder of the new task's description",
+  },
+  needTitle: {
+    defaultMessage: "Add a title to create the task.",
+    id: "VuUnr65h7E",
+    description: "Beside the buttons while the new task has no title",
+  },
+  needLanguage: {
+    defaultMessage: "Choose at least one target locale.",
+    id: "HW3E2wjXdu",
+    description: "Beside the buttons while no language is chosen",
+  },
+  stringCount: {
+    defaultMessage: "{count, plural, one {# string} other {# strings}}",
+    id: "pXBVXN/RBp",
+    description: "Beside the buttons: how many strings go into the task",
+  },
+  stringCountHidden: {
+    defaultMessage:
+      "{count, plural, one {# string. A hidden one is left out.} other {# strings. Hidden ones are left out.}}",
+    id: "ETopU7zJJ5",
+    description:
+      "Beside the buttons: how many strings go into the task, and that hidden strings don't",
+  },
+  translateWhich: {
+    defaultMessage: "Translations",
+    id: "ZsolY/jiYs",
+    description: "Label for which translations AI fills in",
+  },
+  onlyMissing: {
+    defaultMessage: "Only missing ones",
+    id: "+A79CLADfW",
+    description: "Option of what AI translates: only strings without a translation",
+  },
+  keptNote: {
+    defaultMessage:
+      "Results need review. Approved translations, locked strings and hidden strings stay as they are.",
+    id: "lFi1nu21jg",
+    description: "Explains what AI translation leaves alone",
+  },
+  model: {
+    defaultMessage: "Model",
+    id: "UPFuVVWF2s",
+    description: "Label for the model that translates the strings",
+  },
+  task: {
+    defaultMessage: "Task",
+    id: "j5x4W52g5N",
+    description: "Label for the open task that the strings go into",
+  },
+  searchTasks: {
+    defaultMessage: "Search tasks…",
+    id: "DSL57M7VZx",
+    description: "Placeholder of the search in the list of open tasks",
   },
 });

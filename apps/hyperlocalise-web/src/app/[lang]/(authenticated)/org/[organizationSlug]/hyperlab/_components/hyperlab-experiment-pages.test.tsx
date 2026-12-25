@@ -344,8 +344,8 @@ describe("HyperlabExperimentDetail", () => {
     mocks.testVisitor.mockImplementation(async () => mocks.json({ result }));
     renderDetail();
     await user.click(await screen.findByRole("button", { name: "Test visitor" }));
-    await user.type(await screen.findByLabelText("Visitor ID"), "visitor-1");
-    await user.type(screen.getByLabelText("App language"), "fr-FR");
+    await user.type(await screen.findByRole("textbox", { name: "Visitor ID" }), "visitor-1");
+    await user.type(screen.getByRole("textbox", { name: "App language" }), "fr-FR");
     await user.click(screen.getByRole("button", { name: "Check" }));
     expect(within(await screen.findByTestId("visitor-result")).getByText(text)).toBeTruthy();
   });

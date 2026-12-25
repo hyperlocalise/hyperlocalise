@@ -972,8 +972,8 @@ export const integrationCatalogCopy = {
     }),
     tagline: defineMessage({
       defaultMessage:
-        "Import brand and market notes so drafts follow the docs your team already keeps.",
-      id: "9+Zl0o/z/c",
+        "Translate pages and databases, and use your style guides as guidelines that stay up to date.",
+      id: "3X4Ml4bx/2",
       description: "Notion integration description on the integrations page",
     }),
     headline: defineMessage({
@@ -984,8 +984,8 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Notion support will let Hyperlocalise import style guides, glossary notes, and market guidance directly from your team's knowledge base.",
-        id: "Xbj9kdF3Ho",
+          "Link the Notion pages that hold your style guides and market guidance. Hyperlocalise uses each page as a guideline and follows every change to it.",
+        id: "zVZgI6z1bs",
         description: "Notion integration marketing overview paragraph",
       }),
       defineMessage({
@@ -993,6 +993,12 @@ export const integrationCatalogCopy = {
           "Give agents the brand and market context they need without copying docs into yet another system.",
         id: "9+aQ0tQHVp",
         description: "Notion integration marketing overview paragraph",
+      }),
+      defineMessage({
+        defaultMessage:
+          "Translate your Notion pages and databases too. Approved translations go back to Notion as pages of their own, and your source pages are never changed.",
+        id: "tYOMsXetbJ",
+        description: "Notion integration marketing overview paragraph about translating pages",
       }),
     ],
     productName: defineMessage({

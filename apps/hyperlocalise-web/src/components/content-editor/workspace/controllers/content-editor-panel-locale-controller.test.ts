@@ -16,7 +16,7 @@ import type { ContentEditorSegmentConcordanceResult } from "@/components/content
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 

@@ -198,7 +198,7 @@ async function openLeaveDialog(page: Page, member: EmulatorIdentity) {
   await menu
     .getByRole("menuitem", { name: uiText(membersPageContentMessages.leaveWorkspaceMenu) })
     .click();
-  const dialog = page.getByRole("dialog", {
+  const dialog = page.getByRole("alertdialog", {
     name: uiText(leaveWorkspaceDialogMessages.title, { name: member.organizationName }),
   });
   await dialog.waitFor({ state: "visible", timeout: 30_000 });

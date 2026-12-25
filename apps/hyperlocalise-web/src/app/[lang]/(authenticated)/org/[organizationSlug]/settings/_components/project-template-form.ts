@@ -29,8 +29,8 @@ import {
   DEFAULT_PRETRANSLATION_POLICY,
   type PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
-import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import type { QaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { projectTemplateFormMessages as messages } from "./project-template-form.messages";
 
@@ -50,6 +50,7 @@ export type ProjectTemplateFormValues = {
   teamId: string | null;
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
+  sourceReviewRequired: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
   /** What new projects ask of a translation before delivering it. */
   deliveryRequirement: ProjectDeliveryRequirement;
@@ -87,6 +88,7 @@ export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
     teamId: null,
     automaticallyGroupIdenticalStrings: false,
     sourceTextEditable: false,
+    sourceReviewRequired: false,
     approvedTranslationsOnSourceChange: "needs_review",
     deliveryRequirement: "any",
     pretranslation: { ...DEFAULT_PRETRANSLATION_POLICY },
@@ -114,6 +116,7 @@ export function projectTemplateFormFromRecord(
     teamId: template.teamId,
     automaticallyGroupIdenticalStrings: template.automaticallyGroupIdenticalStrings,
     sourceTextEditable: template.sourceTextEditable,
+    sourceReviewRequired: template.sourceReviewRequired ?? false,
     approvedTranslationsOnSourceChange: template.approvedTranslationsOnSourceChange,
     deliveryRequirement: template.deliveryRequirement ?? "any",
     pretranslation: { ...(template.pretranslation ?? DEFAULT_PRETRANSLATION_POLICY) },
@@ -306,6 +309,7 @@ export function toProjectTemplateBody(values: ProjectTemplateFormValues): Projec
     teamId: values.teamId,
     automaticallyGroupIdenticalStrings: values.automaticallyGroupIdenticalStrings,
     sourceTextEditable: values.sourceTextEditable,
+    sourceReviewRequired: values.sourceReviewRequired,
     approvedTranslationsOnSourceChange: values.approvedTranslationsOnSourceChange,
     deliveryRequirement: values.deliveryRequirement,
     pretranslation: values.pretranslation,

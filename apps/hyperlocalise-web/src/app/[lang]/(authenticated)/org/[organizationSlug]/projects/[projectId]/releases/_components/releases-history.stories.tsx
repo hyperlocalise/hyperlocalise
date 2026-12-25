@@ -221,7 +221,7 @@ export const History: Story = {
 export const Comparison: Story = {
   parameters: at({ distribution: "dist_1", view: "history", release: "release_24" }),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Payer maintenant")).toBeInTheDocument();
+    await expect(await canvas.findByText("maintenant", { selector: "ins" })).toBeInTheDocument();
     await expect(canvas.getAllByText("Not published")).toHaveLength(2);
   },
 };

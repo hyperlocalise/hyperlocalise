@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,12 +26,6 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -98,10 +92,11 @@ describe("ZendeskConnectionPanel", () => {
     const user = await fillNewConnection();
     expect(saveButton()).toBeDisabled();
     await user.type(screen.getByLabelText("OAuth client secret"), "secret");
+    listed(zendeskConnectionFixture);
     await user.click(saveButton());
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Zendesk connection saved."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.create).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: {
@@ -115,19 +110,15 @@ describe("ZendeskConnectionPanel", () => {
   });
 
   it.each([
-    ["zendesk_invalid_credentials", /refused the identifier or secret/],
-    ["zendesk_account_not_found", /no account or help center at this subdomain/],
-    ["something_else", "Could not save the Zendesk connection."],
+    ["zendesk_invalid_credentials", "refused the identifier or secret"],
+    ["zendesk_account_not_found", "no account or help center at this subdomain"],
+    ["something_else", "Couldn't save the Zendesk connection"],
   ])("says why it cannot connect: %s", async (error, message) => {
     mocks.create.mockImplementation(async () => Response.json({ error }, { status: 400 }));
     const user = await fillNewConnection();
     await user.type(screen.getByLabelText("OAuth client secret"), "secret");
     await user.click(saveButton());
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        typeof message === "string" ? message : expect.stringMatching(message),
-      ),
-    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
   });
 
   it("renames a connection and keeps its secret and address", async () => {
@@ -168,7 +159,11 @@ describe("ZendeskConnectionPanel", () => {
     listed(zendeskConnectionFixture, zendeskBrandConnectionFixture);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect Acme Shop Help" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Zendesk disconnected."));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Zendesk" }));
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(mocks.remove).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: zendeskBrandConnectionFixture.id },
     });
@@ -186,7 +181,7 @@ describe("ZendeskConnectionPanel", () => {
     mocks.list.mockImplementation(async () => Response.json({}, { status: 503 }));
     const user = renderPanel();
     await user.click(await screen.findByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Could not load Zendesk connections.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Zendesk connections.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Zendesk subdomain")).not.toBeInTheDocument();
   });
 });

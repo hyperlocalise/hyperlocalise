@@ -176,15 +176,15 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description: "CAT queue filter option for Crowdin strings with QA issues",
   },
   filterMachineTranslated: {
-    defaultMessage: "Machine translations",
-    id: "p/GrdJcH5A",
+    defaultMessage: "Pre-translated",
+    id: "IVW+tJJfb8",
     description: "CAT queue filter option for Crowdin pre-translated strings",
   },
   filterOrigin: {
-    defaultMessage: "Machine or human",
-    id: "EEDujIUcvK",
+    defaultMessage: "Text from",
+    id: "8KajkZaGcf",
     description:
-      "CAT queue filter: narrows strings by whether a machine or a person wrote the translation",
+      "CAT queue filter: narrows strings by who wrote the translation's text. The value follows it, such as AI, Translation memory or Person",
   },
   filterTranslatedBy: {
     defaultMessage: "Translated by",
@@ -197,6 +197,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "KMpfocoJBP",
     description:
       "CAT queue filter option for translations whose source text changed after they were written or approved",
+  },
+  filterSourceReview: {
+    defaultMessage: "Source to review",
+    id: "JpDBvIi5Nz",
+    description:
+      "Content Editor queue filter option for strings whose source text waits for approval before translation",
   },
   filterChangedSinceSync: {
     defaultMessage: "New or changed since last sync",
@@ -374,11 +380,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "uZnk0UoDEu",
     description: "Summary of how many CAT queue segments are selected for bulk actions",
   },
-  selectSegmentAria: {
-    defaultMessage: "Select {key}",
-    id: "Ygi+pnLdm5",
-    description: "Accessible label for selecting a CAT queue segment for bulk actions",
-  },
   showSelection: {
     defaultMessage: "Select",
     id: "LAx6QaaPwX",
@@ -388,156 +389,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     defaultMessage: "Show bulk selection checkboxes",
     id: "oCFslUs6eA",
     description: "Accessible label for the CAT queue bulk selection mode toggle",
-  },
-});
-
-export const contentEditorSegmentStatusMessages = defineMessages({
-  pending: {
-    defaultMessage: "Untranslated",
-    id: "pmgrWye2G2",
-    description: "CAT segment status label for segments without a target translation",
-  },
-  needsReview: {
-    defaultMessage: "Needs review",
-    id: "18VKZNqtbO",
-    description: "CAT segment status label for translated segments awaiting review",
-  },
-  reviewed: {
-    defaultMessage: "Approved",
-    id: "kGM2czQvBa",
-    description: "CAT segment status label for approved segments",
-  },
-  skipped: {
-    defaultMessage: "Skipped",
-    id: "9Pt2hFyO/v",
-    description: "CAT segment status label for skipped segments",
-  },
-  statusDotAria: {
-    defaultMessage: "Status: {status}",
-    id: "ecBrADENW6",
-    description: "Accessible label for segment status indicator dot in the CAT queue",
-  },
-});
-
-export const contentEditorHiddenStringMessages = defineMessages({
-  hidden: {
-    defaultMessage: "Hidden",
-    id: "/d/gbp0E4g",
-    description: "Badge shown when a TMS source string is hidden from translators",
-  },
-});
-
-export const contentEditorSourceChangedMessages = defineMessages({
-  badge: {
-    defaultMessage: "Source changed",
-    id: "L7+Dj9jnqz",
-    description:
-      "Badge on a CAT segment whose source text changed after its translation was written or approved",
-  },
-  tooltip: {
-    defaultMessage:
-      "The source text changed after this translation was written. Check it, then save or approve it again.",
-    id: "YaLYVZm1d5",
-    description: "Tooltip on the CAT segment badge for a translation whose source text changed",
-  },
-  fileTooltip: {
-    defaultMessage:
-      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
-    id: "40w0XWIx8F",
-    description:
-      "Tooltip on the badge of a translated image or video whose source image or video changed",
-  },
-});
-
-export const contentEditorLockedStringMessages = defineMessages({
-  locked: {
-    defaultMessage: "Locked",
-    id: "jZwDGjK7RL",
-    description: "Badge shown when a CAT segment is locked against edits",
-  },
-  lock: {
-    defaultMessage: "Lock",
-    id: "fQ1jKCCGwH",
-    description: "Button to lock the current CAT segment against edits",
-  },
-  unlock: {
-    defaultMessage: "Unlock",
-    id: "uG9evF+2Fa",
-    description: "Button to unlock the current CAT segment so it can be edited",
-  },
-  lockedBanner: {
-    defaultMessage: "This string is locked. Unlock it to edit.",
-    id: "BLCf0utxhq",
-    description: "Banner shown in the CAT editor when the current string is locked",
-  },
-  lockTooltip: {
-    defaultMessage: "Lock string to prevent edits",
-    id: "IpKvraNyFr",
-    description: "Tooltip and accessible label for the button that locks the current string",
-  },
-  unlockTooltip: {
-    defaultMessage: "Unlock string to allow edits",
-    id: "EyL7n26FZN",
-    description: "Tooltip and accessible label for the button that unlocks the current string",
-  },
-  lockFailed: {
-    defaultMessage: "Could not lock this string. Try again.",
-    id: "xYZMz3piZI",
-    description: "Toast shown when locking a string fails",
-  },
-  unlockFailed: {
-    defaultMessage: "Could not unlock this string. Try again.",
-    id: "wW270rE3pJ",
-    description: "Toast shown when unlocking a string fails",
-  },
-});
-
-export const contentEditorOutsideTaskMessages = defineMessages({
-  badge: {
-    defaultMessage: "Not in your task",
-    id: "mcIQi7Jypl",
-    description:
-      "Badge on a string a translator can read but not edit, because no open task of theirs covers it in this language",
-  },
-  banner: {
-    defaultMessage: "This string isn't in your task for this language, so you can only read it.",
-    id: "IdbuHCnHFl",
-    description:
-      "Note under a read-only string in the CAT editor, shown to a translator whose open tasks do not cover it in this language",
-  },
-});
-
-export const contentEditorGlossaryChecksMessages = defineMessages({
-  complianceLabel: {
-    defaultMessage: "Glossary compliance",
-    id: "8BeERYABTz",
-    description: "CAT format check label for glossary compliance summary",
-  },
-  compliancePassMessage: {
-    defaultMessage: "Approved glossary terms are used correctly and forbidden terms are absent.",
-    id: "irDjU9PSS4",
-    description: "CAT format check message when glossary terms pass validation",
-  },
-  forbiddenTermLabel: {
-    defaultMessage: "Forbidden glossary term",
-    id: "8OHSn5eQCa",
-    description: "CAT format check label when a forbidden glossary term appears in the target",
-  },
-  forbiddenTermMessage: {
-    defaultMessage: 'Forbidden term "{term}" appears in the target translation.',
-    id: "ivdHFzfBNo",
-    description: "CAT format check message when a forbidden glossary term appears in the target",
-  },
-  missingTermLabel: {
-    defaultMessage: "Glossary term mismatch",
-    id: "lN7mrKGBHB",
-    description: "CAT format check label when a required glossary rendering is missing",
-  },
-  missingTermMessage: {
-    defaultMessage:
-      'Source term "{sourceTerm}" should be translated as "{targetTerm}" per the glossary.',
-    id: "nG1gispZFL",
-    description: "CAT format check message when a required glossary rendering is missing",
   },
 });
 
@@ -576,8 +427,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when glossary and TM lookup fails",
   },
   concordanceSearchFailed: {
-    defaultMessage: "Failed to search glossary and TM.",
-    id: "gEzAovu3oc",
+    defaultMessage: "Couldn't search the glossary and TM.",
+    id: "wDaeP75mYk",
     description: "Fallback error when glossary and translation memory lookup fails",
   },
   aiRecommendationLabel: {
@@ -586,8 +437,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when AI translation recommendation fails",
   },
   aiRecommendationFailed: {
-    defaultMessage: "Failed to generate AI translation recommendation.",
-    id: "QUgt69cPVZ",
+    defaultMessage: "Couldn't generate the AI translation recommendation.",
+    id: "9iDTq7S9hg",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   contextLookupLabel: {
@@ -596,19 +447,14 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when repository context lookup fails",
   },
   contextLookupFailed: {
-    defaultMessage: "Failed to look up repository context.",
-    id: "BGfQ06k8Pb",
+    defaultMessage: "Couldn't look up the repository context.",
+    id: "8pP9wVPs6T",
     description: "Fallback error when repository context lookup fails",
   },
   visualContextLoadFailed: {
-    defaultMessage: "Failed to load in-context preview from the provider.",
-    id: "qd8sDGeNiM",
+    defaultMessage: "Couldn't load the in-context preview from the provider.",
+    id: "orq/QuS79V",
     description: "Fallback error when TMS visual context preview fails to load",
-  },
-  saveTranslationFailed: {
-    defaultMessage: "Failed to save translation.",
-    id: "pMRZvoJLzS",
-    description: "Fallback error when approving or saving a CAT translation fails",
   },
   unsavedPageNavigationTitle: {
     defaultMessage: "Leave page with unsaved changes?",
@@ -653,54 +499,6 @@ export const contentEditorTargetEditorMessages = defineMessages({
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
   },
-  characterCountShort: {
-    defaultMessage: "{count, number} / {maxLength, number}",
-    id: "9/PFqe5ska",
-    description:
-      "Characters used out of the most allowed, beside a label that says it is a character limit",
-  },
-  characterCount: {
-    defaultMessage: "{count} / {maxLength} characters",
-    id: "m6jiE/qhjy",
-    description: "Live character count for the CAT target translation against a max length limit",
-  },
-  characterMeterWithinLimit: {
-    defaultMessage: "Within limit",
-    id: "UoGzrmcHW5",
-    description: "Character meter status when the CAT target translation fits its character limit",
-  },
-  characterMeterNearLimit: {
-    defaultMessage: "Near limit",
-    id: "QsoKChySj6",
-    description:
-      "Character meter status when the CAT target translation is close to its character limit",
-  },
-  characterMeterOverLimit: {
-    defaultMessage: "{count} over limit",
-    id: "UiifS496oN",
-    description:
-      "Character meter status when the CAT target translation exceeds its character limit by count characters",
-  },
-  characterMeterNoLimit: {
-    defaultMessage: "No limit",
-    id: "bD+BiR3Yjm",
-    description: "Character meter status when the CAT segment has no character limit",
-  },
-  characterCountOnly: {
-    defaultMessage: "{count, plural, one {# character} other {# characters}}",
-    id: "ugnDWUHM3a",
-    description: "Live character count for the CAT target translation when no max length is set",
-  },
-  characterCountAria: {
-    defaultMessage: "{count} of {maxLength} characters used",
-    id: "+jUwPCSypy",
-    description: "Accessible label for the CAT target translation character counter",
-  },
-  characterCountOnlyAria: {
-    defaultMessage: "{count, plural, one {# character used} other {# characters used}}",
-    id: "m+/kpHLIY7",
-    description: "Accessible label for the CAT target character counter without a max length",
-  },
   icuBlockSummary: {
     defaultMessage: "{arg} · {type}",
     id: "iXddAxYfyx",
@@ -719,71 +517,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "bzdmXkD3a+",
     description: "Supporting copy below the CAT translation intelligence panel heading",
   },
-  maxLengthTitle: {
-    defaultMessage: "Character limit",
-    id: "RS4pbTA1Mq",
-    description: "Section heading for the native segment max length constraint",
-  },
-  maxLengthDescription: {
-    defaultMessage: "Set the maximum number of characters allowed in the translation.",
-    id: "+tsNE73Ud/",
-    description: "Helper text for the native segment max length editor",
-  },
-  maxLengthPlaceholder: {
-    defaultMessage: "No limit",
-    id: "hZ7gIyvYMF",
-    description: "Placeholder when a native segment has no max length set",
-  },
-  maxLengthInputPlaceholder: {
-    defaultMessage: "e.g. 32",
-    id: "FF6zP5y7+0",
-    description: "Placeholder inside the native segment max length input",
-  },
-  maxLengthUnit: {
-    defaultMessage: "characters",
-    id: "Dli/TBmkEI",
-    description: "Unit label beside the native segment max length input",
-  },
-  maxLengthUsed: {
-    defaultMessage: "{count} used",
-    id: "0wuiRIf04R",
-    description: "Current translation character count beside the max length input",
-  },
-  maxLengthSave: {
-    defaultMessage: "Save",
-    id: "+qqz/QE1GR",
-    description: "Button label to save a native segment max length",
-  },
-  maxLengthHint: {
-    defaultMessage: "Enter to save, Esc to cancel.",
-    id: "iP/dpEyskF",
-    description: "Keyboard hint under the inline field for a string's character limit",
-  },
-  maxLengthClear: {
-    defaultMessage: "Clear",
-    id: "DbdjwrPI01",
-    description: "Button label to clear a native segment max length",
-  },
-  maxLengthInvalid: {
-    defaultMessage: "Enter a whole number from 1 to 100,000.",
-    id: "AWCVIFfr/k",
-    description: "Validation error when the max length input is not a positive integer",
-  },
-  maxLengthSaveFailed: {
-    defaultMessage: "Could not save the character limit. Try again.",
-    id: "mvgKs5lzcT",
-    description: "Error shown when saving a native segment max length fails",
-  },
-  maxLengthCurrent: {
-    defaultMessage: "Limit: {maxLength} characters",
-    id: "k5etBkEqlB",
-    description: "Read-only summary of the current native segment max length",
-  },
-  maxLengthEdit: {
-    defaultMessage: "Set character limit",
-    id: "OVfiZrnuvM",
-    description: "Icon button that opens the native segment character limit editor",
-  },
   fileContextTitle: {
     defaultMessage: "Context attached in the file",
     id: "HZtAltEBuQ",
@@ -799,201 +532,10 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "H3PhSgBYwu",
     description: "Empty state when no developer context is attached in the source file",
   },
-  agentContextTitle: {
-    defaultMessage: "Context found by AI",
-    id: "ubUnIApAec",
-    description: "Section heading for repository context discovered by an agent",
-  },
-  agentContextAria: {
-    defaultMessage: "Agent context",
-    id: "4lhHg5n2pX",
-    description: "Accessible label for agent-discovered context markdown content",
-  },
-  translationIntentAria: {
-    defaultMessage: "Translation intent",
-    id: "cQwXYuUd6c",
-    description: "Accessible label for translation intent markdown content",
-  },
   noRepositoryContext: {
     defaultMessage: "No repository context was found for this string.",
     id: "30EiG+BWcI",
     description: "Empty state when agent repository context lookup returns nothing",
-  },
-  glossaryGuidance: {
-    defaultMessage: "Glossary guidance",
-    id: "ee60kiAN7Z",
-    description: "Section heading for glossary term guidance in the intelligence panel",
-  },
-  glossaryGuidanceDescription: {
-    defaultMessage: "Matched concepts from the project glossary.",
-    id: "h6wm+58u19",
-    description: "Description for the glossary guidance dialog",
-  },
-  glossaryGuidanceLoading: {
-    defaultMessage: "Checking the glossary for matches",
-    id: "5E00egt9p4",
-    description: "Accessible label for the loading state of the glossary guidance panel",
-  },
-  glossaryGuidanceClose: {
-    defaultMessage: "Close glossary guidance",
-    id: "pQttDyq4Mr",
-    description: "Accessible label for closing the glossary guidance panel",
-  },
-  glossaryGuidanceEmptyTitle: {
-    defaultMessage: 'No glossary matches for "{source}"',
-    id: "+KL8RSQ32r",
-    description: "Empty state title naming the CAT source text when no glossary concepts match",
-  },
-  glossaryGuidanceEmptyDescription: {
-    defaultMessage: 'No project glossary concepts match "{source}".',
-    id: "9dnrQOGzUr",
-    description:
-      "Empty state description naming the CAT source text when no glossary concepts match",
-  },
-  glossaryGuidanceEmptyTitleUnnamed: {
-    defaultMessage: "No glossary matches",
-    id: "fdAK5CKbNL",
-    description: "Empty state title for the glossary guidance panel",
-  },
-  glossaryGuidanceEmptyDescriptionUnnamed: {
-    defaultMessage: "No project glossary concepts match this string.",
-    id: "4DQSOq1CB0",
-    description: "Empty state description for the glossary guidance panel",
-  },
-  addToGlossaryTitle: {
-    defaultMessage: "Add concept",
-    id: "yHzpNMhujK",
-    description: "Heading for adding a CAT segment as a team glossary concept",
-  },
-  addToGlossaryNote: {
-    defaultMessage: "Shared with {teamName}.",
-    id: "0P74I0pkYn",
-    description: "Helper note that CAT glossary concepts are shared with the project team",
-  },
-  addToGlossarySharedWithTeam: {
-    defaultMessage: "Shared with {teamName}.",
-    id: "lqlgwfZWDU",
-    description: "Default team glossary name and helper copy when adding from CAT",
-  },
-  addToGlossaryNoteFallback: {
-    defaultMessage: "Shared with teammates.",
-    id: "HdldZ1uNLS",
-    description: "Fallback CAT add-concept note when the project has no team name",
-  },
-  addToGlossaryBack: {
-    defaultMessage: "Back to glossary guidance",
-    id: "lWnvtdmY79",
-    description: "Accessible label to leave the CAT add-concept panel",
-  },
-  addToGlossaryPickerLabel: {
-    defaultMessage: "Team glossary",
-    id: "eAP4Lzg+22",
-    description: "Label for choosing which attached team glossary receives the new concept",
-  },
-  addToGlossaryPrimaryLabel: {
-    defaultMessage: "Primary term",
-    id: "4NxMcshAkK",
-    description: "Label for the concept primary term when adding from CAT",
-  },
-  addToGlossaryDefinitionLabel: {
-    defaultMessage: "Definition",
-    id: "5jQYM3pK9b",
-    description: "Label for the concept definition when adding from CAT",
-  },
-  addToGlossaryTranslatableLabel: {
-    defaultMessage: "Translatable",
-    id: "H8w9IQ1LTK",
-    description: "Label for whether the CAT glossary concept can have target-language terms",
-  },
-  addToGlossaryTargetLabel: {
-    defaultMessage: "Target term",
-    id: "wXVgCxM5O7",
-    description: "Label for the target-language term on a CAT glossary concept",
-  },
-  addToGlossaryAction: {
-    defaultMessage: "Add concept",
-    id: "se+wYPhHUq",
-    description: "Button that creates a draft glossary concept from CAT",
-  },
-  addToGlossaryEmpty: {
-    defaultMessage: "Attach a team glossary to this project.",
-    id: "InXVW1Cy4C",
-    description: "Hint next to Add concept when this team has no glossary attached to the project",
-  },
-  addToGlossarySuccess: {
-    defaultMessage: "Concept added to the team glossary",
-    id: "VKgVfj+ht+",
-    description: "Toast after a CAT concept is added to a team glossary",
-  },
-  addToGlossaryFailed: {
-    defaultMessage: "Unable to add the concept to the glossary",
-    id: "D8eMH5CIKZ",
-    description: "Fallback error when CAT add-to-glossary fails",
-  },
-  addToGlossaryUnavailable: {
-    defaultMessage: "No team glossary is available for this project",
-    id: "OcefiTvR3e",
-    description: "Error when CAT add-to-glossary is missing a glossary target",
-  },
-  addToGlossaryTeamEmpty: {
-    defaultMessage: "No matching terms for {teamName}.",
-    id: "sjTUZFh0+J",
-    description: "Empty state when a team section has no matching glossary concepts",
-  },
-  addToGlossaryLocked: {
-    defaultMessage: "This string is locked. Unlock it to add a concept.",
-    id: "lYqWI3Hv5b",
-    description: "Tooltip on a disabled CAT Add concept button when the current string is locked",
-  },
-  addToGlossaryPickerPlaceholder: {
-    defaultMessage: "Select team glossary",
-    id: "gjz2sY/l+i",
-    description: "Placeholder on the CAT team glossary picker when none is selected",
-  },
-  addToGlossaryPickerSearchPlaceholder: {
-    defaultMessage: "Search team glossaries...",
-    id: "dZjmTiak7a",
-    description: "Search placeholder in the CAT team glossary picker",
-  },
-  addToGlossaryPickerEmpty: {
-    defaultMessage: "No team glossaries found.",
-    id: "bEDQLfblvP",
-    description: "Empty search result in the CAT team glossary picker",
-  },
-  addToGlossaryCreateDialogTitle: {
-    defaultMessage: "Create team glossary",
-    id: "TmRQa9i4X5",
-    description: "Title of the CAT dialog that creates a team glossary",
-  },
-  addToGlossaryCreateOption: {
-    defaultMessage: "Create new",
-    id: "fJMsDnWedi",
-    description: "Picker option to create a team glossary from CAT",
-  },
-  addToGlossaryCreateNameLabel: {
-    defaultMessage: "Glossary name",
-    id: "+iTCqdA5ec",
-    description: "Accessible label for the new team glossary name in CAT",
-  },
-  addToGlossaryCreateAction: {
-    defaultMessage: "Create",
-    id: "2hGlbn4iZa",
-    description: "Button that creates a team glossary from CAT",
-  },
-  addToGlossaryCreateCancel: {
-    defaultMessage: "Cancel",
-    id: "520zX1ohk1",
-    description: "Button that closes the CAT create-team-glossary field",
-  },
-  addToGlossaryCreateSuccess: {
-    defaultMessage: "Team glossary created",
-    id: "MqGC1CaGM9",
-    description: "Toast after a team glossary is created from CAT",
-  },
-  addToGlossaryCreateFailed: {
-    defaultMessage: "Unable to create the team glossary",
-    id: "KwXDYK7tXX",
-    description: "Fallback error when CAT cannot create a team glossary",
   },
   translationMemory: {
     defaultMessage: "Translation memory",
@@ -1004,18 +546,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "{count, plural, one {# match} other {# matches}}",
     id: "7IPdyrPeiO",
     description: "Badge on the Translation Memory section showing how many matches were found",
-  },
-  translationMemoryShowMore: {
-    defaultMessage: "Show {count, plural, one {# more match} other {# more matches}}",
-    id: "ycOxkP3sSp",
-    description:
-      "Button under the collapsed Translation Memory list that reveals the remaining matches",
-  },
-  translationMemoryShowLess: {
-    defaultMessage: "Show fewer matches",
-    id: "U9SOHsLtV2",
-    description:
-      "Button under the expanded Translation Memory list that collapses it back to the top matches",
   },
   approvedAria: {
     defaultMessage: "Approved",
@@ -1032,59 +562,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
   },
-  matchPercentShort: {
-    defaultMessage: "{matchPercent}%",
-    id: "ANd4Aj25jq",
-    description:
-      "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number",
-  },
-  matchPenalty: {
-    defaultMessage: "{penalty}% penalty",
-    id: "1KwlJj3f8R",
-    description:
-      "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
-  },
-  matchLocale: {
-    defaultMessage: "From {language}",
-    id: "quD58Iw1Ow",
-    description:
-      "Beside a translation memory match borrowed from a related language, because the string's own language has none; {language} is a language name such as French (France)",
-  },
-  tmMatchAdapted: {
-    defaultMessage: "Numbers and tags updated",
-    id: "BfOJqrQyOV",
-    description:
-      "Beside a translation memory match's score, when the match differs from the string only in numbers, tags, placeholders or links and the string's own were put into the translation",
-  },
-  tmFragmentsTitle: {
-    defaultMessage: "Parts of this string",
-    id: "LRQeUfmsPg",
-    description:
-      "Heading above translation memory entries that translate only a part of the string, in the Translation memory section",
-  },
-  tmFragmentInsert: {
-    defaultMessage: "Insert",
-    id: "FvGvoU92B/",
-    description:
-      "Button that puts the translation of a part of the string at the cursor in the target field",
-  },
-  tmFragmentInsertAria: {
-    defaultMessage: "Insert the translation of “{part}”",
-    id: "/TjIrYyXBw",
-    description:
-      "Accessible name of the Insert button for the translation of a part of the string; {part} is that part of the source text",
-  },
-  tmMatchShowMore: {
-    defaultMessage: "Show more",
-    id: "MO6eEwVkO9",
-    description: "Link under a long translation memory match that shows its full text",
-  },
-  tmMatchShowLess: {
-    defaultMessage: "Show less",
-    id: "ekybrC8wWu",
-    description:
-      "Link under an expanded translation memory match that clamps it to two lines again",
-  },
   bestTmMatchLabel: {
     defaultMessage: "Translation memory",
     id: "t+oFsbXP9M",
@@ -1096,172 +573,10 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "hhrYYWvHkj",
     description: "Badge label for an exact translation memory match",
   },
-  matchKindContext: {
-    defaultMessage: "Context match",
-    id: "5H+UdOBSV9",
-    description: "Badge label for a context translation memory match",
-  },
-  matchKindFuzzy: {
-    defaultMessage: "Fuzzy match",
-    id: "ReZgZHvqUS",
-    description: "Badge label for a fuzzy translation memory match",
-  },
-  useTmMatch: {
-    defaultMessage: "Use",
-    id: "rHDcSl4Kt4",
-    description: "Button to apply a translation memory match to the target field",
-  },
-  editTmSegment: {
-    defaultMessage: "Edit TM segment",
-    id: "jEjjYeEzuW",
-    description: "Button and dialog title for editing a translation memory unit",
-  },
-  editTmSegmentSave: {
-    defaultMessage: "Save",
-    id: "33oBuvwkTx",
-    description: "Save button on the edit TM segment dialog",
-  },
-  editTmSegmentCancel: {
-    defaultMessage: "Cancel",
-    id: "ltNQ+N6Q+g",
-    description: "Cancel button on the edit TM segment dialog",
-  },
-  editTmSegmentSaved: {
-    defaultMessage: "TM segment saved",
-    id: "cqINPDvh7d",
-    description: "Toast after a TM segment is saved from the content editor",
-  },
-  editTmSegmentSaveFailed: {
-    defaultMessage: "Unable to save the TM segment",
-    id: "fDkFUuHkmb",
-    description: "Fallback error when saving a TM segment from the content editor fails",
-  },
-  editTmSegmentLoadFailed: {
-    defaultMessage: "Unable to load the TM segment",
-    id: "VVZYa9dYk2",
-    description: "Error when the edit TM segment dialog cannot load locale variants",
-  },
-  editTmSegmentSourceRequired: {
-    defaultMessage: "Source text is required",
-    id: "Ctyr+N+gMR",
-    description: "Validation error when the TM source locale field is empty",
-  },
-  editTmSegmentTargetLocale: {
-    defaultMessage: "Language",
-    id: "dNHH1fTCnU",
-    description: "Label for the language picker on the edit TM segment dialog",
-  },
-  deleteTmLocale: {
-    defaultMessage: "Delete locale",
-    id: "BtlJ9IYjPk",
-    description: "Accessible label for deleting one locale from a TM segment",
-  },
-  deleteTmLocaleTitle: {
-    defaultMessage: "Delete this locale from the TM?",
-    id: "T0qDIxKkjq",
-    description: "Confirmation title before deleting one locale from a TM segment",
-  },
-  deleteTmLocaleDescription: {
-    defaultMessage:
-      "This removes the {locale} text from the translation memory. It does not change the current segment.",
-    id: "OM0OXDv6BN",
-    description: "Confirmation body before deleting one locale from a TM segment",
-  },
-  deleteTmLocaleConfirm: {
-    defaultMessage: "Delete",
-    id: "kEyZj9At7C",
-    description: "Confirm button for deleting one locale from a TM segment",
-  },
-  deleteTmLocaleDeleted: {
-    defaultMessage: "Locale removed from the TM",
-    id: "ocmWKpLcUN",
-    description: "Toast after a TM locale is deleted from the content editor",
-  },
-  deleteTmLocaleFailed: {
-    defaultMessage: "Unable to delete this locale from the TM",
-    id: "ZQSArkDg/X",
-    description: "Fallback error when deleting a TM locale from the content editor fails",
-  },
-  copyGlossaryTerm: {
-    defaultMessage: "Copy",
-    id: "Rw5WXF50Q2",
-    description: "Button to copy an approved glossary target term to the clipboard",
-  },
-  glossaryTermCopied: {
-    defaultMessage: "Copied",
-    id: "K+AvrhTOJl",
-    description: "Button label after a glossary target term was copied to the clipboard",
-  },
-  glossaryTermCopyFailed: {
-    defaultMessage: "Copy failed",
-    id: "Ya0t4KyDVG",
-    description: "Button label when copying a glossary target term fails",
-  },
-  glossaryPreferred: {
-    defaultMessage: "Preferred",
-    id: "h1gQeaJchd",
-    description: "Status badge for a preferred glossary term",
-  },
-  glossaryNotRecommended: {
-    defaultMessage: "Not recommended",
-    id: "Q/u6jDht8H",
-    description: "Status badge for a discouraged glossary term",
-  },
-  glossaryAdmitted: {
-    defaultMessage: "Admitted",
-    id: "T03AFW0QvU",
-    description: "Status badge for an admitted glossary term",
-  },
-  glossaryDraft: {
-    defaultMessage: "Draft",
-    id: "8bfW3Jqg2b",
-    description: "Status badge for a draft glossary term",
-  },
-  glossaryObsolete: {
-    defaultMessage: "Obsolete",
-    id: "+pwP0Po+Io",
-    description: "Status badge for an obsolete glossary term",
-  },
-  glossaryUntranslatable: {
-    defaultMessage: "Untranslatable",
-    id: "IKexpxBOZ5",
-    description: "Status badge for a glossary concept marked as untranslatable",
-  },
   projectGlossary: {
     defaultMessage: "Project Glossary",
     id: "SLnLYAC4Ib",
     description: "Link to the source glossary for a CAT concept",
-  },
-  openGlossary: {
-    defaultMessage: "Open glossary",
-    id: "oa7ed0lrAe",
-    description: "Link to the in-app glossary detail page from glossary guidance",
-  },
-  openConcept: {
-    defaultMessage: "Open concept",
-    id: "6Lm9EGksM9",
-    description: "Link to the in-app glossary concept detail page from glossary guidance",
-  },
-  lowMatchConfirmTitle: {
-    defaultMessage: "Apply low-quality TM match?",
-    id: "nojhrDNSfO",
-    description: "Title for confirmation dialog when applying a TM match below 70%",
-  },
-  lowMatchConfirmDescription: {
-    defaultMessage:
-      "This match is only {matchPercent}% similar. Applying it may introduce errors. Continue?",
-    id: "R+eufhiwar",
-    description: "Body for confirmation dialog when applying a low-quality TM match",
-  },
-  lowMatchConfirmAction: {
-    defaultMessage: "Apply anyway",
-    id: "y/0rjxqRwk",
-    description: "Confirm button for applying a low-quality TM match",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Eecec2KI1k",
-    description: "Cancel button for low-quality TM match confirmation",
   },
 });
 
@@ -1346,11 +661,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "V04dsqCSZQ",
     description: "Empty state when the CAT target image has not been created",
   },
-  imageEmpty: {
-    defaultMessage: "No image yet",
-    id: "aMf9NbDyem",
-    description: "Fallback empty state when a CAT image preview has no source URL",
-  },
   regenerateVideo: {
     defaultMessage: "Regenerate video",
     id: "PgliwXORHi",
@@ -1370,11 +680,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "No localized video yet",
     id: "24tcVtmHO9",
     description: "Empty state when the CAT target video has not been created",
-  },
-  videoEmpty: {
-    defaultMessage: "No video yet",
-    id: "0Y2PNYvVoj",
-    description: "Fallback empty state when a CAT video preview has no source URL",
   },
   segmentPosition: {
     defaultMessage: "{position} / {total}",
@@ -1396,42 +701,10 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "/entAaFkYZ",
     description: "Secondary action to save the current translation without approving it",
   },
-  findContextTitle: {
-    defaultMessage: "Look up where this string appears in the connected repository",
-    id: "BnZ3uPwDP7",
-    description: "Tooltip for the find repository context button when available",
-  },
-  findContextUnavailableTitle: {
-    defaultMessage: "Repository context lookup is not available",
-    id: "jSRe68HWab",
-    description: "Tooltip for the find repository context button when unavailable",
-  },
-  findContextNoRepositoryTitle: {
-    defaultMessage:
-      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
-    id: "8tHdSQcZWB",
-    description:
-      "Tooltip for the disabled find repository context button when the project has no connected repository",
-  },
-  findingContext: {
-    defaultMessage: "Finding context…",
-    id: "rjJJmHDMJh",
-    description: "Loading label while repository context is being looked up",
-  },
-  findContext: {
-    defaultMessage: "Find context",
-    id: "/MBsvL6JVH",
-    description: "Button to look up repository context for the current string",
-  },
   addToIssueSheet: {
     defaultMessage: "Manage queries",
     id: "8RLL1pvpVI",
     description: "Button to open Queries for the current CAT segment",
-  },
-  refreshContextTitle: {
-    defaultMessage: "Re-run repository context lookup for this string",
-    id: "746kT0UVrs",
-    description: "Tooltip for refreshing repository context for the current string",
   },
   previous: {
     defaultMessage: "Previous",
@@ -1540,13 +813,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Badge label for an unresolved TMS issue on a segment",
   },
   commentPostFailed: {
-    defaultMessage: "Failed to post comment. Try again.",
-    id: "wAW00AgfLK",
+    defaultMessage: "Couldn't post the comment. Try again.",
+    id: "w7AwnxQzCY",
     description: "Error message when posting a segment comment to the TMS fails",
   },
   commentResolveFailed: {
-    defaultMessage: "Failed to resolve issue. Try again.",
-    id: "i6rHhL31CZ",
+    defaultMessage: "Couldn't resolve the issue. Try again.",
+    id: "9cgm8s1Wvy",
     description: "Error message when resolving a Crowdin issue comment fails",
   },
   postingComment: {
@@ -1610,8 +883,8 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Tooltip after a CAT segment share link is copied to the clipboard",
   },
   shareSegmentFailed: {
-    defaultMessage: "Could not copy link",
-    id: "HLG4pq/SOg",
+    defaultMessage: "Couldn't copy the link",
+    id: "MSOJ1d2xGx",
     description: "Tooltip when copying a CAT segment share link fails",
   },
   shareSegmentAria: {
@@ -1621,178 +894,30 @@ export const contentEditorEditorPanelMessages = defineMessages({
   },
 });
 
-export const contentEditorLottieContextPanelMessages = defineMessages({
-  title: {
-    defaultMessage: "Animation preview",
-    id: "RxnCQxP9ZO",
-    description: "Section heading for Lottie animation preview in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage:
-      "Live preview of the source file with your current translations applied to text layers.",
-    id: "R3s4z9CFzm",
-    description: "Supporting copy for Lottie animation preview in the CAT intelligence panel",
-  },
-  sourcePreview: {
-    defaultMessage: "Source ({locale})",
-    id: "TEuqfRTlCy",
-    description: "Label for the source-locale Lottie preview",
-  },
-  targetPreview: {
-    defaultMessage: "Draft ({locale})",
-    id: "YcN/e0CkeC",
-    description: "Label for the target-locale Lottie preview with draft translations",
-  },
-  previewUnavailable: {
-    defaultMessage: "Preview could not be loaded.",
-    id: "GFW3iHWNfM",
-    description: "Empty state when the Lottie animation preview fails to load",
-  },
-});
-
-export const contentEditorVisualContextPanelMessages = defineMessages({
-  editTags: {
-    defaultMessage: "Edit tags",
-    id: "r42OQTPe4I",
-    description:
-      "Link on a screenshot in the Content Editor that opens it in edit mode on the project Screenshots page, shown to people who may upload screenshots",
-  },
-  addScreenshot: {
-    defaultMessage: "Add screenshot",
-    id: "q4ulAi2t5t",
-    description:
-      "One-line button in the Content Editor Details tab, shown when a string has no screenshot, that opens a file picker or takes a dropped image",
-  },
-  emptyShort: {
-    defaultMessage: "No screenshot",
-    id: "5CYdTODMW5",
-    description:
-      "One-line note in the Content Editor Details tab when a string has no screenshot and the viewer cannot add one",
-  },
-  title: {
-    defaultMessage: "Visual Context",
-    id: "yg5wvpMvk6",
-    description: "Section heading for screenshot context in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage: "Screenshots that show where this string appears.",
-    id: "oHvAH+qWap",
-    description: "Supporting copy for screenshot context in the CAT intelligence panel",
-  },
-  empty: {
-    defaultMessage: "No screenshots are attached to this string.",
-    id: "YSEvWFKZ+S",
-    description: "Empty state when a string has no screenshot context",
-  },
-  screenshotAltFallback: {
-    defaultMessage: "Screenshot context for this string",
-    id: "2/f6DOJ16h",
-    description: "Accessible fallback label for a screenshot preview image",
-  },
-  openInFigma: {
-    defaultMessage: "Open in Figma",
-    id: "KNtGEEzfY/",
-    description: "Link from a visual context screenshot to the Figma frame it was synced from",
-  },
-  upload: {
-    defaultMessage: "Upload screenshot",
-    id: "kWMaY8JWYA",
-    description: "Button label for uploading a visual context screenshot",
-  },
-  uploading: {
-    defaultMessage: "Uploading screenshot…",
-    id: "7pcrbzwv6o",
-    description: "Status shown while a visual context screenshot is uploading",
-  },
-  uploadFailed: {
-    defaultMessage: "Failed to upload screenshot.",
-    id: "L60aKO1/cW",
-    description: "Error when a visual context screenshot upload fails",
-  },
-  invalidFile: {
-    defaultMessage: "Screenshots must be PNG, JPEG, or WebP.",
-    id: "HmiZVn+TeY",
-    description: "Error when an unsupported visual context screenshot type is selected",
-  },
-  fileTooLarge: {
-    defaultMessage: "Screenshots must be 10 MB or smaller.",
-    id: "QRPmcpjd59",
-    description: "Error when a visual context screenshot exceeds the upload size limit",
-  },
-  dropIdle: {
-    defaultMessage: "Drag a screenshot here",
-    id: "3OmQiHHUCs",
-    description: "Idle label for the visual context screenshot dropzone",
-  },
-  dropOver: {
-    defaultMessage: "Drop to upload",
-    id: "9ho74TKeF3",
-    description: "Hover label when a screenshot is held over the visual context dropzone",
-  },
-  dropHint: {
-    defaultMessage: "PNG, JPEG, or WebP · up to 10 MB",
-    id: "JgOQxBC9to",
-    description: "Accepted types and size limit under the visual context dropzone",
-  },
-});
-
-export const contentEditorUnicodePanelMessages = defineMessages({
-  title: {
-    defaultMessage: "Unicode table",
-    id: "PpU1kY1S8O",
-    description: "Section heading for the CAT unicode character table",
-  },
-  category: {
-    defaultMessage: "Commonly used",
-    id: "MFyr6tzoKS",
-    description: "Category label for translator-essential unicode characters",
-  },
-  searchPlaceholder: {
-    defaultMessage: "Search symbols",
-    id: "JXQ6OP7JfI",
-    description: "Placeholder for filtering the CAT unicode character table",
-  },
-  searchAria: {
-    defaultMessage: "Search unicode symbols",
-    id: "aQyJu30/D6",
-    description: "Accessible label for the CAT unicode character search field",
-  },
-  emptySearch: {
-    defaultMessage: "No symbols match “{query}”.",
-    id: "fzFR5CZA1L",
-    description: "Empty state when unicode character search has no matches",
-  },
-  insertAria: {
-    defaultMessage: "Insert {name}, {code}",
-    id: "bHNXIi2X6c",
-    description: "Accessible label for a unicode character button in the CAT table",
-  },
-});
-
 export const contentEditorPanelErrorBoundaryMessages = defineMessages({
   queuePanelTitle: {
-    defaultMessage: "Queue panel failed to load",
-    id: "ppXDMSLgyj",
+    defaultMessage: "Couldn't load the queue panel",
+    id: "+6zDvavi/X",
     description: "Error boundary title when the CAT queue panel crashes",
   },
   editorPanelTitle: {
-    defaultMessage: "Editor panel failed to load",
-    id: "6PFnjoc6zP",
+    defaultMessage: "Couldn't load the editor panel",
+    id: "Ds0FuFpWtQ",
     description: "Error boundary title when the CAT editor panel crashes",
   },
   intelligencePanelTitle: {
-    defaultMessage: "Intelligence panel failed to load",
-    id: "W5kKZQXtt1",
+    defaultMessage: "Couldn't load the intelligence panel",
+    id: "xkaxWecWeC",
     description: "Error boundary title when the CAT intelligence panel crashes",
   },
   filesPanelTitle: {
-    defaultMessage: "Files panel failed to load",
-    id: "Ix5lU5trmn",
+    defaultMessage: "Couldn't load the files panel",
+    id: "Aay+/AlhMQ",
     description: "Error boundary title when the Content Editor files sidebar crashes",
   },
   workspaceTitle: {
-    defaultMessage: "Content Editor failed to load",
-    id: "X8XWn3q89C",
+    defaultMessage: "Couldn't load the Content Editor",
+    id: "k/VsWigM5y",
     description: "Error boundary title when the full Content Editor crashes",
   },
   description: {
@@ -1807,8 +932,8 @@ export const contentEditorPanelErrorBoundaryMessages = defineMessages({
     description: "Button label to retry rendering a crashed CAT panel",
   },
   sectionDescription: {
-    defaultMessage: "This section couldn't load. The rest of the editor still works.",
-    id: "+Si+Oa4YaR",
+    defaultMessage: "Couldn't load this section. The rest of the editor still works.",
+    id: "qCJfWwvlpO",
     description: "Inline error shown when one section inside a CAT panel crashes",
   },
 });

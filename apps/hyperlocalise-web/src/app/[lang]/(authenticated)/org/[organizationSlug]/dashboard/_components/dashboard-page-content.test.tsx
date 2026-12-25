@@ -18,18 +18,20 @@ import { act, render, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { WorkspaceOverviewSnapshot } from "@/lib/workspace/overview-snapshot-model";
+import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
 
-import { dashboardOverviewFixture } from "./dashboard.fixture";
 import { DashboardPageContent } from "./dashboard-page-content";
-import type { OverviewSectionStatuses } from "./dashboard-page-view";
+import { overviewJobFixture } from "./overview-jobs.fixture";
+import type { OverviewSectionStatuses } from "@/packages/workspace/viewing-overview/overview-page";
 import {
-  overviewJobFixture,
+  overviewFixture,
   overviewRiskFixture,
   overviewSummaryFixture,
-} from "./overview-state.fixture";
-import type { OverviewViewer } from "./overview-state-model";
-import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
+} from "@/packages/workspace/viewing-overview/viewing-overview.fixture";
+import type {
+  OverviewAdaptiveState,
+  OverviewViewer,
+} from "@/packages/workspace/viewing-overview/overview-mode";
 
 const apiMocks = vi.hoisted(() => ({
   metrics: vi.fn(),
@@ -70,8 +72,8 @@ vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
   useAppShellStore: () => ({ chatDock: { openNewTab: vi.fn() } }),
 }));
 
-vi.mock("@/components/qa/qa-attention-card", () => ({
-  QaAttentionCard: () => null,
+vi.mock("@/components/qa/workspace-qa-attention-card", () => ({
+  WorkspaceQaAttentionCard: () => null,
 }));
 
 vi.mock("./slack-connect-invite-banner", () => ({
@@ -232,11 +234,11 @@ describe("DashboardPageContent", () => {
   });
 
   it("loads overview sections from dedicated go-svc endpoints", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
-    apiMocks.board.mockResolvedValue({ board: dashboardOverviewFixture.board });
-    apiMocks.automations.mockResolvedValue({ automations: dashboardOverviewFixture.automations });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
+    apiMocks.board.mockResolvedValue({ board: overviewFixture.board });
+    apiMocks.automations.mockResolvedValue({ automations: overviewFixture.automations });
 
     renderDashboard();
 
@@ -256,9 +258,9 @@ describe("DashboardPageContent", () => {
   });
 
   it("loads stored extras for the live preview project ids", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
     apiMocks.liveProjects.mockReturnValue({
@@ -285,7 +287,7 @@ describe("DashboardPageContent", () => {
   it("lets activity render while metrics is still loading", async () => {
     const metrics = deferred<{ metrics: WorkspaceOverviewSnapshot["metrics"] }>();
     apiMocks.metrics.mockReturnValue(metrics.promise);
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
@@ -300,9 +302,9 @@ describe("DashboardPageContent", () => {
   });
 
   it("keeps stored projects when live TMS fails", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
     apiMocks.liveProjects.mockReturnValue({
@@ -316,7 +318,7 @@ describe("DashboardPageContent", () => {
 
     await waitFor(() => {
       expect(latestViewProps?.overview.projects.map((project) => project.id)).toEqual(
-        dashboardOverviewFixture.projects.map((project) => project.id),
+        overviewFixture.projects.map((project) => project.id),
       );
       expect(latestViewProps?.sectionStatus?.projects?.isError).toBe(false);
     });
@@ -324,7 +326,7 @@ describe("DashboardPageContent", () => {
 
   it("marks metrics as failed instead of leaving zero counts as success", async () => {
     apiMocks.metrics.mockRejectedValue(new Error("metrics unavailable"));
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
@@ -340,7 +342,7 @@ describe("DashboardPageContent", () => {
 
   it("keeps cached metrics visible when a refresh fails", async () => {
     apiMocks.metrics
-      .mockResolvedValueOnce({ metrics: dashboardOverviewFixture.metrics })
+      .mockResolvedValueOnce({ metrics: overviewFixture.metrics })
       .mockRejectedValueOnce(new Error("metrics refresh failed"));
     apiMocks.activity.mockResolvedValue({ activity: [] });
     apiMocks.projects.mockResolvedValue({ projects: [] });
@@ -363,7 +365,7 @@ describe("DashboardPageContent", () => {
   });
 
   it("does not fetch automations when the feature is off", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
@@ -402,10 +404,10 @@ describe("DashboardPageContent", () => {
 
     beforeEach(() => {
       apiMocks.metrics.mockResolvedValue({
-        metrics: { ...dashboardOverviewFixture.metrics, issues: { open: 0, p1: 0 } },
+        metrics: { ...overviewFixture.metrics, issues: { open: 0, p1: 0 } },
       });
       apiMocks.activity.mockResolvedValue({ activity: [] });
-      apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+      apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
       apiMocks.board.mockResolvedValue({ board: [] });
       apiMocks.automations.mockResolvedValue({ automations: [] });
     });

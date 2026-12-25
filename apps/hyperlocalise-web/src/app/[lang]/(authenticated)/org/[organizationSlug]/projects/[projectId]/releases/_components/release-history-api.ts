@@ -10,33 +10,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  type QueryClient,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import type {
-  OtaActivityCategory,
   OtaActivityPage,
   OtaReleaseComparison,
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
+import { RELEASES_PAGE_SIZE } from "@/packages/releases/browsing-distributions/release-pages";
+import { dateRangeWindow } from "@/packages/releases/comparing-releases/date-range";
+import type { ReleaseHistoryFilters } from "@/packages/releases/comparing-releases/release-comparisons";
+import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
+import type { ReleaseActivityFilters } from "@/packages/releases/tracking-activity/release-activity";
+import { releasesActivityMessages } from "@/packages/releases/tracking-activity/releases-activity.messages";
 
 import { deliveryQueryKey } from "./delivery-api";
 import {
   distributionsApi,
+  type DistributionsScope,
   isReleasesAccessDenied,
   otaDistributionsQueryKey,
   ReleasesLoadFailure,
-  type DistributionsScope,
 } from "./distributions-api";
-import { releaseHistoryMessages as messages } from "./release-history.messages";
-import {
-  dateRangeWindow,
-  EMPTY_DATE_RANGE,
-  RELEASES_PAGE_SIZE,
-  type DateRange,
-} from "./releases-overview-model";
 
 const ACTIVITY_PAGE_SIZE = 25;
 
@@ -68,25 +70,6 @@ function retryLoad(failureCount: number, error: Error) {
 export function isReleaseNotFound(error: unknown) {
   return error instanceof ReleasesLoadFailure && error.status === 404;
 }
-
-export type ReleaseHistoryFilters = { publishedBy: string | null; dates: DateRange };
-
-/** Where someone is in a distribution's history. */
-export type ReleaseHistoryPosition = {
-  filters: ReleaseHistoryFilters;
-  /** The cursors of the pages after the first one, up to the page on screen. */
-  cursors: number[];
-};
-
-export const EMPTY_HISTORY_FILTERS: ReleaseHistoryFilters = {
-  publishedBy: null,
-  dates: EMPTY_DATE_RANGE,
-};
-
-export const FIRST_HISTORY_PAGE: ReleaseHistoryPosition = {
-  filters: EMPTY_HISTORY_FILTERS,
-  cursors: [],
-};
 
 export function useReleaseHistoryQuery(
   scope: DistributionsScope,
@@ -147,13 +130,6 @@ export function useReleaseComparisonQuery(
   });
 }
 
-export type ReleaseActivityFilters = {
-  category: OtaActivityCategory | "all";
-  distributionId: string | null;
-  actorId: string | null;
-  dates: DateRange;
-};
-
 type ActivityResponse = OtaActivityPage & {
   /** False when this member can't read experiment activity, so no filter offers it. */
   experimentsIncluded: boolean;
@@ -185,7 +161,7 @@ export function useReleaseActivityQuery(
       });
       if (!response.ok) {
         throw new ReleasesLoadFailure(
-          intl.formatMessage(messages.activityLoadFailed),
+          intl.formatMessage(releasesActivityMessages.activityLoadFailed),
           response.status,
         );
       }

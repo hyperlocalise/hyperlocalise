@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
+import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
@@ -24,7 +24,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { TaskReport } from "@/components/reports/task-report";
+import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
 import { reportsMswHandlers } from "@/components/reports/reports-msw-handlers";
 import { Button } from "@/components/ui/button";
 import type { IntlShape } from "react-intl";
@@ -45,18 +45,24 @@ import {
   jobDetailTaskLayoutFromLiveJob,
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
-import { JobDueDateInput } from "./job-due-date-input";
-import { buildJobActivity } from "./build-job-activity";
-import { JobActivityView } from "./job-activity-view";
-import { JobAgentStatusPanel, AGENT_JOB_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
-import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
-import { JobDetailTaskView } from "./job-detail-task-view";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
+import {
+  JobAgentStatusPanel,
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+} from "@/packages/jobs/following-jobs/job-agent-status-panel";
+import {
+  timedOutJobEvents,
+  JOB_ACTIVITY_FIXTURE_START,
+} from "@/packages/jobs/following-jobs/job-activity.fixture";
+import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobFailureNotice } from "./job-failure-notice";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
-import { JobSourceFilesPanel } from "./tms/job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 
 const meta = {
   title: "App/Project/Jobs/Detail",
@@ -140,8 +146,6 @@ function taskViewArgsFromRecord(job: JobDetailRecord) {
   const layout = jobDetailTaskLayoutFromRecord(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -154,8 +158,6 @@ function taskViewArgsFromLiveJob(job: typeof liveJob) {
   const layout = jobDetailTaskLayoutFromLiveJob(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -191,20 +193,12 @@ function liveCrowdinHeaderActions() {
   );
 }
 
-function liveFilesSection({
-  jobId,
-  organizationSlug: orgSlug,
-  projectId: projId,
-}: {
-  jobId: string;
-  organizationSlug: string;
-  projectId: string;
-}) {
+function liveFilesSection() {
   return (
-    <JobSourceFilesPanel
-      organizationSlug={orgSlug}
-      projectId={projId}
-      encodedJobId={jobId}
+    <WorkspaceJobSourceFiles
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      encodedJobId={liveJob.id}
       files={liveSourceFiles}
       highlightLocale="fr-FR"
     />
@@ -244,9 +238,7 @@ export const RunningFileTranslation: Story = {
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
   },
 };
@@ -273,7 +265,7 @@ export const FailedJob: Story = {
     await expect(
       canvas.getByText("Translation provider timed out after 120 seconds."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Unfinished locales: ja-JP, ko-KR")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Unfinished locales:/)).toBeInTheDocument();
     await expect(canvas.getByText("This job failed")).toBeInTheDocument();
   },
 };
@@ -326,7 +318,6 @@ export const LiveCrowdinTask: Story = {
       />
     ),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: liveCommentsSection,
   },
   play: async ({ canvas }) => {
@@ -335,9 +326,7 @@ export const LiveCrowdinTask: Story = {
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Comments" }));
     await expect(canvas.getByText(/preserve the product name casing/i)).toBeInTheDocument();
@@ -391,7 +380,6 @@ export const CommentsLoading: Story = {
   args: {
     ...taskViewArgsFromLiveJob(liveJob),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: () => <p className="text-sm text-muted-foreground">Loading comments…</p>,
   },
   play: async ({ canvas }) => {
@@ -403,8 +391,6 @@ export const CommentsLoading: Story = {
 export const Loading: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: true,
     properties: [],
   },
@@ -413,8 +399,6 @@ export const Loading: Story = {
 export const LoadError: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     error: "Failed to load job (404)",
     properties: [],
@@ -504,7 +488,7 @@ export const AgentTimeline: Story = {
     ...agentViewArgs(timeoutJob),
     statusPanel: agentPanel(timedOutJobEvents, "failed", "Failed"),
     renderReportSection: () => (
-      <TaskReport
+      <WorkspaceTaskReport
         organizationSlug={organizationSlug}
         jobId={timeoutJob.id}
         defaultStep="translation"
@@ -541,7 +525,7 @@ export const AgentTimeline: Story = {
           createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
           createdByName="Alex Morgan"
           resolveActorName={() => null}
-          buildJobHref={() => null}
+          renderJobLink={() => null}
           loadFailed={false}
           now={JOB_ACTIVITY_FIXTURE_START + 240000}
         />
@@ -570,7 +554,7 @@ export const AgentRunning: Story = {
         createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
         createdByName="Alex Morgan"
         resolveActorName={() => null}
-        buildJobHref={() => null}
+        renderJobLink={() => null}
         loadFailed={false}
         now={JOB_ACTIVITY_FIXTURE_START + 190000}
       />

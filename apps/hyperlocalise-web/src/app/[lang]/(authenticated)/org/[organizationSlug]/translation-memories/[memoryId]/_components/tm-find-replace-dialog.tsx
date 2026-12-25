@@ -12,48 +12,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import {
+  ColumnsIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleIcon,
+  TextTIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionCheckbox, OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { ResultList } from "@/components/ui/result-list";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { LanguageFlag, LanguageRoute } from "@/components/ui/language";
 import type {
   MemoryEntryReplacePreview,
   MemoryEntryReplaceRequest,
 } from "@/lib/go-svc/go-svc-client.types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import type { SelectionResult } from "@/components/ui/selection-result";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
@@ -69,6 +58,11 @@ const FIELD_MESSAGES = {
   source: messages.fieldSource,
   both: messages.fieldBoth,
 } satisfies Record<(typeof FIELDS)[number], unknown>;
+const FIELD_ICONS = {
+  target: <TranslateIcon aria-hidden className="size-3.5" />,
+  source: <TextTIcon aria-hidden className="size-3.5" />,
+  both: <ColumnsIcon aria-hidden className="size-3.5" />,
+} satisfies Record<(typeof FIELDS)[number], ReactNode>;
 /** The value of the option that sets no locale. */
 const EVERY_LOCALE = "all";
 
@@ -87,22 +81,42 @@ function changesOf(
   ].flatMap(({ after, ...change }) => (after == null ? [] : [{ ...change, after }]));
 }
 
+/** Entries that have the text but stay as they are, and why. */
+function SkippedEntries({ markup, other }: { markup: number; other: number }) {
+  const lines = [
+    { id: "markup", message: messages.previewSkippedMarkup, count: markup },
+    { id: "other", message: messages.previewSkipped, count: other },
+  ].filter(({ count }) => count > 0);
+  return lines.length > 0 ? (
+    <ResultList
+      lines={lines.map(({ id, message, count }) => ({
+        id,
+        status: "stopped",
+        text: <FormattedMessage {...message} values={{ count }} />,
+      }))}
+    />
+  ) : null;
+}
+
 /** Finds text in the entries of a memory, shows what would change, then changes all of them. */
 export function TmFindReplaceDialog({
   organizationSlug,
   memoryId,
   localeCoverage,
+  onChanged,
   onReplaced,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
   localeCoverage: string[];
-  onReplaced: () => unknown;
+  /** Runs after a failure too, which can have changed some entries. */
+  onChanged: () => unknown;
+  /** What was changed, to show with the entries. */
+  onReplaced: (result: SelectionResult) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
-  const id = useId();
   const { client } = useGoSvcClient();
   const searchParams = useSearchParams();
   // The filters the list had when this opened. The locale has its own field.
@@ -157,22 +171,17 @@ export function TmFindReplaceDialog({
       });
     },
     onSuccess: (result) => {
-      const text = [
-        intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
-          count: result.updated,
-        }),
-        ...(result.skipped > 0
-          ? [intl.formatMessage(messages.skipped, { count: result.skipped })]
-          : []),
-      ].join(" ");
-      if (result.stopped || result.skipped > 0) {
-        toast.warning(text);
-      } else {
-        toast.success(text);
-      }
+      const changed = intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
+        count: result.updated,
+      });
+      const skipped =
+        result.skipped > 0 ? [intl.formatMessage(messages.skipped, { count: result.skipped })] : [];
       onClose();
+      onReplaced(
+        result.stopped ? { reasons: [changed, ...skipped] } : { title: changed, reasons: skipped },
+      );
     },
-    onSettled: () => onReplaced(),
+    onSettled: () => onChanged(),
   });
 
   const change = (patch: Partial<typeof input>) => {
@@ -182,253 +191,66 @@ export function TmFindReplaceDialog({
     replace.reset();
   };
 
-  const error = preview.error
-    ? goSvcErrorMessage(preview.error, intl.formatMessage(messages.findFailed))
-    : replace.error
-      ? goSvcErrorMessage(replace.error, intl.formatMessage(messages.replaceFailed))
-      : null;
+  const failed = preview.error ?? replace.error;
+  const reason = failed ? goSvcErrorMessage(failed, "") : "";
+  const canReplace = found !== undefined && found.matching > 0;
+
+  const find = () => {
+    if (!input.find || preview.isPending || replace.isPending) return;
+    replace.reset();
+    preview.mutate({
+      ...input,
+      filters: {
+        ...(onlyFiltered ? listFilters : {}),
+        ...(locale === EVERY_LOCALE ? {} : { targetLocale: locale }),
+      },
+    });
+  };
+  /** Enter only looks again, because a replace can't be undone. */
+  const findOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.metaKey || event.ctrlKey || isComposing(event)) return;
+    event.preventDefault();
+    find();
+  };
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         // A replace keeps running until it is stopped, so its dialog stays.
         if (!open && !replace.isPending) onClose();
       }}
-    >
-      <DialogContent size="xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody>
-          <Rows spacing="2u">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!input.find || preview.isPending || replace.isPending) return;
-                replace.reset();
-                preview.mutate({
-                  ...input,
-                  filters: {
-                    ...(onlyFiltered ? listFilters : {}),
-                    ...(locale === EVERY_LOCALE ? {} : { targetLocale: locale }),
-                  },
-                });
-              }}
-            >
-              <Rows spacing="2u">
-                <Field density="compact">
-                  <FieldLabel htmlFor={`${id}-find`}>
-                    <FormattedMessage {...messages.findLabel} />
-                  </FieldLabel>
-                  <Input
-                    id={`${id}-find`}
-                    value={input.find}
-                    maxLength={256}
-                    autoFocus
-                    disabled={replace.isPending}
-                    onChange={(event) => change({ find: event.target.value })}
-                  />
-                </Field>
-                <Field density="compact">
-                  <FieldLabel htmlFor={`${id}-replace`}>
-                    <FormattedMessage {...messages.replaceLabel} />
-                  </FieldLabel>
-                  <Input
-                    id={`${id}-replace`}
-                    value={input.replace}
-                    maxLength={1024}
-                    disabled={replace.isPending}
-                    onChange={(event) => change({ replace: event.target.value })}
-                  />
-                </Field>
-                <Rows spacing="1u" align="start">
-                  <Text tagName="span" size="small" weight="medium" id={`${id}-field`}>
-                    <FormattedMessage {...messages.fieldLabel} />
-                  </Text>
-                  <ToggleGroup<(typeof FIELDS)[number]>
-                    size="sm"
-                    value={[input.field]}
-                    disabled={replace.isPending}
-                    aria-labelledby={`${id}-field`}
-                    onValueChange={([field]) => {
-                      if (field) change({ field });
-                    }}
-                  >
-                    {FIELDS.map((field) => (
-                      <ToggleGroupItem key={field} value={field}>
-                        <FormattedMessage {...FIELD_MESSAGES[field]} />
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </Rows>
-                <Field density="compact">
-                  <FieldLabel id={`${id}-locale`}>
-                    <FormattedMessage {...messages.localeLabel} />
-                  </FieldLabel>
-                  <Select
-                    value={locale}
-                    disabled={replace.isPending}
-                    onValueChange={(value) => {
-                      if (!value) return;
-                      setLocale(value);
-                      change({});
-                    }}
-                  >
-                    <SelectTrigger aria-labelledby={`${id}-locale`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={EVERY_LOCALE}>
-                        {intl.formatMessage(messages.allLocales)}
-                      </SelectItem>
-                      {locales.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {formatLocaleOptionLabel(intl, option)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Row spacing="2u" wrap="wrap" constrainChildren={false} width="auto">
-                  {(["matchCase", "wholeWord"] as const).map((option) => (
-                    <Label key={option} weight="regular">
-                      <Checkbox
-                        checked={input[option]}
-                        disabled={replace.isPending}
-                        onCheckedChange={(checked) => change({ [option]: checked === true })}
-                      />
-                      <FormattedMessage {...messages[option]} />
-                    </Label>
-                  ))}
-                  {isListFiltered ? (
-                    <Label weight="regular">
-                      <Checkbox
-                        checked={onlyFiltered}
-                        disabled={replace.isPending}
-                        onCheckedChange={(checked) => {
-                          setOnlyFiltered(checked === true);
-                          change({});
-                        }}
-                      />
-                      <FormattedMessage {...messages.onlyFiltered} />
-                    </Label>
-                  ) : null}
-                </Row>
-                <Box>
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="sm"
-                    pending={preview.isPending}
-                    pendingLabel={<FormattedMessage {...messages.finding} />}
-                    disabled={!input.find || preview.isPending || replace.isPending}
-                  >
-                    <MagnifyingGlassIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.find} />
-                  </Button>
-                </Box>
-              </Rows>
-            </form>
-
-            {error ? (
-              <Text role="alert" size="small" tone="critical">
-                {replace.error && updated > 0
-                  ? intl.formatMessage(messages.interrupted, { count: updated, reason: error })
-                  : error}
-              </Text>
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      failure={
+        failed ? (
+          <FailureNotice
+            title={intl.formatMessage(preview.error ? messages.findFailed : messages.replaceFailed)}
+            reason={
+              replace.error && updated > 0
+                ? intl.formatMessage(messages.interrupted, { count: updated, reason })
+                : reason
+            }
+          />
+        ) : null
+      }
+      warning={
+        found && found.matching > 0 ? (
+          <>
+            <FormattedMessage
+              {...(found.truncated ? messages.summaryTruncated : messages.summary)}
+              values={{ count: found.matching }}
+            />{" "}
+            {found.samples.length < found.matching ? (
+              <FormattedMessage {...messages.samples} values={{ count: found.samples.length }} />
             ) : null}
-
-            {found ? (
-              <Rows spacing="1u">
-                <Box aria-live="polite">
-                  <Text size="small">
-                    {found.matching === 0 ? (
-                      <FormattedMessage {...messages.noMatches} />
-                    ) : (
-                      <FormattedMessage
-                        {...(found.truncated ? messages.summaryTruncated : messages.summary)}
-                        values={{ count: found.matching }}
-                      />
-                    )}{" "}
-                    {found.samples.length < found.matching ? (
-                      <FormattedMessage
-                        {...messages.samples}
-                        values={{ count: found.samples.length }}
-                      />
-                    ) : null}
-                  </Text>
-                  {(
-                    [
-                      [messages.previewSkippedMarkup, skippedMarkup],
-                      [messages.previewSkipped, found.skipped - skippedMarkup],
-                    ] as const
-                  ).map(([message, count]) =>
-                    count > 0 ? (
-                      <Text key={message.id} size="small" tone="subtle">
-                        <FormattedMessage {...message} values={{ count }} />
-                      </Text>
-                    ) : null,
-                  )}
-                  {found.matching > 0 ? (
-                    <Text size="small" tone="subtle">
-                      <FormattedMessage {...messages.history} />
-                    </Text>
-                  ) : null}
-                </Box>
-                {found.samples.length > 0 ? (
-                  <Box border="standard" borderRadius="medium">
-                    <List variant="divided">
-                      {found.samples.map((sample) => {
-                        return (
-                          <Box key={sample.id} tagName="li" paddingX="1.5u" paddingY="1u">
-                            <Rows spacing="0.25u">
-                              <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
-                                {`${sample.sourceLocale} → ${sample.targetLocale}`}
-                                {found.request.field === "target" ? ` · ${sample.sourceText}` : ""}
-                                {found.request.field === "source" ? ` · ${sample.targetText}` : ""}
-                              </Text>
-                              {changesOf(sample, found.request.field).map(
-                                ({ text, before, after }) => (
-                                  <Rows key={text} spacing="0.25u">
-                                    <Text
-                                      size="small"
-                                      tone="subtle"
-                                      decoration="line-through"
-                                      breakBehavior="anywhere"
-                                    >
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.before} />{" "}
-                                      </VisuallyHidden>
-                                      {before}
-                                    </Text>
-                                    <Text size="small" breakBehavior="anywhere">
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.after} />{" "}
-                                      </VisuallyHidden>
-                                      {after}
-                                    </Text>
-                                  </Rows>
-                                ),
-                              )}
-                            </Rows>
-                          </Box>
-                        );
-                      })}
-                    </List>
-                  </Box>
-                ) : null}
-              </Rows>
-            ) : null}
-          </Rows>
-        </DialogBody>
-
-        {replace.isPending && found ? (
+          </>
+        ) : null
+      }
+      note={found?.matching === 0 ? <FormattedMessage {...messages.noMatches} /> : null}
+      progress={
+        replace.isPending && found ? (
           <OperationProgress
             label={<FormattedMessage {...messages.replacing} />}
             completed={updated}
@@ -440,28 +262,162 @@ export function TmFindReplaceDialog({
               abortRef.current?.abort();
             }}
           />
-        ) : null}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={replace.isPending} onClick={onClose}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={replace.isPending}
-            disabled={!found || found.matching === 0 || replace.isPending}
-            onClick={() => {
-              if (found) replace.mutate(found);
+        ) : null
+      }
+      submitIcon={canReplace ? undefined : <MagnifyingGlassIcon data-icon="inline-start" />}
+      submitLabel={
+        !canReplace ? (
+          <FormattedMessage {...messages.find} />
+        ) : found.truncated ? (
+          <FormattedMessage {...messages.replaceAll} />
+        ) : (
+          <FormattedMessage {...messages.replace} values={{ count: found.matching }} />
+        )
+      }
+      submitDisabled={!input.find}
+      pending={preview.isPending || replace.isPending}
+      onSubmit={() => {
+        if (canReplace) replace.mutate(found);
+        else find();
+      }}
+    >
+      <OptionRow label={<FormattedMessage {...messages.findLabel} />}>
+        <OptionInput
+          autoFocus
+          width="full"
+          label={intl.formatMessage(messages.findLabel)}
+          icon={<MagnifyingGlassIcon />}
+          value={input.find}
+          maxLength={256}
+          disabled={replace.isPending}
+          onKeyDown={findOnEnter}
+          onValueChange={(value) => change({ find: value })}
+        />
+      </OptionRow>
+      <OptionRow label={<FormattedMessage {...messages.replaceLabel} />}>
+        <OptionInput
+          width="full"
+          label={intl.formatMessage(messages.replaceLabel)}
+          icon={<PencilSimpleIcon />}
+          value={input.replace}
+          maxLength={1024}
+          disabled={replace.isPending}
+          onKeyDown={findOnEnter}
+          onValueChange={(value) => change({ replace: value })}
+        />
+      </OptionRow>
+      <OptionRow label={<FormattedMessage {...messages.fieldLabel} />}>
+        <OptionSelect
+          label={intl.formatMessage(messages.fieldLabel)}
+          value={input.field}
+          disabled={replace.isPending}
+          onValueChange={(field) => change({ field })}
+          options={FIELDS.map((field) => ({
+            value: field,
+            label: intl.formatMessage(FIELD_MESSAGES[field]),
+            icon: FIELD_ICONS[field],
+          }))}
+        />
+      </OptionRow>
+      <OptionRow label={<FormattedMessage {...messages.localeLabel} />}>
+        <OptionSelect
+          label={intl.formatMessage(messages.localeLabel)}
+          value={locale}
+          disabled={replace.isPending}
+          onValueChange={(value) => {
+            setLocale(value);
+            change({});
+          }}
+          options={[
+            {
+              value: EVERY_LOCALE,
+              label: intl.formatMessage(messages.allLocales),
+              icon: <TranslateIcon aria-hidden className="size-3.5" />,
+            },
+            ...locales.map((option) => ({
+              value: option,
+              label: `${formatLocaleDisplayName(intl, option)} ${option}`,
+              icon: <LanguageFlag locale={option} />,
+            })),
+          ]}
+        />
+      </OptionRow>
+      <OptionRow label={<FormattedMessage {...messages.optionsLabel} />}>
+        {(["matchCase", "wholeWord"] as const).map((option) => (
+          <OptionCheckbox
+            key={option}
+            checked={input[option]}
+            disabled={replace.isPending}
+            onCheckedChange={(checked) => change({ [option]: checked })}
+          >
+            <FormattedMessage {...messages[option]} />
+          </OptionCheckbox>
+        ))}
+        {isListFiltered ? (
+          <OptionCheckbox
+            checked={onlyFiltered}
+            disabled={replace.isPending}
+            onCheckedChange={(checked) => {
+              setOnlyFiltered(checked);
+              change({});
             }}
           >
-            {found?.truncated ? (
-              <FormattedMessage {...messages.replaceAll} />
-            ) : (
-              <FormattedMessage {...messages.replace} values={{ count: found?.matching ?? 0 }} />
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <FormattedMessage {...messages.onlyFiltered} />
+          </OptionCheckbox>
+        ) : null}
+      </OptionRow>
+      <Box aria-live="polite">
+        {found ? (
+          <Rows spacing="1u">
+            <SkippedEntries markup={skippedMarkup} other={found.skipped - skippedMarkup} />
+            {found.matching > 0 ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.history} />
+              </Text>
+            ) : null}
+            {found.samples.length > 0 ? (
+              <Box border="standard" borderRadius="medium">
+                <List variant="divided">
+                  {found.samples.map((sample) => {
+                    return (
+                      <Box key={sample.id} tagName="li" paddingX="1.5u" paddingY="1u">
+                        <Rows spacing="0.25u">
+                          <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
+                            <LanguageRoute
+                              source={sample.sourceLocale}
+                              targets={[sample.targetLocale]}
+                              show="code"
+                            />
+                            {found.request.field === "target" ? ` · ${sample.sourceText}` : ""}
+                            {found.request.field === "source" ? ` · ${sample.targetText}` : ""}
+                          </Text>
+                          {changesOf(sample, found.request.field).map(({ text, before, after }) => (
+                            <Text
+                              key={text}
+                              size="small"
+                              dir="auto"
+                              lang={text === "source" ? sample.sourceLocale : sample.targetLocale}
+                              breakBehavior="anywhere"
+                            >
+                              <RevisionDiffText
+                                before={before}
+                                after={after}
+                                locale={
+                                  text === "source" ? sample.sourceLocale : sample.targetLocale
+                                }
+                              />
+                            </Text>
+                          ))}
+                        </Rows>
+                      </Box>
+                    );
+                  })}
+                </List>
+              </Box>
+            ) : null}
+          </Rows>
+        ) : null}
+      </Box>
+    </FormDialog>
   );
 }

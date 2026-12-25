@@ -13,9 +13,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  allSelectedPushRowsHaveEligibleLocales,
+  canPushItem,
   contentEditorPushDialogCandidates,
   contentEditorToolbarShowsIntegration,
+  defaultPushSelection,
   nextPushDialogSelection,
   selectActionablePushCandidates,
   selectedPushRowsHaveEligibleLocales,
@@ -63,21 +64,21 @@ describe("nextPushDialogSelection", () => {
   });
 });
 
-describe("allSelectedPushRowsHaveEligibleLocales", () => {
-  const rows = [
-    { sourcePath: "google-drive/a.docx", eligibleLocaleCount: 0 },
-    { sourcePath: "google-drive/b.docx", eligibleLocaleCount: 2 },
+describe("defaultPushSelection", () => {
+  const items = [
+    { sourcePath: "a.json", eligibleLocaleCount: 1 },
+    { sourcePath: "b.json", eligibleLocaleCount: 0 },
   ];
 
-  it("is false when any selected row is not ready", () => {
-    expect(allSelectedPushRowsHaveEligibleLocales(rows, ["google-drive/a.docx"])).toBe(false);
-    expect(
-      allSelectedPushRowsHaveEligibleLocales(rows, ["google-drive/a.docx", "google-drive/b.docx"]),
-    ).toBe(false);
+  it("selects the open file", () => {
+    expect(defaultPushSelection(items, "a.json")).toEqual(["a.json"]);
   });
 
-  it("is true when every selected row is ready", () => {
-    expect(allSelectedPushRowsHaveEligibleLocales(rows, ["google-drive/b.docx"])).toBe(true);
+  it("selects nothing when the open file has nothing to push, isn't listed, or none is open", () => {
+    expect(canPushItem(items[1]!)).toBe(false);
+    expect(defaultPushSelection(items, "b.json")).toEqual([]);
+    expect(defaultPushSelection(items, "missing.json")).toEqual([]);
+    expect(defaultPushSelection(items, null)).toEqual([]);
   });
 });
 

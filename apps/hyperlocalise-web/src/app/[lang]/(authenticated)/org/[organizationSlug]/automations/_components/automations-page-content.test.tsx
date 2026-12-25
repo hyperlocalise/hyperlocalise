@@ -25,7 +25,7 @@ import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/hando
 import {
   defaultProjectIcon,
   PROJECT_ICON_SWATCHES,
-} from "@/packages/choosing-project-icons/project-icon";
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -57,11 +57,14 @@ vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
-    client: { project: { list: mocks.listProjects } },
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
   }),
 }));
 
-vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
+vi.mock("@/lib/agents/automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
 vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) }));
 

@@ -21,12 +21,23 @@ import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
+  awaitsSourceReviewSql,
+  SOURCE_REVIEW_PENDING_CODE,
+} from "@/lib/projects/source-review/source-review";
+import {
   DEFAULT_PROJECT_BRANCH_NAME,
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 
 export type KeyJobSelectionError =
-  | { code: "no_strings_matched" | "too_many_strings" | "mixed_branches" }
+  | {
+      code:
+        | "no_strings_matched"
+        | "too_many_strings"
+        | "mixed_branches"
+        /** AI translation of strings that all wait for their source text to be approved. */
+        | typeof SOURCE_REVIEW_PENDING_CODE;
+    }
   /** Some named keys are not visible strings of the project's files on the job's branch. */
   | { code: "unknown_keys"; keys: string[] };
 
@@ -43,6 +54,8 @@ export class KeyJobSelectionFailure extends Error {
 export const keyJobSelectionMessages: Record<KeyJobSelectionError["code"], string> = {
   no_strings_matched: "No visible strings in the project's files match the selection",
   too_many_strings: `A key job holds at most ${maxKeyJobStrings.toLocaleString("en-US")} strings`,
+  [SOURCE_REVIEW_PENDING_CODE]:
+    "The source text of these strings waits for review. Approve it in the content editor, then translate.",
   mixed_branches: "A key job holds strings from one branch only",
   unknown_keys: "Some keys are not visible strings in the project's files on this branch",
 };
@@ -244,6 +257,11 @@ export async function insertKeyJobKeys(
      * do. The public jobs API asks for this, so a typo in a script is not silently dropped.
      */
     refuseUnknownKeys?: boolean;
+    /**
+     * The job is AI translation, which leaves out strings whose source text waits for review. It is
+     * refused when that leaves nothing.
+     */
+    translatesByAi: boolean;
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
@@ -252,7 +270,12 @@ export async function insertKeyJobKeys(
     ? resolvedProjectBranchName(input.selection.branch)
     : null;
   const rows = await tx
-    .select({ id: keys.id, key: keys.key, branchName: keys.branchName })
+    .select({
+      id: keys.id,
+      key: keys.key,
+      branchName: keys.branchName,
+      awaitsSourceReview: awaitsSourceReviewSql(),
+    })
     .from(keys)
     .where(keyJobStringsWhere(input))
     .limit(maxKeyJobStrings + 1);
@@ -273,6 +296,9 @@ export async function insertKeyJobKeys(
   const branches = new Set(rows.map((row) => row.branchName));
   if (branches.size > 1) {
     return err({ code: "mixed_branches" });
+  }
+  if (input.translatesByAi && rows.every((row) => row.awaitsSourceReview)) {
+    return err({ code: SOURCE_REVIEW_PENDING_CODE });
   }
 
   await tx

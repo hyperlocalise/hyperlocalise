@@ -35,29 +35,9 @@ export const multilingualImageGalleryMessages = defineMessages({
     id: "3wYfj4Aoza",
     description: "Placeholder on a gallery card when a language has no localised image",
   },
-  generate: {
-    defaultMessage: "Localise",
-    id: "0T6JuSobQg",
-    description: "Button that generates the localised image for one language in the gallery",
-  },
-  regenerate: {
-    defaultMessage: "Regenerate",
-    id: "6iDbMTqADs",
-    description: "Button that regenerates the localised image for one language in the gallery",
-  },
-  generateAria: {
-    defaultMessage: "Localise image for {language}",
-    id: "s5MXE6Sf9S",
-    description: "Accessible label for the per-language localise button in the gallery",
-  },
-  regenerateAria: {
-    defaultMessage: "Regenerate image for {language}",
-    id: "OaljrNEvvO",
-    description: "Accessible label for the per-language regenerate button in the gallery",
-  },
   generationError: {
-    defaultMessage: "Could not localise this image. Try again.",
-    id: "cBFV4P0+Px",
+    defaultMessage: "Couldn't localise this image. Try again.",
+    id: "wu++gz/2Ex",
     description: "Error on a gallery card when generating that language's image failed",
   },
   imageAlt: {

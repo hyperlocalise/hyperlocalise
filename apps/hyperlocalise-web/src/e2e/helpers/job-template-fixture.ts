@@ -20,6 +20,8 @@ import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { jobTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
+import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -34,6 +36,7 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { chooseProperty, propertyField, toggleProperties } from "./property-menu";
 import { uiPattern, uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
@@ -95,17 +98,21 @@ export function templateStep(dialog: Locator, index: number) {
   });
 }
 
+/** The field that says how a step's task is given out. */
+export function stepModeField(step: Locator) {
+  return step.getByRole("combobox", {
+    name: uiText(jobTemplateAssignmentFieldsMessages.modeLabel),
+    exact: true,
+  });
+}
+
 /** Sets who does a step of the template dialog: one person, picked by name. */
 export async function assignStep(page: Page, dialog: Locator, index: number, person: Teammate) {
   const step = templateStep(dialog, index);
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true }),
-    uiText(jobTemplateAssignmentFieldsMessages.modeDirect),
-  );
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.personLabel), { exact: true }),
+  await chooseOption(page, stepModeField(step), uiText(taskAssignmentOptionsMessages.modeDirect));
+  await chooseProperty(
+    step,
+    uiText(jobTemplateAssignmentFieldsMessages.personLabel),
     person.displayName,
   );
 }
@@ -137,14 +144,27 @@ export async function openNewTemplate(page: Page, organizationSlug: string, name
   return dialog;
 }
 
-/** Starts the new template over from a preset, found by its hint. This resets the name too. */
-export async function choosePreset(dialog: Locator, hint: MessageDescriptor) {
-  await dialog.getByRole("button", { name: uiPattern(hint) }).click();
+/** Starts the new template over from a preset. It names an unnamed template; a typed name stays. */
+export async function choosePreset(dialog: Locator, preset: MessageDescriptor) {
+  await dialog
+    .getByRole("combobox", { name: uiText(jobTemplateDialogMessages.presetLabel), exact: true })
+    .click();
+  // Its hint is part of the option.
+  const option = dialog.page().getByRole("option", { name: uiPattern(preset) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
 }
 
-export function startWithAiSwitch(dialog: Locator) {
-  return dialog.getByRole("switch", {
+export function startWithAiCheckbox(dialog: Locator) {
+  return dialog.getByRole("checkbox", {
     name: uiText(jobTemplateDialogMessages.startWithAiLabel),
+    exact: true,
+  });
+}
+
+export function stepKindField(step: Locator) {
+  return step.getByRole("combobox", {
+    name: uiText(jobTemplateDialogMessages.stepKindLabel),
     exact: true,
   });
 }
@@ -163,9 +183,10 @@ export async function editStep(
   },
 ) {
   const step = templateStep(dialog, index);
-  const field = (label: MessageDescriptor) => step.getByLabel(uiText(label), { exact: true });
+  const field = (label: MessageDescriptor) =>
+    step.getByRole("textbox", { name: uiText(label), exact: true });
   if (change.kind) {
-    await chooseOption(page, field(jobTemplateDialogMessages.stepKindLabel), uiText(change.kind));
+    await chooseOption(page, stepKindField(step), uiText(change.kind));
   }
   if (change.title !== undefined) {
     await field(jobTemplateDialogMessages.stepTitleLabel).fill(change.title);
@@ -178,7 +199,7 @@ export async function editStep(
   } else if (change.person === null) {
     await chooseOption(
       page,
-      field(jobTemplateAssignmentFieldsMessages.modeLabel),
+      stepModeField(step),
       uiText(jobTemplateAssignmentFieldsMessages.modeUnassigned),
     );
   }
@@ -206,18 +227,16 @@ export async function autoAssignStep(
   input: { strategy: MessageDescriptor; people: readonly Teammate[] },
 ) {
   const step = templateStep(dialog, index);
-  const messages = jobTemplateAssignmentFieldsMessages;
+  await chooseOption(page, stepModeField(step), uiText(taskAssignmentOptionsMessages.modeAuto));
   await chooseOption(
     page,
-    step.getByLabel(uiText(messages.modeLabel), { exact: true }),
-    uiText(messages.modeAuto),
-  );
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(messages.strategyLabel), { exact: true }),
+    step.getByRole("combobox", { name: uiText(taskAssignmentOptionsMessages.strategyLabel) }),
     uiText(input.strategy),
   );
-  await choosePeople(page, step, input.people);
+  await chooseAudience(
+    step,
+    input.people.map(({ displayName }) => displayName),
+  );
 }
 
 /** Lets one of these people claim a step of the template dialog. */
@@ -228,36 +247,19 @@ export async function claimStep(
   input: { people: readonly Teammate[]; withinHours: number },
 ) {
   const step = templateStep(dialog, index);
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true }),
-    uiText(jobTemplateAssignmentFieldsMessages.modeClaim),
+  await chooseOption(page, stepModeField(step), uiText(taskAssignmentOptionsMessages.modeClaim));
+  await chooseAudience(
+    step,
+    input.people.map(({ displayName }) => displayName),
   );
-  await choosePeople(page, step, input.people);
   await step
-    .getByLabel(uiText(jobTemplateDialogMessages.claimWithinHoursLabel), { exact: true })
+    .getByRole("textbox", { name: uiText(taskAssignmentOptionsMessages.claimWithinLabel) })
     .fill(String(input.withinHours));
 }
 
 /** Fills in who may claim a step or be given it. */
-async function choosePeople(page: Page, step: Locator, people: readonly Teammate[]) {
-  const messages = jobTemplateAssignmentFieldsMessages;
-  for (const [row, person] of people.entries()) {
-    // The first row is there already. Each new one starts as an empty team.
-    if (row > 0) {
-      await step.getByRole("button", { name: uiText(messages.addRow), exact: true }).click();
-    }
-    await chooseOption(
-      page,
-      step.getByLabel(uiText(messages.kindLabel, { index: row + 1 }), { exact: true }),
-      uiText(messages.person),
-    );
-    await chooseOption(
-      page,
-      step.getByLabel(uiText(messages.choosePerson), { exact: true }).nth(row),
-      person.displayName,
-    );
-  }
+async function chooseAudience(step: Locator, names: readonly string[]) {
+  await toggleProperties(step, uiText(taskAudienceListMessages.name), names);
 }
 
 /** Gives a step of the template dialog to a team, whose lead or members then take it. */
@@ -268,27 +270,13 @@ export async function claimStepForTeam(
   teamName: string,
 ) {
   const step = templateStep(dialog, index);
-  const messages = jobTemplateAssignmentFieldsMessages;
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(messages.modeLabel), { exact: true }),
-    uiText(messages.modeClaim),
-  );
-  await chooseOption(
-    page,
-    step.getByLabel(uiText(messages.kindLabel, { index: 1 }), { exact: true }),
-    uiText(messages.team),
-  );
-  await chooseOption(page, step.getByLabel(uiText(messages.chooseTeam), { exact: true }), teamName);
+  await chooseOption(page, stepModeField(step), uiText(taskAssignmentOptionsMessages.modeClaim));
+  await chooseAudience(step, [teamName]);
 }
 
 /** Has the open template dialog's jobs start with people's work, without an AI translation. */
 export async function startWithoutAi(dialog: Locator) {
-  const toggle = dialog.getByRole("switch", {
-    name: uiText(jobTemplateDialogMessages.startWithAiLabel),
-  });
-  await toggle.click();
-  await expect.poll(() => toggle.getAttribute("aria-checked")).toBe("false");
+  await startWithAiCheckbox(dialog).uncheck();
 }
 
 /**
@@ -336,9 +324,7 @@ export async function openCreateJobDialog(
 }
 
 export function templatePicker(dialog: Locator) {
-  return dialog.getByLabel(uiText(createJobHumanStepsSectionMessages.templateLabel), {
-    exact: true,
-  });
+  return propertyField(dialog, uiText(createJobHumanStepsSectionMessages.templateLabel));
 }
 
 export function submitCreateJob(dialog: Locator) {

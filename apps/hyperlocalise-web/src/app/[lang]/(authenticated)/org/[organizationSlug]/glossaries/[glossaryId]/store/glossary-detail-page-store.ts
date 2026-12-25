@@ -13,51 +13,19 @@
 import { makeAutoObservable } from "mobx";
 
 import type {
-  GlossaryGender,
-  GlossaryPartOfSpeech,
-  GlossaryTermStatus,
-  GlossaryTermType,
-  GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
-
-export type ConceptSortDir = "asc" | "desc";
-export type ConceptModifiedPreset = "" | "24h" | "7d" | "30d";
-export type GlossaryExportFormat = "csv" | "tbx" | "xlsx";
-export type GlossaryExportScope = "complete" | "filtered";
-export type ConceptLinguisticStatus = "" | GlossaryTermStatus;
-export type ConceptPartOfSpeech = "" | GlossaryPartOfSpeech;
-export type ConceptTermType = "" | GlossaryTermType;
-export type ConceptGender = "" | GlossaryGender;
-export type ConceptUsageStatus = "" | GlossaryTermUsageStatus;
-
-export const GLOSSARY_DETAIL_TABS = [
-  "concepts",
-  "find",
-  "proposals",
-  "activity",
-  "settings",
-] as const;
-export type GlossaryDetailTab = (typeof GLOSSARY_DETAIL_TABS)[number];
+  GlossaryExportFormat,
+  GlossaryExportScope,
+} from "@/packages/glossaries/exchanging-terms/export-glossary-dialog";
+import {
+  GLOSSARY_TABS,
+  type GlossaryTab,
+} from "@/packages/glossaries/editing-glossaries/glossary-tabs";
+import { ConceptListStore } from "@/packages/glossaries/browsing-concepts/concept-list-store";
 
 /** The tab a page address asks for, such as `?tab=proposals`. */
-export function parseGlossaryDetailTab(value: string | null): GlossaryDetailTab {
-  return GLOSSARY_DETAIL_TABS.find((tab) => tab === value) ?? "concepts";
+export function parseGlossaryDetailTab(value: string | null): GlossaryTab {
+  return GLOSSARY_TABS.find((tab) => tab === value) ?? "concepts";
 }
-
-/** Target languages shown as table columns before someone picks their own. */
-export const DEFAULT_VISIBLE_TARGET_LOCALES = 3;
-
-export type ConceptFilters = {
-  locale: string;
-  modified: ConceptModifiedPreset;
-  linguisticStatus: ConceptLinguisticStatus;
-  partOfSpeech: ConceptPartOfSpeech;
-  termType: ConceptTermType;
-  gender: ConceptGender;
-  author: string;
-};
-
-export type ConceptFilterField = keyof ConceptFilters;
 
 export type GlossaryFilteredExportInput = {
   format: GlossaryExportFormat;
@@ -72,44 +40,13 @@ export type GlossaryFilteredExportInput = {
   createdByUserId?: string;
 };
 
-export const EMPTY_CONCEPT_FILTERS: ConceptFilters = {
-  locale: "",
-  modified: "",
-  linguisticStatus: "",
-  partOfSpeech: "",
-  termType: "",
-  gender: "",
-  author: "",
-};
-
-const modifiedPresetHours = { "24h": 24, "7d": 24 * 7, "30d": 24 * 30 } as const;
-
-export function modifiedFromIso(
-  preset: ConceptModifiedPreset,
-  now = Date.now(),
-): string | undefined {
-  if (!preset) return undefined;
-  return new Date(now - modifiedPresetHours[preset] * 3_600_000).toISOString();
-}
-
 export class GlossaryDetailPageStore {
   readonly organizationSlug: string;
   readonly glossaryId: string;
+  /** The Concepts tab. */
+  readonly concepts = new ConceptListStore();
 
-  conceptSort: ConceptSortDir = "asc";
-  conceptSearch = "";
-  conceptFilters: ConceptFilters = EMPTY_CONCEPT_FILTERS;
-  conceptUsageStatus: ConceptUsageStatus = "";
-  /** Target locales picked as table columns; null shows the first few. */
-  pickedTargetLocales: string[] | null = null;
-  selectedConceptIds = new Set<string>();
-  bulkDeleteDialogOpen = false;
   projectsDialogOpen = false;
-  conceptModifiedFrom: string | undefined = undefined;
-  conceptCursor: string | undefined = undefined;
-  conceptCursorStack: string[] = [];
-  nameDraft = "";
-  skipNameBlurSave = false;
   deleteGlossaryDialogOpen = false;
   exportDialogOpen = false;
   exportFormat: GlossaryExportFormat = "tbx";
@@ -129,7 +66,7 @@ export class GlossaryDetailPageStore {
     return `${this.glossaryHref}/imports/new`;
   }
 
-  tabHref(tab: GlossaryDetailTab) {
+  tabHref(tab: GlossaryTab) {
     return tab === "concepts" ? this.glossaryHref : `${this.glossaryHref}?tab=${tab}`;
   }
 
@@ -141,170 +78,13 @@ export class GlossaryDetailPageStore {
     return `${this.glossaryHref}/concepts/${conceptId}`;
   }
 
-  /** How many fields of the Filter menu are on, which leaves out the search and term status. */
-  get activeMenuFilterCount() {
-    return Object.values(this.conceptFilters).filter(Boolean).length;
-  }
-
-  get activeFilterCount() {
-    return (
-      (this.conceptSearch.trim() ? 1 : 0) +
-      (this.conceptUsageStatus ? 1 : 0) +
-      this.activeMenuFilterCount
-    );
-  }
-
-  /** The target locales to show as columns, in the glossary's language order. */
-  visibleTargetLocales(targetLocales: string[]) {
-    if (!this.pickedTargetLocales) return targetLocales.slice(0, DEFAULT_VISIBLE_TARGET_LOCALES);
-    const picked = new Set(this.pickedTargetLocales);
-    return targetLocales.filter((locale) => picked.has(locale));
-  }
-
-  toggleTargetLocale(locale: string, targetLocales: string[]) {
-    const visible = this.visibleTargetLocales(targetLocales);
-    this.pickedTargetLocales = visible.includes(locale)
-      ? visible.filter((value) => value !== locale)
-      : [...visible, locale];
-  }
-
-  setConceptUsageStatus(status: ConceptUsageStatus) {
-    this.resetConceptCursor();
-    this.conceptUsageStatus = status;
-  }
-
-  get selectedConceptCount() {
-    return this.selectedConceptIds.size;
-  }
-
-  isConceptSelected(conceptId: string) {
-    return this.selectedConceptIds.has(conceptId);
-  }
-
-  toggleConceptSelected(conceptId: string) {
-    const next = new Set(this.selectedConceptIds);
-    if (next.has(conceptId)) next.delete(conceptId);
-    else next.add(conceptId);
-    this.selectedConceptIds = next;
-  }
-
-  /** Leaves the rest of the selection as it is. */
-  deselectConcepts(conceptIds: readonly string[]) {
-    const next = new Set(this.selectedConceptIds);
-    for (const conceptId of conceptIds) next.delete(conceptId);
-    this.selectedConceptIds = next;
-  }
-
-  /** Selects every concept on the page, or clears them when all are selected. */
-  togglePageSelected(conceptIds: string[]) {
-    const allSelected =
-      conceptIds.length > 0 && conceptIds.every((id) => this.selectedConceptIds.has(id));
-    this.selectedConceptIds = allSelected ? new Set() : new Set(conceptIds);
-  }
-
-  clearSelection() {
-    this.selectedConceptIds = new Set();
-  }
-
-  setBulkDeleteDialogOpen(open: boolean) {
-    this.bulkDeleteDialogOpen = open;
-  }
-
   /** Filtered export takes the search and the Filter menu, not the term status chips. */
   get canExportFiltered() {
-    return Boolean(this.conceptSearch.trim()) || this.activeMenuFilterCount > 0;
+    return Boolean(this.concepts.search.trim()) || this.concepts.activeMenuFilterCount > 0;
   }
 
   get filteredExportLocales() {
-    return this.conceptFilters.locale ? [this.conceptFilters.locale] : [];
-  }
-
-  syncNameDraft(name: string) {
-    this.nameDraft = name;
-  }
-
-  setNameDraft(name: string) {
-    this.nameDraft = name;
-  }
-
-  revertNameDraft(name: string) {
-    this.skipNameBlurSave = true;
-    this.nameDraft = name;
-  }
-
-  consumeSkipNameBlurSave() {
-    if (!this.skipNameBlurSave) return false;
-    this.skipNameBlurSave = false;
-    return true;
-  }
-
-  trimmedNameDraft() {
-    return this.nameDraft.trim();
-  }
-
-  canSaveName(currentName: string) {
-    const name = this.trimmedNameDraft();
-    return Boolean(name) && name !== currentName;
-  }
-
-  setConceptSearch(search: string) {
-    this.resetConceptCursor();
-    this.conceptSearch = search;
-  }
-
-  toggleConceptSort() {
-    this.conceptSort = this.conceptSort === "asc" ? "desc" : "asc";
-    this.resetConceptCursor();
-  }
-
-  /** Back to the first page. A selection only covers the page it was made on. */
-  resetConceptCursor() {
-    this.conceptCursorStack = [];
-    this.conceptCursor = undefined;
-    this.clearSelection();
-  }
-
-  goToNextConceptPage(nextCursor: string | null | undefined) {
-    if (!nextCursor) return;
-    this.conceptCursorStack.push(this.conceptCursor ?? "");
-    this.conceptCursor = nextCursor;
-    this.clearSelection();
-  }
-
-  goToPreviousConceptPage() {
-    this.conceptCursor = this.conceptCursorStack.pop() || undefined;
-    this.clearSelection();
-  }
-
-  /** Rows the page shows before the current one, for the "1–10 of N" footer. */
-  get conceptPageOffset() {
-    return this.conceptCursorStack.length;
-  }
-
-  /** Picks a value of a field; picking the one that is on takes it off. */
-  toggleConceptFilter(field: ConceptFilterField, value: string) {
-    this.setConceptFilter(field, this.conceptFilters[field] === value ? "" : value);
-  }
-
-  clearConceptFilter(field: ConceptFilterField) {
-    this.setConceptFilter(field, "");
-  }
-
-  private setConceptFilter(field: ConceptFilterField, value: string) {
-    this.resetConceptCursor();
-    this.conceptFilters = { ...this.conceptFilters, [field]: value };
-    if (field === "modified") {
-      // Fixed when picked, so that paging and export cover the same moment.
-      this.conceptModifiedFrom = modifiedFromIso(this.conceptFilters.modified);
-    }
-  }
-
-  clearAllConceptFilters() {
-    this.resetConceptCursor();
-    this.conceptModifiedFrom = undefined;
-    this.conceptSearch = "";
-    this.conceptUsageStatus = "";
-    this.conceptFilters = EMPTY_CONCEPT_FILTERS;
+    return this.concepts.filters.locale ? [this.concepts.filters.locale] : [];
   }
 
   setDeleteGlossaryDialogOpen(open: boolean) {
@@ -337,13 +117,13 @@ export class GlossaryDetailPageStore {
       format: this.exportFormat,
       scope: "filtered",
       locales: this.filteredExportLocales,
-      search: this.conceptSearch.trim() || undefined,
-      modifiedFrom: this.conceptModifiedFrom,
-      linguisticStatus: this.conceptFilters.linguisticStatus || undefined,
-      partOfSpeech: this.conceptFilters.partOfSpeech || undefined,
-      termType: this.conceptFilters.termType || undefined,
-      gender: this.conceptFilters.gender || undefined,
-      createdByUserId: this.conceptFilters.author || undefined,
+      search: this.concepts.search.trim() || undefined,
+      modifiedFrom: this.concepts.modifiedFrom,
+      linguisticStatus: this.concepts.filters.linguisticStatus || undefined,
+      partOfSpeech: this.concepts.filters.partOfSpeech || undefined,
+      termType: this.concepts.filters.termType || undefined,
+      gender: this.concepts.filters.gender || undefined,
+      createdByUserId: this.concepts.filters.author || undefined,
     };
   }
 }

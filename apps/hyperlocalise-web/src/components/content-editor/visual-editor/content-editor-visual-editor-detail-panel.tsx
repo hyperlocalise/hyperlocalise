@@ -12,31 +12,33 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorEditorAiRecommendation } from "@/components/content-editor/editor/content-editor-editor-ai-recommendation";
 import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
-import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorEditorSourceSection } from "@/components/content-editor/editor/content-editor-editor-source-section";
 import { ContentEditorEditorTargetSection } from "@/components/content-editor/editor/content-editor-editor-target-section";
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import { ContentEditorIntelligencePanel } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+} from "@/packages/strings/describing-strings/string-status";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
@@ -156,6 +158,7 @@ export function ContentEditorVisualEditorDetailPanel({
             {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
             {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
             {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+            {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
             {isTargetDirty ? (
               <Badge variant="unsaved">
                 <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
@@ -243,6 +246,7 @@ export function ContentEditorVisualEditorDetailPanel({
             }
           />
           <ContentEditorGlossaryGuidance
+            renderGlossaryLink={renderGlossaryLink}
             intelligence={intelligence}
             segmentId={segment.id}
             sourceText={segment.sourceText}

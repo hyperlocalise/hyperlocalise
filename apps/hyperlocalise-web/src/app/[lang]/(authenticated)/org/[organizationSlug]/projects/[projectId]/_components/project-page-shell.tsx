@@ -17,19 +17,16 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 
-import {
-  mapProjectToListRow,
-  type ApiProject,
-  type ProjectListRow,
-} from "../../_components/project-list";
-import { recordRecentProjectVisit } from "../../_components/recent-projects";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+
+import { mapProjectToListRow, type ApiProject } from "../../_components/project-list";
+import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 
 export const translationProjectQueryKey = (organizationSlug: string, projectId: string) =>
   ["translation-project", organizationSlug, projectId] as const;
@@ -48,7 +45,7 @@ export async function fetchTranslationProjectRow(
       param: { organizationSlug, projectId },
     });
     if (response.status !== 200) {
-      throw new Error(`Failed to load project (${response.status})`);
+      throw new Error(`Couldn't load the project (${response.status})`);
     }
     const body = await response.json();
     return mapProjectToListRow(body.project);
@@ -58,7 +55,7 @@ export async function fetchTranslationProjectRow(
     const body = await goSvcClient.project.get(organizationSlug, projectId);
     return mapProjectToListRow(body.project);
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Failed to load project"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load the project"), { cause: error });
   }
 }
 
@@ -115,12 +112,3 @@ export function ProjectSectionHeader({ section, actions, meta }: ProjectSectionH
 }
 
 /** In-card section label — not TypographyH3 (avoids responsive display-heading scale). */
-export function ProjectSectionTitle({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <h2 className={cn("text-sm font-medium text-foreground", className)}>{children}</h2>;
-}

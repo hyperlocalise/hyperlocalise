@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -33,15 +33,6 @@ const mocks = vi.hoisted(() => ({
   authorizeGet: vi.fn(),
   disconnectDelete: vi.fn(),
   helpCentersGet: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
-  },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -100,8 +91,6 @@ describe("IntercomConnectionPanel", () => {
         { id: "123", displayName: "Customer Support", defaultLocale: "en", locales: ["en"] },
       ],
     });
-    mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     window.location.href = "http://localhost/";
   });
 
@@ -164,9 +153,9 @@ describe("IntercomConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.disconnectDelete).toHaveBeenCalledWith("acme", "intercom");
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Intercom disconnected.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
   });
 
   it("says when the workspace has no Help Centers", async () => {

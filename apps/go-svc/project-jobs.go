@@ -282,6 +282,9 @@ type jobRecord struct {
 	// Set on a job's own page, for someone who reaches it through its project: who declined the task
 	// and why, latest first.
 	DeclinedBy []taskDecline `json:"declinedBy,omitempty"`
+	// Set on a job's own page, for someone who reaches it through its project: the name of the
+	// person who has it, or else of its vendor team. Not everyone may list who can have a job.
+	OwnerName *string `json:"ownerName,omitempty"`
 	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
 	// offer to skip this step or cancel the later steps too.
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
@@ -780,6 +783,9 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}
+	if jobs[0].OwnerName, err = loadJobOwnerName(ctx, api.pool, actor, jobID); err != nil {
+		return jobWithProjectRecord{}, err
+	}
 	if jobs[0].Files, err = loadJobFiles(ctx, api.pool, actor.organizationID, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}
@@ -787,6 +793,30 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 		redactJobForVendor(&jobs[0])
 	}
 	return jobs[0], nil
+}
+
+// loadJobOwnerName names who has a job, for someone who reaches it through its project. Whoever sees
+// it only because it was given or offered to them gets none, as with loadTaskDeclines.
+func loadJobOwnerName(ctx context.Context, db dictionaryDB, actor projectActor, jobID string) (*string, error) {
+	if actor.isVendor() {
+		return nil, nil
+	}
+	var name *string
+	err := db.QueryRow(ctx, `
+        select coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email, ot.name)
+        from jobs j
+        left join users u on u.id = j.owner_user_id
+        left join teams ot on ot.id = j.owner_team_id
+        where j.id = $4 and `+overviewJobsVisibleSQL()+`
+        limit 1`,
+		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load job owner name: %w", err)
+	}
+	return name, nil
 }
 
 // orgJobAssignableOwnersHandler lists who a job can be given to. An open or waiting post-edit or
@@ -810,7 +840,7 @@ func (api *projectAPI) audienceTaskAssignableOwners(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, fmt.Errorf("list task audience owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -879,7 +909,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -951,16 +981,18 @@ func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("list team task owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, http.StatusOK, nil
 }
 
-func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
+// scanAssignableOwners reads the people and adds when they are away or have time for more work.
+func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
 	defer rows.Close()
 	members := []map[string]any{}
+	userIDs := []string{}
 	for rows.Next() {
 		var userID, workosUserID, email string
 		var firstName, lastName, avatarURL *string
@@ -971,6 +1003,7 @@ func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, 
 		if display == "" {
 			display = email
 		}
+		userIDs = append(userIDs, userID)
 		members = append(members, map[string]any{
 			"userId":        userID,
 			"workosUserId":  workosUserID,
@@ -984,6 +1017,14 @@ func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate assignable owners: %w", err)
+	}
+	rows.Close()
+	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for i, userID := range userIDs {
+		members[i]["availability"] = availabilityOf(availability, userID)
 	}
 	return members, nil
 }

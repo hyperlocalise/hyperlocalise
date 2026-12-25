@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationLoopsTool } from "@/lib/agents/workspace-automation-types";
 import type { LoopsPushItem } from "@/lib/loops/push-eligibility";
@@ -168,16 +168,6 @@ export async function fetchContentEditorLoopsPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorLoopsPushCandidate => entry != null);
 }
 
-export function defaultSelectedLoopsPushSourcePaths(
-  items: readonly ContentEditorLoopsPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorLoopsPushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -192,7 +182,7 @@ export async function fetchContentEditorLoopsPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Loops push items");
+    throw new Error("Couldn't load Loops push items");
   }
   const body = await response.json();
   return ("loopsPush" in body ? body.loopsPush?.items : undefined) ?? [];

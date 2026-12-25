@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useIntl } from "react-intl";
 
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -29,7 +29,7 @@ import {
   ModelPicker,
   type ModelGroup,
   type ModelOption,
-} from "@/packages/choosing-models/model-picker";
+} from "@/packages/ai/choosing-models/model-picker";
 
 import { engineNote } from "./engine-note";
 import { modelMessages as m } from "./model-picker.messages";
@@ -52,6 +52,8 @@ export function WorkspaceModelPicker({
   label,
   value,
   onChange,
+  variant,
+  showCaret,
   disabled,
   open: controlledOpen,
   onOpenChange,
@@ -63,6 +65,8 @@ export function WorkspaceModelPicker({
   label: string;
   value: ModelChoice | null;
   onChange: (choice: ModelChoice | null) => void;
+  variant?: ComponentProps<typeof ModelPicker>["variant"];
+  showCaret?: boolean;
   disabled?: boolean;
   /** Offers the workspace's translation default, which is null as a value. */
   job?: boolean;
@@ -150,6 +154,8 @@ export function WorkspaceModelPicker({
           if (next) onChange(next);
         }}
         onConnectProvider={settings.canManage ? () => setConnecting(true) : undefined}
+        variant={variant}
+        showCaret={showCaret}
         disabled={disabled}
         open={open}
         onOpenChange={setOpen}

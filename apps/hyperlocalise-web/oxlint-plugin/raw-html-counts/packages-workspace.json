@@ -1,0 +1,10 @@
+{
+  "src/packages/workspace/connecting-agents/connect-agent-card.tsx": 1,
+  "src/packages/workspace/connecting-agents/developer-resources.tsx": 1,
+  "src/packages/workspace/connecting-slack/slack-invite-card.tsx": 2,
+  "src/packages/workspace/viewing-overview/acting-on-work/action-row.tsx": 5,
+  "src/packages/workspace/viewing-overview/counting-work/overview-figures.tsx": 1,
+  "src/packages/workspace/viewing-overview/listing-work/list-row.tsx": 2,
+  "src/packages/workspace/viewing-overview/listing-work/query-row.tsx": 2,
+  "src/packages/workspace/viewing-overview/overview-page.tsx": 3
+}

@@ -11,8 +11,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 )
 
@@ -814,6 +816,12 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		}
 		rowsAffected = tag.RowsAffected()
 		if rowsAffected > 0 {
+			if patch.sourceLocale != nil && *patch.sourceLocale != lockedSourceLocale {
+				log := languagelog.Log{OrganizationID: actor.organizationID, UserID: actor.userID}
+				if err := log.Projects(ctx, tx, projectID); err != nil {
+					return nil, 0, err
+				}
+			}
 			if err := tx.Commit(ctx); err != nil {
 				return nil, 0, err
 			}
@@ -1036,6 +1044,7 @@ type updateContentEditorBehaviorRequest struct {
 	ApprovedTranslationsOnSourceChange *string `json:"approvedTranslationsOnSourceChange"`
 	DeliveryRequirement                *string `json:"deliveryRequirement"`
 	SourceTextEditable                 *bool   `json:"sourceTextEditable"`
+	SourceReviewRequired               *bool   `json:"sourceReviewRequired"`
 	// Pretranslation changes how translation jobs fill strings before the model runs.
 	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
 	// AIDisabled switches AI off for the project. False does not switch it on for a project whose
@@ -1056,7 +1065,8 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && req.AIDisabled == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
+		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && req.AIDisabled == nil &&
+		req.SourceReviewRequired == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
@@ -1128,6 +1138,34 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			actor.canReadAllTeams(), actor.userID,
 		); err != nil {
 			return nil, 0, err
+		}
+	}
+	if req.SourceReviewRequired != nil {
+		tag, err := tx.Exec(ctx, `
+			update projects p
+			set source_review_required=$3,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.source_review_required is distinct from $3`,
+			projectID, actor.organizationID, *req.SourceReviewRequired, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		if tag.RowsAffected() > 0 {
+			if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
+				return nil, 0, err
+			}
+			if *req.SourceReviewRequired {
+				if err := sourcereview.ApproveTranslated(ctx, tx, projectID); err != nil {
+					return nil, 0, err
+				}
+			}
+			if err := sourcereview.NotifyEditors(ctx, tx, projectID); err != nil {
+				return nil, 0, err
+			}
 		}
 	}
 	if req.Pretranslation != nil && !req.Pretranslation.Empty() {

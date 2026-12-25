@@ -16,19 +16,14 @@ import { defineMessages } from "react-intl";
 
 export const zendeskConnectionPanelMessages = defineMessages({
   fetchFailed: {
-    defaultMessage: "Could not load Zendesk connections.",
-    id: "WuC5iAqfhG",
+    defaultMessage: "Couldn't load Zendesk connections.",
+    id: "r2Aqo0AVfk",
     description: "Error when the list of Zendesk connections fails to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save the Zendesk connection.",
-    id: "BQ1qsxw/Iv",
+    defaultMessage: "Couldn't save the Zendesk connection.",
+    id: "MdIhFExRO4",
     description: "Error when saving a Zendesk connection fails",
-  },
-  saveSucceeded: {
-    defaultMessage: "Zendesk connection saved.",
-    id: "Iv/yPNCZZw",
-    description: "Toast after a Zendesk connection is saved",
   },
   invalidPayload: {
     defaultMessage: "Check the subdomain. Enter it as in acme.zendesk.com.",
@@ -55,16 +50,6 @@ export const zendeskConnectionPanelMessages = defineMessages({
     defaultMessage: "This help center is already connected.",
     id: "pz4PCSDSoL",
     description: "Error when a workspace connects the same Zendesk help center twice",
-  },
-  deleteFailed: {
-    defaultMessage: "Could not disconnect Zendesk.",
-    id: "BU6BIZzOA7",
-    description: "Error when removing a Zendesk connection fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Zendesk disconnected.",
-    id: "Sh6dom66iL",
-    description: "Toast after a Zendesk connection is removed",
   },
   secretSuffix: {
     defaultMessage: "{address} · Secret {suffix}",
@@ -153,5 +138,16 @@ export const zendeskConnectionPanelMessages = defineMessages({
     defaultMessage: "Save connection",
     id: "nBEM+U2cH2",
     description: "Button that checks and saves a Zendesk connection",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its articles, and translations can't be saved to it. Translations that are already here and in Zendesk stay.",
+    id: "cokiAI30rF",
+    description: "What happens after a Zendesk connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the OAuth client's identifier and secret.",
+    id: "+utZOKZtti",
+    description: "What people need to connect Zendesk again, in the question before it is removed",
   },
 });

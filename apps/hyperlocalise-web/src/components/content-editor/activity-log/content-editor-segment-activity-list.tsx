@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { CommentIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
@@ -36,8 +37,8 @@ import {
   type ActivityLogItem,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -46,10 +47,10 @@ import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
+import { WrittenBy } from "@/components/ui/written-by";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
-import { diffRevisionText } from "./content-editor-revision-diff";
 import {
   classifySegmentActivity,
   matchesSegmentActivityFilter,
@@ -145,17 +146,17 @@ function actionMessage(item: ActivityLogItem): MessageDescriptor {
   return activityLogEventActions[item.eventType];
 }
 
-function RevisionChange({ before, after }: { before: string; after: string }) {
+function RevisionChange({
+  before,
+  after,
+  locale,
+}: {
+  before: string;
+  after: string;
+  locale?: string;
+}) {
   const intl = useIntl();
-  const parts = useMemo(
-    () =>
-      diffRevisionText(
-        formatInternalMarkupForDisplay(before),
-        formatInternalMarkupForDisplay(after),
-      ),
-    [after, before],
-  );
-  if (!parts.some((part) => part.kind !== "same")) {
+  if (formatInternalMarkupForDisplay(before) === formatInternalMarkupForDisplay(after)) {
     return null;
   }
   return (
@@ -169,21 +170,7 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
           tone="content"
           aria-label={intl.formatMessage(messages.changeLabel)}
         >
-          {parts.map((part, index) =>
-            part.kind === "removed" ? (
-              <del key={index} className="rounded-sm bg-destructive-muted text-destructive">
-                {part.text}
-              </del>
-            ) : part.kind === "added" ? (
-              <ins key={index} className="rounded-sm bg-success-muted text-success no-underline">
-                {part.text}
-              </ins>
-            ) : (
-              <Text tagName="span" size="inherit" key={index}>
-                {part.text}
-              </Text>
-            ),
-          )}
+          <RevisionDiffText before={before} after={after} locale={locale} />
         </Text>
       </Box>
     </Box>
@@ -196,12 +183,14 @@ function ActivityEntry({
   editedAfterApproval,
   revisions,
   revisionsComplete,
+  locale,
 }: {
   item: ActivityLogItem;
   now: number;
   editedAfterApproval: boolean;
   revisions: readonly CatSegmentRevision[];
   revisionsComplete: boolean;
+  locale?: string;
 }) {
   const intl = useIntl();
   const kind = classifySegmentActivity(item);
@@ -236,10 +225,10 @@ function ActivityEntry({
                 {intl.formatMessage(messages.editedAfterApproval)}
               </Badge>
             ) : null}
-            {origin && origin !== "unknown" ? (
-              <Badge variant="outline" size="xs" weight="regular">
-                {intl.formatMessage(translationOriginMessages[origin])}
-              </Badge>
+            {origin ? (
+              <Text tagName="span" size="xsmall">
+                <WrittenBy writer={TRANSLATION_ORIGIN_WRITERS[origin]} />
+              </Text>
             ) : null}
             <Box tagName="span" pushToEnd flexSize="fixed" textSize="xsmall" textTone="subtle">
               <RelativeTime value={item.createdAt} now={now} />
@@ -263,7 +252,9 @@ function ActivityEntry({
               })}
             </Text>
           </Box>
-          {change ? <RevisionChange before={change.before} after={change.after} /> : null}
+          {change ? (
+            <RevisionChange before={change.before} after={change.after} locale={locale} />
+          ) : null}
         </Column>
       </Columns>
     </Box>
@@ -287,6 +278,7 @@ export function ContentEditorSegmentActivityList({
   now,
   revisions = [],
   revisionsComplete = false,
+  locale,
   filter,
   onFilterChange,
 }: {
@@ -296,6 +288,8 @@ export function ContentEditorSegmentActivityList({
   /** The string's saved versions, newest first, for the before and after text of edits. */
   revisions?: readonly CatSegmentRevision[];
   revisionsComplete?: boolean;
+  /** The language of the translation, to tell its words apart. */
+  locale?: string;
   /** Which kinds of entry to show. */
   filter: SegmentActivityFilter;
   onFilterChange: (filter: SegmentActivityFilter) => void;
@@ -402,6 +396,7 @@ export function ContentEditorSegmentActivityList({
         <List ordered variant="divided">
           {visible.map((item) => (
             <ActivityEntry
+              locale={locale}
               key={item.id}
               item={item}
               now={now}

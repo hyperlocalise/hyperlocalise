@@ -29,10 +29,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
-
 const organizationSlug = "acme";
 const projectId = "project_1";
 
@@ -140,7 +136,7 @@ describe("ProjectIssueTemplatesPanel", () => {
     );
 
     expect(
-      await screen.findByText("Issue template settings couldn’t be loaded.", {}, { timeout: 5000 }),
+      await screen.findByText("Couldn't load the issue template settings.", {}, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(screen.getByText("Issue templates")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();

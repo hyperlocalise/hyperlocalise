@@ -74,6 +74,10 @@ import { isMachineTranslationProvider } from "@/lib/providers/shared/model-prefe
 import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import {
+  awaitsSourceReviewSql,
+  listKeysAwaitingSourceReview,
+} from "@/lib/projects/source-review/source-review";
+import {
   findDeliverableTranslationIds,
   loadProjectDeliveryRequirement,
 } from "@/lib/projects/delivery/delivery-requirement";
@@ -284,6 +288,8 @@ function translationKeysQueueFilterCondition(input: {
         return eq(schema.projectTranslationKeys.isHidden, true);
       case "not_hidden":
         return eq(schema.projectTranslationKeys.isHidden, false);
+      case "source_review":
+        return awaitsSourceReviewSql();
       case "changed_since_sync":
         return and(
           changedSinceSyncSql({ ...input, branch }),
@@ -990,6 +996,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         metadata: schema.projectTranslationKeys.metadata,
         isHidden: schema.projectTranslationKeys.isHidden,
         hiddenBySyncAt: schema.projectTranslationKeys.hiddenBySyncAt,
+        awaitsSourceReview: awaitsSourceReviewSql(),
       })
       .from(schema.projectTranslationKeys)
       .where(
@@ -1297,6 +1304,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     retryKeys: string[];
     /** Keys prefilled with an approved translation, which jobs keep as they are. */
     approvedKeys: string[];
+    /** Keys with no translation whose source text waits for review, which jobs leave alone. */
+    waitingKeys: string[];
     truncated: boolean;
     loadedKeyCount: number;
     maxKeyCount: number;
@@ -1309,6 +1318,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       editedSegmentSources: {},
       retryKeys: [],
       approvedKeys: [],
+      waitingKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
@@ -1356,6 +1366,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
+    const waitingKeys: string[] = [];
     const editedSegmentSources: Record<string, string> = {};
     const retranslatesOutdated =
       Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
@@ -1422,7 +1433,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
           continue;
         }
 
+        // A job may not translate it again before its source text is approved.
+        const waiting = Boolean(input.jobId?.trim()) && key.awaitsSourceReview;
+        if (waiting && !canPrefill) {
+          waitingKeys.push(key.key);
+        }
+
         const retrySameAsSource =
+          !waiting &&
           !input.keepSameAsSource &&
           canPrefill &&
           shouldRetrySameAsSourcePrefill({
@@ -1432,6 +1450,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           });
 
         const retryOutdated =
+          !waiting &&
           retranslatesOutdated &&
           canPrefill &&
           translation!.sourceOutdated &&
@@ -1466,6 +1485,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       prefilled,
       retryKeys,
       approvedKeys,
+      waitingKeys,
       truncated: false,
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
@@ -1850,6 +1870,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
             translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
             targetLocales: [input.targetLocale],
           });
+          const waiting = await listKeysAwaitingSourceReview(
+            {
+              projectId: input.projectId,
+              translationKeyIds: translationBatch.map(
+                (translation) => translation.translationKeyId,
+              ),
+            },
+            tx,
+          );
           const startedAt = await loadJobStartedAt(tx, input);
           const written = translationBatch.filter((translation) => {
             const existing = findTranslationSnapshot(
@@ -1865,6 +1894,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
               lockedKeyIds.add(translation.translationKeyId);
               return false;
             }
+            // Its source text went back to review while the job ran.
+            if (waiting.has(translation.translationKeyId)) return false;
             // A translation someone changed after the job started keeps their text.
             return !changedSinceJobStarted(existing, { jobId: input.jobId, startedAt });
           });

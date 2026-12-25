@@ -13,11 +13,13 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
+import { jobPropertiesMessages } from "@/packages/jobs/creating-jobs/job-properties.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -38,6 +40,7 @@ import {
   pickDueDate,
   pickLocales,
   pickProofreader,
+  splitByWords,
   pickStrings,
   pickTaskType,
   pickTranslator,
@@ -66,7 +69,7 @@ const TEST_TIMEOUT_MS = 480_000;
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
 
-const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = createJobDialogMessages;
+const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = jobPropertiesMessages;
 
 type JobInput = { sourceFileId?: string; targetLocales: string[] };
 
@@ -348,16 +351,16 @@ describe("creating jobs for part of a project's strings", () => {
       await seedTranslations(project, FRENCH, { pay: { text: "Payer", status: "draft" } });
       await switchTo(page, translator);
       await openJobPage(page, project, job!.id);
-      await jobButton(page, nativeJobDetailContentMessages.markTaskDone).click();
+      await jobButton(page, jobStatusDialogsMessages.markTaskDone).click();
       const confirm = page.getByRole("alertdialog");
       await confirm
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.markTaskDone),
+          name: uiText(jobStatusDialogsMessages.markTaskDone),
           exact: true,
         })
         .click();
       await confirm
-        .getByText(uiText(nativeJobDetailContentMessages.markTaskDoneUntranslated, { count: 1 }), {
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslated, { count: 1 }), {
           exact: true,
         })
         .waitFor({ state: "visible", timeout: 30_000 });
@@ -649,12 +652,7 @@ describe("sharing a project's files between people", () => {
       await fillTitle(dialog, "Handbook");
       await pickTranslator(page, dialog, first);
       await pickTranslator(page, dialog, second);
-      await dialog
-        .getByRole("button", {
-          name: uiText(createJobDialogMessages.splitByWordsLabel),
-          exact: true,
-        })
-        .click();
+      await splitByWords(page, dialog);
       await pickProofreader(page, dialog, reviewer.displayName);
       await expectSummary(dialog, summaryOf({ jobs: 4, strings: 5, scoped: false }));
       await submitCreateJob(dialog);
@@ -736,7 +734,7 @@ describe("sharing a project's files between people", () => {
 
       const fileNames = ["whole.json", "part.json", "free.json"];
       const dialog = await openCreateJobDialog(page, project, fileNames);
-      const inAJob = uiText(createJobDialogMessages.fileInOpenJob);
+      const inAJob = uiText(jobFileTreeMessages.fileInOpenJob);
       for (const name of ["whole.json", "part.json"]) {
         await dialogFileRow(dialog, name)
           .getByText(inAJob, { exact: true })
@@ -812,11 +810,15 @@ describe("sharing a project's files between people", () => {
       await fillTitle(dialog, "All files");
       await pickTranslator(page, dialog, translator);
       await submitCreateJob(dialog);
-      await expectToast(
-        page,
-        uiText(createJobDialogMessages.partialCreateNative, {
-          createdCount: 2,
-          totalCount: 3,
+      const notice = dialog.getByRole("alert");
+      await notice
+        .getByText(
+          uiText(createJobDialogMessages.unfinishedTitle, { createdCount: 2, totalCount: 3 }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+      expect(await notice.innerText()).toContain(
+        uiText(createJobDialogMessages.unfinishedReason, {
           filesLeft: 1,
           errorMessage: uiText(taskOverlapErrorMessages.stringsInActiveTask),
         }),

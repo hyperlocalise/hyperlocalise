@@ -12,7 +12,7 @@ default: help
 
 .PHONY: help
 help: ## list makefile targets
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: bump
 bump: ## update go dependencies
@@ -172,8 +172,12 @@ test-go-svc: ## run go-svc tests against live Postgres and Valkey (DATABASE_URL 
 	GO_SVC_INTEGRATION=1 go test -race ./apps/go-svc/...
 
 .PHONY: e2e
-e2e: ## build and start the e2e stack, run the browser e2e tests, then remove the stack (E2E_ARGS="--no-build src/e2e/...")
+e2e: ## build what changed, start the e2e stack and run the browser e2e tests (E2E_ARGS="src/e2e/flows/..." runs only those files)
 	./scripts/e2e.sh $(E2E_ARGS)
+
+.PHONY: e2e-down
+e2e-down: ## remove the e2e stack and its data
+	./scripts/e2e.sh down
 
 .PHONY: test-cli-race
 test-cli-race: ## run CLI tests with the race detector (the run executor is heavily concurrent)
@@ -221,7 +225,7 @@ bench-database: ## run the editor, file list, QA, memory match, branch, import, 
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
 	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
-	go test -run '^$$' -bench '^BenchmarkDatabaseMemoryEntryStats' -benchtime=20x -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
 
 

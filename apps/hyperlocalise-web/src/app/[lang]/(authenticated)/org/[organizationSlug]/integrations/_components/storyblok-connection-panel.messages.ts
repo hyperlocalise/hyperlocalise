@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const storyblokConnectionPanelMessages = defineMessages({
   fetchConnectionsFailed: {
-    id: "CXhmOtzwtQ",
-    defaultMessage: "Could not load Storyblok connections.",
+    id: "8lv6mWuA9/",
+    defaultMessage: "Couldn't load Storyblok connections.",
     description: "Error when the Storyblok connections list fails to load",
   },
   saveFailed: {
-    id: "eDxCB+Kz/L",
-    defaultMessage: "Could not save the Storyblok connection.",
+    id: "JUjH+DEQuw",
+    defaultMessage: "Couldn't save the Storyblok connection.",
     description: "Error when saving a Storyblok connection fails",
   },
   saveLimitReached: {
@@ -31,24 +31,9 @@ export const storyblokConnectionPanelMessages = defineMessages({
       "Your plan's integration limit is reached. Remove another integration or upgrade to connect Storyblok.",
     description: "Error when saving a Storyblok connection hits the workspace integration limit",
   },
-  saveSuccess: {
-    id: "toTUd2mhoh",
-    defaultMessage: "Storyblok connection saved.",
-    description: "Toast after a Storyblok connection is saved",
-  },
-  deleteFailed: {
-    id: "tY/EOkL8C4",
-    defaultMessage: "Could not remove the Storyblok connection.",
-    description: "Error when removing a Storyblok connection fails",
-  },
-  deleteSuccess: {
-    id: "3VvnGM3Q62",
-    defaultMessage: "Storyblok connection removed.",
-    description: "Toast after a Storyblok connection is removed",
-  },
   discoverFailed: {
-    id: "u9NLbk5cd6",
-    defaultMessage: "Could not load Storyblok spaces for this token.",
+    id: "X8awrc1QW9",
+    defaultMessage: "Couldn't load Storyblok spaces for this token.",
     description: "Fallback error when loading Storyblok spaces for a token fails",
   },
   tokenRequired: {
@@ -186,5 +171,17 @@ export const storyblokConnectionPanelMessages = defineMessages({
     id: "kaJttCRhXy",
     description:
       "Screen reader name of the icon button that masks the visible Storyblok access token.",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations stop translating its stories, and translations can't be saved to it. Translations that are already here and in Storyblok stay.",
+    id: "P3MHI/H2jH",
+    description: "What happens after a Storyblok connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need a personal access token.",
+    id: "7j77PQj1R/",
+    description:
+      "What people need to connect Storyblok again, in the question before it is removed",
   },
 });

@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useContentEditorGuidance } from "@/components/content-editor/guideline/use-content-editor-guidance";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,

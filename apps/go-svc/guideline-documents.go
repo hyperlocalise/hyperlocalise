@@ -44,11 +44,17 @@ type guidelineDocumentAPI struct {
 	objects      *objectstore.Registry
 	publisher    guidelineIngestPublisher
 	acceptImages bool
+	// pipes reads the documents that guidelines are linked to; nil switches linking off.
+	pipes     *pipesAPI
+	extractor *textextract.Extractor
 }
 
 func newGuidelineDocumentAPI(knowledge *knowledgeMemoryAPI, objects *objectstore.Registry, publisher guidelineIngestPublisher) *guidelineDocumentAPI {
 	accept, _ := strconv.ParseBool(strings.TrimSpace(os.Getenv(GUIDELINE_IMAGE_UPLOADS_ENV)))
-	return &guidelineDocumentAPI{knowledge: knowledge, objects: objects, publisher: publisher, acceptImages: accept}
+	return &guidelineDocumentAPI{
+		knowledge: knowledge, objects: objects, publisher: publisher, acceptImages: accept,
+		extractor: textextract.New(textextract.Options{MaxBytes: guidelineDocumentMaxBytes}),
+	}
 }
 
 func (api *guidelineDocumentAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
@@ -74,6 +80,7 @@ func (api *guidelineDocumentAPI) register(mux *http.ServeMux, verifier SessionVe
 	registerAuthenticated(mux, verifier, "DELETE "+workspaceDocs+"/{projectId}", api.knowledge.handle(true, api.detachDocumentProject))
 	workspaceAssignments := orgRoutePrefix + "/guidelines/documents/assignments"
 	registerAuthenticated(mux, verifier, "GET "+workspaceAssignments, api.knowledge.handle(false, api.listAllDocumentAssignments))
+	api.registerSources(mux, verifier)
 }
 
 func (api *guidelineDocumentAPI) scope(ctx context.Context, r *http.Request, actor workspaceActor) (guidelineDocumentScope, error) {
@@ -358,11 +365,15 @@ func (api *guidelineDocumentAPI) update(_ http.ResponseWriter, r *http.Request, 
 		if err != nil {
 			return 0, nil, err
 		}
-		if _, found, err := loadGuidelineDocument(r.Context(), pool, scope, id, false); err != nil || !found {
-			if err == nil {
-				err = guidelineDocumentNotFound()
-			}
+		current, found, err := loadGuidelineDocument(r.Context(), pool, scope, id, false)
+		if err != nil {
 			return 0, nil, err
+		}
+		if !found {
+			return 0, nil, guidelineDocumentNotFound()
+		}
+		if current.Source != nil {
+			return 0, nil, knowledgeMemoryFailure(409, "guideline_document_linked", "This guideline follows a linked document. Edit it there, or unlink it first")
 		}
 		ref, err := api.storeFile(r.Context(), scope, id, revisionID, upload)
 		if err != nil {

@@ -26,9 +26,11 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineProjectDocumentPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-project-document-picker.messages";
-import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
+import { guidelineListMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { guidelinePickerMessages } from "@/packages/guidelines/assigning-guidelines/guideline-picker.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
+import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
 
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, getE2ePage, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -50,9 +52,9 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
-const listMessages = guidelineDocumentsSectionMessages;
+const listMessages = guidelineListMessages;
 const TEST_TIMEOUT_MS = 300_000;
 const VISIBLE = { state: "visible", timeout: 30_000 } as const;
 
@@ -61,7 +63,9 @@ async function openUploadWithFile(page: Page, world: GuidelineWorld) {
   await openPage(page, organizationPath(world.slug, "/knowledge/upload"), "page-guideline-upload");
   await dismissUpdateAnnouncer(page, 1_000);
   const upload = page.getByTestId("page-guideline-upload");
-  const submit = upload.getByRole("button", { name: uiText(guidelineUploadMessages.uploadFile) });
+  const submit = upload.getByRole("button", {
+    name: uiText(guidelineUploadFormMessages.uploadFile),
+  });
   // The page renders before it hydrates, and a file chosen before that is ignored.
   await vi.waitFor(
     async () => {
@@ -83,12 +87,12 @@ async function openUploadWithFile(page: Page, world: GuidelineWorld) {
 async function openScope(page: Page, label: "projectScopeLabel" | "localesLabel") {
   await page
     .getByTestId("page-guideline-upload")
-    .getByRole("button", { name: uiPattern(guidelineUploadMessages[label]) })
+    .getByRole("button", { name: uiPattern(guidelineUploadFormMessages[label]) })
     .click();
 }
 
 async function chooseProjectScope(page: Page, scope: "projectScopeAll" | "projectScopeSelected") {
-  const option = page.getByRole("radio", { name: uiPattern(guidelineUploadMessages[scope]) });
+  const option = page.getByRole("radio", { name: uiPattern(guidelineUploadFormMessages[scope]) });
   await option.click();
   expect(await option.getAttribute("aria-checked")).toBe("true");
 }
@@ -174,7 +178,7 @@ describe("Guideline scope", () => {
       await submit.click();
       await upload
         .getByRole("alert")
-        .filter({ hasText: uiText(guidelineUploadMessages.projectRequired) })
+        .filter({ hasText: uiText(guidelineUploadFormMessages.projectRequired) })
         .waitFor(VISIBLE);
       expect(await findGuideline(world)).toBeNull();
 
@@ -206,9 +210,9 @@ describe("Guideline scope", () => {
       const { submit } = await openUploadWithFile(page, world);
       await openScope(page, "localesLabel");
       await page
-        .getByPlaceholder(uiText(guidelineUploadMessages.localesSearchPlaceholder))
+        .getByPlaceholder(uiText(guidelineUploadFormMessages.localesSearchPlaceholder))
         .fill("fr-FR");
-      await page.getByRole("checkbox", { name: "fr-FR" }).click();
+      await page.getByRole("checkbox", { name: languageOptionText("fr-FR") }).click();
       await page.keyboard.press("Escape");
       await openScope(page, "projectScopeLabel");
       await chooseProjectScope(page, "projectScopeAll");
@@ -289,7 +293,7 @@ describe("Guideline scope", () => {
       await page.getByRole("option", { name: world.title, exact: true }).click();
       await guidelines
         .getByRole("button", {
-          name: uiText(guidelineProjectDocumentPickerMessages.assign),
+          name: uiText(guidelinePickerMessages.assign),
           exact: true,
         })
         .click();
@@ -302,7 +306,8 @@ describe("Guideline scope", () => {
       expect(await translationUses(world, world.projectA, documentId)).toBe(true);
 
       await unassign.click();
-      await guidelineRow(page, world.title).waitFor({ state: "detached", timeout: 30_000 });
+      // The row stays, with Undo.
+      await waitForDone(page, doneMarkMessages.removed);
       expect(await assignedProjectIds(documentId)).toEqual([]);
       // Unassigning keeps the guideline itself.
       expect(await findGuideline(world)).toMatchObject({ id: documentId, isGlobal: false });

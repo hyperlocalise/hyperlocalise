@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "languagelog",
+    srcs = ["languagelog.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/languagelog",
+    visibility = ["//:__subpackages__"],
+    deps = ["@com_github_jackc_pgx_v5//pgconn"],
+)
+
+go_test(
+    name = "languagelog_test",
+    srcs = ["languagelog_test.go"],
+    embed = [":languagelog"],
+    deps = [
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//require",
+    ],
+)

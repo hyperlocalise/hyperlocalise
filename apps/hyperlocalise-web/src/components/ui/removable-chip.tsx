@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { XIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -27,6 +28,8 @@ export type RemovableChipProps = {
   children: string;
   /** The kind of thing that was chosen, such as `Language`, in front of the value. */
   label?: string;
+  /** Goes in front of the value, such as a `LanguageFlag` or a person's picture. */
+  icon?: ReactNode;
   /** Names the button for screen readers. Say what goes away, such as `Remove Language filter`. */
   removeLabel: string;
   /** Leave it out for people who can't change the choice, and the chip has no button. */
@@ -44,6 +47,7 @@ export type RemovableChipProps = {
 export function RemovableChip({
   children,
   label,
+  icon,
   removeLabel,
   onRemove,
   disabled,
@@ -64,6 +68,7 @@ export function RemovableChip({
         }
       >
         {label ? <span className="max-w-28 shrink-0 truncate">{label}</span> : null}
+        {icon}
         <span className="min-w-0 truncate font-medium">{children}</span>
         {onRemove ? (
           <button

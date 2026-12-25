@@ -15,6 +15,7 @@
  * workspace's content before and after, so a removal that leaves something behind or touches the
  * workspace's own content fails.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -28,6 +29,7 @@ import {
   SAMPLE_PROJECTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -55,10 +57,10 @@ import {
   sampleButton,
   storedObjectKeys,
   waitForGuidelines,
-  waitForToast,
   type WorkspaceContent,
 } from "../helpers/sample-data-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = sampleWorkspaceSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -219,8 +221,8 @@ describe("sample data", () => {
         const winner = pages[statuses.indexOf(201)]!;
         const loser = pages[statuses.indexOf(409)]!;
         // The server writes this text.
-        await waitForToast(loser, "Sample data is already loaded in this workspace.");
-        await waitForToast(winner, uiText(messages.loadedToast));
+        await expectFailure(loser, "Sample data is already loaded in this workspace.");
+        await waitForDone(winner, doneMarkMessages.added);
         await waitForGuidelines(organizationId);
         const loaded = await readWorkspaceContent(organizationId);
         expectOneSampleSet(addedContent(before, loaded));
@@ -261,7 +263,7 @@ describe("sample data", () => {
       );
       const retry = await openRemoveDialog(page);
       await retry.confirm.click();
-      await waitForToast(page, uiText(messages.removeFailed));
+      await expectFailure(page, uiText(messages.removeFailed));
       expect(await readWorkspaceContent(organizationId)).toEqual(loaded);
       await page.unroute(guidelines);
 

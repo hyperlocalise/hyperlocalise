@@ -16,6 +16,8 @@
  * translates the texts inside campaigns and Canvases. Braze is docker/braze-mock-e2e, at its real
  * address.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -210,9 +212,7 @@ describe("Braze emails", () => {
       });
       await setBrazeMode(key, "normal");
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast), { exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       await openNewAutomation(page, project);
       await page

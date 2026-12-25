@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import { runCustomQaChecks, validateScanSegment } from "./scan-segment-validation";
 
 const { runCustomChecks, validateSegment } = vi.hoisted(() => ({

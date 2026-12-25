@@ -61,44 +61,24 @@ export const figmaConnectionPanelMessages = defineMessages({
     id: "+hYvvi6oXu",
     description: "Cancel adding Figma connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "q8XoGsQB0C",
-    description: "Delete Figma connection button",
-  },
   regenerate: {
     defaultMessage: "Regenerate token",
     id: "h4LTn78oL0",
     description: "Regenerate Figma connection token button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load Figma connections.",
-    id: "PqA9E3tXEb",
+    defaultMessage: "Couldn't load Figma connections.",
+    id: "kfJeBfoh4z",
     description: "Error when Figma connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Figma connection.",
-    id: "iaKQFI88/f",
+    defaultMessage: "Couldn't save the Figma connection.",
+    id: "bONKkEGUt2",
     description: "Error when Figma connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Figma connection saved.",
-    id: "u/fBB4HZhM",
-    description: "Toast when Figma connection is saved",
-  },
-  deleteFailed: {
-    defaultMessage: "Failed to delete Figma connection.",
-    id: "zIdwJ1idG9",
-    description: "Error when Figma connection delete fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Figma connection deleted.",
-    id: "FamtHptssa",
-    description: "Toast when Figma connection is deleted",
-  },
   regenerateFailed: {
-    defaultMessage: "Failed to regenerate the Figma connection token.",
-    id: "GbD3NV3O9z",
+    defaultMessage: "Couldn't regenerate the Figma connection token.",
+    id: "tCIJpBgSFA",
     description: "Error when Figma token regeneration fails",
   },
   tokenDialogTitle: {
@@ -162,14 +142,9 @@ export const figmaConnectionPanelMessages = defineMessages({
     id: "BicOZ7c8PB",
     description: "Authorize the pending Figma app claim",
   },
-  authorizeSucceeded: {
-    defaultMessage: "Figma app authorized. Return to Figma to finish connecting.",
-    id: "JQZCOawuKC",
-    description: "Toast when a Figma claim is authorized",
-  },
   authorizeFailed: {
-    defaultMessage: "Failed to authorize the Figma app.",
-    id: "py0C/2fMk8",
+    defaultMessage: "Couldn't authorize the Figma app.",
+    id: "RUMXnHVmL4",
     description: "Error when Figma claim authorization fails",
   },
   claimPageTitle: {
@@ -186,5 +161,17 @@ export const figmaConnectionPanelMessages = defineMessages({
     defaultMessage: "This Figma connect request is missing or expired.",
     id: "UwAnfXP81g",
     description: "Error when a Figma claim id is missing",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Designers who signed in from Figma with it are signed out. Files and jobs that are already here stay.",
+    id: "2pTmvOWCLO",
+    description: "What happens after a Figma connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage:
+      "To connect again, create a new connection. Designers then need to sign in again.",
+    id: "0ltg7FvhBn",
+    description: "What people need to connect Figma again, in the question before it is removed",
   },
 });

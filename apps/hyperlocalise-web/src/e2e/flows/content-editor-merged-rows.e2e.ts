@@ -14,17 +14,19 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -125,10 +127,7 @@ async function confirmMerging(page: Page, answer: "confirmEnable" | "confirmDisa
     .getByRole("alertdialog")
     .getByRole("button", { name: uiText(behaviorMessages[answer]), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */
@@ -169,7 +168,7 @@ function wordingButton(wording: Locator, label: "saveDraft" | "applyToAll") {
 function characterMeter(row: Locator, count: number, maxLength: number) {
   // The count and its bar have the same label.
   return row
-    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .getByLabel(uiText(characterMeterMessages.characterCountAria, { count, maxLength }))
     .first();
 }
 
@@ -223,7 +222,7 @@ describe("merged rows", () => {
 
       const filters = await openFileSetting(page, project, sourcePath, "importFilters");
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("internal.**");
       await saveFileSetting(filters, "importFilters");
       await waitForStrings([...kept, ...nearlyTheSame]);

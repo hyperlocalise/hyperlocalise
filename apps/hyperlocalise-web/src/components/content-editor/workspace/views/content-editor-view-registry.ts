@@ -34,7 +34,7 @@ import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
 
 import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
-import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 import { contentEditorViewTitleMessages as titles } from "./content-editor-view-registry.messages";
 
 /** Every panel the content editor can show. Details tool ids match the Details section ids. */

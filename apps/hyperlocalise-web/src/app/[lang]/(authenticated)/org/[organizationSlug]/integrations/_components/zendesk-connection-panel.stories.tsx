@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { createZendeskMswHandlers } from "./cms-msw-handlers";
 import { zendeskBrandConnectionFixture, zendeskConnectionFixture } from "./cms.fixture";
@@ -80,5 +80,17 @@ export const ReadOnly: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "Disconnect Acme Help" })).toBeDisabled(),
     );
+  },
+};
+
+/** Asks first, because the key must be entered again. */
+export const Disconnect: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Acme Help" }));
+    const question = await screen.findByRole("alertdialog", { name: "Disconnect Acme Help?" });
+    await expect(
+      within(question).getByRole("button", { name: "Disconnect Zendesk" }),
+    ).toBeEnabled();
   },
 };

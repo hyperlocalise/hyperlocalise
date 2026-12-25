@@ -23,7 +23,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { StatusDot } from "@/components/ui/status-dot";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -62,11 +62,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { localeBadgeCode } from "@/lib/projects/locale-progress/project-locale-progress";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { LanguageFlag } from "@/components/ui/language";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
@@ -140,20 +139,21 @@ function actionLabel(action: LanguageRowAction, mode: LanguagesMode, intl: IntlS
   }
 }
 
-function statusTone(status: LanguageStatus) {
+function languageStatusKind(status: LanguageStatus): StatusKind {
   switch (status.kind) {
     case "failed":
-      return { dot: "destructive" as const, text: "critical" as const };
-    case "retry-queued":
+      return "failed";
     case "translating":
+      return "running";
     case "review-job":
     case "needs-review":
-      return { dot: "primary" as const, text: "info" as const };
+      return "waiting";
     case "approved":
-      return { dot: "success" as const, text: "positive" as const };
+      return "done";
+    case "retry-queued":
     case "not-started":
     case "words-left":
-      return { dot: "neutral" as const, text: "subtle" as const };
+      return "queued";
     default:
       return assertNever(status);
   }
@@ -203,25 +203,6 @@ function filterLabel(filter: LanguageStatusFilter, intl: IntlShape) {
     default:
       return assertNever(filter);
   }
-}
-
-export function LocaleFlag({ locale }: { locale: string }) {
-  const flag = getLocaleFlagEmoji(locale);
-  if (flag) {
-    return (
-      <span aria-hidden className="inline-flex w-5 shrink-0 justify-center text-base leading-none">
-        {flag}
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
-    >
-      {localeBadgeCode(locale)}
-    </span>
-  );
 }
 
 /** Approved in green, translated-but-unapproved in blue, on one track. */
@@ -329,6 +310,7 @@ function LanguageRow({
   onToggleExpanded,
   onAction,
   details,
+  flash,
   selecting,
 }: {
   model: LanguageRowModel;
@@ -337,11 +319,11 @@ function LanguageRow({
   onToggleExpanded: () => void;
   onAction: (action: LanguageRowAction) => void;
   details: ReactNode;
+  flash: boolean;
   selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
   const { row, status } = model;
-  const tone = statusTone(status);
   const action = languageRowAction(status, row.locale, mode);
   const checked = selecting?.selected.has(row.locale) ?? false;
   const canExpand = Boolean(details) && !selecting;
@@ -350,6 +332,7 @@ function LanguageRow({
     <>
       <TableRow
         selected={checked}
+        flash={flash}
         onClick={
           canExpand
             ? (event) => {
@@ -371,7 +354,7 @@ function LanguageRow({
         ) : null}
         <TableRowHeader>
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-            <LocaleFlag locale={row.locale} />
+            <LanguageFlag locale={row.locale} />
             {canExpand ? (
               <button
                 type="button"
@@ -408,10 +391,9 @@ function LanguageRow({
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </TableCell>
         <TableCell overflow="nowrap">
-          <Row tagName="span" spacing="1u" alignY="center" width="auto" textTone={tone.text}>
-            <StatusDot tone={tone.dot} size="small" />
+          <StatusBadge status={languageStatusKind(status)}>
             {languageStatusLabel(status, mode, intl)}
-          </Row>
+          </StatusBadge>
         </TableCell>
         <TableCell align="end">
           <button
@@ -445,11 +427,10 @@ function MobileLanguageRow({
   selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
-  const tone = statusTone(model.status);
   const checked = selecting?.selected.has(model.row.locale) ?? false;
   const body = (
     <>
-      <LocaleFlag locale={model.row.locale} />
+      <LanguageFlag locale={model.row.locale} />
       <Box
         tagName="span"
         display="flex"
@@ -462,9 +443,9 @@ function MobileLanguageRow({
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
-          <Text tagName="span" size="xsmall" weight="medium" flexSize="fixed" tone={tone.text}>
+          <StatusBadge status={languageStatusKind(model.status)} size="xs">
             {languageStatusLabel(model.status, mode, intl)}
-          </Text>
+          </StatusBadge>
         </Row>
         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
@@ -624,6 +605,8 @@ export type ProjectOverviewLanguagesProps = {
   onOpenLanguage: (row: ProjectLocaleProgressRow) => void;
   /** Detail shown when a desktop row is expanded; null keeps rows closed. */
   renderDetails?: (model: LanguageRowModel, collapse: () => void) => ReactNode;
+  /** Flashes the rows whose translation just started. */
+  isJustStarted?: (locale: string) => boolean;
   /** When set, rows show checkboxes and the header turns into a selection bar. */
   selection?: {
     selected: ReadonlySet<string>;
@@ -648,6 +631,7 @@ export function ProjectOverviewLanguages({
   onOpenLanguage,
   renderDetails,
   selection,
+  isJustStarted,
 }: ProjectOverviewLanguagesProps) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
@@ -906,6 +890,7 @@ export function ProjectOverviewLanguages({
                         )
                       }
                       onAction={onAction}
+                      flash={isJustStarted?.(model.row.locale) ?? false}
                       details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
                       selecting={selecting}
                     />

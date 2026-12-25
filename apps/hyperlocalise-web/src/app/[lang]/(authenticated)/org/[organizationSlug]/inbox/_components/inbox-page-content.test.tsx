@@ -24,14 +24,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { InboxApi } from "./inbox-api";
 import { InboxPageContent } from "./inbox-page-content";
-import type { InboxIssueNotification, InboxNotificationsApi } from "./inbox-notifications-api";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+import type { InboxNotificationsApi } from "./inbox-notifications-api";
+import { issueNotificationsFixture } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 import {
   conversationsFixture,
   createConversation,
   currentUserFixture,
-  issueNotificationsFixture,
   messagesFixture,
-} from "./inbox.fixture";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
 
 const firstConversation = conversationsFixture[0]!;
 const secondConversation = conversationsFixture[1]!;
@@ -104,8 +105,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./reply-composer", () => ({
-  ReplyComposer: ({
+vi.mock("./workspace-reply-composer", () => ({
+  WorkspaceReplyComposer: ({
     disabled,
     draft,
     onDraftChange,
@@ -122,7 +123,11 @@ vi.mock("./reply-composer", () => ({
         value={draft ?? ""}
         onChange={(event) => onDraftChange?.(event.currentTarget.value)}
       />
-      <button disabled={disabled} onClick={() => void onSend("Follow-up reply", [])} type="button">
+      <button
+        disabled={disabled}
+        onClick={() => void Promise.resolve(onSend("Follow-up reply", [])).catch(() => {})}
+        type="button"
+      >
         Send reply
       </button>
     </>
@@ -225,6 +230,20 @@ describe("InboxPageContent item switching", () => {
     ).toHaveLength(1);
 
     resolveSecondMessages?.([]);
+  });
+
+  it("says above the message box that a message was not sent, only in its own chat", async () => {
+    const user = userEvent.setup();
+    renderInbox({
+      ...createInboxApi(async () => messagesFixture),
+      sendMessage: vi.fn().mockRejectedValue(new Error("offline")),
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Send reply" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't send your message");
+
+    await user.click(screen.getByRole("link", { name: /Email: Q3 release notes/ }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 
   it("opens an assigned issue in the issue pane instead of the chat pane", async () => {
@@ -682,7 +701,7 @@ describe("InboxPageContent item switching", () => {
       },
     );
 
-    expect(await screen.findByText("Could not load this notification.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this notification.")).toBeInTheDocument();
     expect(screen.queryByText("Notification not found")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -700,7 +719,7 @@ describe("InboxPageContent item switching", () => {
 
     renderInbox(createInboxApi(async () => messagesFixture, getConversation));
 
-    expect(await screen.findByText("Could not load this chat.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this chat.")).toBeInTheDocument();
     expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 

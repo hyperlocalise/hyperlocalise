@@ -28,6 +28,11 @@
       "title": "Learn what a market searches for",
       "steps": [
         {
+          "id": "connect.seo.overview",
+          "title": "See which keywords and pages bring visitors in a market",
+          "who": "Manager"
+        },
+        {
           "id": "connect.seo.keywords",
           "title": "Research keywords for a market",
           "who": "Manager"

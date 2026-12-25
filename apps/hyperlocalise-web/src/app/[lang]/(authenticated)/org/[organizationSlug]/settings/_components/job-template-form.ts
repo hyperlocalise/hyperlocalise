@@ -27,8 +27,8 @@ import type {
 
 /** As `MAX_JOB_TEMPLATE_STEPS` in `job-template-types.ts`, which is a server module. */
 export const MAX_JOB_TEMPLATE_FORM_STEPS = 10;
-const MAX_DUE_IN_HOURS = 24 * 365;
-const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
+export const MAX_DUE_IN_HOURS = 24 * 365;
+export const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
 const MAX_NAME_LENGTH = 120;
 const MAX_TITLE_LENGTH = 120;
 

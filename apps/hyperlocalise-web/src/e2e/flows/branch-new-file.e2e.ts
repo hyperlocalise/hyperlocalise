@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -114,7 +114,7 @@ describe("bringing a new file to the other branch", () => {
           changed: 0,
           conflicted: 0,
         });
-        await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+        await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       } else {
         await syncBranch(page, project, BRANCH);
       }

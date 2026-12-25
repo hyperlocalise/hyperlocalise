@@ -97,17 +97,21 @@ export const Features: Story = {
         named("WorkspaceIcon", "Workspace"),
         named("MembersIcon", "Members"),
         named("TeamsIcon", "Teams"),
+        named("PersonIcon", "A person, where there is no avatar"),
+        named("ImportIcon", "Import"),
         named("IntegrationsIcon", "Integrations"),
         named("ActivityIcon", "Activity logs"),
         named("CommentIcon", "Comment"),
         named("ChatIcon", "Chat with an agent"),
+        named("AwayIcon", "Away, not working on these days"),
+        named("HasTimeIcon", "Has time for more work"),
         { icon: UnicornIcon, name: "UnicornIcon", meaning: "Work done by an agent" },
       ]}
     />
   ),
 };
 
-/** The job board sets the icon of a status. Colour comes from the place that shows it. */
+/** The circle fills as work moves on. `StatusBadge` and `StatusMark` add the color. */
 export const Statuses: Story = {
   render: () => (
     <IconList
@@ -117,7 +121,7 @@ export const Statuses: Story = {
         named("NeedsReviewIcon", "Needs review"),
         named("DoneIcon", "Done"),
         named("FailedIcon", "Failed"),
-        named("CancelledIcon", "Cancelled"),
+        named("CancelledIcon", "Cancelled, skipped or off"),
         named("OverdueIcon", "Overdue"),
         named("UrgentIcon", "Urgent"),
         named("ProblemIcon", "A problem to fix"),

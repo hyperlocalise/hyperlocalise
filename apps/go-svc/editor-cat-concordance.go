@@ -85,9 +85,10 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 	for i, match := range memoryMatches {
 		suggested[i] = match.ID
 	}
-	memorySuggestions.Add(r.Context(), api.Pool, strings.Join([]string{
-		actor.UserID, project.ID, targetLocale, memoryinterchange.ContextKey(body.Key, body.Context), normalizeMemorySourceText(sourceText),
-	}, "\x00"), suggested)
+	memorySuggestions.Add(r.Context(), api.Pool, memorySuggestionViewer{
+		UserID: actor.UserID, ProjectID: project.ID, TargetLocale: targetLocale,
+		Key: body.Key, Context: body.Context, SourceText: sourceText,
+	}.id(), suggested)
 	for i, match := range memoryMatches {
 		if adapted, ok := memoryadapt.Adapt(sourceText, match.SourceText, match.TargetText); ok {
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
@@ -311,6 +312,8 @@ func (api *editorCatAPI) listActivityLogs(r *http.Request, actor editorCatActor,
 		"string_segment_status_changed",
 		"string_segment_hidden",
 		"string_segment_unhidden",
+		"string_segment_source_approved",
+		"string_segment_source_review_requested",
 		"string_segment_locked",
 		"string_segment_unlocked",
 		"string_segment_commented",

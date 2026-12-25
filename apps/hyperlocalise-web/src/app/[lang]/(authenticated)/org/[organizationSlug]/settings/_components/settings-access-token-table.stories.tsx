@@ -67,7 +67,6 @@ const meta = {
     revokedLabel: "Revoked",
     revokeLabel: "Revoke",
     onRevoke: fn(),
-    revokePending: false,
   },
 } satisfies Meta<typeof SettingsAccessTokenTable>;
 
@@ -91,16 +90,6 @@ export const ReadOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("button", { name: "Revoke" })).not.toBeInTheDocument();
-  },
-};
-
-export const RevokePending: Story = {
-  args: { revokePending: true },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    for (const button of canvas.getAllByRole("button", { name: "Revoke" })) {
-      await expect(button).toBeDisabled();
-    }
   },
 };
 

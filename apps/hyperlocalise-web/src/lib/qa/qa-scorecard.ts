@@ -12,20 +12,25 @@
  */
 import { serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
 
-import { MQM_SEVERITY_WEIGHTS, mqmDimensions, mqmSeverities } from "./mqm";
+import type { QaExportFormat } from "@/packages/qa/reviewing-findings/qa-export-menu";
+import {
+  MQM_SEVERITY_WEIGHTS,
+  mqmDimensions,
+  mqmSeverities,
+} from "@/packages/qa/setting-checks/mqm";
 import type {
   ProjectQaFinding,
-  ProjectQaReport,
   WorkspaceQaFinding,
+} from "@/packages/qa/reviewing-findings/qa-finding";
+import type {
+  ProjectQaReport,
   WorkspaceQaReportRow,
-} from "./qa-report-client";
+} from "@/packages/qa/following-scans/qa-report";
 
 /** Findings one scorecard or workspace export reads at most; the file says when it stops early. */
 export const QA_SCORECARD_MAX_FINDINGS = 20_000;
 /** Findings an export asks for at a time: the most go-svc returns, `qaFindingsMaxLimit`. */
 export const QA_EXPORT_PAGE_SIZE = 1_000;
-
-export type QaExportFormat = "csv" | "xlsx";
 
 export const QA_EXPORT_CSV_CONTENT_TYPE = "text/csv;charset=utf-8";
 export const QA_EXPORT_XLSX_CONTENT_TYPE =

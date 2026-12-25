@@ -13,9 +13,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaWorkspaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/qa/qa-workspace.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -97,8 +99,13 @@ describe("scheduled QA scans", () => {
       const outsider = await add("developer", "Outsider");
       await moveToTeam(outsider.userId, await createTeam(project.organizationId, "Other team"));
 
-      await changeQaSettings(page, project, "tabSchedule", async (dialog) => {
-        await dialog.getByRole("switch", { name: uiText(qaProjectMessages.schedule) }).click();
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await dialog
+          .getByRole("combobox", { name: uiText(qaSettingsDialogMessages.scanLabel), exact: true })
+          .click();
+        await page
+          .getByRole("option", { name: uiText(qaSettingsDialogMessages.scanDaily), exact: true })
+          .click();
       });
       const [settings] = await db
         .select({ cadence: schema.projects.qaScanCadence })
@@ -166,10 +173,10 @@ describe("scheduled QA scans", () => {
       await openProjectQa(page, project);
       const alert = page
         .getByRole("alert")
-        .filter({ has: page.getByRole("heading", { name: uiText(qaMessages.scanFailed) }) });
+        .filter({ has: page.getByRole("heading", { name: uiText(qaScanMessages.scanFailed) }) });
       await alert.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await alert.getByText(uiText(qaMessages.failureStale), { exact: true }).waitFor();
-      await alert.getByText(uiText(qaMessages.failedNoResults), { exact: true }).waitFor();
+      await alert.getByText(uiText(qaScanMessages.failureStale), { exact: true }).waitFor();
+      await alert.getByText(uiText(qaScanMessages.failedNoResults), { exact: true }).waitFor();
       await waitForSettledPage(page);
       expect(await page.getByText(uiText(qaMessages.clean), { exact: true }).count()).toBe(0);
 

@@ -162,7 +162,10 @@ export async function tabTo(page: Page, target: Locator, presses = 80) {
 export async function expectFocusReturns(page: Page, trigger: Locator, title: string) {
   await trigger.focus();
   await page.keyboard.press("Enter");
-  await expectDialogReturnsFocus(page, page.getByRole("dialog", { name: title }), trigger);
+  const dialog = page
+    .getByRole("dialog", { name: title })
+    .or(page.getByRole("alertdialog", { name: title }));
+  await expectDialogReturnsFocus(page, dialog, trigger);
 }
 
 /** The same for a dialog that is opening: closing it gives focus back to `trigger`. */

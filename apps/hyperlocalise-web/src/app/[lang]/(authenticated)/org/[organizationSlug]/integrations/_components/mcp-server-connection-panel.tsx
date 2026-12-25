@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { TrashIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -44,6 +46,8 @@ import type {
   McpServerTransport,
 } from "@/lib/mcp-server-connections/types";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { McpServerAllowedTools } from "./mcp-server-allowed-tools";
 import { mcpServerConnectionPanelMessages } from "./mcp-server-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
@@ -122,8 +126,11 @@ export function McpServerConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useMcpServerConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<McpServerConnectionForm>(emptyForm);
@@ -131,6 +138,7 @@ export function McpServerConnectionPanel({
   const [addedConnectionId, setAddedConnectionId] = useState<string | null>(null);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: McpServerConnectionForm) => {
       const headersResult = parseHeadersJson(payload.headersJson);
       if (!headersResult.ok) {
@@ -162,20 +170,21 @@ export function McpServerConnectionPanel({
       return response.json();
     },
     onSuccess: async ({ mcpServerConnection }) => {
-      toast.success(intl.formatMessage(mcpServerConnectionPanelMessages.saveSucceeded));
       setAddedConnectionId(mcpServerConnection.id);
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.added), mcpServerConnection.id);
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["mcp-server-connections"][
         ":connectionId"
@@ -183,17 +192,15 @@ export function McpServerConnectionPanel({
         param: { organizationSlug, connectionId },
       });
       if (!response.ok) {
-        throw new Error(intl.formatMessage(mcpServerConnectionPanelMessages.deleteFailed));
+        throw new Error("");
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(mcpServerConnectionPanelMessages.deleteSucceeded));
+      setDisconnecting(null);
       await queryClient.invalidateQueries({
         queryKey: ["mcp-server-connections", organizationSlug],
       });
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -216,7 +223,14 @@ export function McpServerConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={intl.formatMessage(mcpServerConnectionPanelMessages.rowName)}
-      description={intl.formatMessage(mcpServerConnectionPanelMessages.rowDescription)}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(mcpServerConnectionPanelMessages.fetchFailed)
+          : intl.formatMessage(mcpServerConnectionPanelMessages.rowDescription)
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<CodeIcon className="size-5" />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -232,6 +246,7 @@ export function McpServerConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 alignY="start"
                 alignX="spaceBetween"
@@ -248,6 +263,7 @@ export function McpServerConnectionPanel({
                     </Text>
                     <Badge variant="outline">{connection.transport.toUpperCase()}</Badge>
                     <Badge variant="outline">{connection.authKind}</Badge>
+                    {done.markAt(connection.id)}
                   </Row>
                   <Text lineClamp={1} size="xsmall" tone="subtle">
                     {connection.serverUrl}
@@ -273,10 +289,14 @@ export function McpServerConnectionPanel({
                   size="icon-sm"
                   variant="ghost"
                   disabled={disabled || deleteMutation.isPending}
-                  aria-label={intl.formatMessage(mcpServerConnectionPanelMessages.delete)}
-                  onClick={() => deleteMutation.mutate(connection.id)}
+                  aria-label={intl.formatMessage(disconnectMessages.label, {
+                    name: connection.displayName,
+                  })}
+                  onClick={() =>
+                    setDisconnecting({ id: connection.id, name: connection.displayName })
+                  }
                 >
-                  <TrashIcon />
+                  <LinkBreakIcon />
                 </Button>
               </Box>
             ))}
@@ -458,6 +478,21 @@ export function McpServerConnectionPanel({
           </Box>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="MCP server"
+        description={<FormattedMessage {...mcpServerConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...mcpServerConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

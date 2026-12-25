@@ -13,7 +13,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { findMustFixViolations, serverMustFixCheckTypes } from "./qa-must-fix-check";
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 const row = {
   sourceText: "Hello {name}",

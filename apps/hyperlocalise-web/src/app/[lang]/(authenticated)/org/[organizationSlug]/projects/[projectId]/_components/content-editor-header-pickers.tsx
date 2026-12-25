@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useEffect, useMemo, useState } from "react";
-import { FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
+import { FilesIcon, FolderOpenIcon, StackIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type {
@@ -40,38 +41,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageFlag } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
-import { ProjectFilesTree } from "../files/_components/project-files-tree";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
 import { RepositoryProviderIcon } from "../../../_components/repository-provider-icon";
 import { ALL_CONTENT_EDITOR_REPOSITORIES } from "../jobs/[jobId]/strings/_components/select-job-content-editor-repository";
 import { contentEditorHeaderPickersMessages } from "./content-editor-header-pickers.messages";
-
-function FilePickerIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2"
-      className={className}
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <path d="M8 13h8" />
-      <path d="M8 17h5" />
-    </svg>
-  );
-}
 
 function LocaleIcon({ className }: { className?: string }) {
   return (
@@ -199,7 +180,11 @@ export function ContentEditorFileTreePicker({
             />
           }
         >
-          <FilePickerIcon className="size-4 text-muted-foreground" />
+          {allFilesSelected || !selectedSourcePath ? (
+            <FilesIcon className="size-4 text-muted-foreground" />
+          ) : (
+            <FileKindIcon path={selectedSourcePath} size="small" />
+          )}
           <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
             {triggerLabel}
           </Text>
@@ -308,7 +293,6 @@ export function ContentEditorLocaleSelect({
         locale,
         label: formatLocaleDisplayName(intl, locale),
         searchValue: formatLocaleOptionLabel(intl, locale),
-        flag: getLocaleFlagEmoji(locale),
       })),
     [intl, targetLocales],
   );
@@ -331,7 +315,13 @@ export function ContentEditorLocaleSelect({
     >
       <SelectTrigger
         size="sm"
-        leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
+        leading={
+          selectedTargetLocale ? (
+            <LanguageFlag locale={selectedTargetLocale} />
+          ) : (
+            <LocaleIcon className="size-4 shrink-0 text-muted-foreground" />
+          )
+        }
         width="2xs"
         font="mono"
         textSize="xsmall"
@@ -353,7 +343,7 @@ export function ContentEditorLocaleSelect({
             key={option.locale}
             value={option.locale}
             label={option.label}
-            leading={<LocaleOptionFlag flag={option.flag} />}
+            leading={<LanguageFlag locale={option.locale} />}
             trailing={intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
               locale: option.locale,
             })}
@@ -370,19 +360,7 @@ type ContentEditorLocaleOption = {
   locale: string;
   label: string;
   searchValue: string;
-  flag: string | null;
 };
-
-function LocaleOptionFlag({ flag }: { flag: string | null }) {
-  if (!flag) {
-    return <LocaleIcon className="size-4 shrink-0 text-muted-foreground" />;
-  }
-  return (
-    <span aria-hidden="true" className="w-4 shrink-0 text-center text-sm leading-none">
-      {flag}
-    </span>
-  );
-}
 
 function parseRepositorySelectValue(value: string) {
   const separator = value.indexOf(":");

@@ -19,8 +19,6 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { distributionDeliveryMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-delivery.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OtaManifestSnapshot } from "@/lib/database/schema/ota";
 
@@ -45,7 +43,10 @@ import {
   RELEASE_TIMEOUT_MS,
   type ReleasesFixture,
 } from "../helpers/releases-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { distributionDeliveryMessages as messages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
 
 const TEST_TIMEOUT = 150_000;
 /** What an app asks for. Without a rule it gets `es-ES`, the usual region of the same language. */
@@ -102,11 +103,12 @@ function openMapping(page: Page, project: ReleasesFixture, id: string) {
   return openReleases(page, project, { distribution: id, view: "mapping" });
 }
 
+/** Its header also says "Saved" or "Removed" after a change. */
 const mappingRow = (page: Page, alias: string) =>
   page
     .getByRole("region", { name: uiText(messages.openMapping), exact: true })
     .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name: alias, exact: true }) });
+    .filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${alias}`) }) });
 
 /** Fills in the dialog of a new or saved rule and presses Save. Nothing says it was accepted. */
 async function submitRule(page: Page, rule: { edits?: string; alias?: string; target?: Locale }) {
@@ -120,11 +122,10 @@ async function submitRule(page: Page, rule: { edits?: string; alias?: string; ta
     uiText(edits ? messages.editTitle : messages.addTitle),
   );
   if (alias) {
-    await dialog.getByLabel(uiText(messages.aliasLabel), { exact: true }).fill(alias);
+    await dialog.getByRole("textbox", { name: uiText(messages.aliasLabel) }).fill(alias);
   }
   if (target) {
-    await dialog.getByRole("combobox", { name: uiText(messages.targetLabel) }).click();
-    await page.getByRole("option", { name: target }).click();
+    await chooseProperty(dialog, uiText(messages.targetLabel), target);
   }
   await dialog.getByRole("button", { name: uiText(messages.save), exact: true }).click();
   return dialog;
@@ -206,13 +207,14 @@ describe("Over-the-air language mapping", () => {
       await expectAppGets(app, LATIN_AMERICA, "pt-BR");
 
       await openMapping(page, project, id);
-      const remove = await openDialog(
-        page,
-        page.getByRole("button", { name: uiText(messages.removeLabel, { alias: LATIN_AMERICA }) }),
-        uiText(messages.removeTitle, { alias: LATIN_AMERICA }),
-      );
-      await remove.getByRole("button", { name: uiText(messages.removeConfirm) }).click();
-      await remove.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
+      const button = (label: typeof messages.removeLabel | typeof messages.undoRemoveLabel) =>
+        page.getByRole("button", { name: uiText(label, { alias: LATIN_AMERICA }), exact: true });
+      // Undo gives the live rule back, so nothing waits for a release.
+      await button(messages.removeLabel).click();
+      await button(messages.undoRemoveLabel).click();
+      await rule.getByText(uiText(messages.statusLive), { exact: true }).waitFor();
+      await button(messages.removeLabel).click();
+      await button(messages.undoRemoveLabel).waitFor();
       await rule.getByText(uiText(messages.statusRemoved)).waitFor();
       await expectTester(page, LATIN_AMERICA, brazilian, closest);
       await expectAppGets(app, LATIN_AMERICA, "pt-BR");

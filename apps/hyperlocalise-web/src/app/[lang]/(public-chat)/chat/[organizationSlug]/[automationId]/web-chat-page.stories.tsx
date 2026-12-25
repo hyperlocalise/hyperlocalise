@@ -225,9 +225,7 @@ export const ImageUploadFails: Story = {
     await attachScreenshot(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
     const body = within(document.body);
-    await waitFor(() =>
-      expect(body.getByText("Unable to send that message right now.")).toBeVisible(),
-    );
+    await waitFor(() => expect(body.getByText("Couldn't send that message.")).toBeVisible());
   },
 };
 
@@ -253,7 +251,7 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await waitFor(
-      () => expect(canvas.getByText("Unable to load this conversation.")).toBeVisible(),
+      () => expect(canvas.getByText("Couldn't load this conversation.")).toBeVisible(),
       { timeout: 15_000 },
     );
   },

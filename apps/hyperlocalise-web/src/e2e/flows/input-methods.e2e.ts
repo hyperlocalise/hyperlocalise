@@ -19,14 +19,14 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorKeyContextEditorMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
+import { contentEditorKeyContextEditorMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 
 import { e2eBrowserName } from "../fixtures/browser-type";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -233,9 +233,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await ime.accept("日本語");
       expect(await rowText(row)).toBe("日本語");
       await row
-        .getByLabel(
-          uiText(contentEditorTargetEditorMessages.characterCountAria, { count: 3, maxLength: 3 }),
-        )
+        .getByLabel(uiText(characterMeterMessages.characterCountAria, { count: 3, maxLength: 3 }))
         .first()
         .waitFor({ timeout: UI_TIMEOUT });
 

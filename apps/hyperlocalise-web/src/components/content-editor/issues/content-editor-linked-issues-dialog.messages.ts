@@ -46,18 +46,18 @@ export const contentEditorLinkedIssuesDialogMessages = defineMessages({
     description: "Empty state when the string has no linked queries",
   },
   loadError: {
-    defaultMessage: "Linked queries could not be loaded.",
-    id: "8pQ21HfI3s",
+    defaultMessage: "Couldn't load linked queries.",
+    id: "JH0FLlWStF",
     description: "Error when fetching queries linked to a string fails",
   },
   linkFailed: {
-    defaultMessage: "Query could not be linked.",
-    id: "I0cuFjmafA",
+    defaultMessage: "Couldn't link the query.",
+    id: "qrDCgCyGig",
     description: "Toast when linking an existing query fails",
   },
   unlinkFailed: {
-    defaultMessage: "Query could not be unlinked.",
-    id: "Nc2Rh7BgjZ",
+    defaultMessage: "Couldn't unlink the query.",
+    id: "I50ABIoL53",
     description: "Toast when unlinking a query fails",
   },
   linked: {

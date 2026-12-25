@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
@@ -59,6 +60,7 @@ import {
   siSanity,
   siStoryblok,
   siZendesk,
+  siNotion,
   siWebflow,
   siGoogledrive,
 } from "simple-icons";
@@ -118,6 +120,12 @@ import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
 import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
+import type { ContentfulConnectionOption } from "@/packages/automations/choosing-triggers/contentful-content-types";
+import {
+  formatRepositoryOptionLabel,
+  selectedRepositoryLabel,
+  type GithubRepositoryOption,
+} from "@/packages/automations/choosing-triggers/github-repository";
 import { WorkspaceAutomationGoogleDriveSettings } from "./workspace-automation-google-drive-settings";
 import type { WorkspaceAutomationEditorTab } from "@/lib/navigation/workspace-automation-editor-tab";
 import { GITLAB_PIPES_SLUG } from "@/lib/gitlab/constants";
@@ -133,7 +141,7 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-crowdin";
 import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { getLocaleLabel } from "@/lib/i18n/locales";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import {
   WORKSPACE_AUTOMATION_MODELS,
   type WorkspaceAutomationRunRecord,
@@ -172,8 +180,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 
-import { RunHistoryTable } from "./workspace-automation-run-history";
-import type { ContentfulConnectionOption } from "./workspace-automation-contentful-trigger";
+import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
 import {
   AutomationAssistantLayout,
   AutomationAssistantOpenButton,
@@ -185,15 +192,10 @@ import {
   AUTOMATION_ICON_GLYPH_TONES,
   AutomationIconTile,
   type AutomationIconTone,
-} from "./automation-icon-tile";
+} from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
-import {
-  formatRepositoryOptionLabel,
-  selectedRepositoryLabel,
-  TriggerSettings,
-  type GithubRepositoryOption,
-} from "./workspace-automation-trigger-settings";
+import { TriggerSettings } from "./workspace-automation-trigger-settings";
 import { WorkspaceAutomationBrazeCampaignsSettings } from "./workspace-automation-braze-campaigns-settings";
 import { WorkspaceAutomationCustomerIoSettings } from "./workspace-automation-customer-io-settings";
 import { WorkspaceAutomationBrazeSettings } from "./workspace-automation-braze-settings";
@@ -206,9 +208,12 @@ import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webfl
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
+import { WorkspaceAutomationNotionSettings } from "./workspace-automation-notion-settings";
+import { NOTION_PIPES_SLUG } from "@/lib/notion/constants";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Language } from "@/components/ui/language";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
 
 const api = createApiClient();
@@ -669,6 +674,18 @@ function toolCount(form: WorkspaceAutomationFormState) {
     Number(form.ahrefsEnabled) +
     Number(form.intercomEnabled) +
     Number(form.sanityEnabled) +
+    Number(form.webflowEnabled) +
+    Number(form.storyblokEnabled) +
+    Number(form.zendeskEnabled) +
+    Number(form.notionEnabled) +
+    Number(form.googleDriveEnabled) +
+    Number(form.brazeEnabled) +
+    Number(form.brazeCampaignsEnabled) +
+    Number(form.customerIoEnabled) +
+    Number(form.loopsEnabled) +
+    Number(form.iterableEnabled) +
+    Number(form.hubspotEnabled) +
+    Number(form.mailchimpEnabled) +
     Number(form.webSearchEnabled)
   );
 }
@@ -777,7 +794,7 @@ function GithubRepositorySelect({
   return (
     <Box display="grid" spacing="1u">
       <Label htmlFor={triggerId} size="xsmall" tone="subtle">
-        <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
+        <FormattedMessage {...choosingTriggersMessages.repositoryLabel} />
       </Label>
       <Select
         value={form.githubInstallationRepositoryId || null}
@@ -1159,6 +1176,7 @@ function AddToolMenu({
   webflowConnected,
   storyblokConnected,
   zendeskConnected,
+  notionConnected,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -1191,6 +1209,7 @@ function AddToolMenu({
   webflowConnected: boolean;
   storyblokConnected: boolean;
   zendeskConnected: boolean;
+  notionConnected: boolean;
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -1306,7 +1325,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1346,7 +1365,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1381,7 +1400,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1412,7 +1431,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !gitlabConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1444,7 +1463,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !bitbucketConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1460,7 +1479,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !slackConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1500,7 +1519,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !contentfulConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1516,7 +1535,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !intercomConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1532,7 +1551,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !sanityConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1548,7 +1567,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !webflowConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1564,7 +1583,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !storyblokConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1580,7 +1599,23 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !zendeskConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
+                </DropdownMenuHint>
+              ) : null}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={form.notionEnabled || !notionConnected}
+              onClick={() => onChange({ ...form, notionEnabled: true })}
+            >
+              <AutomationToolMenuIcon icon={siNotion} />
+              <FormattedMessage {...workspaceAutomationFormMessages.syncNotionTitle} />
+              {form.notionEnabled ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
+                </DropdownMenuHint>
+              ) : !notionConnected ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1612,7 +1647,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !brazeConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeCampaignsEnabled ? (
                 <DropdownMenuHint>
@@ -1648,7 +1683,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !brazeConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ? (
                 <DropdownMenuHint>
@@ -1686,7 +1721,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !customerIoConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1727,7 +1762,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !iterableConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1768,7 +1803,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !loopsConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1809,7 +1844,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !hubspotConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1853,7 +1888,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !mailchimpConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.hubspotEnabled ||
                 form.brazeEnabled ||
@@ -1884,7 +1919,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !crowdinConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1987,7 +2022,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !mcpConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2003,7 +2038,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !semrushConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2019,7 +2054,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !zernioConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2035,7 +2070,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !ahrefsConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2091,10 +2126,6 @@ function AddToolMenu({
       </DropdownMenu>
     </Box>
   );
-}
-
-function formatLocalePill(locale: string) {
-  return `${getLocaleLabel(locale)} (${locale})`;
 }
 
 function ContentfulTargetLocalesPicker({
@@ -2157,7 +2188,7 @@ function ContentfulTargetLocalesPicker({
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
             >
-              {formatLocalePill(locale)}
+              <Language locale={locale} />
             </Button>
           );
         })}
@@ -2176,6 +2207,7 @@ const SKILL_INTEGRATION_LABELS: Record<WorkspaceAutomationSkillIntegration, Mess
   webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
   storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
   zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
+  notion: workspaceAutomationFormMessages.skillIntegrationNotion,
   google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
   braze: workspaceAutomationFormMessages.skillIntegrationBraze,
   customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
@@ -2228,6 +2260,8 @@ const SKILL_BRAND_ICONS: Partial<Record<WorkspaceAutomationSkillTool, SimpleIcon
   push_storyblok_translations: siStoryblok,
   import_zendesk_articles: siZendesk,
   push_zendesk_translations: siZendesk,
+  import_notion_pages: siNotion,
+  push_notion_translations: siNotion,
 };
 
 const SKILL_TOOL_ICONS: Partial<Record<WorkspaceAutomationSkillTool, Icon>> = {
@@ -2482,7 +2516,7 @@ function SuggestionChip({
           ? null
           : suggestion.kind === "skill"
             ? formatSkillConnectFirstHint(intl, suggestion.missingIntegrations)
-            : intl.formatMessage(workspaceAutomationFormMessages.connectFirstShortcut);
+            : intl.formatMessage(choosingTriggersMessages.connectFirstShortcut);
 
   return (
     <span
@@ -2598,6 +2632,7 @@ function ToolsSettings({
   webflowConnected,
   storyblokConnected,
   zendeskConnected,
+  notionConnected,
   webflowConnections,
   storyblokConnections,
   zendeskConnections,
@@ -2640,6 +2675,7 @@ function ToolsSettings({
   webflowConnected: boolean;
   storyblokConnected: boolean;
   zendeskConnected: boolean;
+  notionConnected: boolean;
   webflowConnections: WebflowConnectionSummary[];
   storyblokConnections: StoryblokConnectionSummary[];
   zendeskConnections: ZendeskConnectionSummary[];
@@ -3578,6 +3614,44 @@ function ToolsSettings({
           </EditorRow>
         ) : null}
 
+        {form.notionEnabled ? (
+          <EditorRow
+            icon={<AutomationToolMenuIcon icon={siNotion} />}
+            tone="external"
+            title={
+              <>
+                <Text tagName="span" size="inherit">
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncNotionTitle} />
+                </Text>
+                {!notionConnected ? (
+                  <Badge variant="secondary">
+                    <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
+                  </Badge>
+                ) : null}
+              </>
+            }
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncNotionDescription)}
+            action={
+              <DeleteToolButton
+                disabled={disabled}
+                requiredBySkills={skillTools.get("import_notion_pages")}
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncNotion)}
+                onClick={() => onChange({ ...form, notionEnabled: false })}
+              />
+            }
+          >
+            <WorkspaceAutomationNotionSettings
+              organizationSlug={organizationSlug}
+              form={form}
+              errors={errors}
+              notionConnected={notionConnected}
+              disabled={disabled}
+              onChange={onChange}
+            />
+            <FieldError size="xsmall">{errors.notion}</FieldError>
+          </EditorRow>
+        ) : null}
+
         {form.brazeEnabled ? (
           <EditorRow
             icon={<BrazeToolIcon />}
@@ -4386,6 +4460,7 @@ function ToolsSettings({
           webflowConnected={webflowConnected}
           storyblokConnected={storyblokConnected}
           zendeskConnected={zendeskConnected}
+          notionConnected={notionConnected}
           brazeConnected={brazeConnected}
           customerIoConnected={customerIoConnected}
           iterableConnected={iterableConnected}
@@ -4433,6 +4508,8 @@ function ToolsSettings({
 
 export function WorkspaceAutomationEditor({
   actions,
+  actionsFailure,
+  renderStartedRuns,
   assistantApi,
   assistantEnabled = false,
   assistantHasUnsavedChanges,
@@ -4458,6 +4535,10 @@ export function WorkspaceAutomationEditor({
   initialEditorTab,
 }: {
   actions?: ReactNode;
+  /** Says that one of the actions failed, under them. */
+  actionsFailure?: ReactNode;
+  /** The runs the actions started, under them. Gets a way to the run history while that is closed. */
+  renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
   /** The assistant's calls in place of the server's, for a story. */
   assistantApi?: AutomationAssistantApi;
   /** Offers the automation assistant beside the form. */
@@ -4495,6 +4576,7 @@ export function WorkspaceAutomationEditor({
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
   const intl = useIntl();
+  const ownerFailure = useFailureNotice();
   const [activeTab, setActiveTab] = useState<WorkspaceAutomationEditorTab>(
     initialEditorTab ?? "settings",
   );
@@ -4544,7 +4626,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub installation");
+        throw new Error("Couldn't load GitHub installation");
       }
       const body = await response.json();
       return body.installation as { githubInstallationId: string } | null;
@@ -4568,7 +4650,7 @@ export function WorkspaceAutomationEditor({
         query: {},
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub repositories");
+        throw new Error("Couldn't load GitHub repositories");
       }
       const body = await response.json();
       return body.repositories as GithubRepositoryOption[];
@@ -4583,7 +4665,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Slack settings");
+        throw new Error("Couldn't load Slack settings");
       }
       const body = await response.json();
       return body.slackAgent;
@@ -4597,7 +4679,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "resend");
         return pipe;
       } catch {
-        throw new Error("Failed to load Resend connection");
+        throw new Error("Couldn't load Resend connection");
       }
     },
   });
@@ -4609,7 +4691,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "sendgrid");
         return pipe;
       } catch {
-        throw new Error("Failed to load SendGrid connection");
+        throw new Error("Couldn't load SendGrid connection");
       }
     },
   });
@@ -4621,7 +4703,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Contentful connections");
+        throw new Error("Couldn't load Contentful connections");
       }
       const body = await response.json();
       return body.contentfulConnections as ContentfulConnectionOption[];
@@ -4653,7 +4735,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zendesk connections");
+        throw new Error("Couldn't load Zendesk connections");
       }
       const body = await response.json();
       return body.zendeskConnections;
@@ -4667,7 +4749,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load MCP server connections");
+        throw new Error("Couldn't load MCP server connections");
       }
       const body = await response.json();
       return body.mcpServerConnections as McpServerConnectionOption[];
@@ -4681,7 +4763,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Semrush connections");
+        throw new Error("Couldn't load Semrush connections");
       }
       const body = await response.json();
       return body.semrushConnections as SemrushConnectionOption[];
@@ -4695,7 +4777,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zernio connections");
+        throw new Error("Couldn't load Zernio connections");
       }
       const body = await response.json();
       return body.zernioConnections as ZernioConnectionOption[];
@@ -4709,7 +4791,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, BRAZE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Braze connection");
+        throw new Error("Couldn't load Braze connection");
       }
     },
   });
@@ -4721,7 +4803,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Customer.io connection");
+        throw new Error("Couldn't load Customer.io connection");
       }
     },
   });
@@ -4733,7 +4815,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, ITERABLE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Iterable connection");
+        throw new Error("Couldn't load Iterable connection");
       }
     },
   });
@@ -4745,7 +4827,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, LOOPS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Loops connection");
+        throw new Error("Couldn't load Loops connection");
       }
     },
   });
@@ -4757,7 +4839,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, HUBSPOT_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load HubSpot connection");
+        throw new Error("Couldn't load HubSpot connection");
       }
     },
   });
@@ -4769,7 +4851,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, MAILCHIMP_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Mailchimp connection");
+        throw new Error("Couldn't load Mailchimp connection");
       }
     },
   });
@@ -4781,7 +4863,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, INTERCOM_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Intercom connection");
+        throw new Error("Couldn't load Intercom connection");
       }
     },
   });
@@ -4793,7 +4875,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, SANITY_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Sanity connection");
+        throw new Error("Couldn't load Sanity connection");
       }
     },
   });
@@ -4805,7 +4887,19 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Google Drive connection");
+        throw new Error("Couldn't load Google Drive connection");
+      }
+    },
+  });
+
+  const notionPipesQuery = useQuery({
+    queryKey: ["pipes", organizationSlug, NOTION_PIPES_SLUG],
+    queryFn: async () => {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, NOTION_PIPES_SLUG);
+        return pipe;
+      } catch {
+        throw new Error("Couldn't load Notion connection");
       }
     },
   });
@@ -4817,7 +4911,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, AHREFS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Ahrefs connection");
+        throw new Error("Couldn't load Ahrefs connection");
       }
     },
   });
@@ -4829,7 +4923,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GITLAB_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load GitLab connection");
+        throw new Error("Couldn't load GitLab connection");
       }
     },
   });
@@ -4842,7 +4936,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitLab projects");
+        throw new Error("Couldn't load GitLab projects");
       }
       const body = await response.json();
       return body.projects as GitlabProjectOption[];
@@ -4881,6 +4975,7 @@ export function WorkspaceAutomationEditor({
   const storyblokConnected = storyblokConnections.length > 0;
   const zendeskConnections = zendeskConnectionsQuery.data ?? [];
   const zendeskConnected = zendeskConnections.length > 0;
+  const notionConnected = Boolean(notionPipesQuery.data?.connected);
   const mcpServerConnections = mcpServerConnectionsQuery.data ?? [];
   const semrushConnections = semrushConnectionsQuery.data ?? [];
   const zernioConnections = zernioConnectionsQuery.data ?? [];
@@ -4933,6 +5028,7 @@ export function WorkspaceAutomationEditor({
     webflow: webflowConnectionsQuery.isSuccess ? webflowConnected : undefined,
     storyblok: storyblokConnectionsQuery.isSuccess ? storyblokConnected : undefined,
     zendesk: zendeskConnectionsQuery.isSuccess ? zendeskConnected : undefined,
+    notion: notionPipesQuery.isSuccess ? notionConnected : undefined,
     google_drive: googleDrivePipesQuery.isSuccess ? googleDriveConnected : undefined,
     braze: brazePipesQuery.isSuccess ? brazeConnected : undefined,
     customer_io: customerIoPipesQuery.isSuccess ? customerIoConnected : undefined,
@@ -5013,6 +5109,7 @@ export function WorkspaceAutomationEditor({
     !webflowConnectionsQuery.isPending &&
     !storyblokConnectionsQuery.isPending &&
     !zendeskConnectionsQuery.isPending &&
+    !notionPipesQuery.isPending &&
     !brazePipesQuery.isPending &&
     !customerIoPipesQuery.isPending &&
     !iterablePipesQuery.isPending &&
@@ -5053,6 +5150,8 @@ export function WorkspaceAutomationEditor({
             </Box>
           ) : null}
         </Row>
+        {actionsFailure}
+        {renderStartedRuns?.(activeTab === "history" ? undefined : () => setActiveTab("history"))}
 
         <Row
           spacing="1.5u"
@@ -5092,6 +5191,7 @@ export function WorkspaceAutomationEditor({
                 authorUserId={authorUserId ?? null}
                 authorName={authorName}
                 disabled={disabled}
+                failure={ownerFailure}
               />
             </>
           ) : null}
@@ -5121,6 +5221,7 @@ export function WorkspaceAutomationEditor({
             })}
           </Text>
         </Row>
+        {ownerFailure.notice}
         <FieldError size="xsmall">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">
@@ -5238,6 +5339,7 @@ export function WorkspaceAutomationEditor({
             webflowConnections={webflowConnections}
             storyblokConnected={storyblokConnected}
             zendeskConnected={zendeskConnected}
+            notionConnected={notionConnected}
             storyblokConnections={storyblokConnections}
             zendeskConnections={zendeskConnections}
             brazeConnected={brazeConnected}

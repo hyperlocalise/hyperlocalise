@@ -13,12 +13,14 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { activityTabMessages } from "@/components/reports/activity-tab.messages";
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
-import { timeTabMessages } from "@/components/reports/time-tab.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { activityTabMessages } from "@/packages/reports/reading-reports/activity-tab.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
+import { timeTabMessages } from "@/packages/reports/reading-reports/time-tab.messages";
+import { logTimeDialogMessages } from "@/packages/reports/logging-time/log-time-dialog.messages";
 
 import {
   getE2ePage,
@@ -40,7 +42,7 @@ import { toggleFilter } from "../helpers/filter-menu";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { openJobPage } from "../helpers/job-page-fixture";
-import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -69,6 +71,7 @@ import {
   type ReportAnswer,
   type WordLine,
 } from "../helpers/reporting-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 /**
@@ -104,7 +107,7 @@ async function signInAgain(page: Page, identity: EmulatorIdentity) {
 
 /** The dates button. Its name goes on with the dates chosen. */
 function datesButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.dates)}`) });
+  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsFiltersMessages.dates)}`) });
 }
 
 /** One of go-svc's reports, read as this person. */
@@ -210,7 +213,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
-  // @journey report.words.match
+  // @journey report.words.match > dev.report
   it(
     "puts strings in their match bands, and shows the same numbers on the page, in the CSV and in the API",
     async () => {
@@ -285,16 +288,16 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       await openReport(page, shop.organizationSlug, "words");
       await expectWords([manualFrench, shopGerman, shopFrench], {});
 
-      await toggleFilter(page, uiText(reportsPageMessages.project), shop.projectName);
+      await toggleFilter(page, uiText(reportsFiltersMessages.project), shop.projectName);
       await expectWords([shopGerman, shopFrench], { projectId: shop.projectId });
 
-      await toggleFilter(page, uiText(reportsPageMessages.language), new RegExp(FRENCH));
+      await toggleFilter(page, uiText(reportsFiltersMessages.language), new RegExp(FRENCH));
       await expectWords([shopFrench], { projectId: shop.projectId, targetLocale: FRENCH });
 
       await datesButton(page).click();
       await page
         .getByRole("button", {
-          name: uiText(reportsPageMessages.presetLastDays, { days: 7 }),
+          name: uiText(reportsFiltersMessages.presetLastDays, { days: 7 }),
           exact: true,
         })
         .click();
@@ -338,7 +341,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
-  // @journey report.time
+  // @journey report.time > dev.report
   it(
     "shows logged time on the Time report and the task, and a translator only their own numbers",
     async () => {
@@ -368,20 +371,19 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       const dialog = await openDialog(
         page,
         page.getByRole("button", { name: uiText(timeTabMessages.logTime), exact: true }),
-        uiText(timeTabMessages.dialogTitle),
+        uiText(logTimeDialogMessages.dialogTitle),
       );
       await dialog
-        .getByRole("combobox", { name: uiText(reportsPageMessages.task), exact: true })
+        .getByRole("combobox", { name: uiText(reportsFiltersMessages.task), exact: true })
         .click();
       await page.getByRole("option").filter({ hasText: title }).click();
-      await chooseOption(
-        page,
-        dialog.getByRole("combobox", { name: uiText(timeTabMessages.languageColumn), exact: true }),
-        FRENCH,
-      );
-      await dialog.getByLabel(uiText(timeTabMessages.hours), { exact: true }).fill("1");
-      await dialog.getByLabel(uiText(timeTabMessages.minutes), { exact: true }).fill("30");
-      await dialog.getByRole("button", { name: uiText(timeTabMessages.save), exact: true }).click();
+      await chooseProperty(dialog, uiText(logTimeDialogMessages.languageColumn), FRENCH);
+      await dialog
+        .getByRole("textbox", { name: uiText(logTimeDialogMessages.time), exact: true })
+        .fill("1h 30m");
+      await dialog
+        .getByRole("button", { name: uiText(logTimeDialogMessages.save), exact: true })
+        .click();
       await dialog.waitFor({ state: "hidden", timeout: 30_000 });
       const logged = [{ task: title, locale: FRENCH, minutes: 90, people: 1 }];
       await expect.poll(() => readTimeTable(page), SHOWN).toEqual(logged);
@@ -434,7 +436,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       await page
         .getByRole("tab", { name: uiText(jobDetailTaskViewMessages.reportTab), exact: true })
         .click();
-      const duration = uiText(reportsPageMessages.duration, { hours: 1, minutes: 30 });
+      const duration = uiText(reportFormatMessages.duration, { hours: 1, minutes: 30 });
       const entry = page
         .getByRole("table", { name: uiText(taskReportMessages.timeLabel), exact: true })
         .getByRole("row")

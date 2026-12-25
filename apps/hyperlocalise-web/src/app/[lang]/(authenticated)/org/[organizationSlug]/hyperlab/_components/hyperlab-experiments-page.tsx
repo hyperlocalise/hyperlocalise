@@ -16,6 +16,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { allocationBarMessages } from "@/packages/hyperlab/splitting-traffic/allocation-bar.messages";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,11 +37,15 @@ import {
   EXPERIMENT_STATES,
   filterExperiments,
   type ExperimentListFilters,
-} from "./hyperlab-experiment-state";
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import { useHyperlabDistributionsQuery, useHyperlabExperimentsQuery } from "./hyperlab-queries";
-import { formatScheduleRange, rolloutToPercent } from "./hyperlab-schedule";
-import { EXPERIMENT_STATE_MESSAGES, HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import {
+  EXPERIMENT_STATE_MESSAGES,
+  HyperlabStatusBadge,
+} from "@/packages/hyperlab/running-experiments/status-badge";
 import {
   HyperlabEmptyState,
   HyperlabLoadError,
@@ -289,7 +294,7 @@ function ExperimentsTable({
                 : experiment.variants.map((variant) => variant.rolloutPercentage)
               )
                 .map((share) =>
-                  intl.formatMessage(experimentMessages.percent, {
+                  intl.formatMessage(allocationBarMessages.percent, {
                     value: rolloutToPercent(share),
                   }),
                 )

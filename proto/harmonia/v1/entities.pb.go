@@ -35,21 +35,25 @@ const (
 	EntityKind_ENTITY_KIND_SOURCE_IMPORT_STATUS EntityKind = 7
 	EntityKind_ENTITY_KIND_QUERY                EntityKind = 8
 	EntityKind_ENTITY_KIND_QUERY_REPLY          EntityKind = 9
+	EntityKind_ENTITY_KIND_GLOSSARY_CONCEPT     EntityKind = 10
+	EntityKind_ENTITY_KIND_LANGUAGE_RESOURCES   EntityKind = 11
 )
 
 // Enum value maps for EntityKind.
 var (
 	EntityKind_name = map[int32]string{
-		0: "ENTITY_KIND_UNSPECIFIED",
-		1: "ENTITY_KIND_TRANSLATION",
-		2: "ENTITY_KIND_KEY",
-		3: "ENTITY_KIND_COMMENT",
-		4: "ENTITY_KIND_SEGMENT_LOCK",
-		5: "ENTITY_KIND_JOB_STATUS",
-		6: "ENTITY_KIND_QA_SCAN_STATUS",
-		7: "ENTITY_KIND_SOURCE_IMPORT_STATUS",
-		8: "ENTITY_KIND_QUERY",
-		9: "ENTITY_KIND_QUERY_REPLY",
+		0:  "ENTITY_KIND_UNSPECIFIED",
+		1:  "ENTITY_KIND_TRANSLATION",
+		2:  "ENTITY_KIND_KEY",
+		3:  "ENTITY_KIND_COMMENT",
+		4:  "ENTITY_KIND_SEGMENT_LOCK",
+		5:  "ENTITY_KIND_JOB_STATUS",
+		6:  "ENTITY_KIND_QA_SCAN_STATUS",
+		7:  "ENTITY_KIND_SOURCE_IMPORT_STATUS",
+		8:  "ENTITY_KIND_QUERY",
+		9:  "ENTITY_KIND_QUERY_REPLY",
+		10: "ENTITY_KIND_GLOSSARY_CONCEPT",
+		11: "ENTITY_KIND_LANGUAGE_RESOURCES",
 	}
 	EntityKind_value = map[string]int32{
 		"ENTITY_KIND_UNSPECIFIED":          0,
@@ -62,6 +66,8 @@ var (
 		"ENTITY_KIND_SOURCE_IMPORT_STATUS": 7,
 		"ENTITY_KIND_QUERY":                8,
 		"ENTITY_KIND_QUERY_REPLY":          9,
+		"ENTITY_KIND_GLOSSARY_CONCEPT":     10,
+		"ENTITY_KIND_LANGUAGE_RESOURCES":   11,
 	}
 )
 
@@ -272,6 +278,8 @@ type Record struct {
 	//	*Record_SourceImportStatus
 	//	*Record_Query
 	//	*Record_QueryReply
+	//	*Record_GlossaryConcept
+	//	*Record_LanguageResources
 	Entity        isRecord_Entity `protobuf_oneof:"entity"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -395,6 +403,24 @@ func (x *Record) GetQueryReply() *QueryReply {
 	return nil
 }
 
+func (x *Record) GetGlossaryConcept() *GlossaryConcept {
+	if x != nil {
+		if x, ok := x.Entity.(*Record_GlossaryConcept); ok {
+			return x.GlossaryConcept
+		}
+	}
+	return nil
+}
+
+func (x *Record) GetLanguageResources() *LanguageResources {
+	if x != nil {
+		if x, ok := x.Entity.(*Record_LanguageResources); ok {
+			return x.LanguageResources
+		}
+	}
+	return nil
+}
+
 type isRecord_Entity interface {
 	isRecord_Entity()
 }
@@ -435,6 +461,14 @@ type Record_QueryReply struct {
 	QueryReply *QueryReply `protobuf:"bytes,9,opt,name=query_reply,json=queryReply,proto3,oneof"`
 }
 
+type Record_GlossaryConcept struct {
+	GlossaryConcept *GlossaryConcept `protobuf:"bytes,10,opt,name=glossary_concept,json=glossaryConcept,proto3,oneof"`
+}
+
+type Record_LanguageResources struct {
+	LanguageResources *LanguageResources `protobuf:"bytes,11,opt,name=language_resources,json=languageResources,proto3,oneof"`
+}
+
 func (*Record_Translation) isRecord_Entity() {}
 
 func (*Record_Key) isRecord_Entity() {}
@@ -452,6 +486,10 @@ func (*Record_SourceImportStatus) isRecord_Entity() {}
 func (*Record_Query) isRecord_Entity() {}
 
 func (*Record_QueryReply) isRecord_Entity() {}
+
+func (*Record_GlossaryConcept) isRecord_Entity() {}
+
+func (*Record_LanguageResources) isRecord_Entity() {}
 
 // Translation is a key's text in one target locale.
 type Translation struct {
@@ -616,9 +654,11 @@ type Key struct {
 	// Not a string to translate: the file no longer has it, or it only marks a callout block. It is
 	// here because it can come back with its translation, so lists and counts leave it out. A string
 	// someone hid by hand is hidden, not unlisted.
-	Unlisted      bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Unlisted bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
+	// The string waits for its source text to be approved and takes no translation until then.
+	SourceReviewPending bool `protobuf:"varint,21,opt,name=source_review_pending,json=sourceReviewPending,proto3" json:"source_review_pending,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Key) Reset() {
@@ -787,6 +827,13 @@ func (x *Key) GetUnusedPluralForm() bool {
 func (x *Key) GetUnlisted() bool {
 	if x != nil {
 		return x.Unlisted
+	}
+	return false
+}
+
+func (x *Key) GetSourceReviewPending() bool {
+	if x != nil {
+		return x.SourceReviewPending
 	}
 	return false
 }
@@ -1815,11 +1862,297 @@ func (x *QueryAgentAnswer) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// GlossaryConcept is one concept of a glossary that the project uses.
+type GlossaryConcept struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	GlossaryId string                 `protobuf:"bytes,2,opt,name=glossary_id,json=glossaryId,proto3" json:"glossary_id,omitempty"`
+	// The glossary's place among the project's glossaries. The lowest comes first.
+	Priority int32 `protobuf:"varint,3,opt,name=priority,proto3" json:"priority,omitempty"`
+	// The terms in the project's source language. Never empty.
+	Sources []*GlossarySourceTerm `protobuf:"bytes,4,rep,name=sources,proto3" json:"sources,omitempty"`
+	// The terms in the scope's locale. Empty when the concept is not translated.
+	Targets       []*GlossaryTargetTerm `protobuf:"bytes,5,rep,name=targets,proto3" json:"targets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GlossaryConcept) Reset() {
+	*x = GlossaryConcept{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GlossaryConcept) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GlossaryConcept) ProtoMessage() {}
+
+func (x *GlossaryConcept) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GlossaryConcept.ProtoReflect.Descriptor instead.
+func (*GlossaryConcept) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GlossaryConcept) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GlossaryConcept) GetGlossaryId() string {
+	if x != nil {
+		return x.GlossaryId
+	}
+	return ""
+}
+
+func (x *GlossaryConcept) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *GlossaryConcept) GetSources() []*GlossarySourceTerm {
+	if x != nil {
+		return x.Sources
+	}
+	return nil
+}
+
+func (x *GlossaryConcept) GetTargets() []*GlossaryTargetTerm {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
+type GlossarySourceTerm struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Term          string                 `protobuf:"bytes,2,opt,name=term,proto3" json:"term,omitempty"`
+	CaseSensitive bool                   `protobuf:"varint,3,opt,name=case_sensitive,json=caseSensitive,proto3" json:"case_sensitive,omitempty"`
+	// Without it only the term as written matches a text.
+	IncludeWordForms bool `protobuf:"varint,4,opt,name=include_word_forms,json=includeWordForms,proto3" json:"include_word_forms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GlossarySourceTerm) Reset() {
+	*x = GlossarySourceTerm{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GlossarySourceTerm) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GlossarySourceTerm) ProtoMessage() {}
+
+func (x *GlossarySourceTerm) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GlossarySourceTerm.ProtoReflect.Descriptor instead.
+func (*GlossarySourceTerm) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GlossarySourceTerm) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GlossarySourceTerm) GetTerm() string {
+	if x != nil {
+		return x.Term
+	}
+	return ""
+}
+
+func (x *GlossarySourceTerm) GetCaseSensitive() bool {
+	if x != nil {
+		return x.CaseSensitive
+	}
+	return false
+}
+
+func (x *GlossarySourceTerm) GetIncludeWordForms() bool {
+	if x != nil {
+		return x.IncludeWordForms
+	}
+	return false
+}
+
+type GlossaryTargetTerm struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Term          string                 `protobuf:"bytes,1,opt,name=term,proto3" json:"term,omitempty"`
+	Forbidden     bool                   `protobuf:"varint,2,opt,name=forbidden,proto3" json:"forbidden,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GlossaryTargetTerm) Reset() {
+	*x = GlossaryTargetTerm{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GlossaryTargetTerm) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GlossaryTargetTerm) ProtoMessage() {}
+
+func (x *GlossaryTargetTerm) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GlossaryTargetTerm.ProtoReflect.Descriptor instead.
+func (*GlossaryTargetTerm) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GlossaryTargetTerm) GetTerm() string {
+	if x != nil {
+		return x.Term
+	}
+	return ""
+}
+
+func (x *GlossaryTargetTerm) GetForbidden() bool {
+	if x != nil {
+		return x.Forbidden
+	}
+	return false
+}
+
+// LanguageResources is the one row that a scope always has.
+type LanguageResources struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The scope's locale.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The language of GlossaryConcept.sources.
+	SourceLocale string `protobuf:"bytes,2,opt,name=source_locale,json=sourceLocale,proto3" json:"source_locale,omitempty"`
+	// The words that the project's dictionaries accept.
+	AcceptedWords []string `protobuf:"bytes,3,rep,name=accepted_words,json=acceptedWords,proto3" json:"accepted_words,omitempty"`
+	// The entries of accepted_words that are accepted only as written.
+	CaseSensitiveWords []string `protobuf:"bytes,4,rep,name=case_sensitive_words,json=caseSensitiveWords,proto3" json:"case_sensitive_words,omitempty"`
+	// The project's glossaries hold too many concepts to sync. Look terms up over
+	// REST, and ignore any concepts received. This row is then sent again when a
+	// term changes. When it turns false, subscribe again without a cursor: the
+	// concepts are not sent otherwise.
+	GlossaryTooLarge bool `protobuf:"varint,5,opt,name=glossary_too_large,json=glossaryTooLarge,proto3" json:"glossary_too_large,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *LanguageResources) Reset() {
+	*x = LanguageResources{}
+	mi := &file_harmonia_v1_entities_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LanguageResources) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LanguageResources) ProtoMessage() {}
+
+func (x *LanguageResources) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_entities_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LanguageResources.ProtoReflect.Descriptor instead.
+func (*LanguageResources) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_entities_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *LanguageResources) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LanguageResources) GetSourceLocale() string {
+	if x != nil {
+		return x.SourceLocale
+	}
+	return ""
+}
+
+func (x *LanguageResources) GetAcceptedWords() []string {
+	if x != nil {
+		return x.AcceptedWords
+	}
+	return nil
+}
+
+func (x *LanguageResources) GetCaseSensitiveWords() []string {
+	if x != nil {
+		return x.CaseSensitiveWords
+	}
+	return nil
+}
+
+func (x *LanguageResources) GetGlossaryTooLarge() bool {
+	if x != nil {
+		return x.GlossaryTooLarge
+	}
+	return false
+}
+
 var File_harmonia_v1_entities_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
-	"\x1aharmonia/v1/entities.proto\x12\vharmonia.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa0\x04\n" +
+	"\x1aharmonia/v1/entities.proto\x12\vharmonia.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x05\n" +
 	"\x06Record\x12<\n" +
 	"\vtranslation\x18\x01 \x01(\v2\x18.harmonia.v1.TranslationH\x00R\vtranslation\x12$\n" +
 	"\x03key\x18\x02 \x01(\v2\x10.harmonia.v1.KeyH\x00R\x03key\x120\n" +
@@ -1831,7 +2164,10 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x14source_import_status\x18\a \x01(\v2\x1f.harmonia.v1.SourceImportStatusH\x00R\x12sourceImportStatus\x12*\n" +
 	"\x05query\x18\b \x01(\v2\x12.harmonia.v1.QueryH\x00R\x05query\x12:\n" +
 	"\vquery_reply\x18\t \x01(\v2\x17.harmonia.v1.QueryReplyH\x00R\n" +
-	"queryReplyB\b\n" +
+	"queryReply\x12I\n" +
+	"\x10glossary_concept\x18\n" +
+	" \x01(\v2\x1c.harmonia.v1.GlossaryConceptH\x00R\x0fglossaryConcept\x12O\n" +
+	"\x12language_resources\x18\v \x01(\v2\x1e.harmonia.v1.LanguageResourcesH\x00R\x11languageResourcesB\b\n" +
 	"\x06entity\"\xba\x03\n" +
 	"\vTranslation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
@@ -1847,7 +2183,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12'\n" +
-	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xbb\x05\n" +
+	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xef\x05\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1875,7 +2211,8 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"inlineTags\x12'\n" +
 	"\x0fplural_category\x18\x12 \x01(\tR\x0epluralCategory\x12,\n" +
 	"\x12unused_plural_form\x18\x13 \x01(\bR\x10unusedPluralForm\x12\x1a\n" +
-	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x1a=\n" +
+	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x122\n" +
+	"\x15source_review_pending\x18\x15 \x01(\bR\x13sourceReviewPending\x1a=\n" +
 	"\x0fInlineTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa1\x05\n" +
@@ -2003,7 +2340,28 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"error_code\x18\x02 \x01(\tR\terrorCode\x12\x19\n" +
 	"\breply_id\x18\x03 \x01(\tR\areplyId\x129\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt*\xa8\x02\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd4\x01\n" +
+	"\x0fGlossaryConcept\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
+	"\vglossary_id\x18\x02 \x01(\tR\n" +
+	"glossaryId\x12\x1a\n" +
+	"\bpriority\x18\x03 \x01(\x05R\bpriority\x129\n" +
+	"\asources\x18\x04 \x03(\v2\x1f.harmonia.v1.GlossarySourceTermR\asources\x129\n" +
+	"\atargets\x18\x05 \x03(\v2\x1f.harmonia.v1.GlossaryTargetTermR\atargets\"\x8d\x01\n" +
+	"\x12GlossarySourceTerm\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04term\x18\x02 \x01(\tR\x04term\x12%\n" +
+	"\x0ecase_sensitive\x18\x03 \x01(\bR\rcaseSensitive\x12,\n" +
+	"\x12include_word_forms\x18\x04 \x01(\bR\x10includeWordForms\"F\n" +
+	"\x12GlossaryTargetTerm\x12\x12\n" +
+	"\x04term\x18\x01 \x01(\tR\x04term\x12\x1c\n" +
+	"\tforbidden\x18\x02 \x01(\bR\tforbidden\"\xcf\x01\n" +
+	"\x11LanguageResources\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12#\n" +
+	"\rsource_locale\x18\x02 \x01(\tR\fsourceLocale\x12%\n" +
+	"\x0eaccepted_words\x18\x03 \x03(\tR\racceptedWords\x120\n" +
+	"\x14case_sensitive_words\x18\x04 \x03(\tR\x12caseSensitiveWords\x12,\n" +
+	"\x12glossary_too_large\x18\x05 \x01(\bR\x10glossaryTooLarge*\xee\x02\n" +
 	"\n" +
 	"EntityKind\x12\x1b\n" +
 	"\x17ENTITY_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
@@ -2015,7 +2373,10 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x1aENTITY_KIND_QA_SCAN_STATUS\x10\x06\x12$\n" +
 	" ENTITY_KIND_SOURCE_IMPORT_STATUS\x10\a\x12\x15\n" +
 	"\x11ENTITY_KIND_QUERY\x10\b\x12\x1b\n" +
-	"\x17ENTITY_KIND_QUERY_REPLY\x10\t*\xbc\x01\n" +
+	"\x17ENTITY_KIND_QUERY_REPLY\x10\t\x12 \n" +
+	"\x1cENTITY_KIND_GLOSSARY_CONCEPT\x10\n" +
+	"\x12\"\n" +
+	"\x1eENTITY_KIND_LANGUAGE_RESOURCES\x10\v*\xbc\x01\n" +
 	"\x11TranslationStatus\x12\"\n" +
 	"\x1eTRANSLATION_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18TRANSLATION_STATUS_DRAFT\x10\x01\x12#\n" +
@@ -2047,7 +2408,7 @@ func file_harmonia_v1_entities_proto_rawDescGZIP() []byte {
 }
 
 var file_harmonia_v1_entities_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_harmonia_v1_entities_proto_goTypes = []any{
 	(EntityKind)(0),               // 0: harmonia.v1.EntityKind
 	(TranslationStatus)(0),        // 1: harmonia.v1.TranslationStatus
@@ -2064,9 +2425,13 @@ var file_harmonia_v1_entities_proto_goTypes = []any{
 	(*Query)(nil),                 // 12: harmonia.v1.Query
 	(*QueryReply)(nil),            // 13: harmonia.v1.QueryReply
 	(*QueryAgentAnswer)(nil),      // 14: harmonia.v1.QueryAgentAnswer
-	nil,                           // 15: harmonia.v1.Key.InlineTagsEntry
-	nil,                           // 16: harmonia.v1.Query.ValuesEntry
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*GlossaryConcept)(nil),       // 15: harmonia.v1.GlossaryConcept
+	(*GlossarySourceTerm)(nil),    // 16: harmonia.v1.GlossarySourceTerm
+	(*GlossaryTargetTerm)(nil),    // 17: harmonia.v1.GlossaryTargetTerm
+	(*LanguageResources)(nil),     // 18: harmonia.v1.LanguageResources
+	nil,                           // 19: harmonia.v1.Key.InlineTagsEntry
+	nil,                           // 20: harmonia.v1.Query.ValuesEntry
+	(*timestamppb.Timestamp)(nil), // 21: google.protobuf.Timestamp
 }
 var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	5,  // 0: harmonia.v1.Record.translation:type_name -> harmonia.v1.Translation
@@ -2078,32 +2443,36 @@ var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	11, // 6: harmonia.v1.Record.source_import_status:type_name -> harmonia.v1.SourceImportStatus
 	12, // 7: harmonia.v1.Record.query:type_name -> harmonia.v1.Query
 	13, // 8: harmonia.v1.Record.query_reply:type_name -> harmonia.v1.QueryReply
-	1,  // 9: harmonia.v1.Translation.status:type_name -> harmonia.v1.TranslationStatus
-	2,  // 10: harmonia.v1.Translation.origin:type_name -> harmonia.v1.TranslationOrigin
-	17, // 11: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
-	17, // 12: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 13: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
-	15, // 14: harmonia.v1.Key.inline_tags:type_name -> harmonia.v1.Key.InlineTagsEntry
-	3,  // 15: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
-	17, // 16: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
-	17, // 17: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
-	17, // 18: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 19: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
-	17, // 20: harmonia.v1.JobStatus.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 21: harmonia.v1.QaScanStatus.updated_at:type_name -> google.protobuf.Timestamp
-	16, // 22: harmonia.v1.Query.values:type_name -> harmonia.v1.Query.ValuesEntry
-	17, // 23: harmonia.v1.Query.created_at:type_name -> google.protobuf.Timestamp
-	17, // 24: harmonia.v1.Query.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 25: harmonia.v1.Query.resolved_at:type_name -> google.protobuf.Timestamp
-	17, // 26: harmonia.v1.QueryReply.created_at:type_name -> google.protobuf.Timestamp
-	17, // 27: harmonia.v1.QueryReply.updated_at:type_name -> google.protobuf.Timestamp
-	14, // 28: harmonia.v1.QueryReply.agent_answer:type_name -> harmonia.v1.QueryAgentAnswer
-	17, // 29: harmonia.v1.QueryAgentAnswer.updated_at:type_name -> google.protobuf.Timestamp
-	30, // [30:30] is the sub-list for method output_type
-	30, // [30:30] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	15, // 9: harmonia.v1.Record.glossary_concept:type_name -> harmonia.v1.GlossaryConcept
+	18, // 10: harmonia.v1.Record.language_resources:type_name -> harmonia.v1.LanguageResources
+	1,  // 11: harmonia.v1.Translation.status:type_name -> harmonia.v1.TranslationStatus
+	2,  // 12: harmonia.v1.Translation.origin:type_name -> harmonia.v1.TranslationOrigin
+	21, // 13: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
+	21, // 14: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 15: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 16: harmonia.v1.Key.inline_tags:type_name -> harmonia.v1.Key.InlineTagsEntry
+	3,  // 17: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
+	21, // 18: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
+	21, // 19: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
+	21, // 20: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 21: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
+	21, // 22: harmonia.v1.JobStatus.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 23: harmonia.v1.QaScanStatus.updated_at:type_name -> google.protobuf.Timestamp
+	20, // 24: harmonia.v1.Query.values:type_name -> harmonia.v1.Query.ValuesEntry
+	21, // 25: harmonia.v1.Query.created_at:type_name -> google.protobuf.Timestamp
+	21, // 26: harmonia.v1.Query.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 27: harmonia.v1.Query.resolved_at:type_name -> google.protobuf.Timestamp
+	21, // 28: harmonia.v1.QueryReply.created_at:type_name -> google.protobuf.Timestamp
+	21, // 29: harmonia.v1.QueryReply.updated_at:type_name -> google.protobuf.Timestamp
+	14, // 30: harmonia.v1.QueryReply.agent_answer:type_name -> harmonia.v1.QueryAgentAnswer
+	21, // 31: harmonia.v1.QueryAgentAnswer.updated_at:type_name -> google.protobuf.Timestamp
+	16, // 32: harmonia.v1.GlossaryConcept.sources:type_name -> harmonia.v1.GlossarySourceTerm
+	17, // 33: harmonia.v1.GlossaryConcept.targets:type_name -> harmonia.v1.GlossaryTargetTerm
+	34, // [34:34] is the sub-list for method output_type
+	34, // [34:34] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_entities_proto_init() }
@@ -2121,6 +2490,8 @@ func file_harmonia_v1_entities_proto_init() {
 		(*Record_SourceImportStatus)(nil),
 		(*Record_Query)(nil),
 		(*Record_QueryReply)(nil),
+		(*Record_GlossaryConcept)(nil),
+		(*Record_LanguageResources)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2128,7 +2499,7 @@ func file_harmonia_v1_entities_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_entities_proto_rawDesc), len(file_harmonia_v1_entities_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   13,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

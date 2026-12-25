@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -20,11 +21,11 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
-import { pluralExamplesFor } from "@/components/content-editor/message-format/content-editor-plural-forms";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-forms";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -112,7 +113,9 @@ export function ContentEditorKeyPluralSourceForms({
       {forms.map((form) => (
         <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
           <PluralFormKey>{form.pluralCategory}</PluralFormKey>
-          <PluralFormText>{form.sourceText}</PluralFormText>
+          <PluralFormText>
+            <MessageText text={form.sourceText} />
+          </PluralFormText>
         </PluralFormLine>
       ))}
     </PluralFormLines>
@@ -217,7 +220,11 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   </ContentEditorPresenceField>
                 ) : (
                   <PluralFormText dir="auto" subtle={form.targetText.trim().length === 0}>
-                    {form.targetText.trim().length > 0 ? form.targetText : "—"}
+                    {form.targetText.trim().length > 0 ? (
+                      <MessageText text={form.targetText} source={form.sourceText} />
+                    ) : (
+                      "—"
+                    )}
                   </PluralFormText>
                 )}
                 {editable && form.outsideTask && !form.isLocked ? (
@@ -370,7 +377,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
-        {form.sourceText}
+        <MessageText text={form.sourceText} />
       </Text>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <textarea

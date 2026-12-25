@@ -23,6 +23,7 @@ const SHARED_SETTINGS = [
   "defaultJobTemplateId",
   "automaticallyGroupIdenticalStrings",
   "sourceTextEditable",
+  "sourceReviewRequired",
   "approvedTranslationsOnSourceChange",
   "deliveryRequirement",
   "pretranslationMemoryThreshold",

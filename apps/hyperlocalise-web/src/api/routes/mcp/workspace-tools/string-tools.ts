@@ -325,7 +325,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Undo a multi-string change",
       description:
-        "Undo every change of one multi-string operation, such as a grouped save or a replace. Strings changed or locked since are skipped. Find the `operationId` with list_revisions, and pass the same sourcePath and targetLocale: someone who works on the project only through a task cannot undo without them. Confirm with the user first.",
+        "Undo every change of one multi-string operation, such as a grouped save or a replace. Strings changed or locked since, or whose source text waits for review, are skipped. Find the `operationId` with list_revisions, and pass the same sourcePath and targetLocale: someone who works on the project only through a task cannot undo without them. Confirm with the user first.",
       annotations: CHANGE_ONCE_TOOL,
       input: z.object({
         project: projectField,
@@ -343,6 +343,7 @@ export function registerStringMcpTools(registry: WorkspaceToolRegistry) {
         restoredCount: result.restoredCount,
         skippedChangedCount: result.skippedChangedCount,
         skippedLockedCount: result.skippedLockedCount,
+        skippedSourceReviewCount: result.skippedSourceReviewCount,
       };
     },
   );

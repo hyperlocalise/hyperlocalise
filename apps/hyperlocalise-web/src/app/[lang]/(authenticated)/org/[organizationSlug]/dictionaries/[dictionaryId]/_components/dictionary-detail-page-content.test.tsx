@@ -267,7 +267,7 @@ describe("DictionaryDetailPageContent", () => {
     renderDetailPage({ canWriteDictionaries: true });
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load words for en-US.");
+    expect(alert.textContent).toMatch(/Couldn't load words for .*en-US/);
     expect(screen.queryByText(/No words/)).not.toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Word or phrase" }), "Draft");
 
@@ -299,7 +299,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load more words for en-US.");
+    expect(alert.textContent).toMatch(/Couldn't load more words for .*en-US/);
     expect(screen.getByText("AuthKit")).toBeInTheDocument();
 
     failing = false;
@@ -346,7 +346,7 @@ describe("DictionaryDetailPageContent", () => {
     });
     renderDetailPage();
 
-    await user.click(await screen.findByRole("button", { name: "fr-FR 40" }));
+    await user.click(await screen.findByRole("button", { name: "French (France) 40" }));
     await user.click(await screen.findByRole("button", { name: /Sort/ }));
     await user.click(await screen.findByRole("menuitemradio", { name: "Newest" }));
     await user.keyboard("{Escape}");
@@ -354,7 +354,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.type(await screen.findByRole("searchbox", { name: "Search words" }), "pai");
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load words for fr-FR.");
+    expect(alert.textContent).toMatch(/Couldn't load words for .*fr-FR/);
     expect(screen.queryByText(/No matches|matches/)).not.toBeInTheDocument();
 
     failing = false;
@@ -370,7 +370,7 @@ describe("DictionaryDetailPageContent", () => {
   });
 
   it("imports a locale,word CSV into each locale it names and reports skipped lines", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     apiMocks.importWords.mockImplementation(async (args: { json: { locale: string } }) => ({
       import:
@@ -396,8 +396,15 @@ describe("DictionaryDetailPageContent", () => {
       }),
     );
     expect(await within(dialog).findByText("brand.csv")).toBeInTheDocument();
-    expect(within(dialog).getByRole("radio", { name: /All locales in the file/ })).toBeChecked();
-    expect(dialog).toHaveTextContent("fr-FR 1 (new locale)");
+    expect(within(dialog).getByRole("combobox", { name: "Import into" })).toHaveTextContent(
+      "All locales in the file",
+    );
+    const words = within(dialog).getByRole("list", { name: "Words per locale" });
+    expect(
+      within(words)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([expect.stringMatching(/en-US.*1$/), expect.stringMatching(/fr-FR.*1New$/)]);
 
     await user.click(within(dialog).getByRole("button", { name: "Import words" }));
 
@@ -417,13 +424,13 @@ describe("DictionaryDetailPageContent", () => {
     expect(apiMocks.importWords).toHaveBeenCalledWith(
       expect.objectContaining({ json: expect.objectContaining({ locale: "fr-FR" }) }),
     );
-    const result = await screen.findByRole("status");
-    expect(result).toHaveTextContent("Imported 1 word · 1 skipped");
+    const title = await screen.findByText(/^Imported 1 word · 1 skipped/);
+    const result = title.closest<HTMLElement>('[role="status"]');
     expect(result).toHaveTextContent("Line 3");
   });
 
   it("keeps going when one part of an import fails and says what was saved", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     apiMocks.importWords.mockImplementation(async (args: { json: { locale: string } }) => {
       if (args.json.locale === "en-US") throw new Error("The server is busy.");
@@ -441,15 +448,15 @@ describe("DictionaryDetailPageContent", () => {
     );
     await user.click(await within(dialog).findByRole("button", { name: "Import words" }));
 
-    await waitFor(() => expect(apiMocks.toastError).toHaveBeenCalledTimes(1));
-    const [message] = apiMocks.toastError.mock.calls[0] as [string];
-    expect(message).toContain("1 word was added, then some failed.");
-    expect(message).toContain("Words already added are skipped.");
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't import all the words");
+    expect(alert).toHaveTextContent("1 word was added, then some failed.");
+    expect(alert).toHaveTextContent("Words already added are skipped.");
     expect(apiMocks.importWords).toHaveBeenCalledTimes(2);
   });
 
-  it("notifies once when an import fails, and keeps the file and locale to try again", async () => {
-    const user = userEvent.setup();
+  it("says in the dialog that an import failed, and keeps the file and locale to try again", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     apiMocks.importWords.mockRejectedValueOnce(new Error("The server is busy."));
     apiMocks.importWords.mockResolvedValue({
@@ -465,34 +472,33 @@ describe("DictionaryDetailPageContent", () => {
         type: "text/csv",
       }),
     );
-    await user.click(await within(dialog).findByRole("radio", { name: /en-US only/ }));
+    const into = within(dialog).getByRole("combobox", { name: "Import into" });
+    await user.click(into);
+    await user.click(await screen.findByRole("option", { name: /en-US only/ }));
     await user.click(within(dialog).getByRole("button", { name: "Import words" }));
 
-    await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Could not import those words.", {
-        description: "The server is busy.",
-      });
-    });
-    expect(apiMocks.toastError).toHaveBeenCalledTimes(1);
-    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Couldn't import those wordsThe server is busy.",
+    );
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
     expect(within(dialog).getByText("brand.csv")).toBeInTheDocument();
-    expect(within(dialog).getByRole("radio", { name: /en-US only/ })).toBeChecked();
+    expect(into).toHaveTextContent("en-US only");
 
     await user.click(within(dialog).getByRole("button", { name: "Import words" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Imported 2 words");
+    expect(await screen.findByText(/^Imported 2 words/)).toBeInTheDocument();
     const [first, second] = apiMocks.importWords.mock.calls.map(([args]) => args.json);
     expect(second).toEqual(first);
   });
 
-  it("explains a bad import file in the dialog and never submits the one before it", async () => {
-    const user = userEvent.setup({ applyAccept: false });
+  it("explains a bad import file in the dialog and has nothing to import then", async () => {
+    const user = userEvent.setup({ applyAccept: false, pointerEventsCheck: 0 });
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     renderDetailPage({ canWriteDictionaries: true });
 
     await user.click(await screen.findByRole("button", { name: "Import" }));
     const dialog = await screen.findByRole("dialog", { name: "Import words" });
-    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const input = () => dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     const submit = within(dialog).getByRole("button", { name: "Import words" });
     const tooLarge = new File(["AuthKit"], "large.txt");
     Object.defineProperty(tooLarge, "size", { value: 10 * 1024 * 1024 + 1 });
@@ -505,13 +511,14 @@ describe("DictionaryDetailPageContent", () => {
       [new File(["%PDF"], "words.pdf"), "Choose a .txt, .csv or .dic file."],
       [tooLarge, "That file is larger than 10 MB."],
       [new File(["\n"], "empty.txt"), "That file has no words."],
-      [unreadable, "Could not read that file."],
+      [unreadable, "Couldn't read that file."],
     ] as const) {
-      await user.upload(input, new File(["AuthKit"], "good.txt"));
+      await user.upload(input(), new File(["AuthKit"], "good.txt"));
       await waitFor(() => expect(submit).toBeEnabled());
       expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
 
-      await user.upload(input, file);
+      await user.click(within(dialog).getByRole("button", { name: "Remove good.txt" }));
+      await user.upload(input(), file);
       await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent(message));
       expect(within(dialog).queryByText("good.txt")).not.toBeInTheDocument();
       expect(submit).toBeDisabled();
@@ -583,15 +590,9 @@ describe("DictionaryDetailPageContent", () => {
         expect.objectContaining({ json: { action: "delete", wordIds: ["word-1"] } }),
       );
     });
-    expect(apiMocks.toast).toHaveBeenCalledWith(
-      "Removed 1 word from en-US",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
-    );
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    const bar = within(screen.getByRole("toolbar", { name: "Actions for selected rows" }));
+    expect(await bar.findByText("Removed 1 word from en-US")).toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -651,9 +652,8 @@ describe("DictionaryDetailPageContent", () => {
     );
 
     await user.click(add);
-    await waitFor(() => {
-      expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Added 2 words to en-US");
-    });
+    expect(await screen.findByText("Added 2 words to en-US")).toBeInTheDocument();
+    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("explains why a typed word can't be added", async () => {
@@ -735,7 +735,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(screen.getByRole("button", { name: "AuthKit" }));
 
     expect(await screen.findByText(/^Added by Mai Tran/)).toBeInTheDocument();
-    expect(screen.getByText("en-US only")).toBeInTheDocument();
+    expect(screen.getByText("only")).toBeInTheDocument();
     const toggle = screen.getByRole("switch", { name: "Match case" });
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
@@ -771,12 +771,8 @@ describe("DictionaryDetailPageContent", () => {
     renderDetailPage({ canWriteDictionaries: true });
 
     await user.click(await screen.findByRole("button", { name: /Remove iPhone/ }));
-    await waitFor(() => expect(apiMocks.toast).toHaveBeenCalled());
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo removing iPhone" }));
 
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
@@ -785,7 +781,42 @@ describe("DictionaryDetailPageContent", () => {
         }),
       );
     });
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(apiMocks.toast).not.toHaveBeenCalled();
     expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes a project without asking, and gives it its old place back", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.getProjects.mockResolvedValue({
+      projects: [{ projectId: "project-1", projectName: "Marketing site", priority: 2 }],
+    });
+    apiMocks.detachProject.mockResolvedValue(undefined);
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Undo removing from Marketing site" }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.attachProject).toHaveBeenCalledWith(
+        expect.objectContaining({ json: { projectId: "project-1", priority: 2 } }),
+      ),
+    );
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+  });
+
+  it("says why a project was not removed", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.detachProject.mockRejectedValue(new Error("Only a manager can change this."));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Remove from Marketing site" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only a manager can change this.");
   });
 
   it("shares a locale's words with its regional variants", async () => {
@@ -947,6 +978,24 @@ describe("DictionaryDetailPageContent", () => {
     expect(apiMocks.attachProject).toHaveBeenCalledTimes(1);
   });
 
+  it("says under the word field why a word was not added, and keeps the word", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.addWord.mockRejectedValue(new Error("This dictionary is full"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const field = await screen.findByRole("textbox", { name: "Word or phrase" });
+    await user.type(field, "Hyperlocalise");
+    await user.click(screen.getByRole("button", { name: "Add word" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't add that word");
+    expect(failure).toHaveTextContent("This dictionary is full");
+    expect(field.closest("form")).toContainElement(failure);
+    expect(field).toHaveValue("Hyperlocalise");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
+  });
+
   it("deletes the dictionary after confirmation and returns to the list", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
@@ -956,9 +1005,9 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     expect(dialog).toHaveTextContent(
-      "This permanently deletes Brand names and its 201 accepted words. Spellcheck may start flagging these words again in Marketing site. This can't be undone.",
+      "Its 201 accepted words are deleted too. Spellcheck may start flagging these words again in Marketing site. You can't undo this.",
     );
 
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
@@ -986,20 +1035,20 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     const archive = within(dialog).getByRole("button", { name: "Archive instead" });
 
     await user.click(archive);
-    await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
-    });
-    expect(dialog).toBeInTheDocument();
+    const failure = await within(dialog).findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't save the dictionary");
+    expect(failure).toHaveTextContent("Insufficient permissions");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
 
     await waitFor(() => expect(archive).toBeEnabled());
     await user.click(archive);
     await waitFor(() => {
       expect(
-        screen.queryByRole("alertdialog", { name: "Delete this dictionary?" }),
+        screen.queryByRole("alertdialog", { name: "Delete Brand names?" }),
       ).not.toBeInTheDocument();
     });
     expect(apiMocks.update).toHaveBeenLastCalledWith(
@@ -1018,12 +1067,12 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     expect(dialog).toHaveTextContent("We couldn't check which projects use it.");
     expect(dialog).not.toHaveTextContent("No project uses it");
   });
 
-  it("keeps the page open and toasts when dictionary delete fails", async () => {
+  it("says in the dialog why the dictionary was not deleted", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
     apiMocks.remove.mockRejectedValue(new Error("Insufficient permissions"));
@@ -1033,16 +1082,15 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
 
-    await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
-    });
+    const failure = await within(dialog).findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't delete the dictionary");
+    expect(failure).toHaveTextContent("Insufficient permissions");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
     expect(apiMocks.routerPush).not.toHaveBeenCalled();
     expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("alertdialog", { name: "Delete this dictionary?" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Delete Brand names?" })).toBeInTheDocument();
   });
 });

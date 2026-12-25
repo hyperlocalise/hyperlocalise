@@ -17,7 +17,7 @@ import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { contentEditorQaSaveOverrideDialogMessages as overrideMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import {
@@ -215,7 +215,7 @@ export async function createServiceAutomation(
   } else {
     // Some lists name the checkbox after the item only.
     const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
-    await checkbox(uiText(connectorSettingsMessages.selectItem, { name: item }))
+    await checkbox(uiText(choosingContentMessages.selectItem, { name: item }))
       .or(checkbox(item))
       .click({ timeout: UI_TIMEOUT_MS });
   }

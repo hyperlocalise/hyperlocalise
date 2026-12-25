@@ -16,8 +16,10 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +49,9 @@ import type { StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { storyblokConnectionPanelMessages as messages } from "./storyblok-connection-panel.messages";
 
@@ -85,10 +90,13 @@ export function StoryblokConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const accessTokenId = useId();
+  const [disconnecting, setDisconnecting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [displayName, setDisplayName] = useState("Storyblok");
   const [region, setRegion] = useState<StoryblokRegion>("eu");
@@ -119,6 +127,7 @@ export function StoryblokConnectionPanel({
   }, [connection]);
 
   const discoverMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: { spaceId?: string }) => {
       const trimmedToken = accessToken.trim();
       try {
@@ -143,13 +152,12 @@ export function StoryblokConnectionPanel({
       }
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.discoverFailed),
-      );
+      failure.show(intl.formatMessage(messages.discoverFailed), error);
     },
   });
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const token = accessToken.trim();
       if (!connection && !token) {
@@ -194,36 +202,33 @@ export function StoryblokConnectionPanel({
       await queryClient.invalidateQueries({
         queryKey: ["storyblok-connections", organizationSlug],
       });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       if (!connection) {
         return;
       }
       try {
         await client.cms.deleteStoryblokConnection(organizationSlug, connection.id);
-      } catch {
-        throw new Error(intl.formatMessage(messages.deleteFailed));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: async () => {
+      setDisconnecting(false);
       setDiscovery(null);
       setFolderSlugs([]);
       await queryClient.invalidateQueries({
         queryKey: ["storyblok-connections", organizationSlug],
       });
-      toast.success(intl.formatMessage(messages.deleteSuccess));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.deleteFailed),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -239,7 +244,14 @@ export function StoryblokConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={providerName}
-      description={summary?.detail ?? ""}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(messages.fetchConnectionsFailed)
+          : (summary?.detail ?? "")
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />
@@ -464,6 +476,7 @@ export function StoryblokConnectionPanel({
             <Button
               type="button"
               disabled={disabled || sessionLoading || saveMutation.isPending}
+              done={done.labelAt("save")}
               onClick={() => saveMutation.mutate()}
             >
               <FloppyDiskIcon />
@@ -475,13 +488,26 @@ export function StoryblokConnectionPanel({
               type="button"
               variant="outline"
               disabled={disabled || sessionLoading || deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDisconnecting(true)}
             >
               <FormattedMessage {...messages.disconnect} />
             </Button>
           ) : null}
         </Row>
       </Box>
+      <ConnectionDisconnectDialog
+        name={disconnecting ? (connection?.displayName ?? null) : null}
+        service="Storyblok"
+        description={<FormattedMessage {...messages.disconnectBody} />}
+        warning={<FormattedMessage {...messages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(false);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </CollapsibleIntegrationRow>
   );
 }
