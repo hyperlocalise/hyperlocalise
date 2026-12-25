@@ -17,6 +17,7 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/p
 import { ReplaceStep } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 
+import { OPEN_ATTRIBUTE } from "@/packages/content-editor/writing-translations/word-completion-keys";
 import { suggestWords, type Vocabulary, type WordSuggestion } from "./suggest-words";
 
 export type WordCompletionState = {
@@ -42,30 +43,10 @@ export const CLOSED: WordCompletionState = {
 
 export const wordCompletionKey = new PluginKey<WordCompletionState>("wordCompletion");
 
-/** On the text box while the list is open: `open`, or `picked` once an arrow key moved in it. */
-const OPEN_ATTRIBUTE = "data-word-completion";
 /** The accepted text reaches the document just after `compositionend`. */
 const COMPOSITION_SETTLE_MS = 30;
 /** A key press adds one character, or a few when the page was busy. */
 const MAX_TYPED_AT_ONCE = 3;
-
-/**
- * Whether the open list of words handles this key. For a wrapper that catches keys before the text
- * box does, such as a table cell that Tab, Enter and Escape leave.
- */
-export function wordCompletionTakesKey(event: {
-  key: string;
-  shiftKey: boolean;
-  target: EventTarget | null;
-}) {
-  const box = (event.target as Element | null)?.closest?.(`[${OPEN_ATTRIBUTE}]`);
-  if (!box) return false;
-  if (event.key === "Escape") return true;
-  if (event.shiftKey) return false;
-  return (
-    event.key === "Tab" || (event.key === "Enter" && box.getAttribute(OPEN_ATTRIBUTE) === "picked")
-  );
-}
 
 function wordsAtCursor(state: EditorState, vocabulary: Vocabulary | null): WordCompletionState {
   const { $from, empty } = state.selection;

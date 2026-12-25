@@ -478,34 +478,6 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
   },
 });
 
-export const contentEditorTargetEditorMessages = defineMessages({
-  icuStructure: {
-    defaultMessage: "ICU structure",
-    id: "J6dfku2qcD",
-    description: "Heading for ICU plural/select structure summary below the CAT target editor",
-  },
-  targetTranslationAria: {
-    defaultMessage: "Target translation",
-    id: "7qpCwZIaq2",
-    description: "Accessible label for the CAT target translation editor",
-  },
-  targetPlaceholder: {
-    defaultMessage: "Enter translation...",
-    id: "3vrwpYmV2v",
-    description: "Placeholder for the CAT target translation editor",
-  },
-  requiredTokens: {
-    defaultMessage: "Required tokens",
-    id: "zVk2EFJa3O",
-    description: "Label for required ICU and placeholder tokens below the CAT target editor",
-  },
-  icuBlockSummary: {
-    defaultMessage: "{arg} · {type}",
-    id: "iXddAxYfyx",
-    description: "ICU plural/select block argument and type summary in the CAT target editor",
-  },
-});
-
 export const contentEditorIntelligencePanelMessages = defineMessages({
   panelTitle: {
     defaultMessage: "Translation Intelligence",

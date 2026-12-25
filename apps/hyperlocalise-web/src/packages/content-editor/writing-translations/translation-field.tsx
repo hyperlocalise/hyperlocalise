@@ -54,7 +54,6 @@ import {
   contentEditorMessageTokenSignature,
   compareCatMessageFormats,
   missingCatMessageTokensFromAnalysis,
-  type ContentEditorIcuBlockSummary,
   type ContentEditorMessageAnalysis,
   type ContentEditorMessageToken,
 } from "@/packages/strings/showing-messages/message-format";
@@ -73,18 +72,13 @@ import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
 } from "@/packages/content-editor/inserting-characters/target-insert";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { createWordCompletionExtension } from "@/components/content-editor/editor/word-completion/word-completion-extension";
-import { WordCompletionList } from "@/components/content-editor/editor/word-completion/word-completion-list";
-import {
-  useWordVocabulary,
-  type WordCompletionSource,
-} from "@/components/content-editor/editor/word-completion/use-word-completion-source";
-import { Rows } from "@/components/ui/layout/rows";
-import { List } from "@/components/ui/list";
+import { contentEditorTargetEditorMessages } from "./translation-field.messages";
+import { createWordCompletionExtension } from "@/packages/content-editor/writing-translations/completing-words/word-completion-extension";
+import { WordCompletionList } from "@/packages/content-editor/writing-translations/completing-words/word-completion-list";
+import { useWordVocabulary } from "./word-completion-source";
+import { type WordCompletionSource } from "./word-completion-source";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
 
 const TEXT_BLOCK_SEPARATOR = "\n";
 const TEXT_LEAF_TEXT = "\n";
@@ -389,75 +383,6 @@ function tokenLabel(token: ContentEditorMessageToken) {
 
 function presentTokenSignatures(analysis: ContentEditorMessageAnalysis) {
   return new Set(analysis.tokens.map((token) => contentEditorMessageTokenSignature(token)));
-}
-
-export function ContentEditorIcuStructureSummary({
-  blocks,
-}: {
-  blocks: ContentEditorIcuBlockSummary[];
-}) {
-  if (blocks.length === 0) {
-    return null;
-  }
-
-  return (
-    <Box
-      borderRadius="panel"
-      border="standard"
-      background="muted"
-      paddingX="1.5u"
-      paddingY="1u"
-      display="flex"
-      flexDirection="column"
-      spacing="1u"
-    >
-      <Text size="xsmall" weight="medium" tone="subtle">
-        <FormattedMessage {...contentEditorTargetEditorMessages.icuStructure} />
-      </Text>
-      <List spacing="1u">
-        {blocks.map((block) => (
-          <Rows tagName="li" key={block.id} spacing="0.5u">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-muted-foreground">
-              <FormattedMessage
-                {...contentEditorTargetEditorMessages.icuBlockSummary}
-                values={{
-                  arg: (
-                    <span
-                      className={cn(
-                        "rounded-md border px-1.5 py-0.5 text-foreground",
-                        messageChipTones.form,
-                      )}
-                    >
-                      {block.arg}
-                    </span>
-                  ),
-                  type: block.type,
-                }}
-              />
-            </div>
-            <Row spacing="0.5u" wrap="wrap" constrainChildren={false}>
-              {block.options.map((option) => (
-                <Box
-                  tagName="span"
-                  key={option}
-                  borderRadius="standard"
-                  border="standard"
-                  background="canvas"
-                  paddingX="1u"
-                  paddingY="0.25u"
-                  display="flex"
-                >
-                  <Text tagName="span" font="mono" size="xxsmall" tone="subtlest">
-                    {option}
-                  </Text>
-                </Box>
-              ))}
-            </Row>
-          </Rows>
-        ))}
-      </List>
-    </Box>
-  );
 }
 
 export function ContentEditorTargetEditor({

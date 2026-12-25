@@ -17,17 +17,18 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  renderWithContentEditorProviders,
-  typeIntoActiveContentEditorTarget,
-} from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 
 import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
-import { ContentEditorTargetEditor } from "./content-editor-target-editor";
+import { ContentEditorTargetEditor } from "./translation-field";
 import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
+
+function typeIntoField(text: string) {
+  expect(insertTextIntoActiveContentEditorTarget(text)).toBe(true);
+}
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";
@@ -44,9 +45,7 @@ describe("ContentEditorMessagePreview office tokens", () => {
     const open = "\u001eHLOXPH_6F30_0\u001f";
     const close = "\u001eHLOXPH_6330_1\u001f";
 
-    renderWithContentEditorProviders(
-      <ContentEditorMessagePreview message={`${open}Serves ${close}8 people`} />,
-    );
+    renderWithIntl(<ContentEditorMessagePreview message={`${open}Serves ${close}8 people`} />);
 
     expect(screen.getByText("Serves")).toBeInTheDocument();
     expect(screen.getByText("8 people")).toBeInTheDocument();
@@ -57,7 +56,7 @@ describe("ContentEditorMessagePreview office tokens", () => {
 
 describe("ContentEditorMessagePreview markdown display", () => {
   it("hides Intercom heading ids", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorMessagePreview
         message={`Use Articles to power Fin AI Agent and Fin AI Copilot ${md0}`}
         companionMessage="Nutzen Sie Articles als Grundlage {#h_8b76258d80}"
@@ -72,7 +71,7 @@ describe("ContentEditorMessagePreview markdown display", () => {
   });
 
   it("renders Intercom links as anchors instead of markdown or MD chips", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorMessagePreview
         message={`${md0}Customize your Help Center to match your branding${md1} or use ${md2}Multi Help Center${md3} for various products/brands.`}
         companionMessage={`[Passen Sie ihr Help Center an Ihre Marke an](${HELP_CENTER_URL}) oder nutzen Sie [Multi Help Center](${MULTI_HELP_URL}) für verschiedene Produkte/Marken.`}
@@ -104,7 +103,7 @@ describe("ContentEditorTargetEditor dual-sentinel markdown display", () => {
     const sourceProtected = recoverMarkdownMarkupTokens(sourceTemplate, englishRaw)!;
     const targetProtected = recoverMarkdownMarkupTokens(sourceTemplate, germanRaw)!;
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourceText={sourceProtected}
         value={targetProtected}
@@ -123,7 +122,7 @@ describe("ContentEditorTargetEditor dual-sentinel markdown display", () => {
 
 describe("ContentEditorTargetEditor markdown display", () => {
   it("keeps plain text mode for .txt sources even when the segment looks like markdown", async () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourcePath="docs/notes.txt"
         sourceText="# Heading"
@@ -140,7 +139,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   });
 
   it("hides heading ids and structural MD required tokens", async () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourceText={`Use Articles to power Fin AI Agent and Fin AI Copilot ${md0}`}
         value="Nutzen Sie Articles als Grundlage {#h_8b76258d80}"
@@ -162,7 +161,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
     const sourceText = `${open}Serves ${close}8 people`;
     const onChange = vi.fn();
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourceText={sourceText}
         value={`${open}4人分${close}8人`}
@@ -180,7 +179,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
     await waitFor(() => {
       expect(document.querySelector(".tiptap")).toBeTruthy();
     });
-    typeIntoActiveContentEditorTarget("!");
+    typeIntoField("!");
 
     await waitFor(() => {
       expect(onChange).toHaveBeenCalled();
@@ -205,14 +204,14 @@ describe("ContentEditorTargetEditor markdown display", () => {
         />
       );
     }
-    renderWithContentEditorProviders(<Editor />);
+    renderWithIntl(<Editor />);
 
     await waitFor(() => {
       expect(document.querySelectorAll(".tiptap p")).toHaveLength(2);
     });
     expect(onChange).not.toHaveBeenCalled();
 
-    typeIntoActiveContentEditorTarget("Le vif renard brun");
+    typeIntoField("Le vif renard brun");
 
     await waitFor(() => {
       expect(onChange).toHaveBeenLastCalledWith(`Le vif renard brun${joinPoint}`);
@@ -221,7 +220,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   });
 
   it("keeps ICU required tokens while hiding markdown link tokens", async () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourceText={`Hello {name}, see ${md0}docs${md1}`}
         value={`Hallo {name}, siehe [docs](https://example.com/docs)`}
@@ -239,7 +238,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   it("writes recovered sentinels when a markdown heading is edited", async () => {
     const onChange = vi.fn();
     const sourceText = `Use Articles to power Fin AI Agent and Fin AI Copilot ${md0}`;
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourceText={sourceText}
         value="Nutzen Sie Articles als Grundlage {#h_8b76258d80}"
@@ -250,7 +249,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
     await waitFor(() => {
       expect(document.querySelector(".tiptap")).toBeTruthy();
     });
-    typeIntoActiveContentEditorTarget("!");
+    typeIntoField("!");
 
     await waitFor(() => {
       expect(onChange).toHaveBeenCalled();
@@ -263,7 +262,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
   });
 
   it("does not use markdown CAT display for .txt sources even when text looks like markdown", async () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor
         sourcePath="docs/notes.txt"
         sourceText="# Title"
@@ -282,7 +281,7 @@ describe("ContentEditorTargetEditor markdown display", () => {
 describe("ContentEditorTargetEditor unicode insert", () => {
   it("inserts a registry character at the cursor", async () => {
     const onChange = vi.fn();
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorTargetEditor sourceText="Hello" value="Hello" onChange={onChange} />,
     );
 

@@ -26,8 +26,8 @@ import {
   type PluralFormFinding,
 } from "@/packages/strings/showing-messages/plural-forms";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
-import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";
+import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /** "Exactly 0" for an exact match, "2, 3, 4, …" for a category, "1.5" for decimals only. */
 export function formatPluralFormExample(intl: IntlShape, form: PluralForm) {

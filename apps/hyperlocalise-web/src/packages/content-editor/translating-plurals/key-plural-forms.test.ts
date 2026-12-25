@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { keyPluralFormFindings, keyPluralFormTokens } from "./content-editor-key-plural-forms";
+import { keyPluralFormFindings, keyPluralFormTokens } from "./key-plural-forms";
 
 const form = (id: string, sourceText: string, targetText: string) => ({
   id,

@@ -27,7 +27,7 @@ import { useContentEditorFailures } from "@/packages/content-editor/showing-fail
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
@@ -70,24 +70,20 @@ import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
-import {
-  ContentEditorIcuStructureSummary,
-  ContentEditorTargetEditor,
-} from "@/components/content-editor/editor/content-editor-target-editor";
+import { ContentEditorIcuStructureSummary } from "@/packages/content-editor/writing-translations/icu-structure";
+import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
 import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
-import {
-  ContentEditorPluralSourceForms,
-  PLURAL_FORM_FIELD_ATTRIBUTE,
-} from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { ContentEditorPluralSourceForms } from "@/packages/content-editor/translating-plurals/plural-source-forms";
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
-import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
+import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
   ContentEditorKeyPluralTargetForms,
-} from "@/components/content-editor/editor/content-editor-key-plural-forms";
+} from "@/packages/content-editor/translating-plurals/key-plural-forms";
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";

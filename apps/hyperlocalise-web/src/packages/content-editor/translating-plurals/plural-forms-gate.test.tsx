@@ -16,9 +16,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
+import { ContentEditorPluralFormsGate } from "./plural-forms-gate";
 
 const SOURCE = "{count, plural, one {# file for {reviewer}} other {# files for {reviewer}}}";
 
@@ -67,7 +67,7 @@ function fields() {
 
 describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (%s)", (layout) => {
   it("shows one field per Polish form", () => {
-    renderWithContentEditorProviders(<Host layout={layout} />);
+    renderWithIntl(<Host layout={layout} />);
     expect(fields().map((field) => field.getAttribute("aria-label"))).toEqual([
       "Translation for the one form",
       "Translation for the few form",
@@ -77,13 +77,13 @@ describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (
   });
 
   it("shows six fields for Arabic", () => {
-    renderWithContentEditorProviders(<Host layout={layout} locale="ar" />);
+    renderWithIntl(<Host layout={layout} locale="ar" />);
     expect(fields()).toHaveLength(6);
   });
 
   it("writes valid ICU in CLDR order as forms are filled", () => {
     const onChange = vi.fn();
-    renderWithContentEditorProviders(<Host layout={layout} onChange={onChange} />);
+    renderWithIntl(<Host layout={layout} onChange={onChange} />);
     const texts = [
       "# plik {reviewer}",
       "# pliki {reviewer}",
@@ -101,7 +101,7 @@ describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (
   });
 
   it("flags an empty form and a lost placeholder on their own forms", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <Host
         layout={layout}
         initial="{count, plural, one {# plik {reviewer}} few {# pliki} other {# pliku {reviewer}}}"
@@ -115,7 +115,7 @@ describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (
   });
 
   it("keeps the text when switching to ICU and back", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <Host layout={layout} initial="{count, plural, one {# plik} other {# pliku}}" />,
     );
     fireEvent.click(screen.getByRole("radio", { name: "ICU" }));
@@ -129,7 +129,7 @@ describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (
   });
 
   it("stays in ICU while the raw text isn't the same plural", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <Host layout={layout} initial="{count, plural, one {# plik} other {# pliku}}" />,
     );
     fireEvent.click(screen.getByRole("radio", { name: "ICU" }));
@@ -140,20 +140,20 @@ describe.each(["stacked", "condensed"] as const)("ContentEditorPluralFormsGate (
   });
 
   it("doesn't flag forms on an untranslated string until one has text", () => {
-    renderWithContentEditorProviders(<Host layout={layout} />);
+    renderWithIntl(<Host layout={layout} />);
     expect(fields().every((field) => field.getAttribute("aria-invalid") === "false")).toBe(true);
     fireEvent.change(fields()[0], { target: { value: "# plik {reviewer}" } });
     expect(fields()[1]).toHaveAttribute("aria-invalid", "true");
   });
 
   it("opens a target it can't split in the raw view", () => {
-    renderWithContentEditorProviders(<Host layout={layout} initial="Plain text" />);
+    renderWithIntl(<Host layout={layout} initial="Plain text" />);
     expect(screen.getByRole("textbox", { name: "Raw editor" })).toHaveValue("Plain text");
     expect(screen.queryAllByRole("textbox", { name: /Translation for the/ })).toHaveLength(0);
   });
 
   it("leaves text around a plural to the raw editor", () => {
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <Host layout={layout} sourceText="You have {count, plural, one {# item} other {# items}}" />,
     );
     expect(screen.getByRole("textbox", { name: "Raw editor" })).toBeInTheDocument();

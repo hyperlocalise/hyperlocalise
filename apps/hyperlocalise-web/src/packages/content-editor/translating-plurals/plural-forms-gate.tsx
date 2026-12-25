@@ -19,14 +19,14 @@ import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
-import { ContentEditorPluralFormsCondensed } from "./content-editor-plural-forms-condensed";
+import { contentEditorPluralFormsMessages as messages } from "./plural-forms.messages";
+import { ContentEditorPluralFormsCondensed } from "./showing-forms/plural-forms-condensed";
 import {
   ContentEditorPluralFormsModeToggle,
   ContentEditorPluralRawOnlyHint,
-} from "./content-editor-plural-forms-parts";
-import { ContentEditorPluralFormsStacked } from "./content-editor-plural-forms-stacked";
-import { useContentEditorPluralForms } from "./content-editor-plural-forms-state";
+} from "./showing-forms/plural-forms-parts";
+import { ContentEditorPluralFormsStacked } from "./showing-forms/plural-forms-stacked";
+import { useContentEditorPluralForms } from "./showing-forms/plural-forms-state";
 
 /**
  * Shows a plural target one form at a time when the source is a lone ICU plural, and the

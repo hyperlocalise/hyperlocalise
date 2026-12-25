@@ -14,10 +14,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { ContentEditorTargetEditor } from "@/components/content-editor/editor/content-editor-target-editor";
+import { ContentEditorTargetEditor } from "./translation-field";
 import { Box } from "@/components/ui/layout/box";
 
-import type { WordCompletionSource } from "./use-word-completion-source";
+import type { WordCompletionSource } from "./word-completion-source";
 
 const GERMAN: WordCompletionSource = {
   targetLocale: "de-DE",

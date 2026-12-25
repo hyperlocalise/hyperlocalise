@@ -26,15 +26,15 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import {
   ContentEditorPluralFormFindings,
   ContentEditorPluralFormTokens,
   formatPluralFormExample,
   insertPluralFormToken,
-} from "./content-editor-plural-forms-parts";
-import { PluralFormCard } from "./content-editor-plural-forms-condensed";
-import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";
+} from "./plural-forms-parts";
+import { PluralFormCard } from "./plural-forms-condensed";
+import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /**
  * Stacked plural editor for the Edit string panel and the Visual layout: every

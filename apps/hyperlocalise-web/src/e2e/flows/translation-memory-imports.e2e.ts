@@ -23,8 +23,8 @@ import { contentEditorTmNeedsReviewBadgeMessages } from "@/packages/content-edit
 import {
   contentEditorIntelligencePanelMessages,
   contentEditorSideBySidePanelMessages,
-  contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 
 import { organizationPath } from "../constants";

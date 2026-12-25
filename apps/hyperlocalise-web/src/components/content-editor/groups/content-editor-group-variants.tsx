@@ -62,7 +62,7 @@ import type {
 } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
-import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";

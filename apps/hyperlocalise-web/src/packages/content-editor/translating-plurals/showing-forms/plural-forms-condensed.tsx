@@ -12,31 +12,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
-import {
-  parsePluralMessage,
-  pluralFormStatus,
-  pluralFormsFor,
-} from "@/packages/strings/showing-messages/plural-forms";
+import { pluralFormStatus } from "@/packages/strings/showing-messages/plural-forms";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
+import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import {
   ContentEditorPluralFormsModeToggle,
   ContentEditorPluralRawOnlyHint,
   formatPluralFormExample,
   formatPluralFormFinding,
-} from "./content-editor-plural-forms-parts";
-import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";
+} from "./plural-forms-parts";
+import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /*
  * Condensed plural editor for grid rows (Side by side, Grid + context, Review) and the
@@ -48,9 +44,6 @@ import type { ContentEditorPluralFormsState } from "./content-editor-plural-form
 /** Pairs a source form line with its target line, so the two can be levelled. */
 const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
 export const TARGET_LINE_ATTRIBUTE = "data-plural-target-line";
-
-/** Marks a plural field, so a surrounding cell editor lets Tab move between forms. */
-export const PLURAL_FORM_FIELD_ATTRIBUTE = "data-plural-form-field";
 
 /** The lines of a source or target cell, one per form. */
 export function PluralFormLines({
@@ -305,50 +298,4 @@ export function useLevelPluralLines(listRef: React.RefObject<HTMLOListElement | 
     observer.observe(row);
     return () => observer.disconnect();
   }, [listRef]);
-}
-
-/**
- * The source cell's half of a condensed plural: one line per target form with the source
- * text it translates. Null when the source is not a lone plural.
- */
-export function ContentEditorPluralSourceForms({
-  sourceText,
-  messageFormat,
-  locale,
-  className,
-}: {
-  sourceText: string;
-  messageFormat?: string | null;
-  locale: string;
-  className?: string;
-}) {
-  const intl = useIntl();
-  const listRef = useRef<HTMLOListElement>(null);
-  useLevelPluralLines(listRef);
-  const forms = useMemo(() => {
-    const source = parsePluralMessage(sourceText, messageFormat);
-    return source ? pluralFormsFor(source, locale) : null;
-  }, [locale, messageFormat, sourceText]);
-  if (!forms) {
-    return null;
-  }
-  return (
-    <PluralFormLines ref={listRef} className={className} data-slot="plural-source-forms">
-      {forms.map((form) => (
-        <Tooltip key={form.key} disabled={!form.sourceFromOther}>
-          <TooltipTrigger render={<PluralFormLine side="source" formKey={form.key} />}>
-            <PluralFormKey>{form.key}</PluralFormKey>
-            <PluralFormText subtle={form.sourceFromOther}>
-              <MessageText text={form.sourceText} />
-            </PluralFormText>
-          </TooltipTrigger>
-          <TooltipContent>
-            {form.sourceFromOther
-              ? intl.formatMessage(messages.sourceFromOther, { form: form.key })
-              : undefined}
-          </TooltipContent>
-        </Tooltip>
-      ))}
-    </PluralFormLines>
-  );
 }

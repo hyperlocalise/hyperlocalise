@@ -13,7 +13,7 @@
 import { Schema, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorTextOffsetRanges } from "./content-editor-target-editor";
+import { contentEditorTextOffsetRanges } from "./translation-field";
 
 const schema = new Schema({
   nodes: {

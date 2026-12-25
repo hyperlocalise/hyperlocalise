@@ -16,11 +16,12 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorTargetEditor } from "@/components/content-editor/editor/content-editor-target-editor";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { ContentEditorTargetEditor } from "./translation-field";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import type { WordCompletionSource } from "./use-word-completion-source";
-import { acceptWord, wordCompletionKey, wordCompletionTakesKey } from "./word-completion-extension";
+import type { WordCompletionSource } from "./word-completion-source";
+import { acceptWord, wordCompletionKey } from "./completing-words/word-completion-extension";
+import { wordCompletionTakesKey } from "./word-completion-keys";
 
 const SOURCE: WordCompletionSource = {
   targetLocale: "de-DE",
@@ -51,7 +52,7 @@ async function open() {
       />
     );
   }
-  renderWithContentEditorProviders(<Host />);
+  renderWithIntl(<Host />);
   const box = (await screen.findByRole("textbox")) as TiptapElement;
   const { editor } = box;
   act(() => void editor.commands.focus("end"));

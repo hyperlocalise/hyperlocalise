@@ -31,7 +31,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { useContentEditorSegmentTargetQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorKeyPluralTargetForms } from "../editor/content-editor-key-plural-forms";
+import { ContentEditorKeyPluralTargetForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
 import {
   cellStatus,

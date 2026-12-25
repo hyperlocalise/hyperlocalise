@@ -32,13 +32,12 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
-import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages as messages } from "./plural-forms.messages";
 import {
   ContentEditorPluralFormTokens,
   insertPluralFormToken,
-} from "./content-editor-plural-forms-parts";
+} from "./showing-forms/plural-forms-parts";
 import {
-  PLURAL_FORM_FIELD_ATTRIBUTE,
   PluralFormCard,
   PluralFormKey,
   PluralFormLine,
@@ -47,7 +46,8 @@ import {
   PluralFormText,
   TARGET_LINE_ATTRIBUTE,
   useLevelPluralLines,
-} from "./content-editor-plural-forms-condensed";
+} from "./showing-forms/plural-forms-condensed";
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "./plural-form-field";
 
 /*
  * A plural message stored as a key per form, such as an Android `<plurals>` (`files.one`,
