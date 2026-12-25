@@ -14,6 +14,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -55,8 +56,9 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	if kind != fileSettingsSegmentation && kind != fileSettingsPlaceholder && kind != fileSettingsImport {
 		return nil, 0, unknownFileSettingsKind()
 	}
+	branch := nativeproject.ResolveBranchName(query.Get("branch"))
 	if kind == fileSettingsPlaceholder {
-		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, "main")
+		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, branch)
 		return map[string]any{"settings": settings}, http.StatusOK, err
 	}
 	column := "segmentation_settings"
@@ -66,8 +68,8 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	var raw []byte
 	err = api.pool.QueryRow(ctx, `
         select `+column+` from repository_source_files
-        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = 'main'`,
-		actor.organizationID, projectID, sourcePath).Scan(&raw)
+        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = $4`,
+		actor.organizationID, projectID, sourcePath, branch).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectFailure(http.StatusNotFound, "source_file_not_found", "Source file not found")
 	}

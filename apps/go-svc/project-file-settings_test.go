@@ -123,3 +123,23 @@ func TestProjectFileSettings(t *testing.T) {
 		requireJobError(t, projectRequest(f.jobs, f.scope, base+"?sourcePath=missing.json&kind=other"), http.StatusBadRequest, "invalid_request_body")
 	})
 }
+
+func TestFileSettingsReadTheirOwnBranch(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	for branch, format := range map[string]string{"main": "icu", "feature": "i18next"} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into repository_source_files (organization_id, project_id, source_path, branch_name, message_format, import_settings)
+            values ($1, $2, 'locales/en.json', $3, $4, jsonb_build_object('json', jsonb_build_object('keyPaths', jsonb_build_array($3::text))))`,
+			scope.OrganizationID, scope.ProjectID, branch, format)
+		require.NoError(t, err)
+	}
+	read := func(query string) string {
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files/settings?sourcePath=locales/en.json&"+query))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	require.Contains(t, read("kind=placeholder"), `"messageFormat":"icu"`)
+	require.Contains(t, read("kind=placeholder&branch=feature"), `"messageFormat":"i18next"`)
+	require.Contains(t, read("kind=import"), `"keyPaths":["main"]`)
+	require.Contains(t, read("kind=import&branch=feature"), `"keyPaths":["feature"]`)
+}
