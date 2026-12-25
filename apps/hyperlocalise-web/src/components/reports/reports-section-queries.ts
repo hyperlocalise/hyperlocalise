@@ -12,7 +12,7 @@
  */
 import type { ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 
-import { presetDates, type ReportsUrlState } from "./reports-url-state";
+import { reportDates, type ReportView } from "@/packages/reports/filtering-reports/report-dates";
 
 /** What each section of the Reports page asks go-svc for, from the page's state. */
 
@@ -27,24 +27,8 @@ export function compact(query: Query): ReportQuery {
 
 export const optional = (value: string | null) => value ?? undefined;
 
-/** The UTC days the dates filter covers, inclusive. */
-export function reportDates(state: ReportsUrlState, today: string, startedDay: string | null) {
-  if (state.range === "custom" && state.from && state.to) {
-    return state.from <= state.to
-      ? { from: state.from, to: state.to }
-      : { from: state.to, to: state.from };
-  }
-  return presetDates(state.range === "custom" ? "28" : state.range, today, startedDay);
-}
-
-/** What a section is filtered by: the page's state, with the dates worked out. */
-export type SectionInput = {
-  organizationSlug: string;
-  state: ReportsUrlState;
-  today: string;
-  /** The day Reports started for the workspace, which "since Reports started" begins on. */
-  startedDay: string | null;
-};
+/** What a section is filtered by: the page's state, in one workspace. */
+export type SectionInput = ReportView & { organizationSlug: string };
 
 function scope({ state, today, startedDay }: SectionInput) {
   return {

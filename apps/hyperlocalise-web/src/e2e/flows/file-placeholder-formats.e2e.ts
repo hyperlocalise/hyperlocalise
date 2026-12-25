@@ -15,11 +15,11 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
+import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-placeholder-patterns-settings.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
-import { placeholderPatternsFieldMessages as patternMessages } from "@/components/placeholder-patterns/placeholder-patterns-field.messages";
+import { placeholderPatternsFieldMessages as patternMessages } from "@/packages/files/changing-files/placeholder-patterns-field.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   MAX_PLACEHOLDER_PATTERN_LENGTH,

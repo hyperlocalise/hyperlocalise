@@ -14,7 +14,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ReportsPage } from "./reports-page";
-import { reportsLaraAiUsage, reportsMembers, reportsOrganizationSlug } from "./reports.fixture";
+import { reportsOrganizationSlug } from "./reports.fixture";
+import { reportsLaraAiUsage } from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsMembers } from "@/packages/reports/filtering-reports/report-settings.fixture";
 import {
   createReportsMswHandlers,
   reportsActivityErrorMswHandlers,

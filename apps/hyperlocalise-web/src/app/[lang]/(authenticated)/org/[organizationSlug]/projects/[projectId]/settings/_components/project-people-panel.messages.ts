@@ -151,11 +151,6 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "gYYIf4WakI",
     description: "Remove grant button",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "qz9XeGmw0N",
-    description: "Cancel button",
-  },
   removeFailed: {
     defaultMessage: "Couldn't remove access.",
     id: "KTx6AdIcoS",
@@ -186,30 +181,35 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "B8UieV2icn",
     description: "Label for team or person choice",
   },
-  principalTeam: {
-    defaultMessage: "A team",
-    id: "HkWCFt44Y1",
-    description: "Choice: share with a team",
+  choosePrincipal: {
+    defaultMessage: "Choose a team or a person",
+    id: "FfoAfxWjIz",
+    description: "Shown while nobody is chosen to share a project with, and in the search field",
   },
-  principalPerson: {
-    defaultMessage: "A person",
-    id: "tEPS75ibUx",
-    description: "Choice: share with a person",
+  principalMissing: {
+    defaultMessage: "Choose who to share the project with.",
+    id: "TVG5Ww1ZX0",
+    description: "Error when sharing a project without choosing a team or a person",
   },
-  teamLabel: {
-    defaultMessage: "Team",
-    id: "yHGK9U2Fsk",
-    description: "Team select label",
+  nobodyToShareWith: {
+    defaultMessage: "Everyone has access already.",
+    id: "gtWJq1UO+9",
+    description: "Shown when there is no team or person left to share a project with",
   },
-  personLabel: {
-    defaultMessage: "Person",
-    id: "wEdpL2pbCG",
-    description: "Person select label",
+  teamsHeading: {
+    defaultMessage: "Teams",
+    id: "mb9ToTRQqs",
+    description: "Heading over the teams to share a project with. The people are under People",
   },
-  selectPlaceholder: {
-    defaultMessage: "Choose…",
-    id: "OhuyLfINMz",
-    description: "Select placeholder",
+  allLanguagesNote: {
+    defaultMessage: "All languages, including ones added later",
+    id: "zP0UHE1XDg",
+    description: "Shown while no language is chosen, so a team or person works on all of them",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "JAZIebc4qO",
+    description: "How many languages the owning team works on",
   },
   roleLabel: {
     defaultMessage: "Role on this project",
@@ -226,11 +226,6 @@ export const projectPeoplePanelMessages = defineMessages({
     defaultMessage: "Languages",
     id: "M5uAv1LKH7",
     description: "Grant languages field label",
-  },
-  languagesHint: {
-    defaultMessage: "Leave all unticked for every language, including ones added later.",
-    id: "gtAwiMugZi",
-    description: "Hint under grant languages",
   },
   save: {
     defaultMessage: "Save",

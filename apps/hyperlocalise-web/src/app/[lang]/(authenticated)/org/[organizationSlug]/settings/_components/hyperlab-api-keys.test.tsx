@@ -92,7 +92,7 @@ async function createAndReveal() {
   fireEvent.click(await screen.findByRole("button", { name: "Create Hyperlab key" }));
   fireEvent.change(screen.getByLabelText("Key name"), { target: { value: "Staging" } });
   fireEvent.click(screen.getByRole("button", { name: "Create key" }));
-  expect(await screen.findByDisplayValue(SECRET)).toBeInTheDocument();
+  expect(await screen.findByText(SECRET)).toBeInTheDocument();
 }
 
 describe("Hyperlab keys in API key settings", () => {
@@ -119,7 +119,7 @@ describe("Hyperlab keys in API key settings", () => {
     expect(await screen.findByText("Copied")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(SECRET);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(screen.queryByDisplayValue(SECRET)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(SECRET)).not.toBeInTheDocument());
     expect(container.innerHTML).not.toContain(SECRET);
 
     unmount();
@@ -140,13 +140,13 @@ describe("Hyperlab keys in API key settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     const confirm = await screen.findByRole("alertdialog");
     expect(within(confirm).getByText(/create a replacement/)).toBeInTheDocument();
-    fireEvent.click(within(confirm).getByRole("button", { name: "Go back to the key" }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Go back" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(screen.getByDisplayValue(SECRET)).toBeInTheDocument();
+    expect(screen.getByText(SECRET)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.click(await screen.findByRole("button", { name: "Close anyway" }));
-    await waitFor(() => expect(screen.queryByDisplayValue(SECRET)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(SECRET)).not.toBeInTheDocument());
   });
 
   it("does not mark a key revoked when revoking fails, and can try again", async () => {
@@ -155,7 +155,7 @@ describe("Hyperlab keys in API key settings", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Revoke Production website" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Revoke key" }));
-    expect(await within(dialog).findByText("The key was not revoked")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Couldn't revoke the key")).toBeInTheDocument();
     expect(screen.queryByText("Revoked")).not.toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
 

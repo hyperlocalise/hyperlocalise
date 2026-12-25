@@ -14,7 +14,7 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-editor/changing-strings/string-checkbox";
 
-import { useContentEditorTmSearch } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-translations/tm-search-context";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
 
@@ -24,16 +24,8 @@ import {
 } from "@/components/content-editor/segment/content-editor-segment-edits";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { getCatShortcutHotkey } from "./content-editor-keyboard-shortcuts";
-
-/** The plain comment box carries the mark itself; the mention composer's editor sits inside it. */
-export function isCommentInputFocused() {
-  const activeElement = document.activeElement;
-  return (
-    activeElement instanceof HTMLElement &&
-    activeElement.closest('[data-cat-comment-input="true"]') !== null
-  );
-}
+import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 
 /** A ticked string's box keeps focus after a click; approving then would act on another string. */
 function isSegmentCheckboxFocused() {

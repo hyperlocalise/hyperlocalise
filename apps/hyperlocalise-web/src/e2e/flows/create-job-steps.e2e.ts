@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
@@ -110,10 +110,10 @@ async function moveFile(page: Page, project: NativeProjectFixture, from: string,
   await openFilesPage(page, project, from);
   await chooseFileAction(page, from, projectFileTreeContextMenuMessages.moveFile);
   const dialog = page.getByRole("dialog", {
-    name: uiPattern(projectFileMoveDialogMessages.title),
+    name: uiPattern(fileMoveDialogMessages.title),
   });
-  await dialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(to);
-  await dialog.getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) }).click();
+  await dialog.getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) }).fill(to);
+  await dialog.getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await fileRow(page, to).waitFor({ state: "visible", timeout: 30_000 });
 }

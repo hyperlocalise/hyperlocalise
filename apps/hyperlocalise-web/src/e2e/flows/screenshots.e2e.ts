@@ -16,9 +16,9 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
@@ -604,7 +604,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

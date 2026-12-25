@@ -28,7 +28,7 @@ import {
   getCatShortcutAriaKeys,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";

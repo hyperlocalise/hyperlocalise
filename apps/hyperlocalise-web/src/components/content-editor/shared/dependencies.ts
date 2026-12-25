@@ -17,7 +17,7 @@ import type {
   HtmlPreviewBundle,
   HtmlPreviewBundleError,
 } from "@/lib/visual-context/html-preview-bundle";
-import type { ProjectCaptureVideo } from "@/lib/visual-context/project-captures.types";
+import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
 import type { Result } from "@/lib/primitives/result/results";
 import type {
   ContentEditorFormatCheck,

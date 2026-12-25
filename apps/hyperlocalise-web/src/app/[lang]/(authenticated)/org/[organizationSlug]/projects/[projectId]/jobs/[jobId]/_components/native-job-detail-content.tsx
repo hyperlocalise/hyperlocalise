@@ -56,7 +56,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
-import { TaskReport } from "@/components/reports/task-report";
+import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -1270,7 +1270,7 @@ export function NativeJobDetailContent({
         renderReportSection={
           job && !isProviderBackedJob(job) && !taskOwnerOnly
             ? () => (
-                <TaskReport
+                <WorkspaceTaskReport
                   organizationSlug={organizationSlug}
                   jobId={jobId}
                   defaultStep={job.kind === "proofread" ? "review" : "translation"}

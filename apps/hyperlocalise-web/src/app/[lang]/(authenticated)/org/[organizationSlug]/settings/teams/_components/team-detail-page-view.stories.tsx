@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
 
 import { createTeamDetail, memberDirectoryFixture } from "./teams.fixture";
 import { TeamDetailPageView } from "./team-detail-page-view";
@@ -113,6 +113,25 @@ export const ChangeRoleDialogOpen: Story = {
     await expect(
       await screen.findByText("Choose a new team role for otto@example.com."),
     ).toBeInTheDocument();
+  },
+};
+
+export const RemoveMember: Story = {
+  args: { removingMember: team.members[1] },
+  play: async ({ args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Remove member" }));
+    await expect(args.onRemoveMember).toHaveBeenCalledWith(team.members[1]!.workosUserId);
+  },
+};
+
+/** Its people see more once they leave it, and its only manager is missed. */
+export const RemoveVendorManager: Story = {
+  args: {
+    team: { ...team, isVendor: true },
+    removingMember: team.members.find((member) => member.role === "manager"),
+  },
+  play: async () => {
+    await expect(await screen.findByText(/^They are this team's only manager/)).toBeInTheDocument();
   },
 };
 

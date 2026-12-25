@@ -28,8 +28,8 @@ import { ContentEditorActivityLogDialog } from "@/components/content-editor/acti
 import {
   getCatShortcutHotkey,
   getCatShortcutLabel,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { contentEditorOverflowMenuMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";

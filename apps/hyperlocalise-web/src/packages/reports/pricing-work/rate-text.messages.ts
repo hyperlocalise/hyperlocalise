@@ -1,0 +1,28 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const rateTextMessages = defineMessages({
+  fixedFee: {
+    id: "LN9F71LX3/",
+    defaultMessage: "Fixed fee",
+    description: "Shown instead of a rate when the task has a fixed price",
+  },
+  noRate: {
+    id: "xC5/Uw5o1W",
+    defaultMessage: "No rate",
+    description: "Shown instead of a rate when the language has none on the rate card",
+  },
+});

@@ -16,18 +16,19 @@ import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
 import type { AiUsageReport, ReportEmail } from "@/lib/go-svc/go-svc-reports-api";
 
+import { reportsResponseBodies, type ReportsEndpoint } from "./reports.fixture";
 import {
   createReportsSettings,
+  reportsMembers,
+} from "@/packages/reports/filtering-reports/report-settings.fixture";
+import {
   createReportsTaskWordCounts,
   createReportsWeeklyWordCounts,
   createReportsWordSeries,
   reportsBandSeries,
-  reportsEmails,
-  reportsMembers,
-  reportsResponseBodies,
   reportsWordCountSeries,
-  type ReportsEndpoint,
-} from "./reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsEmails } from "@/packages/reports/emailing-reports/report-emails.fixture";
 
 type ReportsHandlerOptions = {
   settings?: ReturnType<typeof createReportsSettings>;

@@ -57,8 +57,9 @@ vi.mock("./use-live-domain-research", () => ({
   }),
 }));
 
-vi.mock("./add-domain-dialog", () => ({
-  AddDomainDialog: ({ open }: { open: boolean }) => (open ? <div>edit locales dialog</div> : null),
+vi.mock("./workspace-add-domain-dialog", () => ({
+  WorkspaceAddDomainDialog: ({ open }: { open: boolean }) =>
+    open ? <div>edit locales dialog</div> : null,
 }));
 
 function renderShell(ui: ReactElement) {
