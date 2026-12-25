@@ -55,9 +55,11 @@ export const NoneYet: Story = { args: { emails: loadedReport([]) } };
 
 /** A failed save keeps what was chosen. */
 export const NotSaved: Story = {
-  args: { onSave: fn(async () => {
+  args: {
+    onSave: fn(async () => {
       throw new Error("The connection was lost.");
-    }) },
+    }),
+  },
   play: async () => {
     await userEvent.click(await screen.findByRole("combobox", { name: "How often" }));
     await userEvent.click(await screen.findByRole("option", { name: /Every week/ }));

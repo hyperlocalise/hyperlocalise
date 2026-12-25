@@ -66,8 +66,8 @@ export const exportGlossaryDialogMessages = defineMessages({
     description: "Option to export the filtered glossary",
   },
   exportFilteredHint: {
-    defaultMessage: "Apply a search or filter above to enable filtered export.",
-    id: "d8sLFKKZce",
+    defaultMessage: "To export only some concepts, search or filter the list first.",
+    id: "/n7yEAayXg",
     description: "Hint when filtered export is unavailable",
   },
   exportFilteredSummary: {
