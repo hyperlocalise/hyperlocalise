@@ -1074,7 +1074,10 @@ export async function scrollGridUpTo(page: Page, sourceText: string) {
   await vi.waitFor(
     async () => {
       if ((await row.count()) === 0) {
-        await page.locator("[data-segment-row]").first().scrollIntoViewIfNeeded();
+        // A page of rows that arrived meanwhile can put the row below: start from the end again.
+        if ((await page.locator('[data-index="0"]').count()) > 0)
+          await scrollGridTo(page, "bottom");
+        else await page.locator("[data-segment-row]").first().scrollIntoViewIfNeeded();
       }
       expect(await row.count()).toBe(1);
     },
