@@ -67,6 +67,11 @@ const FOUNDATION = [
   /^src\/lib\/projects\/job-templates\/job-template-(assignment-draft|types)$/,
   // Which changes a webhook can hear about, by the same rules as the server.
   /^src\/lib\/(outbound-webhooks\/webhook-event-types|(job|content)-change-events\/(job|content)-change-events-contract)$/,
+  // What an automation consists of: its form, skills, suggestions and models, by the same rules as
+  // the server.
+  /^src\/lib\/agents\/workspace-automation-(skill-form|skills|suggestions|types|view-model)$/,
+  // Which TMS a project id comes from.
+  /^src\/lib\/providers\/jobs\/tms-provider-resource-id$/,
   // Readable names of AI models and time zones.
   /^src\/lib\/(models\/format-model-name|agents\/automation-time-zones)$/,
   // How a repository's translations can run by themselves, by the same rules as the server.

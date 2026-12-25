@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";

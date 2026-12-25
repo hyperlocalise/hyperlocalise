@@ -33,30 +33,30 @@ import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/aut
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
 import { stepTitleMessage } from "@/packages/workflows/adding-steps/step-picker";
 import { stepSettingLabelMessage } from "@/packages/workflows/setting-up-steps/setting-labels";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { automationEditorMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 
 export const AUTOMATION_ASSISTANT_INTEGRATION_LABELS: Record<
   WorkspaceAutomationSkillIntegration,
   MessageDescriptor
 > = {
-  github: workspaceAutomationFormMessages.skillIntegrationGithub,
-  crowdin: workspaceAutomationFormMessages.skillIntegrationCrowdin,
-  contentful: workspaceAutomationFormMessages.skillIntegrationContentful,
-  intercom: workspaceAutomationFormMessages.skillIntegrationIntercom,
-  sanity: workspaceAutomationFormMessages.skillIntegrationSanity,
-  webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
-  storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
-  zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
-  notion: workspaceAutomationFormMessages.skillIntegrationNotion,
-  google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
-  braze: workspaceAutomationFormMessages.skillIntegrationBraze,
-  customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
-  iterable: workspaceAutomationFormMessages.skillIntegrationIterable,
-  loops: workspaceAutomationFormMessages.skillIntegrationLoops,
-  hubspot: workspaceAutomationFormMessages.skillIntegrationHubspot,
-  mailchimp: workspaceAutomationFormMessages.skillIntegrationMailchimp,
-  slack: workspaceAutomationFormMessages.skillIntegrationSlack,
-  email: workspaceAutomationFormMessages.skillIntegrationEmail,
+  github: automationEditorMessages.skillIntegrationGithub,
+  crowdin: automationEditorMessages.skillIntegrationCrowdin,
+  contentful: automationEditorMessages.skillIntegrationContentful,
+  intercom: automationEditorMessages.skillIntegrationIntercom,
+  sanity: automationEditorMessages.skillIntegrationSanity,
+  webflow: automationEditorMessages.skillIntegrationWebflow,
+  storyblok: automationEditorMessages.skillIntegrationStoryblok,
+  zendesk: automationEditorMessages.skillIntegrationZendesk,
+  notion: automationEditorMessages.skillIntegrationNotion,
+  google_drive: automationEditorMessages.skillIntegrationGoogleDrive,
+  braze: automationEditorMessages.skillIntegrationBraze,
+  customer_io: automationEditorMessages.skillIntegrationCustomerIo,
+  iterable: automationEditorMessages.skillIntegrationIterable,
+  loops: automationEditorMessages.skillIntegrationLoops,
+  hubspot: automationEditorMessages.skillIntegrationHubspot,
+  mailchimp: automationEditorMessages.skillIntegrationMailchimp,
+  slack: automationEditorMessages.skillIntegrationSlack,
+  email: automationEditorMessages.skillIntegrationEmail,
 };
 
 function clockHour(hour: number | undefined): string {
@@ -78,7 +78,7 @@ function describeTrigger(intl: IntlShape, trigger: WorkspaceAutomationTriggerSum
       return intl.formatMessage(choosingTriggersMessages.googleDrive);
     case "scheduled": {
       if (trigger.cadence === "hourly") {
-        return intl.formatMessage(workspaceAutomationFormMessages.scheduledTriggerHourly);
+        return intl.formatMessage(automationEditorMessages.scheduledTriggerHourly);
       }
       const time = clockHour(trigger.hour);
       if (trigger.cadence === "weekly") {
@@ -86,13 +86,13 @@ function describeTrigger(intl: IntlShape, trigger: WorkspaceAutomationTriggerSum
           AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE[
             trigger.dayOfWeek as keyof typeof AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE
           ] ?? AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE[1];
-        return intl.formatMessage(workspaceAutomationFormMessages.scheduledTriggerWeekly, {
+        return intl.formatMessage(automationEditorMessages.scheduledTriggerWeekly, {
           weekday: intl.formatMessage(weekday),
           time,
           timezone: trigger.timeZone,
         });
       }
-      return intl.formatMessage(workspaceAutomationFormMessages.scheduledTriggerDaily, {
+      return intl.formatMessage(automationEditorMessages.scheduledTriggerDaily, {
         time,
         timezone: trigger.timeZone,
       });

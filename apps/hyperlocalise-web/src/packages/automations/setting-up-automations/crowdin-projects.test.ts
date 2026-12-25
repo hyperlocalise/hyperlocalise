@@ -16,7 +16,7 @@ import {
   collectCrowdinProjects,
   isCrowdinAutomationConnected,
   isCrowdinLinkedProject,
-} from "./workspace-automation-crowdin";
+} from "./crowdin-projects";
 
 describe("workspace automation Crowdin connection", () => {
   it("treats Crowdin as connected from the active TMS provider, not native projects", () => {
