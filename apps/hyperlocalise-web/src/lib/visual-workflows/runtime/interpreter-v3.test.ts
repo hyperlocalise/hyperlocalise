@@ -158,3 +158,20 @@ it("runs a migrated v2 workflow through the v3 execution path", async () => {
     message: "migrated",
   });
 });
+
+it("passes on what a node threw, which the run's own error leaves out", async () => {
+  const thrown = new Error("provider refused");
+  const exceptions: unknown[] = [];
+
+  const result = await runVisualWorkflowV3Interpreter({
+    definition: definition([executionEdge]),
+    organizationId: "org_1",
+    executeNode: async () => {
+      throw thrown;
+    },
+    onNodeException: (error, node) => exceptions.push({ error, nodeId: node.nodeId }),
+  });
+
+  expect(result.ok).toBe(false);
+  expect(exceptions).toEqual([{ error: thrown, nodeId: "trigger" }]);
+});

@@ -24,6 +24,7 @@ import {
 } from "@/lib/translation/file-formats";
 import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-release";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
+import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
 import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
@@ -369,6 +370,13 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
     };
   } catch (error) {
     const reason = userFacingIngestFailureReason(error);
+    console.error("[source-file-ingest] ingest failed", {
+      sourceFileVersionId: event.sourceFileVersionId,
+      organizationId: event.organizationId,
+      workflowRunId,
+      ingestCompleted,
+      ...errorLogFieldsWithoutMessage(error),
+    });
 
     if (!ingestCompleted)
       await markSourceFileIngestStateStep({
