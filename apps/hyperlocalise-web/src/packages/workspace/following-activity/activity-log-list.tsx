@@ -14,6 +14,7 @@
  */
 import {
   AutomationsIcon,
+  CommentIcon,
   DictionariesIcon,
   GlossariesIcon,
   GuidelineIcon,
@@ -22,6 +23,7 @@ import {
   MembersIcon,
   ProjectFilesIcon,
   ProjectsIcon,
+  QaIcon,
   QueriesIcon,
   ReleasesIcon,
   TeamsIcon,
@@ -32,7 +34,17 @@ import type { Icon } from "@phosphor-icons/react";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useId, useState, type ComponentProps, type ReactElement } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
-import { CaretRightIcon, KeyIcon, GlobeIcon, TextTIcon } from "@phosphor-icons/react";
+import {
+  ArrowUUpLeftIcon,
+  CaretRightIcon,
+  CheckCircleIcon,
+  EyeSlashIcon,
+  GlobeIcon,
+  KeyIcon,
+  LockSimpleIcon,
+  PencilSimpleIcon,
+  TextTIcon,
+} from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { Card } from "@/components/ui/card";
@@ -230,6 +242,31 @@ type ActivityVisual = {
   icon: Icon;
 };
 
+const EDITED: ActivityVisual = { icon: PencilSimpleIcon, tone: "subtle" };
+const APPROVED: ActivityVisual = { icon: CheckCircleIcon, tone: "success" };
+const SENT_BACK: ActivityVisual = { icon: ArrowUUpLeftIcon, tone: "warning" };
+const LOCKED: ActivityVisual = { icon: LockSimpleIcon, tone: "content" };
+const HIDDEN: ActivityVisual = { icon: EyeSlashIcon, tone: "content" };
+const QA: ActivityVisual = { icon: QaIcon, tone: "info" };
+
+/** What was done to a string, much as the string's own Activity tab in the content editor shows it. */
+const STRING_EVENT_VISUALS: Partial<Record<ImplementedActivityEventType, ActivityVisual>> = {
+  string_segment_translation_updated: EDITED,
+  string_segment_approved: APPROVED,
+  string_segment_source_approved: APPROVED,
+  string_segment_source_review_requested: SENT_BACK,
+  string_segment_commented: { icon: CommentIcon, tone: "info" },
+  string_segment_locked: LOCKED,
+  string_segment_unlocked: LOCKED,
+  string_segment_hidden: HIDDEN,
+  string_segment_unhidden: HIDDEN,
+  string_segment_qa_finding_ignored: QA,
+  string_segment_qa_finding_reopened: QA,
+  string_segment_qa_error_marked: QA,
+  string_segment_qa_error_removed: QA,
+  string_segment_qa_finding_reclassified: QA,
+};
+
 function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual {
   if (eventType.startsWith("member_")) {
     return { icon: MembersIcon, tone: "info" };
@@ -263,6 +300,10 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
   }
   if (eventType.startsWith("file_")) {
     return { icon: ProjectFilesIcon, tone: "primary" };
+  }
+  const stringVisual = STRING_EVENT_VISUALS[eventType];
+  if (stringVisual) {
+    return stringVisual;
   }
   if (eventType.startsWith("string_segment_")) {
     return { icon: TextTIcon, tone: "warning" };

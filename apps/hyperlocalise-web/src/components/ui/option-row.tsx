@@ -132,6 +132,15 @@ type Option<T extends string> = {
   icon?: ReactNode;
 };
 
+/**
+ * Several `OptionSelect`s side by side, for filters above a list whose values say what they are:
+ * "Anyone", "All changes", "Any time". Give each a value and an icon for no filter too.
+ */
+export function OptionLine({ children }: { children: ReactNode }) {
+  // A value has 8px of its own, which this takes back.
+  return <div className="-ms-2 flex flex-wrap items-center gap-1">{children}</div>;
+}
+
 /** Pick one of a few values in an `OptionRow`. For a long list to search, use `PropertyMenu`. */
 export function OptionSelect<T extends string>({
   label,
