@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryImportMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
+import { glossaryImportMessages as messages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 
 import {
   getE2ePage,

@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
-import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryConceptEditorMessages as messages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import type {
   GlossaryTermStatus,
   GlossaryTermUsageStatus,

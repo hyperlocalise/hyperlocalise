@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
@@ -238,7 +240,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
           localeCoverage: LOCALE_COVERAGE,
         });
         await openPage(page, glossaryPath(glossary.organizationSlug, fresh.id), "page-glossary");
-        const { run } = await importFileInApp(page, messages.importModeCreate, {
+        const { run } = await importFileInApp(page, glossaryImportMessages.importModeCreate, {
           name: file.filename,
           mimeType: glossaryMimeType(format),
           buffer: file.body,
@@ -277,7 +279,12 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
         .getByText(uiText(exportGlossaryDialogMessages.exportFilteredHint), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
 
-      await dialog.getByRole("button", { name: uiText(messages.cancelEdit), exact: true }).click();
+      await dialog
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.cancelEdit),
+          exact: true,
+        })
+        .click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       expect(await readInterchangeRuns(glossary.glossaryId)).toEqual([]);
     },
