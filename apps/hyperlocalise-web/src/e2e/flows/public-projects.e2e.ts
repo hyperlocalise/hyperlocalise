@@ -21,7 +21,6 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
-import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath, organizationProjectsPath } from "../constants";
@@ -143,8 +142,6 @@ async function openProjectRow(page: Page, slug: string, name: string) {
   return projectRow(page, name);
 }
 
-const inactiveBadge = uiText(projectsTableMessages.inactiveBadge);
-
 describe("projects through the public API", () => {
   useE2eBrowser();
 
@@ -230,8 +227,9 @@ describe("projects through the public API", () => {
         active: false,
       });
       expect(await readProject(project.id)).toMatchObject({ isActive: false });
-      let row = await openProjectRow(page, slug, renamed);
-      await row.getByText(inactiveBadge, { exact: true }).waitFor({ state: "visible" });
+      // The projects page only lists the projects that people work on.
+      await (await openProjectRow(page, slug, kept.projectName)).waitFor({ state: "visible" });
+      expect(await projectRow(page, renamed).count()).toBe(0);
 
       // While archived it takes no uploads and no new jobs, and keeps what it has.
       const upload = () => {
@@ -261,9 +259,7 @@ describe("projects through the public API", () => {
         `/v1/projects/${project.id}/strings/${await stringId(project.id, "greeting")}/translations/fr-FR`,
       );
       expect(translation.text).toBe(FRENCH.greeting);
-      row = await openProjectRow(page, slug, renamed);
-      await row.waitFor({ state: "visible" });
-      expect(await row.getByText(inactiveBadge, { exact: true }).count()).toBe(0);
+      await (await openProjectRow(page, slug, renamed)).waitFor({ state: "visible" });
       await publicApiJson(secret, "/v1/files", 201, upload());
       await waitForStrings(secret, project.id, "locales/late.json", 1);
       await publicApiJson(secret, "/v1/jobs", 201, newJob);

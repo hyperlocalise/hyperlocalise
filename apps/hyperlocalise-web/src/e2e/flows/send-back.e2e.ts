@@ -370,7 +370,7 @@ describe("a string sent back", () => {
         await openRow(german);
         await chooseStringAction(other.page, german, sendBackMessages.sendBackAction);
         await other.page
-          .getByTestId("content-editor-send-back-dialog")
+          .getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) })
           .waitFor({ state: "visible" });
       } finally {
         await other.close();

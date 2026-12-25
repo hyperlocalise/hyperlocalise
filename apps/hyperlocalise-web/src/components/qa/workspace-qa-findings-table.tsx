@@ -46,7 +46,7 @@ export function WorkspaceQaFindingsTable({
   ...props
 }: Omit<
   ComponentProps<typeof QaFindingsTable>,
-  "actions" | "renderReviewLink" | "renderCheckSetting" | "renderSendMenus"
+  "actions" | "renderReviewLink" | "renderQueryLink" | "renderCheckSetting" | "renderSendMenus"
 > & {
   organizationSlug: string;
   projectId?: string;
@@ -95,6 +95,14 @@ export function WorkspaceQaFindingsTable({
       {...props}
       actions={actions}
       renderReviewLink={(finding) => <Link href={finding.editorHref} />}
+      renderQueryLink={({ issueIdentifier, className }) => (
+        <Link
+          href={`/org/${encodeURIComponent(organizationSlug)}/issues/${encodeURIComponent(issueIdentifier)}`}
+          className={className}
+        >
+          {issueIdentifier}
+        </Link>
+      )}
       renderCheckSetting={(finding) => (
         <WorkspaceQaCheckSetting
           organizationSlug={organizationSlug}

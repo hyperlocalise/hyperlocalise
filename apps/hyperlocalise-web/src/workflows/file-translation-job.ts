@@ -961,7 +961,7 @@ async function assembleFileTranslationContextStep(input: {
   projectId: string;
   sourceLocale: string;
   targetLocales: string[];
-  sourceContent?: Buffer;
+  sourceContent?: Uint8Array;
   /** Text to match glossary terms against when the file bytes are not text. */
   sourceText?: string;
   metadata?: Record<string, string>;
@@ -1010,7 +1010,7 @@ async function assembleFileTranslationContextStep(input: {
     await import("@/lib/translation/generation-provenance-store");
 
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
-    input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
+    input.sourceText ?? input.sourceContent ?? "",
   );
   const jobContext = fileTranslationJobContext(input.metadata);
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({

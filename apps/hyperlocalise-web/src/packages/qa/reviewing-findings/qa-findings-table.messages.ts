@@ -21,6 +21,11 @@ export const qaFindingsTableMessages = defineMessages({
     description:
       "Badge on a QA finding that was sent to Linear, with the number of its issue there",
   },
+  query: {
+    defaultMessage: "Query",
+    id: "dNfXhcVXaU",
+    description: "Label in a QA finding's details before the link to the query made from it",
+  },
   linearIssue: {
     defaultMessage: "Linear issue",
     id: "s+yC80PD+i",

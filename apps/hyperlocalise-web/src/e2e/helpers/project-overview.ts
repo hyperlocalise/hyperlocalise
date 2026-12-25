@@ -106,7 +106,10 @@ export async function readLanguageOrder(page: Page) {
     .filter({ has: page.getByRole("meter") })
     .all();
   return Promise.all(
-    rows.map((row) => row.getByRole("cell").first().getByRole("button").innerText()),
+    // Without the flag before the name.
+    rows.map(async (row) =>
+      (await row.getByRole("rowheader").innerText()).split("\n").at(-1)!.trim(),
+    ),
   );
 }
 
@@ -123,14 +126,14 @@ export async function expectLanguageRow(
     uiText(projectOverviewLanguagesMessages.percent, { percent: value });
   const cells = languageRow(page, locale).getByRole("cell");
   await vi.waitFor(async () => {
-    // Language, progress bar, translated, approved, status, action.
+    // Progress bar, translated, approved, status, action. The language is the row's header.
     const texts = await cells.allInnerTexts();
-    expect({ translated: texts[2]?.trim(), approved: texts[3]?.trim() }).toEqual({
+    expect({ translated: texts[1]?.trim(), approved: texts[2]?.trim() }).toEqual({
       translated: percent(expected.translated),
       approved: percent(expected.approved),
     });
     if (expected.status !== undefined) {
-      expect(texts[4]?.trim()).toBe(expected.status);
+      expect(texts[3]?.trim()).toBe(expected.status);
     }
   }, timing);
 }

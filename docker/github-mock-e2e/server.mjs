@@ -21,8 +21,9 @@
 // - The files of a pull request, a person's permission on a repository, and reactions to comments.
 // - The commits of a pull request's branch are also in the repository it goes to, as
 //   refs/pull/{number}/head, for one from a fork too.
-// - The API's own ways to change files and branches are refused with 501, as they would change the
-//   emulator's records and not the Git repository.
+// - A branch with the parents of its last commit. Files, trees, commits and branches made through the
+//   Git database API are written to the Git repository. The API's other ways to change files and
+//   branches are refused with 501, as they would change the emulator's records only.
 //
 // Test controls, on the same port:
 //
@@ -54,6 +55,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -92,6 +94,8 @@ const APP_EVENTS = [
   "pull_request_review_comment",
   "push",
 ];
+/** The part of the API that makes files, trees, commits and branches one by one. */
+const GIT_DATABASE_PATH = /^\/repos\/[^/]+\/[^/]+\/git\/(blobs|trees|commits|refs)(?:\/(.+))?$/;
 /** The API's ways to change files and branches. */
 const GIT_WRITE_PATH = /^\/repos\/[^/]+\/[^/]+\/(contents|git|merges|branches|pulls\/\d+\/merge)(\/|$)/;
 
@@ -192,6 +196,21 @@ const pluginWithInstallationCalls = {
 function registerPullRequestCalls(app) {
   const repositoryOf = (c) => findRepository(`${c.req.param("owner")}/${c.req.param("repo")}`);
   const missing = (c) => c.json({ message: "Not Found" }, 404);
+  app.get("/repos/:owner/:repo/branches/:branch{.+}", async (c, next) => {
+    const repository = repositoryOf(c);
+    const access = c.get("authUser")?.installation;
+    const name = c.req.param("branch");
+    const heads = repository && access && covers(access, repository)
+      ? await git.branches(repository.full_name)
+      : {};
+    if (!heads[name]) return next();
+    const { parents, message } = await git.describeCommit(repository.full_name, heads[name]);
+    return c.json({
+      name,
+      commit: { sha: heads[name], commit: { message }, parents: parents.map((sha) => ({ sha })) },
+      protected: false,
+    });
+  });
   app.get("/repos/:owner/:repo/collaborators/:username/permission", (c) => {
     const repository = repositoryOf(c);
     const access = c.get("authUser")?.installation;
@@ -425,6 +444,18 @@ async function runGit(...args) {
   return stdout.trim();
 }
 
+/** Runs git in a repository, with `input` to read and `env` added to its settings. */
+async function runGitIn(repository, args, { input = "", env = {} } = {}) {
+  const run = promisify(execFile)("git", [`--git-dir=${gitDirectory(repository)}`, ...args], {
+    env: { ...process.env, ...env },
+  });
+  // Git can finish before it reads its input. Its exit code says whether it worked.
+  run.child.stdin.on("error", () => {});
+  run.child.stdin.end(input);
+  const { stdout } = await run;
+  return stdout.trim();
+}
+
 function rootTree(repository, commit) {
   return runGit(`--git-dir=${gitDirectory(repository)}`, "rev-parse", `${commit}^{tree}`);
 }
@@ -596,10 +627,90 @@ function refuseImpossiblePull(repository, body) {
   }
 }
 
+/** Makes a file, tree, commit or branch in the Git repository, or moves or deletes a branch. */
+async function writeGitDatabase(repository, request, kind, name, body) {
+  const token = request.headers.get("authorization")?.split(" ").at(-1);
+  const access = tokenMap.get(token)?.installation;
+  if (!access || !covers(access, repository)) throw notFound();
+  if (access.permissions.contents !== "write") {
+    throw new HttpError(403, "Resource not accessible by integration");
+  }
+  const input = body.length > 0 ? JSON.parse(body.toString("utf8")) : {};
+  const created = (sha, more) => Response.json({ sha, ...more }, { status: 201 });
+  const known = (id) =>
+    runGitIn(repository, ["cat-file", "-e", id]).catch(() => {
+      throw new HttpError(422, "Object does not exist");
+    });
+
+  if (request.method === "POST" && kind === "blobs") {
+    const content = Buffer.from(input.content, input.encoding === "base64" ? "base64" : "utf8");
+    return created(await runGitIn(repository, ["hash-object", "-w", "--stdin"], { input: content }));
+  }
+  if (request.method === "POST" && kind === "trees") {
+    const index = path.join(gitRoot, `index-${randomUUID()}`);
+    const env = { GIT_INDEX_FILE: index };
+    try {
+      await runGitIn(repository, ["read-tree", input.base_tree ?? "--empty"], { env });
+      const lines = input.tree.map(({ mode, sha, path: file }) =>
+        // Mode 0 takes the file out.
+        sha === null ? `0 ${NO_COMMIT}\t${file}` : `${mode} ${sha}\t${file}`,
+      );
+      await runGitIn(repository, ["update-index", "--index-info"], {
+        env,
+        input: `${lines.join("\n")}\n`,
+      });
+      return created(await runGitIn(repository, ["write-tree"], { env }));
+    } finally {
+      await rm(index, { force: true });
+    }
+  }
+  if (request.method === "POST" && kind === "commits") {
+    const parents = (input.parents ?? []).flatMap((parent) => ["-p", parent]);
+    const email = `${BOT_LOGIN}@users.noreply.github.com`;
+    const sha = await runGitIn(repository, ["commit-tree", input.tree, ...parents], {
+      input: input.message,
+      env: {
+        GIT_AUTHOR_NAME: BOT_LOGIN,
+        GIT_AUTHOR_EMAIL: email,
+        GIT_COMMITTER_NAME: BOT_LOGIN,
+        GIT_COMMITTER_EMAIL: email,
+      },
+    });
+    return created(sha, { tree: { sha: input.tree }, message: input.message });
+  }
+  if (kind !== "refs") throw notFound();
+
+  const isNew = request.method === "POST";
+  const ref = isNew ? input.ref : `refs/${name}`;
+  const branch = ref.replace("refs/heads/", "");
+  const before = await git.branches(repository.full_name);
+  if (isNew && before[branch]) throw new HttpError(422, "Reference already exists");
+  if (!isNew && !before[branch]) throw new HttpError(422, "Reference does not exist");
+  if (request.method === "DELETE") {
+    await runGitIn(repository, ["update-ref", "-d", ref]);
+  } else {
+    await known(input.sha);
+    const isForward =
+      isNew ||
+      input.force ||
+      (await git.isAncestor(repository.full_name, before[branch], input.sha));
+    if (!isForward) throw new HttpError(422, "Update is not a fast forward");
+    await runGitIn(repository, ["update-ref", ref, input.sha]);
+  }
+  // GitHub tells the app too, after it has answered.
+  sendPushedBranches(repository, before).catch((error) => console.error("github-mock:", error));
+  if (request.method === "DELETE") return new Response(null, { status: 204 });
+  return Response.json({ ref, object: { type: "commit", sha: input.sha } }, { status: isNew ? 201 : 200 });
+}
+
 async function handleApi(request, url, body) {
   const [, owner, name] = /^\/repos\/([^/]+)\/([^/]+)/.exec(url.pathname) ?? [];
   const repository = owner && findRepository(`${owner}/${name}`);
   if (repository) {
+    const [, kind, rest] = GIT_DATABASE_PATH.exec(decodeURIComponent(url.pathname)) ?? [];
+    if (request.method !== "GET" && kind) {
+      return writeGitDatabase(repository, request, kind, rest, body);
+    }
     if (request.method !== "GET" && GIT_WRITE_PATH.test(url.pathname)) {
       console.error(`github-mock: not supported: ${request.method} ${url.pathname}`);
       throw new HttpError(501, "The GitHub mock changes files and branches with git only.");

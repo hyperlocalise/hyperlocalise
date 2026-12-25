@@ -186,6 +186,33 @@
               "who": "Manager"
             }
           ]
+        },
+        {
+          "id": "translate.evals",
+          "title": "Compare two models or prompts on approved translations",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.evals.review",
+              "title": "Compare the translations yourself, without seeing the versions",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.refused",
+              "title": "The two versions are the same, or too few strings are approved",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.cancel",
+              "title": "Cancel it while it runs",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.evals.roles",
+              "title": "Developers and reviewers can't open it",
+              "who": "Developer"
+            }
+          ]
         }
       ]
     },

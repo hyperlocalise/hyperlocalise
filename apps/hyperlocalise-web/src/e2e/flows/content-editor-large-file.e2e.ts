@@ -88,12 +88,13 @@ describe("the content editor on a large file", () => {
       // offers to list the untranslated strings instead.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-      const notice = selectionResult(
-        page,
+      // How far depends on how many pages scrolling has loaded by now.
+      const pages = [2, 3, 4].map((loaded) =>
         uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
-          count: NEAR_END - 2 * PAGE_SIZE,
+          count: NEAR_END - loaded * PAGE_SIZE,
         }),
       );
+      const notice = selectionResult(page, new RegExp(pages.join("|")));
       await notice
         .getByRole("button", {
           name: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),

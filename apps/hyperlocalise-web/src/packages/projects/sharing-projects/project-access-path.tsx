@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { LanguageList } from "@/components/ui/language";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useIntl, type IntlShape } from "react-intl";
 
@@ -116,7 +117,7 @@ export function ProjectAccessLanguages({
   }
   return (
     <span className={className}>
-      {intl.formatList(locales, { type: "conjunction", style: "narrow" })}
+      <LanguageList locales={locales} />
     </span>
   );
 }

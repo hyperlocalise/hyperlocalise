@@ -188,8 +188,12 @@ func (api *qaReportAPI) withOwnedProject(r *http.Request, actor qaReportActor) (
 	return api.ownedNativeProject(r.Context(), actor, r.PathValue("projectId"))
 }
 
+func (api *qaReportAPI) withReadableProject(r *http.Request, actor qaReportActor) (nativeQaProject, error) {
+	return api.readableNativeProject(r.Context(), actor, r.PathValue("projectId"))
+}
+
 func (api *qaReportAPI) listProjectQaReportsHandler(r *http.Request, actor qaReportActor) (any, int, error) {
-	project, err := api.withOwnedProject(r, actor)
+	project, err := api.withReadableProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -197,7 +201,7 @@ func (api *qaReportAPI) listProjectQaReportsHandler(r *http.Request, actor qaRep
 }
 
 func (api *qaReportAPI) lastSuccessfulProjectQaRunHandler(r *http.Request, actor qaReportActor) (any, int, error) {
-	project, err := api.withOwnedProject(r, actor)
+	project, err := api.withReadableProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -224,7 +228,7 @@ func (api *qaReportAPI) patchProjectQaSettingsHandler(r *http.Request, actor qaR
 }
 
 func (api *qaReportAPI) listProjectLatestFindingsHandler(r *http.Request, actor qaReportActor) (any, int, error) {
-	project, err := api.withOwnedProject(r, actor)
+	project, err := api.withReadableProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -243,7 +247,7 @@ func (api *qaReportAPI) promoteProjectFindingsHandler(r *http.Request, actor qaR
 }
 
 func (api *qaReportAPI) getProjectQaRunHandler(r *http.Request, actor qaReportActor) (any, int, error) {
-	project, err := api.withOwnedProject(r, actor)
+	project, err := api.withReadableProject(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}

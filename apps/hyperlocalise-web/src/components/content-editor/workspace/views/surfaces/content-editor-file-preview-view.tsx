@@ -171,7 +171,11 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       }
       onUpload={
         editing.onUploadImage && !isGeneratedFileView
-          ? (file, options) => editing.onUploadImage?.(fileViewSegment.id, file, options)
+          ? (file, options) =>
+              editing.onUploadImage?.(fileViewSegment.id, file, {
+                ...options,
+                onStringSave: (id, text) => savedTranslations.savedFromPreview(id, text),
+              })
           : undefined
       }
       selectionAi={

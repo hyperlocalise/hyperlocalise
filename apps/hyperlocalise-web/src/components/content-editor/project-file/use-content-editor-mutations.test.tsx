@@ -945,6 +945,26 @@ describe("useContentEditorMutations", () => {
     expect(onTranslationSaved).not.toHaveBeenCalled();
   });
 
+  it("saves another language of a segment that is locked in the queue's language", async () => {
+    contentEditorTranslationsPostMock.mockResolvedValue(
+      jsonResponse({ translation: createCatTranslation({ isApproved: false }) }),
+    );
+    const { result } = renderCatMutations({
+      ...createCatFileResponse().contentEditorFile,
+      segments: [createCatSegment({ isLocked: true })],
+    });
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        targetLocale: "it-IT",
+        text: "Ciao",
+      });
+    });
+
+    expect(contentEditorTranslationsPostMock).toHaveBeenCalled();
+  });
+
   it("saves a selected segment whose All Files queue page was evicted", async () => {
     const translation = createCatTranslation();
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));

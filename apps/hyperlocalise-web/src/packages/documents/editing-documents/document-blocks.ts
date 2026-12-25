@@ -42,15 +42,22 @@ export function documentBlockKind(type: string | undefined, attrs?: Record<strin
   return type ?? "unknown";
 }
 
+const INLINE_TYPES = new Set(["text", "hardBreak", "image"]);
+
+/**
+ * The text of a node, with each paragraph of a list, table or quote on its own line, as
+ * `textBetween(from, to, "\n", "\n")` gives it for the same node in the editor. The two are
+ * compared to tell whether a block still reads as its source.
+ */
 export function jsonContentText(node: JSONContent): string {
   if (typeof node.text === "string") {
     return node.text;
   }
   if (!node.content) {
-    return "";
+    return INLINE_TYPES.has(node.type ?? "") ? "\n" : "";
   }
-  const separator = node.type === "doc" || node.type === "bulletList" ? "\n" : "";
-  return node.content.map(jsonContentText).join(separator);
+  const isTextBlock = node.content.some((child) => INLINE_TYPES.has(child.type ?? ""));
+  return node.content.map(jsonContentText).join(isTextBlock ? "" : "\n");
 }
 
 export function documentBlocksFromJson(doc: JSONContent): DocumentBlockSignature[] {

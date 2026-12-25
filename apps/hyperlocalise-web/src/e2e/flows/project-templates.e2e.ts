@@ -523,7 +523,7 @@ describe("project templates", () => {
         description: "Mobile app",
         translationContext: "Informal tone",
         sourceLocale: "en-GB",
-        targetLocales: ["de-DE", "it-IT"],
+        targetLocales: ["it-IT", "de-DE"],
         teamId,
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "needs_review",
