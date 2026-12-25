@@ -342,19 +342,28 @@ export function OptionInput({
   ...props
 }: Pick<
   ComponentProps<typeof InputGroupInput>,
-  "placeholder" | "disabled" | "maxLength" | "inputMode" | "autoFocus"
+  | "placeholder"
+  | "disabled"
+  | "maxLength"
+  | "inputMode"
+  | "autoFocus"
+  | "spellCheck"
+  | "autoCapitalize"
+  | "autoCorrect"
+  | "onBlur"
 > & {
   /** Names it for screen readers, most often as the row does. */
   label: string;
   value: string;
   /** Stands before the text, such as a currency. */
   icon?: ReactNode;
-  width?: "small" | "full";
+  /** `code` is for a few letters or digits. */
+  width?: "code" | "small" | "full";
   invalid?: boolean;
   onValueChange: (value: string) => void;
 }) {
   return (
-    <div className="w-full py-0.5 ps-2">
+    <div className={cn("py-0.5 ps-2", width !== "code" && "w-full")}>
       <InputGroup width={width} disabled={props.disabled}>
         {icon ? <InputGroupAddon>{icon}</InputGroupAddon> : null}
         <InputGroupInput

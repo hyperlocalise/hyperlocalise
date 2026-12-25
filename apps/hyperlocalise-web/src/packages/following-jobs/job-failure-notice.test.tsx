@@ -16,14 +16,12 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { JobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
-
-import { buildJobActivity } from "./build-job-activity";
+import { buildJobActivity } from "./job-activity";
 import { timedOutJobEvents } from "./job-activity.fixture";
 import { JobActivityView } from "./job-activity-view";
-import { JobFailureNotice } from "./job-failure-notice";
+import { JobFailureNotice, type JobFailureNoticeDetails } from "./job-failure-notice";
 
-const details: JobFailureDetails = {
+const details: JobFailureNoticeDetails = {
   reason: null,
   failedLocales: ["de-DE"],
   followUpJobId: null,
@@ -49,7 +47,7 @@ function feed(explainedRunId: string | null) {
       createdAt="2026-10-14T00:58:00.000Z"
       createdByName={null}
       resolveActorName={() => null}
-      buildJobHref={() => null}
+      renderJobLink={() => null}
       loadFailed={false}
       now={0}
     />

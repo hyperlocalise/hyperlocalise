@@ -89,6 +89,17 @@ export const Default: Story = {
   },
 };
 
+/** The Save button says that the settings are saved. */
+export const AutoReviewSaved: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("switch", { name: "Enable Auto-review" }));
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(body.getByText("Saved")).toBeVisible());
+  },
+};
+
 export const Loading: Story = {
   args: {
     automations: [],

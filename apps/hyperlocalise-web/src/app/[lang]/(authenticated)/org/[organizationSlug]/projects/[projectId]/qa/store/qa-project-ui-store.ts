@@ -33,7 +33,7 @@ import type { MqmSeverity, QaScoringPolicy } from "@/lib/qa/qa-scoring";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
 export type QaCadence = "off" | "daily";
-export type QaSettingsTab = "checks" | "score" | "schedule";
+export type QaSettingsTab = "checks" | "score";
 /** A check's level as the settings show it: off, warning, or blocking (`error`). */
 export type QaCheckLevelChoice = "off" | "warning" | "error";
 
@@ -155,12 +155,17 @@ export class QaProjectUiStore {
     };
   }
 
+  /** `mustFix` is blocking that translators can't dismiss, so `error` lets them again. */
   setCheckLevel(
     currentPolicy: QaCheckPolicy,
     check: TranslationQaCheckType,
-    choice: QaCheckLevelChoice,
+    choice: QaCheckLevelChoice | "mustFix",
   ) {
-    this.updateRule(currentPolicy, check, levelFromChoice(choice, currentPolicy[check]));
+    const mustFix = choice === "mustFix";
+    this.updateRule(currentPolicy, check, {
+      ...levelFromChoice(mustFix ? "error" : choice, currentPolicy[check]),
+      ...(mustFix || choice === "error" ? { dismissible: !mustFix } : null),
+    });
   }
 
   setCheckDismissible(

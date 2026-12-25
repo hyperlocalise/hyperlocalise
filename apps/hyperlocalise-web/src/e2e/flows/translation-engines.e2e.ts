@@ -24,7 +24,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/packages/following-jobs/job-failure-code.messages";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { Grid } from "@/components/ui/layout/grid";
-import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -37,6 +37,8 @@ import {
 } from "./job-detail-shared";
 import { JobDetailSkeleton } from "./job-detail-skeleton";
 import { buildJobsListHref } from "./job-detail-types";
+import { jobPropertiesGroupMessages } from "@/packages/completing-jobs/job-properties-group.messages";
+import { JobInspectorHost } from "@/packages/following-jobs/job-inspector-host";
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
 
 export type JobDetailViewMetric = {
@@ -52,8 +54,6 @@ export type JobDetailViewProperty = {
 };
 
 // Run details render beside the task on wide screens and beside the selected event otherwise.
-export const JobInspectorHost = createContext<HTMLDivElement | null>(null);
-
 function MetricItem({ icon, label }: JobDetailViewMetric) {
   return (
     <Box
@@ -125,7 +125,7 @@ function PropertiesCard({
     >
       {framed ? (
         <Title tagName="h2" typographyRole="card-title">
-          <FormattedMessage {...messages.propertiesHeading} />
+          <FormattedMessage {...jobPropertiesGroupMessages.propertiesHeading} />
         </Title>
       ) : (
         <StatusPanelTitle>

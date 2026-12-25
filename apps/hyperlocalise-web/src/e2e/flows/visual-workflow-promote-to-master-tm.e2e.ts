@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { visualWorkflowNodeSummaryMessages as summaryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/nodes/visual-workflow-node-summary.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -27,6 +28,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { seedSourceFile, seedTranslations } from "../helpers/content-editor-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -173,10 +175,7 @@ function nodeCard(page: Page, nodeId: string) {
 
 async function save(page: Page) {
   await page.getByRole("button", { name: uiText(messages.save), exact: true }).click();
-  await page.getByText(uiText(messages.saved), { exact: true }).first().waitFor({
-    state: "visible",
-    timeout: 30_000,
-  });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 async function latestRunId(workflowId: string) {

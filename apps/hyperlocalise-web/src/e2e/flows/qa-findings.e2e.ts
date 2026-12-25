@@ -285,10 +285,10 @@ describe("QA scan findings", () => {
       const { page, project } = await provisionQaProject();
       await changeQaSettings(page, project, "tabScore", async (dialog) => {
         await dialog
-          .getByRole("switch", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
+          .getByRole("checkbox", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
           .click();
         await dialog
-          .getByRole("spinbutton", { name: uiText(qaProjectMessages.passThreshold) })
+          .getByRole("textbox", { name: uiText(qaProjectMessages.passThreshold), exact: true })
           .fill("80");
       });
 

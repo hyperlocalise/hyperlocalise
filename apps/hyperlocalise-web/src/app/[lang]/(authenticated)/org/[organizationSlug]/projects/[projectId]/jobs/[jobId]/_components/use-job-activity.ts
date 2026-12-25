@@ -22,8 +22,8 @@ import {
   hasTerminalJobEvent,
   isJobStatusActive,
   shouldPollJobEvents,
-  type JobActivityItem,
-} from "./build-job-activity";
+  type JobActivity,
+} from "@/packages/following-jobs/job-activity";
 import type { JobDetailRecord } from "./job-detail-types";
 
 export const JOB_ACTIVITY_POLL_INTERVAL_MS = 3000;
@@ -46,17 +46,6 @@ function jobDetailsKey(job: ActivityJob) {
   const payload = job.inputPayload as { metadata?: unknown } | null | undefined;
   return JSON.stringify([payload?.metadata ?? null, job.dueAt, job.ownerUserId, job.ownerTeamId]);
 }
-
-export type JobActivity = {
-  /** `null` while the first load is in flight. */
-  items: JobActivityItem[] | null;
-  /** The job changed and its new events are still loading, so these are the ones from before. */
-  isPrevious: boolean;
-  /** Nothing loaded, or a run is going and the last refresh failed, so it is no longer live. */
-  loadFailed: boolean;
-  /** When the events were last read. */
-  now: number;
-};
 
 /**
  * What happened on a job, refreshed while its agent works: as it happens with live sync, and by

@@ -72,10 +72,9 @@ export const qaCustomChecksMessages = defineMessages({
     description: "Example name of a custom QA check",
   },
   kind: {
-    defaultMessage: "The translation",
-    id: "A1P9ZQGJFy",
-    description:
-      "Accessible name of the choice between must not contain and must contain in a custom QA check",
+    defaultMessage: "Translation",
+    id: "RRMSjONaNm",
+    description: "Label before Must contain or Must not contain, in the form for a custom check",
   },
   kindForbidden: {
     defaultMessage: "Must not contain",
@@ -108,9 +107,10 @@ export const qaCustomChecksMessages = defineMessages({
     description: "Option of a custom QA check that tells upper and lower case apart",
   },
   source: {
-    defaultMessage: "Only when the source contains (optional)",
-    id: "Lc/X3zWSgx",
-    description: "Label of the source text that limits a custom QA check",
+    defaultMessage: "Source contains",
+    id: "oNzs6C+kNJ",
+    description:
+      "Label for the text that a source string must have for a custom check to run. It can stay empty",
   },
   sourceHelp: {
     defaultMessage: "Leave empty to check every string.",
@@ -122,15 +122,11 @@ export const qaCustomChecksMessages = defineMessages({
     id: "gx5f2qcOwa",
     description: "Label of the languages a custom QA check runs for",
   },
-  languagesHelp: {
-    defaultMessage: "Choose none to check every language.",
-    id: "BG39XyBBN+",
-    description: "Help under the languages of a custom QA check",
-  },
   message: {
-    defaultMessage: "Message for translators (optional)",
-    id: "nVtxmOFV45",
-    description: "Label of the message a custom QA check shows",
+    defaultMessage: "Message",
+    id: "Hw7tmz6kR4",
+    description:
+      "Label for what translators read when a custom check finds something. It can stay empty",
   },
   messagePlaceholder: {
     defaultMessage: "Use our product name instead.",
@@ -162,5 +158,10 @@ export const qaCustomChecksMessages = defineMessages({
     defaultMessage: "Update check",
     id: "h9Q+8IbVJO",
     description: "Updates the custom QA check in the unsaved settings",
+  },
+  allLanguages: {
+    defaultMessage: "Every language",
+    id: "5ikejDyWZX",
+    description: "A custom check runs for every language, as none is chosen",
   },
 });

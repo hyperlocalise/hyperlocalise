@@ -47,13 +47,19 @@ import {
 } from "./job-detail-layout-helpers";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { JobDueDateInput } from "./job-due-date-input";
-import { buildJobActivity } from "./build-job-activity";
-import { JobActivityView } from "./job-activity-view";
-import { JobAgentStatusPanel, AGENT_JOB_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
-import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
+import { buildJobActivity } from "@/packages/following-jobs/job-activity";
+import { JobActivityView } from "@/packages/following-jobs/job-activity-view";
+import {
+  JobAgentStatusPanel,
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+} from "@/packages/following-jobs/job-agent-status-panel";
+import {
+  timedOutJobEvents,
+  JOB_ACTIVITY_FIXTURE_START,
+} from "@/packages/following-jobs/job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobFailureNotice } from "./job-failure-notice";
+import { JobFailureNotice } from "@/packages/following-jobs/job-failure-notice";
 import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
 import { JobSourceFilesPanel } from "./tms/job-source-files-panel";
@@ -537,7 +543,7 @@ export const AgentTimeline: Story = {
           createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
           createdByName="Alex Morgan"
           resolveActorName={() => null}
-          buildJobHref={() => null}
+          renderJobLink={() => null}
           loadFailed={false}
           now={JOB_ACTIVITY_FIXTURE_START + 240000}
         />
@@ -566,7 +572,7 @@ export const AgentRunning: Story = {
         createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
         createdByName="Alex Morgan"
         resolveActorName={() => null}
-        buildJobHref={() => null}
+        renderJobLink={() => null}
         loadFailed={false}
         now={JOB_ACTIVITY_FIXTURE_START + 190000}
       />

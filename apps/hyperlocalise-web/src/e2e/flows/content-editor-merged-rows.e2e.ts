@@ -222,7 +222,7 @@ describe("merged rows", () => {
 
       const filters = await openFileSetting(page, project, sourcePath, "importFilters");
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("internal.**");
       await saveFileSetting(filters, "importFilters");
       await waitForStrings([...kept, ...nearlyTheSame]);

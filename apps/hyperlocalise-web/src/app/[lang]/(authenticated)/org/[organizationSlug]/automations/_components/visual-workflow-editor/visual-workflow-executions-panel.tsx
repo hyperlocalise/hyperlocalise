@@ -16,6 +16,8 @@ import { BroadcastIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -44,14 +46,16 @@ export function VisualWorkflowExecutionsPanel({
   visualWorkflowsApi: VisualWorkflowsApi;
   selectedRunId: string | null;
   onSelectRun: (runId: string | null) => void;
-  /** Copies a run's recorded values into the steps' test data. */
+  /** Copies a run's recorded values into the steps' test data, and says for how many steps. */
   onUseRunAsTestData?: (
     nodeRuns: NonNullable<
       Awaited<ReturnType<VisualWorkflowsApi["getVisualWorkflowRun"]>>["nodeRuns"]
     >,
-  ) => void;
+  ) => number;
 }) {
   const intl = useIntl();
+  const copied = useDoneMark();
+  const copyFailure = useFailureNotice();
   const runsQuery = useQuery({
     queryKey: ["visual-workflow-runs", organizationSlug, visualWorkflowId],
     queryFn: () => visualWorkflowsApi.listVisualWorkflowRuns(organizationSlug, visualWorkflowId),
@@ -78,9 +82,22 @@ export function VisualWorkflowExecutionsPanel({
 
   const runs = runsQuery.data ?? [];
 
+  function copyToTestData(nodeRuns: Parameters<NonNullable<typeof onUseRunAsTestData>>[0]) {
+    copyFailure.clear();
+    const count = onUseRunAsTestData?.(nodeRuns) ?? 0;
+    if (count > 0) {
+      copied.show(intl.formatMessage(messages.runCopiedToTestData, { count }));
+    } else {
+      copyFailure.show(
+        intl.formatMessage(messages.runNotCopiedToTestData),
+        intl.formatMessage(messages.runNotCopiedToTestDataReason),
+      );
+    }
+  }
+
   return (
-    <Box display="flex" minHeight="0" flexSize="grow">
-      <div className="flex w-[320px] shrink-0 flex-col border-e border-border">
+    <Box display="flex" minHeight="0" flexSize="grow" collapseBelow="small">
+      <div className="flex shrink-0 flex-col border-border max-sm:max-h-2/5 max-sm:border-b sm:w-[320px] sm:border-e">
         <Box border="bottom" paddingX="2u" paddingY="1.5u">
           <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...messages.executionsTab} />
@@ -180,17 +197,27 @@ export function VisualWorkflowExecutionsPanel({
                   ) : null}
                 </Text>
                 {onUseRunAsTestData && (selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    selfAlign="end"
-                    onClick={() => onUseRunAsTestData(selectedRunQuery.data.nodeRuns ?? [])}
+                  <Box
+                    display="flex"
+                    flexSize="grow"
+                    flexWrap="wrap"
+                    alignY="center"
+                    alignX="end"
+                    spacing="1u"
                   >
-                    <FormattedMessage {...messages.useRunAsTestData} />
-                  </Button>
+                    {copied.markAt()}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToTestData(selectedRunQuery.data.nodeRuns ?? [])}
+                    >
+                      <FormattedMessage {...messages.useRunAsTestData} />
+                    </Button>
+                  </Box>
                 ) : null}
               </Row>
+              {copyFailure.notice}
               {(selectedRunQuery.data.nodeRuns ?? []).length > 0 ? (
                 <Box overflow="hidden" borderRadius="medium" border="standard">
                   <table className="w-full text-sm">

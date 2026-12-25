@@ -23,11 +23,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { readTranslations } from "../helpers/content-editor-fixture";
 import { runCron } from "../helpers/cron";
+import { waitForDone } from "../helpers/done-mark";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { SMARTLING, setSmartlingJobStatus } from "../helpers/smartling-fixture";
@@ -194,9 +196,7 @@ describe("workflow steps for Smartling, Phrase and Lokalise", () => {
           .waitFor({ state: "visible" });
       }
       await saveWorkflow(page);
-      await page
-        .getByText(uiText(messages.saved), { exact: true })
-        .waitFor({ state: "visible", timeout: 30_000 });
+      await waitForDone(page, doneMarkMessages.saved);
       await finishTemplate(page, project, id, WAIT_SHORTLY);
 
       await expectTranslatedInTms(setup, tms, id);

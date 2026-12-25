@@ -28,6 +28,9 @@ const FOUNDATION = [
   /^src\/components\/unicorn-icon\//,
   /^src\/hooks\/use-(is-mac|mobile|range-selection)$/,
   /^src\/lib\/primitives\//,
+  // Names of languages and how long ago something was, which the design system uses too.
+  /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
+  /^src\/lib\/time-zone\/format-timestamp$/,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */

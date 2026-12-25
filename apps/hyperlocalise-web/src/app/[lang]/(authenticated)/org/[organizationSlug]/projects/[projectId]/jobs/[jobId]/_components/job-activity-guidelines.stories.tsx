@@ -18,22 +18,19 @@ import {
   type GuidelineRetrievalTrace,
 } from "@/lib/job-events/guideline-context-events";
 
-import { buildJobActivity } from "./build-job-activity";
+import { buildJobActivity } from "@/packages/following-jobs/job-activity";
 import {
-  failedThenRetriedJobEvents,
-  inProgressJobEvents,
   jobEventsFixture,
   JOB_ACTIVITY_FIXTURE_START,
-  partialFailureJobEvents,
-  waitingToRetryJobEvents,
-} from "./job-activity.fixture";
-import { JobActivityView } from "./job-activity-view";
+} from "@/packages/following-jobs/job-activity.fixture";
+import { JobActivityView } from "@/packages/following-jobs/job-activity-view";
 
 const NOW = JOB_ACTIVITY_FIXTURE_START + 5 * 60 * 1000;
 const CREATED_AT = new Date(JOB_ACTIVITY_FIXTURE_START - 60 * 1000).toISOString();
 
+/** The guidelines that a run loaded, from the events that the workflow records. */
 const meta = {
-  title: "App/Project/Jobs/Detail/Activity",
+  title: "App/Project/Jobs/Detail/Guidelines in Activity",
   component: JobActivityView,
   parameters: {
     layout: "padded",
@@ -50,7 +47,7 @@ const meta = {
     createdAt: CREATED_AT,
     createdByName: "Minh Cung",
     resolveActorName: (userId) => (userId === "user-1" ? "Minh Cung" : null),
-    buildJobHref: (jobId) => `/org/acme/projects/project_website/jobs/${jobId}`,
+    renderJobLink: () => null,
     loadFailed: false,
     now: NOW,
   },
@@ -58,100 +55,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const Queued: Story = {};
-
-export const Loading: Story = {
-  args: { items: null },
-};
-
-export const InProgress: Story = {
-  args: {
-    items: buildJobActivity(inProgressJobEvents, { jobStatus: "running" }),
-  },
-  play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText("220 / 340")).toBeVisible());
-    await waitFor(() => expect(canvas.getByText("80 reused")).toBeVisible());
-    await userEvent.click(await canvas.findByRole("button", { name: /Show timeline/ }));
-    await waitFor(() => expect(canvas.getByText("Found 340 strings in the file")).toBeVisible());
-  },
-};
-
-export const WaitingToRetry: Story = {
-  args: {
-    items: buildJobActivity(waitingToRetryJobEvents, { jobStatus: "running" }),
-  },
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(
-        canvas.getByText("The AI provider is busy. Attempt 2 of 3 starts in 7 minutes."),
-      ).toBeVisible(),
-    );
-  },
-};
-
-export const PartialFailure: Story = {
-  args: {
-    items: buildJobActivity(partialFailureJobEvents, { jobStatus: "succeeded" }),
-  },
-  play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText("Translated 2 of 3 locales.")).toBeVisible());
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("link", { name: "Remaining locales continue in a follow-up job" }),
-      ).toBeVisible(),
-    );
-  },
-};
-
-export const FailedThenRetried: Story = {
-  args: {
-    items: buildJobActivity(failedThenRetriedJobEvents, { jobStatus: "running" }),
-  },
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(canvas.getByText("retried the job", { exact: false })).toBeVisible(),
-    );
-    await waitFor(() => expect(canvas.getByText("Failed")).toBeVisible());
-  },
-};
-
-export const AllLocalesFailed: Story = {
-  args: {
-    items: buildJobActivity(
-      jobEventsFixture([
-        { type: "job_started", payload: { targetLocales: ["ko-KR"] } },
-        { type: "context_ready", payload: { glossaryTermCount: 0 } },
-        { type: "strings_extracted", payload: { stringCount: 106, localeCount: 1 } },
-        { type: "locale_retrying", locale: "ko-KR", payload: {} },
-        { type: "locale_failed", locale: "ko-KR", payload: {} },
-        {
-          type: "job_failed",
-          payload: {
-            code: "sandbox_timeout",
-            failedLocales: ["ko-KR"],
-            followUpJobId: "job_retry",
-          },
-        },
-      ]),
-      { jobStatus: "failed" },
-    ),
-  },
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(
-        canvas.getByText("Translation took too long and timed out. Retrying usually works."),
-      ).toBeVisible(),
-    );
-    await waitFor(() => expect(canvas.getByText("Not translated")).toBeVisible());
-    await waitFor(() =>
-      expect(canvas.getByRole("link", { name: "Retried in a new job" })).toBeVisible(),
-    );
-    await expect(
-      canvas.queryByRole("link", { name: "Remaining locales continue in a follow-up job" }),
-    ).not.toBeInTheDocument();
-  },
-};
 
 const includedGuidelineTrace: GuidelineRetrievalTrace = {
   localeCount: 2,
@@ -291,8 +194,4 @@ export const GuidelinesSearchUnavailable: Story = {
       "Guideline search was unavailable, so no passages were included.",
     ]);
   },
-};
-
-export const LoadFailed: Story = {
-  args: { items: null, loadFailed: true },
 };
