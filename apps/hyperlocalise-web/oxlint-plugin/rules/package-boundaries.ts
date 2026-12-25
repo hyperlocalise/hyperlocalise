@@ -29,7 +29,7 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(bulk-run|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Which locales there are, and their names.
