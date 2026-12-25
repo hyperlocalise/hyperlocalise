@@ -28,6 +28,7 @@ import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
+  WORKSPACE_DOMAIN_KEYWORDS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
@@ -114,6 +115,13 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   adapter: workosAdapter(),
 });
 
+export const workspaceDomainKeywordsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DOMAIN_KEYWORDS_FLAG,
+  defaultValue: false,
+  description: "Keyword research and rank tracking in Domains.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_LARA_TRANSLATION_FLAG,
   defaultValue: false,
@@ -142,6 +150,7 @@ export async function evaluateWorkspaceFeatureFlags(
     glossarySearch,
     visualWorkflows,
     queriesBoard,
+    domainKeywords,
     aiDisabledBy,
   ] = await Promise.all([
     isAutumnBooleanFeatureEnabled({
@@ -166,11 +175,13 @@ export async function evaluateWorkspaceFeatureFlags(
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
+    workspaceDomainKeywordsFlag.run({ identify }),
     readAiDisabledBy({ organizationId, projectId: null }),
   ]);
 
   return {
     aiFeatures,
+    domainKeywords,
     aiDisabled: aiDisabledBy !== null,
     automations,
     knowledge,

@@ -11,9 +11,14 @@
  * Version 2.0 or later.
  */
 import { hasCapability } from "@/api/auth/policy";
+import {
+  getWorkspaceFeatureFlagEnabled,
+  workspaceDomainKeywordsFlag,
+} from "@/lib/flags/workspace-flags";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppCapability } from "@/lib/workos/app-auth";
 
+import { DomainKeywordsOff } from "../../_components/domain-keywords-off";
 import { DomainKeywordsView } from "../../_components/domain-keywords-view";
 import { DomainResearchShell } from "../../_components/domain-research-shell";
 
@@ -28,6 +33,7 @@ export default async function DomainKeywordsPage({
 }) {
   const { organizationSlug, linkedDomainId } = await params;
   const auth = await requireAppCapability("projects:read", { organizationSlug });
+  const keywordsOn = await getWorkspaceFeatureFlagEnabled(workspaceDomainKeywordsFlag, auth);
 
   return (
     <DomainResearchShell
@@ -36,7 +42,11 @@ export default async function DomainKeywordsPage({
       surface="keywords"
       canEditLocales={hasCapability(auth.membership.role, "projects:create")}
     >
-      <DomainKeywordsView linkedDomainId={linkedDomainId} organizationSlug={organizationSlug} />
+      {keywordsOn ? (
+        <DomainKeywordsView linkedDomainId={linkedDomainId} organizationSlug={organizationSlug} />
+      ) : (
+        <DomainKeywordsOff />
+      )}
     </DomainResearchShell>
   );
 }

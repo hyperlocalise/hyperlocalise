@@ -57,6 +57,7 @@ import {
   type SearchConsoleRow,
 } from "../helpers/search-console-fixture";
 import { uiText } from "../helpers/ui-text";
+import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 300_000;
 const market = (id: string) => getResearchMarket(id)!;
@@ -88,6 +89,7 @@ async function signInWithDomain() {
   const page = getE2ePage();
   await page.context().clearCookies();
   const admin = await loginAsAdmin(page);
+  await enableWorkspaceFlag(admin, "workspace-domains");
   const project = await provisionNativeProjectFixture(admin, "Research E2E");
   const linked = await seedLinkedDomain({
     organizationId: project.organizationId,
@@ -384,6 +386,7 @@ describe("search research", () => {
         // Someone from another workspace doesn't learn that the domain is there.
         await other.page.context().clearCookies();
         const stranger = await loginAsAdmin(other.page);
+        await enableWorkspaceFlag(stranger, "workspace-domains");
         const asStranger = await openMembersPage(other.page, stranger);
         expect((await expand(asStranger, stranger.organizationSlug, id)).status).toBe(404);
         expect((await expand(asStranger, admin.organizationSlug, id)).status).toBe(403);

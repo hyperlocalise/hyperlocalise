@@ -221,6 +221,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
+      domainKeywords: false,
       glossarySearch: false,
     });
 
@@ -253,6 +254,7 @@ describe("annotateNavigationByWorkspaceFlags", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
+      domainKeywords: true,
       glossarySearch: true,
     });
 
@@ -275,6 +277,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
+      domainKeywords: false,
       glossarySearch: false,
     });
 
@@ -301,6 +304,7 @@ describe("filterNavigationByWorkspaceFlags", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
+      domainKeywords: true,
       glossarySearch: true,
     });
 
@@ -326,6 +330,7 @@ describe("groupPreviewNavigationGroups", () => {
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
+      domainKeywords: false,
       glossarySearch: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
@@ -357,6 +362,7 @@ describe("groupPreviewNavigationGroups", () => {
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
+      domainKeywords: true,
       glossarySearch: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");

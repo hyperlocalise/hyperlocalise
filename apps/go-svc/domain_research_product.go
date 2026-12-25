@@ -20,15 +20,24 @@ func (h *handler) registerDomainResearch(mux *http.ServeMux, verifier SessionVer
 	route := func(pattern string, allow func(workspaceActor) bool, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle("Insufficient permissions", allow, fn))
 	}
+	// Keyword research and rank tracking pay for each lookup, so a workspace needs the flag.
+	keywords := func(pattern string, allow func(workspaceActor) bool, fn func(*http.Request, workspaceActor) (any, int, error)) {
+		route(pattern, allow, func(r *http.Request, actor workspaceActor) (any, int, error) {
+			if err := h.workspace.requireFlag(r.Context(), actor, workspaceDomainsFlag, "Keyword research and rank tracking are not turned on for this workspace"); err != nil {
+				return nil, 0, err
+			}
+			return fn(r, actor)
+		})
+	}
 	route("GET "+base, read, h.getDomainResearch)
 	route("GET "+base+"/overview", read, h.getDomainOverview)
 	route("POST "+base+"/overview/refresh", write, h.refreshDomainOverview)
-	route("POST "+base+"/keywords/expand", write, h.expandDomainKeywords)
-	route("POST "+base+"/keywords/save", write, h.saveDomainKeywords)
-	route("POST "+base+"/serp", read, h.inspectDomainSerp)
-	route("POST "+base+"/ranks", write, h.trackDomainKeywords)
-	route("POST "+base+"/ranks/refresh", write, h.refreshDomainRanks)
-	route("POST "+orgRoutePrefix+"/domains/research/market-visibility", write, h.orgDomainMarketVisibility)
+	keywords("POST "+base+"/keywords/expand", write, h.expandDomainKeywords)
+	keywords("POST "+base+"/keywords/save", write, h.saveDomainKeywords)
+	keywords("POST "+base+"/serp", read, h.inspectDomainSerp)
+	keywords("POST "+base+"/ranks", write, h.trackDomainKeywords)
+	keywords("POST "+base+"/ranks/refresh", write, h.refreshDomainRanks)
+	keywords("POST "+orgRoutePrefix+"/domains/research/market-visibility", write, h.orgDomainMarketVisibility)
 }
 
 type linkedDomainRecord struct {

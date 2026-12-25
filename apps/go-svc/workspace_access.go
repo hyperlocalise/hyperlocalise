@@ -14,8 +14,11 @@ import (
 )
 
 const (
-	gscPipesSlug       = "google-search-console"
-	workspaceBodyLimit = 1 << 20
+	// Domains is on for every workspace. This flag turns on keyword research and rank
+	// tracking, which pay for each lookup.
+	workspaceDomainsFlag = "workspace-domains"
+	gscPipesSlug         = "google-search-console"
+	workspaceBodyLimit   = 1 << 20
 )
 
 type workspaceAPI struct {
@@ -101,6 +104,17 @@ func (api *workspaceAPI) actor(ctx context.Context, claims AuthClaims, slug stri
 		workosUserID:         claims.UserID,
 		workosOrganizationID: workosOrg,
 	}, nil
+}
+
+func (api *workspaceAPI) requireFlag(ctx context.Context, actor workspaceActor, slug, message string) error {
+	if api.flags == nil {
+		return workspaceFailure(403, "feature_unavailable", message)
+	}
+	enabled, err := api.flags.Enabled(ctx, actor.workosOrganizationID, actor.workosUserID, slug)
+	if err != nil || !enabled {
+		return workspaceFailure(403, "feature_unavailable", message)
+	}
+	return nil
 }
 
 func (h *handler) workspaceHandle(

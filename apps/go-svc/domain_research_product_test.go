@@ -183,3 +183,29 @@ func TestDomainResearchExpandRejectsUnknownMarket(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "market_not_found")
 }
+
+func TestDomainKeywordsNeedTheFlagAndTheRestOfResearchDoesNot(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	linkedDomainID := mustVerifiedLinkedDomain(t, scope)
+	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: false})
+	h.researchCache = newMemoryResearchCache()
+	h.research = fakeResearch{}
+	base := scope.OrgPath("/domains/linked-domains/" + linkedDomainID + "/research")
+
+	for _, path := range []string{base, base + "/overview"} {
+		rec := workspaceRequest(t, h, scope, http.MethodGet, path, "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
+	for _, path := range []string{
+		base + "/keywords/expand",
+		base + "/keywords/save",
+		base + "/serp",
+		base + "/ranks",
+		base + "/ranks/refresh",
+		scope.OrgPath("/domains/research/market-visibility"),
+	} {
+		rec := workspaceRequest(t, h, scope, http.MethodPost, path, `{}`)
+		require.Equal(t, http.StatusForbidden, rec.Code, path)
+		require.Contains(t, rec.Body.String(), `"feature_unavailable"`, path)
+	}
+}

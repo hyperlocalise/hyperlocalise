@@ -45,6 +45,7 @@ import {
 import { RELEASE_CAT_ALL_FILES_FLAG } from "@/lib/flags/release-flag-keys";
 import {
   WORKSPACE_AUTOMATIONS_FLAG,
+  WORKSPACE_DOMAIN_KEYWORDS_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
 } from "@/lib/flags/workos-flag-entities";
@@ -76,6 +77,7 @@ export type NavigationItem = {
   exact?: boolean;
   featureFlagKey?:
     | typeof WORKSPACE_AUTOMATIONS_FLAG
+    | typeof WORKSPACE_DOMAIN_KEYWORDS_FLAG
     | typeof WORKSPACE_KNOWLEDGE_FLAG
     | typeof WORKSPACE_QUERIES_BOARD_FLAG
     | typeof RELEASE_CAT_ALL_FILES_FLAG;
@@ -588,6 +590,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "keywords"),
       icon: MagnifyingGlassIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_KEYWORDS_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -597,6 +600,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "ranks"),
       icon: TrendUpIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_KEYWORDS_FLAG,
     },
     {
       label: intl.formatMessage({
