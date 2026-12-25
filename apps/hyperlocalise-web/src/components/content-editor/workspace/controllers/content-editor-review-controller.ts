@@ -84,6 +84,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "failComment"
   | "fileScopeGeneration"
   | "filteredQueueSegments"
+  | "firstStrings"
   | "getSegmentView"
   | "hasHydratedTarget"
   | "intelligenceState"
@@ -135,6 +136,8 @@ export class ContentEditorReviewController {
   private guidelineExplainAbortController: AbortController | null = null;
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
+  /** How many problems the checks found in each string's saved text. */
+  private savedTextProblems = new Map<string, number>();
   /** Rows whose checks were committed, so a later wipe (row evicted and back) re-runs them. */
   private committedCheckSegmentIds = new Set<string>();
 
@@ -300,6 +303,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
     this.selectedSegmentDisposer?.();
     this.selectedSegmentDisposer = undefined;
@@ -311,6 +315,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
   }
 
@@ -422,6 +427,7 @@ export class ContentEditorReviewController {
       this.segmentValidationControllers.delete(segment.id);
       this.workspace.setFormatCheckLoading(segment.id, false);
       this.commitFormatChecks(segment.id, serverChecks);
+      this.noteFixedCheck(segment.id, value, serverChecks);
       return;
     }
 
@@ -466,7 +472,9 @@ export class ContentEditorReviewController {
       ) {
         return;
       }
-      this.commitFormatChecks(segment.id, mergeLiveAndScanFormatChecks(formatChecks, scanChecks));
+      const checks = mergeLiveAndScanFormatChecks(formatChecks, scanChecks);
+      this.commitFormatChecks(segment.id, checks);
+      this.noteFixedCheck(segment.id, value, checks);
     } catch (error) {
       if (!abortController.signal.aborted && (error as Error)?.name !== "AbortError") {
         throw error;
@@ -566,6 +574,23 @@ export class ContentEditorReviewController {
 
   private formatChecksFor(segmentId: string) {
     return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  }
+
+  /**
+   * Reports a fixed QA check: the saved text had more problems than the text someone has now
+   * written. Problems that come and go while a new translation is typed don't count.
+   */
+  private noteFixedCheck(segmentId: string, value: string, checks: ContentEditorFormatCheck[]) {
+    const problems = checks.filter((check) => check.status !== "pass").length;
+    const isDirty = this.workspace.segments.drafts.get(segmentId)?.isDirty ?? false;
+    if (value.trim() === "") {
+      return;
+    }
+    if (!isDirty) {
+      this.savedTextProblems.set(segmentId, problems);
+    } else if (problems < (this.savedTextProblems.get(segmentId) ?? 0)) {
+      this.workspace.firstStrings.complete("qa-check");
+    }
   }
 
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
@@ -892,6 +917,7 @@ export class ContentEditorReviewController {
         targetText,
         nextStatus as ContentEditorSegmentStatus,
       );
+      this.workspace.firstStrings.complete("draft");
       if (currentText !== undefined && currentText !== draftAtSubmission) {
         this.workspace.setTargetText(segmentId, currentText);
       }

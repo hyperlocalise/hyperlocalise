@@ -98,6 +98,7 @@ import {
   createContentEditorGuidanceStore,
   type ContentEditorGuidanceStore,
 } from "./store/content-editor-guidance-store";
+import { FirstStringsStore } from "@/packages/content-editor/starting-first-strings/first-strings-store";
 import {
   ContentEditorLayoutStore,
   fixedContentEditorLayoutDeps,
@@ -181,6 +182,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly layout: ContentEditorLayoutStore;
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
+  /** A new translator's first steps; the workspace reports each one as it happens. */
+  readonly firstStrings = new FirstStringsStore(this.guidance);
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,

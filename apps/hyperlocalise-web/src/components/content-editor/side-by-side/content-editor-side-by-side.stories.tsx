@@ -14,11 +14,13 @@ import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
 import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
+import { Box } from "@/components/ui/layout/box";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
   contentEditorIntelligenceFixture,
@@ -217,6 +219,50 @@ export const Default: Story = {
       expect(canvas.getByRole("button", { name: /Treat as image/i })).toBeInTheDocument(),
     );
     await expect(await canvas.findByText("https://placehold.co/640x360/png")).toBeInTheDocument();
+  },
+};
+
+/**
+ * A translator's first visit: four things to try, above the strings. Each ticks once it has
+ * really happened, and the layout question no longer opens.
+ */
+export const FirstVisit: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: {
+      ...sideBySideArgs.initialState,
+      fileContext: { ...sideBySideArgs.initialState.fileContext, canAddComments: true },
+    },
+    nativeIssuesEnabled: true,
+  },
+  beforeEach: () => window.localStorage.clear(),
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return (
+        <AppShellSessionProvider
+          canDeleteQueries={false}
+          currentUser={{ name: "Mina Tran", email: "mina@example.com", avatarUrl: null }}
+        >
+          <Box display="flex" flexDirection="column" height="full">
+            <Story />
+          </Box>
+        </AppShellSessionProvider>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bar = within(await canvas.findByRole("region", { name: "Your first strings" }));
+    await expect(bar.getByRole("status")).toHaveTextContent("0 of 4");
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole("dialog"),
+    ).not.toBeInTheDocument();
+
+    // The panel's own button, beside the best match.
+    const [useMatch] = await canvas.findAllByRole("button", { name: "Use" });
+    await userEvent.click(useMatch!);
+    await waitFor(() => expect(bar.getByRole("status")).toHaveTextContent("1 of 4"));
   },
 };
 

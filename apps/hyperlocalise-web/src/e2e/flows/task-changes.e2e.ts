@@ -41,7 +41,6 @@ import {
   SAVED,
   seedPostEditTask,
   seedSourceFile,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { handTaskTo, sendBackString } from "../helpers/editor-actions";
@@ -304,7 +303,6 @@ describe("a person's task when something around it changes", () => {
         .getByRole("link", { name: uiText(jobStatusDialogsMessages.showUntranslatedStrings) })
         .click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL(/queueFilter=untranslated/, { timeout: UI_TIMEOUT_MS });
-      await skipEditorIntroduction(page);
       const leftOut = editorRow(page, REFUSED);
       await leftOut.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await editorRow(page, "Good to go").count()).toBe(0);

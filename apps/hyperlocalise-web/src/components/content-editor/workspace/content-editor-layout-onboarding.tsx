@@ -72,7 +72,7 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
   );
 });
 
-/** The first-run card: one click picks a starting layout, then the tour follows. */
+/** "Change starting layout": one click picks a layout, then the tour follows the first time. */
 export const CONTENT_EDITOR_FIRST_RUN_FLOW = defineOnboardingFlow({
   id: CONTENT_EDITOR_TIPS.firstRun,
   // Skip keeps the current layout; the tour still explains it.
@@ -164,7 +164,7 @@ function selectedTools(model: ContentEditorLayoutModel | null) {
 }
 
 /**
- * The editor's layout guidance: registers its flows, opens the first-run card once,
+ * The editor's layout guidance: registers its flows, which open from the View menu,
  * retires the tab tooltip after the first move, and offers to show two panels side by
  * side when someone keeps switching between them. Mount it inside the workspace host.
  */
@@ -174,10 +174,6 @@ export function ContentEditorLayoutOnboarding() {
 
   useLayoutEffect(() => {
     guidance.registerFlows(CONTENT_EDITOR_LAYOUT_ONBOARDING_FLOWS);
-  }, [guidance]);
-
-  useEffect(() => {
-    guidance.startFlow(CONTENT_EDITOR_TIPS.firstRun);
   }, [guidance]);
 
   useEffect(() => {

@@ -452,8 +452,10 @@ export function selectDetailsPanelProps(
       ? {
           // The followed Multilingual cell: TM, Insert and reloads act on its language.
           isConcordanceLoading: selectIsConcordanceLoading(store, segment.id),
-          onUseTmMatch: (match: { targetText: string }) =>
-            writePanelLocaleText(store, segment, match.targetText),
+          onUseTmMatch: (match: { targetText: string }) => {
+            store.firstStrings.complete("memory-match");
+            writePanelLocaleText(store, segment, match.targetText);
+          },
           onInsertCharacter: isContentEditorAssetContentKind(segment.contentKind)
             ? undefined
             : (character: string) =>

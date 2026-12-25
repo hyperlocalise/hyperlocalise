@@ -51,7 +51,6 @@ import {
   forgetEditorTips,
   openContentEditor,
   SAVED,
-  skipEditorIntroduction,
   typeTranslation,
   readUploadedFile,
 } from "../helpers/content-editor-fixture";
@@ -688,7 +687,6 @@ describe.skipIf(!REPORTS_ENABLED)(
     step("6. the first freelancer post-edits every string and marks the task done", async () => {
       const { postEditor, postEdit, proofread } = w();
       await openTaskStrings(postEditor, postEdit);
-      await skipEditorIntroduction(postEditor.page);
       await rowOf(postEditor, "confirm").waitFor({ state: "visible", timeout: UI_TIMEOUT });
       expect(await postEditor.page.getByText(INTERNAL_STRING).count()).toBe(0);
       for (const key of KEYS) {
@@ -705,7 +703,6 @@ describe.skipIf(!REPORTS_ENABLED)(
       async () => {
         const { project, postEditor, proofreader, postEdit, proofread } = w();
         await openTaskStrings(proofreader, proofread);
-        await skipEditorIntroduction(proofreader.page);
         const approved = KEYS.filter((key) => key !== "seats");
         for (const key of approved) {
           await approveTranslation(rowOf(proofreader, key));
