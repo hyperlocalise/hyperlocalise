@@ -128,6 +128,14 @@ const ConfirmDialogBody = React.memo(
     insteadOfConfirm,
     onConfirm,
   }: ConfirmDialogContentProps & { open: boolean }) {
+    const cancelRef = React.useRef<HTMLButtonElement>(null);
+    const canConfirm = insteadOfConfirm === undefined;
+    const couldConfirmRef = React.useRef(canConfirm);
+    React.useEffect(() => {
+      // The button that was just pressed is gone, so the focus goes to the one beside it.
+      if (couldConfirmRef.current && !canConfirm) cancelRef.current?.focus();
+      couldConfirmRef.current = canConfirm;
+    }, [canConfirm]);
     return (
       <>
         <AlertDialogHeader>
@@ -150,8 +158,10 @@ const ConfirmDialogBody = React.memo(
         {pending ? null : failure}
         <AlertDialogFooter>
           {otherAction ? <div className="flex flex-col sm:me-auto">{otherAction}</div> : null}
-          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
-          {insteadOfConfirm !== undefined ? (
+          <AlertDialogCancel ref={cancelRef} disabled={pending}>
+            {cancelLabel}
+          </AlertDialogCancel>
+          {!canConfirm ? (
             insteadOfConfirm
           ) : (
             <AlertDialogAction

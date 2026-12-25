@@ -12,46 +12,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
-import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
-import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
-import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-} from "@/components/ui/command";
-import { Text } from "@/components/ui/typography";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
+import type { MemberRecord } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { MemberRecord } from "@/lib/go-svc/go-svc-client.types";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-
-import { automationOwnerFieldMessages as messages } from "./automation-owner-field.messages";
-
-function memberPrimaryLabel(member: Pick<MemberRecord, "displayName" | "email">) {
-  const name = member.displayName.trim();
-  return name.length > 0 ? name : member.email;
-}
+import {
+  AutomationOwnerPicker,
+  type AutomationOwner,
+} from "@/packages/automations/editing-automations/automation-owner-picker";
+import { automationOwnerPickerMessages as messages } from "@/packages/automations/editing-automations/automation-owner-picker.messages";
 
 function isAssignableAutomationOwner(member: MemberRecord) {
   return member.status === "active" && isWorkspaceOperatorRole(member.role);
 }
 
+function toAutomationOwner(member: MemberRecord): AutomationOwner {
+  return {
+    id: member.userId,
+    name: member.displayName.trim() || member.email,
+    email: member.email,
+  };
+}
+
+/** Loads who can own an automation, and saves the one that is chosen. */
 export function AutomationOwnerField({
   organizationSlug,
   automationId,
@@ -71,8 +61,6 @@ export function AutomationOwnerField({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const [open, setOpen] = useState(false);
-  const saved = useDoneMark();
 
   const membersQuery = useQuery({
     queryKey: ["workspace-members", organizationSlug],
@@ -87,138 +75,39 @@ export function AutomationOwnerField({
     },
   });
 
-  const assignableMembers = useMemo(
-    () => (membersQuery.data?.members ?? []).filter(isAssignableAutomationOwner),
+  const people = useMemo(
+    () =>
+      (membersQuery.data?.members ?? []).filter(isAssignableAutomationOwner).map(toAutomationOwner),
     [membersQuery.data?.members],
   );
 
-  const selectedMember = assignableMembers.find((member) => member.userId === authorUserId);
-  const triggerLabel =
-    selectedMember != null
-      ? memberPrimaryLabel(selectedMember)
-      : authorName?.trim() || intl.formatMessage(messages.unknownOwner);
-
-  const saveOwner = useMutation({
-    onMutate: failure.clear,
-    mutationFn: async (nextAuthorUserId: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"].automations[
-        ":automationId"
-      ].$patch({
-        param: { organizationSlug, automationId },
-        json: { authorUserId: nextAuthorUserId },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
-      }
-      return (await response.json()).automation;
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["workspace-automation", organizationSlug, automationId],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["workspace-automations", organizationSlug],
-      });
-      saved.show(intl.formatMessage(doneMarkMessages.saved));
-    },
-    onError: (error) => {
-      failure.show(intl.formatMessage(messages.saveFailed), error);
-    },
-  });
+  const saveOwner = async (nextAuthorUserId: string) => {
+    const response = await apiClient.api.orgs[":organizationSlug"].automations[
+      ":automationId"
+    ].$patch({
+      param: { organizationSlug, automationId },
+      json: { authorUserId: nextAuthorUserId },
+    });
+    if (response.status !== 200) {
+      throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+    }
+    await queryClient.invalidateQueries({
+      queryKey: ["workspace-automation", organizationSlug, automationId],
+    });
+    await queryClient.invalidateQueries({
+      queryKey: ["workspace-automations", organizationSlug],
+    });
+  };
 
   return (
-    <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="link"
-              disabled={disabled || saveOwner.isPending}
-              tone="muted"
-              weight="regular"
-            />
-          }
-        >
-          <UserIcon className="size-4" />
-          <VisuallyHidden>
-            <FormattedMessage {...messages.ownerLabel} />:{" "}
-          </VisuallyHidden>
-          {membersQuery.isLoading ? (
-            <Skeleton shape="round" height={3.5} width={20} />
-          ) : (
-            triggerLabel
-          )}
-          <CaretDownIcon className="size-3.5" />
-        </PopoverTrigger>
-        <PopoverContent align="start" padding="0" sideOffset={4}>
-          <Command>
-            <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
-            <CommandList>
-              <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
-                <CommandItems
-                  items={assignableMembers}
-                  search={(member) => ({
-                    label: memberPrimaryLabel(member),
-                    keywords: [member.email],
-                  })}
-                >
-                  {(member) => {
-                    const label = memberPrimaryLabel(member);
-                    return (
-                      <CommandItem
-                        key={member.userId}
-                        value={member.userId}
-                        checked={authorUserId === member.userId}
-                        onSelect={() => {
-                          setOpen(false);
-                          if (member.userId === authorUserId || saveOwner.isPending) {
-                            return;
-                          }
-                          saveOwner.mutate(member.userId);
-                        }}
-                      >
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          flexSize="grow"
-                          lineClamp={1}
-                          size="inherit"
-                        >
-                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                            {label}
-                          </Text>
-                          {label !== member.email ? (
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="xsmall"
-                              tone="subtle"
-                            >
-                              {member.email}
-                            </Text>
-                          ) : null}
-                        </Text>
-                      </CommandItem>
-                    );
-                  }}
-                </CommandItems>
-              </CommandGroup>
-            </CommandList>
-            <CommandEmpty>
-              {membersQuery.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : membersQuery.isError ? (
-                <FormattedMessage {...messages.loadFailed} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
-          </Command>
-        </PopoverContent>
-      </Popover>
-      {saved.markAt()}
-    </>
+    <AutomationOwnerPicker
+      people={people}
+      status={membersQuery.isLoading ? "loading" : membersQuery.isError ? "failed" : "ready"}
+      ownerId={authorUserId}
+      ownerName={authorName}
+      disabled={disabled}
+      failure={failure}
+      onSave={saveOwner}
+    />
   );
 }
