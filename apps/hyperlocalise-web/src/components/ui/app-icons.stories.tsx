@@ -103,6 +103,8 @@ export const Features: Story = {
         named("ActivityIcon", "Activity logs"),
         named("CommentIcon", "Comment"),
         named("ChatIcon", "Chat with an agent"),
+        named("AwayIcon", "Away, not working on these days"),
+        named("HasTimeIcon", "Has time for more work"),
         { icon: UnicornIcon, name: "UnicornIcon", meaning: "Work done by an agent" },
       ]}
     />

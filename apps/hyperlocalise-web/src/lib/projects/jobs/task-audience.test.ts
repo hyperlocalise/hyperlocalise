@@ -1079,6 +1079,64 @@ describe("assigning automatically", () => {
     ]);
   });
 
+  it("skips people who are away, and opens the task to claim when everyone is", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const team = await t.team([ana, ben]);
+    const day = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const away = (userId: string, startsOn: string, endsOn: string) =>
+      db
+        .insert(schema.userAvailabilityPeriods)
+        .values({ userId, kind: "away", startsOn, endsOn, timezone: "UTC" });
+    const give = async () => {
+      const jobId = await t.task([{ kind: "team", teamId: team }], auto("least_busy"));
+      return { jobId, outcome: await autoAssignTask({ organizationId: t.organizationId, jobId }) };
+    };
+
+    // Ben's holiday is next month, so only Ana's counts.
+    await away(ana, day(-1), day(1));
+    await away(ben, day(30), day(40));
+    for (let task = 0; task < 2; task += 1) {
+      expect((await give()).outcome).toEqual({ kind: "assigned", ownerUserId: ben });
+    }
+
+    await away(ben, day(0), day(0));
+    const { jobId, outcome } = await give();
+    expect(outcome.kind).not.toBe("assigned");
+    const [task] = await db
+      .select({ mode: schema.jobs.assignmentMode, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, jobId));
+    expect(task).toEqual({ mode: "claim", ownerUserId: null });
+    // Being away takes nothing from them: who has a moment can still claim it.
+    expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: ana }))).toBe(
+      true,
+    );
+  });
+
+  it("gives a tie to whoever has time for more work", async () => {
+    const t = await setup();
+    const people = [await t.member("reviewer"), await t.member("reviewer")];
+    const today = new Date().toISOString().slice(0, 10);
+    const jobId = await t.task(
+      people.map((userId) => ({ kind: "user" as const, userId })),
+      auto("least_busy"),
+    );
+    await db.insert(schema.userAvailabilityPeriods).values({
+      userId: people[1]!,
+      kind: "has_time",
+      startsOn: today,
+      endsOn: today,
+      timezone: "UTC",
+    });
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId })).toEqual({
+      kind: "assigned",
+      ownerUserId: people[1],
+    });
+  });
+
   it("gives a released task to someone else, and opens it to claim when nobody is left", async () => {
     const t = await setup();
     const ana = await t.member("reviewer");

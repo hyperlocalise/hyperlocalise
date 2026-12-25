@@ -32,6 +32,8 @@ import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+
 import { InviteDialog } from "./inviting-people/invite-dialog";
 import { myTeamMessages as messages } from "./my-team.messages";
 import { teamRoleLabel, type Team, type TeamMember, type TeamRole } from "./team-member";
@@ -157,6 +159,7 @@ export function MyTeam({
                         <FormattedMessage {...messages.invited} />
                       </Badge>
                     ) : null}
+                    <AvailabilityBadge periods={member.availability} />
                     {removedMark ?? done.markAt(member.id)}
                   </Row>
                   <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">

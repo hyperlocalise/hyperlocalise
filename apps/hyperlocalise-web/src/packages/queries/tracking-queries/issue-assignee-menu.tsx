@@ -28,6 +28,7 @@ import {
   memberPrimaryLabel,
 } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { issueAssigneePickerMessages as pickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 
 /** Who has a query or a job, as a field of a side panel: people, the agent and vendor teams. */
@@ -83,12 +84,13 @@ export function IssueAssigneeMenu({
     value: member.userId,
     label: memberPrimaryLabel(member),
     // Two people with one name are told apart by their address.
-    detail: members.some(
+    description: members.some(
       (other) =>
         other.userId !== member.userId && memberPrimaryLabel(other) === memberPrimaryLabel(member),
     )
       ? member.email
       : undefined,
+    note: <AvailabilityBadge periods={member.availability} />,
     keywords: [member.email],
     icon: (
       <AssigneeAvatar
