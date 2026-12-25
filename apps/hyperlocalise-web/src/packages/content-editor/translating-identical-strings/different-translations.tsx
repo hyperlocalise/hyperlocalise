@@ -629,6 +629,7 @@ const VariantEditor = observer(function VariantEditor({
       <ContentEditorPresenceField
         segmentIds={occurrences.map((occurrence) => occurrence.id)}
         targetLocale={group.locale}
+        notes="writers"
       >
         {renderTranslationField({
           locale: group.locale,
