@@ -33,7 +33,7 @@ import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
 } from "./adding-images/image-source-dialog";
-import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "./link-dialog";
+import { promptMarkdownEditorLink } from "./link-dialog";
 import { insertingBlocksMessages as messages } from "./inserting-blocks/inserting-blocks.messages";
 
 export type MarkdownSlashShortcutPart = "mod" | "alt" | "shift" | (string & {});
@@ -80,7 +80,6 @@ export function buildMarkdownSlashCommandItems(
     uploadImageFiles?: MarkdownEditorUploadImageFiles | null;
   } = {},
 ): MarkdownSlashCommandItem[] {
-  const linkLabels = getMarkdownEditorLinkLabels(intl);
   const uploadImageFiles = options.uploadImageFiles ?? null;
   const imageSourceLabels = getMarkdownEditorImageSourceLabels(intl);
 
@@ -195,7 +194,7 @@ export function buildMarkdownSlashCommandItems(
         const { from, to } = editor.state.selection;
         const selectedText = from !== to ? editor.state.doc.textBetween(from, to, " ") : "link";
         editor.chain().focus().deleteRange(range).run();
-        void promptMarkdownEditorLink(linkLabels).then((url) => {
+        void promptMarkdownEditorLink(intl).then((url) => {
           if (editor.isDestroyed) return;
           if (!url) {
             editor.commands.focus();

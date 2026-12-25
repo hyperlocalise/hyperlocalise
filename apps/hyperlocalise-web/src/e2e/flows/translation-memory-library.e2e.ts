@@ -21,7 +21,6 @@ import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[or
 import { memoryDetailsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-details-dialog.messages";
 import { memoryRowActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-row-actions.messages";
 import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
@@ -61,7 +60,6 @@ import {
 } from "../helpers/library-fixture";
 import { SAVED, seedRoleMemory } from "../helpers/memory-role-fixture";
 import {
-  chooseLocale,
   memoryMenuButton,
   openMemoryPage,
   seedEntries,
@@ -69,6 +67,7 @@ import {
   textField,
 } from "../helpers/translation-memory-fixture";
 import { deleteDialog } from "../helpers/delete-dialog";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const createMessages = createMemoryDialogMessages;
@@ -202,9 +201,9 @@ describe("the translation memory library", () => {
       const name = textField(dialog, uiText(detailsMessages.nameLabel));
       expect(await name.inputValue()).toBe(memory.name);
       // An entry has fixed the source language, and the dialog says so.
-      const sourceLocale = textField(dialog, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await sourceLocale.inputValue()).toContain("en-US");
-      expect(await sourceLocale.isEditable()).toBe(false);
+      expect(await propertyField(dialog, uiText(detailsMessages.sourceLocaleLabel)).count()).toBe(
+        0,
+      );
       await dialog
         .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
         .waitFor({ state: "visible" });
@@ -528,9 +527,9 @@ describe("the translation memory library", () => {
       // Without entries the source can still change.
       const auth = await openMemoryPage(page, slug, memoryId);
       const details = detailsDialog(page);
-      const sourceLabel = uiText(projectLocalePickerMessages.sourceLocaleLabel);
+      const sourceLabel = uiText(detailsMessages.sourceLocaleLabel);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      await chooseLocale(details, sourceLabel, "ja-JP");
+      await chooseProperty(details, sourceLabel, "ja-JP");
       await saveDetails(page);
       await details.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readCreated(organizationId, name)).toMatchObject([
@@ -548,9 +547,10 @@ describe("the translation memory library", () => {
       ]);
       await openMemoryPage(page, slug, memoryId);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.editDetails));
-      const fixed = textField(details, uiText(detailsMessages.sourceLocaleLabel));
-      expect(await fixed.inputValue()).toContain("ja-JP");
-      expect(await fixed.isEditable()).toBe(false);
+      await details
+        .getByText(uiText(detailsMessages.sourceLocaleFixed), { exact: true })
+        .waitFor({ state: "visible" });
+      expect(await propertyField(details, sourceLabel).count()).toBe(0);
       const refused = await callGoSvc(auth, "PATCH", memoryUrl(auth, slug, memoryId), {
         sourceLocale: "en-US",
       });

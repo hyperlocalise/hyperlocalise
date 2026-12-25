@@ -16,7 +16,7 @@ import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { PlusIcon } from "@phosphor-icons/react";
@@ -247,22 +247,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
           fromProjectId: projectId,
         });
       } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(projectsPageContentMessages.saveTemplateFailed),
-          ),
-          { cause: error },
-        );
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: (_data, { projectId }) => {
       void queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
       pageStore.setTemplateSourceProject(null);
       done.show(intl.formatMessage(projectsPageContentMessages.templateSaved), projectId);
-    },
-    onError: (error) => {
-      toast.error(error.message);
     },
   });
   const updateProject = useMutation({
@@ -685,8 +676,17 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       <SaveAsTemplateDialog
         project={pageStore.templateSourceProject}
         isSaving={saveAsTemplate.isPending}
+        failure={
+          saveAsTemplate.error ? (
+            <FailureNotice
+              title={intl.formatMessage(projectsPageContentMessages.saveTemplateFailed)}
+              reason={saveAsTemplate.error.message}
+            />
+          ) : null
+        }
         onOpenChange={(open) => {
           if (!open) {
+            saveAsTemplate.reset();
             pageStore.setTemplateSourceProject(null);
           }
         }}

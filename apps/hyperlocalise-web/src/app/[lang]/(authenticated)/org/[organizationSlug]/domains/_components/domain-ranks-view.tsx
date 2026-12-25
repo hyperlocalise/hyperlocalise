@@ -284,6 +284,7 @@ export function DomainRanksView({
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
+        countLabel={(count) => intl.formatMessage(messages.addCount, { count })}
         pending={addKeywordsMutation.isPending}
         failure={addFailure.notice}
         onOpenChange={(open) => {
