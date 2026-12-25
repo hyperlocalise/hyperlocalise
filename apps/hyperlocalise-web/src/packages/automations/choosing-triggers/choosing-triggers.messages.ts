@@ -42,23 +42,23 @@ export const choosingTriggersMessages = defineMessages({
   },
   branchPatternsMenu: {
     defaultMessage: "Branch patterns",
-    id: "iL0uh6nGuj",
-    description: "Dropdown label for branch pattern management",
+    id: "+PVFGa3knF",
+    description: "Title of the popover that lists the branch patterns and adds one",
   },
   noBranchesAdded: {
     defaultMessage: "No branches added",
     id: "Tm/8Q9uIIU",
     description: "Empty state when no branch patterns are configured",
   },
-  removeShortcut: {
-    defaultMessage: "Remove",
-    id: "LDFu1kaYeg",
-    description: "Shortcut hint to remove a branch pattern",
+  removeBranch: {
+    defaultMessage: "Remove {branch}",
+    id: "CsjaTK1mNt",
+    description: "Name of the button that takes a branch pattern away, for screen readers",
   },
   branchPatternAriaLabel: {
     defaultMessage: "Branch pattern",
-    id: "Mo34UnIccj",
-    description: "Accessible label for the branch pattern input",
+    id: "/JO0yJokSA",
+    description: "Label of the field that adds a branch pattern",
   },
   addBranch: {
     defaultMessage: "Add",
