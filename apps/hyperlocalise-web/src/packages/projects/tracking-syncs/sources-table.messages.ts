@@ -80,10 +80,10 @@ export const sourcesTableMessages = defineMessages({
     id: "OTyc6UPAZ2",
     description: "Shown when the files of one sync are in different folders of the project",
   },
-  folderUnknown: {
-    defaultMessage: "Not set",
-    id: "gykTpGlLv5",
-    description: "Shown when the project folder of a sync is not known",
+  noFolder: {
+    defaultMessage: "No folder",
+    id: "J9+213lxmp",
+    description: "Read by screen readers for the dash that stands where a sync has no folder set",
   },
   fileCount: {
     defaultMessage: "{count, plural, one {# file} other {# files}}",

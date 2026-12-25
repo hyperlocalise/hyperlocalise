@@ -107,9 +107,10 @@ export const teamsPageViewMessages = defineMessages({
     description: "Empty state description with a link to the members page",
   },
   noRole: {
-    defaultMessage: "—",
-    id: "F7mBujjsRG",
-    description: "Placeholder when the current user has no role on a team",
+    defaultMessage: "No role",
+    id: "kmzDYNXiJg",
+    description:
+      "Read by screen readers for the dash that stands where the current user has no role on a team",
   },
   createTeamTitle: {
     defaultMessage: "Create team",

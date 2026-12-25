@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Sparkline, type SparklineTone } from "@/components/ui/sparkline";
 import { Stat, StatGroup } from "@/components/ui/stat";
 import type { ReactNode } from "react";
@@ -178,9 +179,11 @@ export function QaProjectOverview({
           <Stat
             label={intl.formatMessage(qaOverviewMessages.estimateMetric)}
             value={
-              estimation.averageScore == null
-                ? "—"
-                : intl.formatNumber(estimation.averageScore, { maximumFractionDigits: 1 })
+              estimation.averageScore == null ? (
+                <NoValue />
+              ) : (
+                intl.formatNumber(estimation.averageScore, { maximumFractionDigits: 1 })
+              )
             }
             detail={intl.formatMessage(qaOverviewMessages.estimateDetail, {
               count: estimation.belowThresholdCount,

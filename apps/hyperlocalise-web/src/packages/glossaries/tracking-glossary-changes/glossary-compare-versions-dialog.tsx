@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { ChangedText } from "@/components/ui/changed-text";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -152,7 +153,7 @@ function ComparedFields({
                   </TableRowHeader>
                   <TableCell overflow="anywhere">
                     {row.before === null ? (
-                      "—"
+                      <NoValue />
                     ) : (
                       <ChangedText
                         show="before"
@@ -164,7 +165,7 @@ function ComparedFields({
                   </TableCell>
                   <TableCell overflow="anywhere">
                     {row.after === null ? (
-                      "—"
+                      <NoValue />
                     ) : (
                       <ChangedText
                         show="after"

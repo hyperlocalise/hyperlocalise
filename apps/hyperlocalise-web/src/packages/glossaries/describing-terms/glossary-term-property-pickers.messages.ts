@@ -15,6 +15,24 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryTermPropertyPickersMessages = defineMessages({
+  pickerName: {
+    defaultMessage: "{name}: {value}",
+    id: "F37j6OKLmC",
+    description:
+      "Name of a button that opens a list, with what is chosen now, such as Gender: Feminine",
+  },
+  notSet: {
+    defaultMessage: "not set",
+    id: "W8YI8spTu4",
+    description:
+      "Read by screen readers after the name of a term property without a value, as in Gender: not set",
+  },
+  setValue: {
+    defaultMessage: "Set",
+    id: "+YywD68F4p",
+    description:
+      "Button in a table cell of a term property without a value, under a heading such as Gender. Opens the list to pick one.",
+  },
   partOfSpeechLabel: {
     defaultMessage: "Part of speech",
     id: "r1aEK84u1V",

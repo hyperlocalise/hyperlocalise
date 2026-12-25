@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+import { NoValue } from "@/components/ui/no-value";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -39,8 +41,9 @@ export type DomainSnapshot = DomainRankings & {
 
 /** The figures that are known without a snapshot. */
 export type DomainFigures = {
-  trafficLabel: string;
-  keywordCountLabel: string;
+  /** Null when nothing is known yet. */
+  trafficLabel: string | null;
+  keywordCountLabel: string | null;
   trackedCount: number;
   aiMentions: number;
 };
@@ -70,18 +73,20 @@ export function DomainOverview({
   failed?: boolean;
 }) {
   const intl = useIntl();
-  const metrics: { key: Figure; label: string; value: string }[] = [
+  const metrics: { key: Figure; label: string; value: ReactNode }[] = [
     {
       key: "traffic",
       label: intl.formatMessage(messages.traffic),
       value: snapshot
         ? intl.formatNumber(snapshot.organicEtv, { notation: "compact", maximumFractionDigits: 1 })
-        : figures.trafficLabel,
+        : (figures.trafficLabel ?? <NoValue />),
     },
     {
       key: "keywords",
       label: intl.formatMessage(messages.keywords),
-      value: snapshot ? intl.formatNumber(snapshot.organicKeywordCount) : figures.keywordCountLabel,
+      value: snapshot
+        ? intl.formatNumber(snapshot.organicKeywordCount)
+        : (figures.keywordCountLabel ?? <NoValue />),
     },
     {
       key: "tracked",

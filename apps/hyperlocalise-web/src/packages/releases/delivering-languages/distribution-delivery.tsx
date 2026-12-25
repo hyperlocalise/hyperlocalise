@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
 import { ArrowsLeftRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -305,9 +306,11 @@ export function DistributionDelivery({
                   </Row>
                 </TableCell>
                 <TableCell numeric>
-                  {locale.publishedStrings === null
-                    ? "—"
-                    : intl.formatNumber(locale.publishedStrings)}
+                  {locale.publishedStrings === null ? (
+                    <NoValue />
+                  ) : (
+                    intl.formatNumber(locale.publishedStrings)
+                  )}
                 </TableCell>
                 <TableCell>
                   <Row

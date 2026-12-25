@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -52,7 +53,6 @@ import {
   runHasDetails,
 } from "./run-summary";
 
-const EMPTY_CELL = "—";
 // Agent reports use ## and ### headings; at their editor size they overpower a table row.
 const RUN_REPORT_CONTENT_CLASS = cn(
   "px-0 py-0 text-foreground",
@@ -81,11 +81,7 @@ function RunSummaryScalar({ value }: { value: unknown }) {
   const intl = useIntl();
 
   if (value === null || value === undefined || value === "") {
-    return (
-      <Text tagName="span" tone="subtle" size="inherit">
-        {EMPTY_CELL}
-      </Text>
-    );
+    return <NoValue />;
   }
   if (typeof value === "boolean") {
     return (
@@ -116,11 +112,7 @@ function RunSummaryValue({
 }): ReactNode {
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      return (
-        <Text tagName="span" tone="subtle" size="inherit">
-          {EMPTY_CELL}
-        </Text>
-      );
+      return <NoValue />;
     }
     if (value.every((entry) => !isRunSummaryRecord(entry) && !Array.isArray(entry))) {
       return (
@@ -154,11 +146,7 @@ function RunSummaryValue({
   if (isRunSummaryRecord(value)) {
     const entries = Object.entries(value);
     if (entries.length === 0) {
-      return (
-        <Text tagName="span" tone="subtle" size="inherit">
-          {EMPTY_CELL}
-        </Text>
-      );
+      return <NoValue />;
     }
     return (
       <dl className="flex flex-col gap-2">
@@ -340,17 +328,21 @@ function RunRow({ run, defaultOpen }: { run: AutomationRun; defaultOpen: boolean
               }
             >
               {headline ??
-                (expandable
-                  ? intl.formatMessage(runHistoryMessages.runSummaryNoHeadline)
-                  : EMPTY_CELL)}
+                (expandable ? (
+                  intl.formatMessage(runHistoryMessages.runSummaryNoHeadline)
+                ) : (
+                  <NoValue />
+                ))}
             </TooltipTrigger>
             <TooltipContent>{headline}</TooltipContent>
           </Tooltip>
         </TableCell>
         <TableCell tone="subtle">
-          {run.completedAt
-            ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
-            : EMPTY_CELL}
+          {run.completedAt ? (
+            intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
+          ) : (
+            <NoValue />
+          )}
         </TableCell>
       </TableRow>
       {expandable ? (

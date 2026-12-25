@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { useIntl, type IntlShape } from "react-intl";
 
@@ -27,6 +28,7 @@ import { getDueUrgency, type DueUrgency } from "@/lib/time-zone/due-urgency";
 import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { dueDateMessages as messages } from "./due-date.messages";
+import { NoValue } from "./no-value";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 const MINUTE_MS = 60_000;
@@ -48,7 +50,7 @@ type DueDateValue = {
 
 export type DueDateProps = DueDateValue & {
   /** Shown when there is no due date. */
-  fallback?: string;
+  fallback?: ReactNode;
   /** Off where another icon stands before the date, such as `DueDateIcon` in a `PropertyPill`. */
   showIcon?: boolean;
   /** Off inside a button or a link that has a tooltip or a name of its own. */
@@ -111,14 +113,20 @@ export function DueDate({
   value,
   closed = false,
   now: fixedNow,
-  fallback = "—",
+  fallback,
   showIcon = true,
   showTooltip = true,
 }: DueDateProps) {
   const intl = useIntl();
   const now = useNow(fixedNow);
   const urgency = urgencyOf(value, closed, now);
-  if (!value || !urgency) return fallback;
+  if (!value || !urgency) {
+    return fallback === undefined ? (
+      <NoValue label={intl.formatMessage(messages.none)} />
+    ) : (
+      fallback
+    );
+  }
 
   const iso = new Date(value).toISOString();
   const date = (

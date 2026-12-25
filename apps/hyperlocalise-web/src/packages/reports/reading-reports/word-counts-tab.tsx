@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
 import { addDays, resolvePeriod } from "@/packages/reports/measuring-work/report-period";
@@ -448,7 +449,7 @@ export function WordCountsTab({
                         {
                           key: "week",
                           header: intl.formatMessage(messages.weekColumn),
-                          cell: (row: WordCountRow) => (row.week ? weekOf(row.week) : "—"),
+                          cell: (row: WordCountRow) => (row.week ? weekOf(row.week) : <NoValue />),
                         },
                       ]
                     : []),
@@ -466,7 +467,7 @@ export function WordCountsTab({
                             key: "taskStep",
                             header: intl.formatMessage(messages.taskStepColumn),
                             cell: (row: WordCountRow) =>
-                              row.taskStep ? wordTaskStepLabel(intl, row.taskStep) : "—",
+                              row.taskStep ? wordTaskStepLabel(intl, row.taskStep) : <NoValue />,
                           },
                         ]
                       : byLanguage

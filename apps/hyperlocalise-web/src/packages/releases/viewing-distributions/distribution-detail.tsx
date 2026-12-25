@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -243,7 +244,11 @@ export function DistributionDetail({
                 {distribution.branchName}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.filesLabel} />} mono>
-                {sourcePaths.length > 0 ? intl.formatList(sourcePaths, { type: "unit" }) : "—"}
+                {sourcePaths.length > 0 ? (
+                  intl.formatList(sourcePaths, { type: "unit" })
+                ) : (
+                  <NoValue />
+                )}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.localesLabel} />}>
                 {intl.formatList(distribution.locales, { type: "unit" })}

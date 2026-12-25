@@ -303,11 +303,6 @@ export const taskReportMessages = defineMessages({
     defaultMessage: "{card} · prices of {date}",
     description: "Rate card cell: the card's name, then the day its prices were taken",
   },
-  none: {
-    id: "MYndkwv0uy",
-    defaultMessage: "None",
-    description: "Shown when the task has no rate card, time estimate or fee of its own",
-  },
   ended: {
     id: "Ln7uhbB78F",
     defaultMessage: "Task ended",

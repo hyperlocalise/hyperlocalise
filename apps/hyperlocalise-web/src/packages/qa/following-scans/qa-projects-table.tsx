@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import type { ReactElement } from "react";
 import { GearIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -99,7 +100,11 @@ export function QaProjectsTable({
                   weight={project.errors > 0 ? "medium" : "regular"}
                   tone={scanned && project.errors > 0 ? "critical" : "subtle"}
                 >
-                  {scanned ? intl.formatNumber(project.errors) : "—"}
+                  {scanned ? (
+                    intl.formatNumber(project.errors)
+                  ) : (
+                    <NoValue label={intl.formatMessage(qaProjectsTableMessages.noResult)} />
+                  )}
                 </Text>
               </TableCell>
               <TableCell numeric label={intl.formatMessage(qaProjectsTableMessages.warningsColumn)}>
@@ -109,7 +114,11 @@ export function QaProjectsTable({
                   weight={project.warnings > 0 ? "medium" : "regular"}
                   tone={scanned && project.warnings > 0 ? "warn" : "subtle"}
                 >
-                  {scanned ? intl.formatNumber(project.warnings) : "—"}
+                  {scanned ? (
+                    intl.formatNumber(project.warnings)
+                  ) : (
+                    <NoValue label={intl.formatMessage(qaProjectsTableMessages.noResult)} />
+                  )}
                 </Text>
               </TableCell>
               <TableCell label={intl.formatMessage(m.status)}>

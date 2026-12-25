@@ -21,7 +21,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -36,6 +35,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
+import { NoValue } from "./no-value";
 import { groupedTableMessages as messages } from "./grouped-table.messages";
 
 export type GroupedTableQuery = {
@@ -342,22 +342,9 @@ function GroupedTableCell<T>({
       label={column.primary || column.hideLabel ? undefined : column.label}
     >
       <div className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
-        {isMissingCellValue(value) ? <MissingCellValue /> : value}
+        {isMissingCellValue(value) ? <NoValue /> : value}
       </div>
     </TableCell>
-  );
-}
-
-function MissingCellValue() {
-  const intl = useIntl();
-
-  return (
-    <>
-      <Text tagName="span" size="inherit" aria-hidden="true">
-        —
-      </Text>
-      <VisuallyHidden>{intl.formatMessage(messages.missingValue)}</VisuallyHidden>
-    </>
   );
 }
 
