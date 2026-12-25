@@ -8,7 +8,8 @@ info:
     custom project fields and set their values; manage the strings, translations, screenshots,
     and settings of native projects; search strings; round-trip bilingual files; update jobs one
     at a time or in bulk; register job and content change webhook endpoints; import and export glossaries
-    and translation memories; and read the Reports page's reports as JSON or CSV.
+    and translation memories; read the Reports page's reports as JSON or CSV; and run evals, which
+    compare two AI models or prompts on a project's own approved translations.
 
 
     **Rate limits.** Each token may send 1,200 authenticated requests a minute. Every
@@ -63,6 +64,14 @@ tags:
       Reports feature. Each answer says whether recent work is still being counted
       (`stillUpdating`); figures can lag live work by one capture run. A workspace may ask for 30
       reports a minute, in bursts of 10.
+  - name: Evals
+    description: >-
+      Compare two AI models, or two prompts, on a project's own approved translations. An eval
+      translates a sample of them with both versions, checks the answers, and has a model from
+      another provider pick the better one without knowing which version wrote it. Evals need
+      `evals:read` or `evals:write`, which only admins' and localization managers' keys hold. To
+      learn what made the difference, change one thing at a time: the model, or the prompt. A
+      workspace may have 3 evals at work at once.
 paths:
   /health:
     get:
@@ -3734,6 +3743,200 @@ paths:
         "422": { $ref: "#/components/responses/ReportTooLarge" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/ReportUnavailable" }
+  /v1/evals:
+    get:
+      operationId: listEvals
+      tags: [Evals]
+      summary: List evals
+      description: Requires `evals:read`. Newest first, those started in the app included.
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: string }
+        - { name: limit, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 100 } }
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: A page of evals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [evals, pagination]
+                properties:
+                  evals:
+                    type: array
+                    items: { $ref: "#/components/schemas/Eval" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: startEval
+      tags: [Evals]
+      summary: Start an eval
+      description: >-
+        Requires `evals:write`. Send `projectId` and `targetLocale` to sample the project's approved
+        translations, or the `testSetId` of an earlier eval to compare on the same strings. The
+        eval runs on its own; read it until its `status` is `done`, `failed` or `cancelled`. Not
+        idempotent: if a request gets no answer, list evals before you send it again. A refused
+        request creates nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvalCreate" }
+            examples:
+              models:
+                summary: Two models
+                value:
+                  projectId: project_123
+                  targetLocale: de-DE
+                  baseline: { model: openai/gpt-6-luna }
+                  candidate: { model: google/gemini-3.8-flash }
+              prompts:
+                summary: Two prompts on the strings of an earlier eval
+                value:
+                  testSetId: 0f0a2f0e-6d6b-4f0c-9a53-0c9b2f1b7a11
+                  baseline: { model: openai/gpt-6-luna }
+                  candidate:
+                    name: Informal
+                    model: openai/gpt-6-luna
+                    instructions: Address the reader informally.
+      responses:
+        "202":
+          description: The eval has started.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvalResponse" }
+        "400":
+          description: >-
+            The body is not valid (`invalid_body`, `invalid_model`, `invalid_name`,
+            `invalid_size`, `invalid_target_locale`, `invalid_example_count`, `prompt_too_long`),
+            both versions are the same (`same_version`), or the judge comes from the provider of a
+            compared model (`judge_not_independent`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: >-
+            The token lacks `evals:write` (`forbidden`), evals are not on for the workspace
+            (`feature_unavailable`), or AI is switched off for the project (`ai_disabled`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such native project (`project_not_found`) or test set (`eval_test_set_not_found`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: >-
+            Three evals are at work already (`too_many_evals`), or people have approved fewer than
+            30 different strings in the language (`too_few_approved_translations`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: Evals can't start right now (`evals_unavailable`, `eval_start_failed`, `service_unavailable`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/evals/{evalId}:
+    parameters:
+      - $ref: "#/components/parameters/EvalId"
+    get:
+      operationId: getEval
+      tags: [Evals]
+      summary: Read an eval and its result
+      description: >-
+        Requires `evals:read`. `judgeCheck` says how often the judge agreed with people who
+        compared the same strings in the app without seeing which version wrote what.
+      responses:
+        "200":
+          description: The eval.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eval, judgeCheck]
+                properties:
+                  eval: { $ref: "#/components/schemas/Eval" }
+                  judgeCheck: { $ref: "#/components/schemas/EvalJudgeCheck" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/evals/{evalId}/results:
+    parameters:
+      - $ref: "#/components/parameters/EvalId"
+    get:
+      operationId: listEvalResults
+      tags: [Evals]
+      summary: List an eval's strings
+      description: >-
+        Requires `evals:read`. Each string with both translations and which one won, those the
+        candidate lost first. Strings appear as they are compared, so wait until the eval has ended
+        before you page through them.
+      parameters:
+        - name: winner
+          in: query
+          description: "`none` lists the strings that could not be compared."
+          schema: { type: string, enum: [baseline, candidate, tie, none] }
+        - { name: limit, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 100 } }
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: A page of strings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, pagination]
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/EvalStringResult" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/evals/{evalId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/EvalId"
+    post:
+      operationId: cancelEval
+      tags: [Evals]
+      summary: Cancel an eval
+      description: >-
+        Requires `evals:write`. No more model calls start. The strings compared so far stay
+        readable, but the eval gets no result.
+      responses:
+        "200":
+          description: The cancelled eval.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvalResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The eval has already ended (`eval_ended`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /v1/jobs/{jobId}/report:
     parameters:
       - $ref: "#/components/parameters/JobId"
@@ -4707,6 +4910,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    EvalId:
+      name: evalId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ReportFrom:
       name: from
       in: query
@@ -4782,6 +4990,190 @@ components:
         needed for a `client` breakdown. An unknown key is `400 invalid_client_field`.
       schema: { type: string, pattern: "^[a-z0-9_]{1,100}$" }
   schemas:
+    EvalVersionInput:
+      type: object
+      additionalProperties: false
+      required: [model]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          description: How the app names this version. The model by default.
+        model:
+          type: string
+          description: An AI Gateway model as `provider/model`.
+          examples: [openai/gpt-6-luna]
+        prompt:
+          type: [string, "null"]
+          maxLength: 20000
+          description: Replaces the prompt of file translation jobs, which is used when this is null.
+        instructions:
+          type: [string, "null"]
+          maxLength: 20000
+          description: Added to the prompt.
+        exampleCount:
+          type: integer
+          minimum: 0
+          maximum: 10
+          default: 0
+          description: How many similar approved translations to send with each string.
+    EvalVersion:
+      type: object
+      required: [name, model, prompt, instructions, exampleCount]
+      properties:
+        name: { type: string }
+        model: { type: string }
+        prompt: { type: [string, "null"] }
+        instructions: { type: [string, "null"] }
+        exampleCount: { type: integer }
+    EvalCreate:
+      type: object
+      additionalProperties: false
+      required: [baseline, candidate]
+      properties:
+        projectId:
+          type: string
+          description: A native project. Needed with `targetLocale`, unless you send `testSetId`.
+        targetLocale:
+          type: string
+          description: One of the project's target languages.
+        size:
+          type: integer
+          minimum: 30
+          maximum: 1000
+          default: 300
+          description: At most this many strings, fewer when people have approved fewer.
+        testSetId:
+          type: string
+          format: uuid
+          description: Uses the strings of an earlier eval, instead of the three fields above.
+        baseline: { $ref: "#/components/schemas/EvalVersionInput" }
+        candidate: { $ref: "#/components/schemas/EvalVersionInput" }
+        judgeModel:
+          type: string
+          description: The model that picks the better translation. By default one that comes from neither version's provider, which any judge must do.
+    EvalUsage:
+      type: object
+      required: [calls, inputTokens, outputTokens, milliseconds]
+      properties:
+        calls: { type: integer }
+        inputTokens: { type: integer }
+        outputTokens: { type: integer }
+        milliseconds:
+          type: integer
+          description: The time all calls took, added up.
+    EvalVersionResult:
+      type: object
+      required: [wins, broken, similarity, usage]
+      properties:
+        wins: { type: integer }
+        broken:
+          type: integer
+          description: Answers that broke a fixed check, such as a missing placeholder.
+        similarity:
+          type: number
+          description: Average closeness to the approved translations, 0 to 100.
+        usage: { $ref: "#/components/schemas/EvalUsage" }
+    EvalResult:
+      type: object
+      required: [outcome, strings, compared, ties, winRate, passMark, baseline, candidate, judge, failureCodes]
+      properties:
+        outcome:
+          type: string
+          enum: [better, worse, no_clear_difference, too_few]
+          description: >-
+            How the candidate did. `too_few` means that fewer than 30 strings had a winner, or that
+            more than a tenth could not be compared.
+        strings: { type: integer }
+        compared: { type: integer }
+        ties: { type: integer }
+        winRate:
+          type: number
+          description: The candidate's share of the strings with a winner, 0 to 1.
+        passMark:
+          type: number
+          description: The win rate from which a lead is unlikely to be chance (95%).
+        baseline: { $ref: "#/components/schemas/EvalVersionResult" }
+        candidate: { $ref: "#/components/schemas/EvalVersionResult" }
+        judge: { $ref: "#/components/schemas/EvalUsage" }
+        failureCodes:
+          type: object
+          additionalProperties: { type: integer }
+          description: Why strings could not be compared, and how many.
+    Eval:
+      type: object
+      required: [id, projectId, testSetId, sourceLocale, targetLocale, stringCount, baseline, candidate, judgeModel, status, failureCode, callLimit, callsUsed, result, createdAt, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string }
+        testSetId: { type: string, format: uuid }
+        sourceLocale: { type: string }
+        targetLocale: { type: string }
+        stringCount: { type: integer }
+        baseline: { $ref: "#/components/schemas/EvalVersion" }
+        candidate: { $ref: "#/components/schemas/EvalVersion" }
+        judgeModel: { type: string }
+        status: { type: string, enum: [preparing, running, done, failed, cancelled] }
+        failureCode:
+          type: [string, "null"]
+          description: Why the eval failed.
+        callLimit:
+          type: integer
+          description: The most model calls the eval may make.
+        callsUsed: { type: integer }
+        result:
+          description: Null until the eval is `done`.
+          anyOf:
+            - $ref: "#/components/schemas/EvalResult"
+            - type: "null"
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+    EvalResponse:
+      type: object
+      required: [eval]
+      properties:
+        eval: { $ref: "#/components/schemas/Eval" }
+    EvalJudgeCheck:
+      type: object
+      required: [status, choices, agreement, choicesNeeded]
+      properties:
+        status:
+          type: string
+          enum: [unchecked, trusted, not_trusted]
+          description: "`not_trusted`: the judge agreed with people on fewer than 70% of the strings, so don't rely on the result."
+        choices: { type: integer }
+        agreement: { type: number, description: "0 to 1." }
+        choicesNeeded: { type: integer }
+    EvalAnswer:
+      type: [object, "null"]
+      description: Null when the model gave no answer.
+      required: [text, status, similarity]
+      properties:
+        text: { type: string }
+        status:
+          type: string
+          description: "`accepted`, or how the answer broke a fixed check."
+        failureCode: { type: string }
+        similarity:
+          type: integer
+          description: Closeness to the approved translation, 0 to 100.
+    EvalStringResult:
+      type: object
+      required: [id, key, sourceText, approvedTranslation, winner, decidedBy, baseline, candidate, failureCode]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        sourceText: { type: string }
+        approvedTranslation: { type: string }
+        winner:
+          type: [string, "null"]
+          enum: [baseline, candidate, tie, null]
+        decidedBy:
+          type: [string, "null"]
+          enum: [checks, identical, judge, null]
+        baseline: { $ref: "#/components/schemas/EvalAnswer" }
+        candidate: { $ref: "#/components/schemas/EvalAnswer" }
+        failureCode: { type: [string, "null"] }
     ReportResponse:
       type: object
       description: >-
@@ -5759,13 +6151,17 @@ components:
           required: [id, provider, config, schedule, nextRunAt, updatedAt]
           properties:
             id: { type: string, format: uuid }
-            provider: { type: [string, "null"], enum: [github, gitlab, bitbucket, contentful, intercom, null] }
+            provider:
+              type: [string, "null"]
+              enum: [github, gitlab, bitbucket, contentful, intercom, zendesk, notion, google_drive, sanity, webflow, storyblok, braze, iterable, customer_io, loops, hubspot, mailchimp, null]
             config:
               type: object
               additionalProperties: true
               description: >-
                 The saved sync: `provider`, `connectionId`, `resourceKey`, `providerFolder`,
-                `projectFolder`, and for Git providers `branch` and `pathTemplate`. It holds no secrets.
+                `projectFolder`, for Git providers `branch` and `pathTemplate`, and for a GitLab or
+                Bitbucket sync that runs on push `gitlabWebhook` or `bitbucketWebhookId`. It holds no
+                secrets.
             schedule: { type: string, enum: [manual, hourly, daily] }
             nextRunAt: { type: [string, "null"], format: date-time }
             updatedAt: { type: string, format: date-time }

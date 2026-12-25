@@ -19,6 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
 import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
+import type { GetStartedStepId } from "@/packages/workspace/viewing-overview/overview-mode";
 import { overviewStateMessages as messages } from "@/packages/workspace/viewing-overview/overview-state.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
@@ -44,7 +45,6 @@ import {
   seedStringsTask,
   seedTranslations,
   signInMember,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -128,8 +128,12 @@ async function expectMetric(page: Page, label: MessageDescriptor, value: number,
   await card.getByText(detail, { exact: true }).waitFor({ state: "visible" });
 }
 
-/** Checks the steps of a new workspace: those done, and the action of each that is not. */
-async function expectSetup(page: Page, done: number, steps: readonly (readonly [Step, boolean])[]) {
+/** Checks the steps of a new workspace, and which are done. */
+async function expectSetup(
+  page: Page,
+  done: number,
+  steps: readonly (readonly [GetStartedStepId, boolean])[],
+) {
   const setup = section(page, messages.setupLabel);
   await setup
     .getByText(uiText(messages.setupProgress, { done, total: steps.length }), { exact: true })
@@ -137,17 +141,25 @@ async function expectSetup(page: Page, done: number, steps: readonly (readonly [
   expect(await rowTitles(page, messages.setupLabel)).toEqual(
     steps.map(([step]) => uiText(messages[`${step}StepTitle`])),
   );
-  for (const [index, [step, isDone]] of steps.entries()) {
+  for (const [step, isDone] of steps) {
     const stepRow = row(page, uiText(messages[`${step}StepTitle`]));
-    const status = isDone
-      ? uiText(messages.stepDone)
-      : uiText(messages.stepNumber, { number: index + 1 });
-    await stepRow.getByText(status, { exact: true }).waitFor({ state: "visible" });
-    expect(await stepRow.getByRole("link").count()).toBe(isDone ? 0 : 1);
+    expect(await stepRow.getByText(uiText(messages.stepDone), { exact: true }).count()).toBe(
+      isDone ? 1 : 0,
+    );
   }
 }
 
-type Step = "project" | "content" | "teammates";
+async function hideGetStarted(page: Page) {
+  const setup = section(page, messages.setupLabel);
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() !== "GET" && response.url().endsWith("/v1/me/preferences"),
+    { timeout: UI_TIMEOUT_MS },
+  );
+  await setup.getByRole("button", { name: uiText(messages.setupHide), exact: true }).click();
+  await setup.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+  await saved;
+}
 
 /** A query's own page, whose address has its number. */
 const isQueryPage = (url: URL) => /\/issues\/[^/]+$/.test(url.pathname);
@@ -235,7 +247,10 @@ describe("workspace overview", () => {
       await expectSetup(page, 0, [
         ["project", false],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", false],
+        ["delivery", false],
       ]);
 
       // The first step opens the form of a new project.
@@ -260,7 +275,10 @@ describe("workspace overview", () => {
       await expectSetup(page, 1, [
         ["project", true],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", false],
+        ["delivery", false],
       ]);
 
       await provisionWorkspaceMember(identity, "translator");
@@ -268,10 +286,13 @@ describe("workspace overview", () => {
       await expectSetup(page, 2, [
         ["project", true],
         ["content", false],
+        ["languageAssets", false],
+        ["job", false],
         ["teammates", true],
+        ["delivery", false],
       ]);
 
-      // The last step opens the new project's files. With content, the workspace is set up.
+      // This step opens the new project's files. With content, the usual page joins the steps.
       await waitForSettledPage(page);
       await rowAction(page, uiText(messages.contentStepTitle), messages.contentStepAction).click();
       await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project!.id}/files`), {
@@ -283,6 +304,20 @@ describe("workspace overview", () => {
         content: JSON.stringify({ pay: "Pay now" }),
       });
       await uploadPickedFile(page, "checkout.json");
+      await openOverview(page, slug);
+      await waitForText(page, uiText(messages.openWorkNone));
+      await expectSetup(page, 3, [
+        ["project", true],
+        ["content", true],
+        ["languageAssets", false],
+        ["job", false],
+        ["teammates", true],
+        ["delivery", false],
+      ]);
+
+      // Hidden steps stay hidden, and the New request button takes their place.
+      await waitForSettledPage(page);
+      await hideGetStarted(page);
       await openOverview(page, slug);
       await waitForText(page, uiText(messages.openWorkNone));
       expect(await section(page, messages.setupLabel).count()).toBe(0);
@@ -523,7 +558,6 @@ describe("workspace overview", () => {
 
       await rowAction(page, "Late review", messages.reviewAction).click();
       await page.waitForURL((url) => url.href.includes(lateId), { timeout: PAGE_TIMEOUT_MS });
-      await skipEditorIntroduction(page);
       await editorRow(page, "Pay now").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The task's own string, not the rest of the file.
       expect(await editorRow(page, "Cancel order").count()).toBe(0);
@@ -797,6 +831,7 @@ describe("workspace overview", () => {
       // The button of the page starts a request to the assistant.
       await openOverview(page, slug);
       await waitForSettledPage(page);
+      await hideGetStarted(page);
       await overview.getByRole("button", { name: uiText(overviewPageMessages.newRequest) }).click();
       await page
         .getByPlaceholder(uiText(chatDockMessages.emptyComposer))

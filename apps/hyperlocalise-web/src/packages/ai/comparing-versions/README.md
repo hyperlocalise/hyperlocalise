@@ -4,7 +4,8 @@ Compare two versions of our AI translation, each a model with its prompt, on str
 approved. A run of such a comparison is an eval.
 
 - `eval-list.tsx`: `EvalList`, every eval of the workspace, with its result
-- `new-eval-dialog.tsx`: `NewEvalDialog`, which picks the strings and the two versions
+- `new-eval-dialog.tsx`: `NewEvalDialog`, which compares two models with one prompt, or two
+  prompts on one model, on the strings that people pick
 - `eval-report.tsx`: `EvalReport`, one eval: the result, what it rests on, and its progress
 - `eval-strings.tsx`: `EvalStrings`, the strings of an eval with both translations
 - `blind-review.tsx`: `BlindReview`, where people pick the better translation without knowing which version wrote it

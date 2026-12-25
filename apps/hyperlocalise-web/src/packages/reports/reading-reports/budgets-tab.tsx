@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NumberSource } from "@/components/ui/estimate";
 import { Column } from "@/components/ui/layout/column";
 import { type ReactNode, useState } from "react";
 import { useIntl } from "react-intl";
@@ -35,6 +36,7 @@ import { Meter, type MeterTone } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
+import { EstimatedUsd } from "@/packages/reports/showing-figures/usd-amount";
 import { formatUsd } from "@/packages/reports/showing-figures/report-format";
 import { ReportEmpty, ReportSectionState } from "@/packages/reports/showing-figures/report-section";
 import { DownloadCsvButton } from "@/packages/reports/showing-figures/download-csv-button";
@@ -130,6 +132,8 @@ export function BudgetsTab({
                   {rows.map((row) => {
                     const budget = Number(row.budgetUsd);
                     const share = budget > 0 ? Math.min(1, Number(row.forecastUsd) / budget) : 1;
+                    // With nothing left to do, the forecast is what was spent: known, not estimated.
+                    const settled = Number(row.stillToComeUsd) === 0 && !row.incomplete;
                     const style = STATUS_STYLES[row.status];
                     return (
                       <TableRow key={row.projectId}>
@@ -142,9 +146,13 @@ export function BudgetsTab({
                         <TableCell numeric>{formatUsd(intl, row.budgetUsd)}</TableCell>
                         <TableCell numeric>{formatUsd(intl, row.spentUsd)}</TableCell>
                         <TableCell numeric>
-                          {Number(row.stillToComeUsd) === 0 && row.incomplete
-                            ? intl.formatMessage(messages.notPriced)
-                            : formatUsd(intl, row.stillToComeUsd)}
+                          {settled ? (
+                            formatUsd(intl, row.stillToComeUsd)
+                          ) : Number(row.stillToComeUsd) === 0 ? (
+                            intl.formatMessage(messages.notPriced)
+                          ) : (
+                            <EstimatedUsd value={row.stillToComeUsd} />
+                          )}
                           {row.incomplete ? (
                             <Tooltip>
                               <TooltipTrigger
@@ -166,7 +174,13 @@ export function BudgetsTab({
                             </Tooltip>
                           ) : null}
                         </TableCell>
-                        <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>
+                        <TableCell numeric>
+                          {settled ? (
+                            formatUsd(intl, row.forecastUsd)
+                          ) : (
+                            <EstimatedUsd value={row.forecastUsd} />
+                          )}
+                        </TableCell>
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
                           <Row spacing="1.5u" alignY="center" width="auto">
@@ -188,6 +202,9 @@ export function BudgetsTab({
                   * {intl.formatMessage(messages.incomplete)}
                 </Text>
               ) : null}
+              <NumberSource kind="estimated">
+                {intl.formatMessage(messages.estimateSource)}
+              </NumberSource>
               <Text size="small" tone="subtle">
                 {intl.formatMessage(messages.note)}
               </Text>

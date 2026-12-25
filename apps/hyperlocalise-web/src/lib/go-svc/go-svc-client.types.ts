@@ -1037,7 +1037,9 @@ export type ApiKeyPermission =
   | "files:write"
   | "memories:read"
   | "memories:write"
-  | "reports:read";
+  | "reports:read"
+  | "evals:read"
+  | "evals:write";
 
 export type ApiKeyOwner = {
   userId: string;

@@ -4,6 +4,11 @@ Translates a picture: finds its text, generates the translated picture and edits
 
 - `image-workspace.tsx`: `ContentEditorImageWorkspace`, the whole screen for one picture
 - `image-canvas.tsx`: the picture with a frame around each text, and the comparison slider
+- `image-text-list.tsx`: every text with its translation, beside the picture. The numbers are those
+  of the frames
+- `image-text-state.ts`: where each wording stands against the localised image. "Matches" and
+  "Doesn't match" need the image to be read again after it is made, which the app does not do yet
+- `use-hold-to-compare.ts`: the original in place of the localised image while S is held
 - `image-edit-actions.tsx`, `image-edit-overlay.tsx`, `image-edit-store.ts`: markup, comments and
   erasing, also used in the gallery of all languages
 - `image-text-requests.ts`: what the app has to provide to read and save the text

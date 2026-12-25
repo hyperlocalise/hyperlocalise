@@ -16,10 +16,40 @@ import { useState, type ReactNode } from "react";
 import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
+import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
+import { IMAGE_TEXT_STATUS } from "./image-text-list";
+import { imageTextListMessages } from "./image-text-list.messages";
+import type { ImageTextState } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
+
+/** The color of a frame and its number. Only what needs a person stands out from the others. */
+const FRAME_CLASS_NAMES = {
+  plain: { frame: "border-primary/60", number: "bg-primary-solid text-primary-foreground" },
+  outdated: { frame: "border-warning-solid", number: "bg-warning-solid text-warning-foreground" },
+  mismatch: {
+    frame: "border-destructive-solid",
+    number: "bg-destructive-solid text-destructive-foreground",
+  },
+  matches: { frame: "border-success-solid", number: "bg-success-solid text-success-foreground" },
+} as const;
+
+function frameLook(state: ImageTextState | null) {
+  return state === null || state === "unchecked" || state === "adapted" ? "plain" : state;
+}
+
+/** Smaller frames go on top, or a card's own frame would keep people from the texts on it. */
+function stackingOf(region: ImageTextRegion, regions: ImageTextRegion[]) {
+  const area = ({ bounds }: ImageTextRegion) => bounds.width * bounds.height;
+  return regions.filter((other) => area(other) > area(region)).length;
+}
+
+/** The id of the frame of one text, to come back to it from the list. */
+export function imageTextFrameId(listId: string, regionId: string) {
+  return `${listId}-frame-${regionId}`;
+}
 
 export function ImageCanvas({
   src,
@@ -31,21 +61,36 @@ export function ImageCanvas({
   zoom,
   reveal,
   showRegions,
+  instant = false,
   onRevealChange,
   overlay,
+  peekSrc,
+  peeking = false,
+  stateOf,
+  frameIds,
 }: {
   src: string;
   compareSrc?: string | null;
   label: string;
   regions: ImageTextRegion[];
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  /** `byPointer` is false for a frame opened with the keyboard. */
+  onSelect: (id: string, byPointer: boolean) => void;
   zoom: number;
   reveal: number;
   showRegions: boolean;
+  /** Shows the frames without a fade, after a key. */
+  instant?: boolean;
   onRevealChange: (value: number) => void;
   /** Drawn over the image at its size, such as an AI edit being marked up. */
   overlay?: ReactNode;
+  /** Loaded ahead, and put over the image at the same size and place while `peeking`. */
+  peekSrc?: string | null;
+  peeking?: boolean;
+  /** Where each text stands. Leave it out for the original. */
+  stateOf?: (region: ImageTextRegion) => ImageTextState | null;
+  /** Gives the frames ids, for the one image people come back to from the list. */
+  frameIds?: string;
 }) {
   const intl = useIntl();
   const [sourceFailed, setSourceFailed] = useState(false);
@@ -58,7 +103,7 @@ export function ImageCanvas({
     sourceRatio && comparisonRatio && Math.abs(sourceRatio - comparisonRatio) > 0.01,
   );
   return (
-    <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both p-4 sm:p-6">
+    <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both px-4 py-6 sm:px-6">
       {failed ? (
         <Box tagName="p" role="alert" padding="3u" textSize="small" textTone="critical">
           {intl.formatMessage(messages.imageError)}
@@ -134,35 +179,80 @@ export function ImageCanvas({
         ) : null}
         {showRegions ? (
           <div
-            className="pointer-events-none absolute inset-0"
+            className={cn(
+              "pointer-events-none absolute inset-0 isolate",
+              !instant && "fade-in-on-mount",
+            )}
             style={compareSrc ? { clipPath: `inset(0 ${100 - reveal}% 0 0)` } : undefined}
           >
-            {regions.map((region, index) => (
-              <button
-                key={region.id}
-                type="button"
-                aria-label={intl.formatMessage(messages.select, { index: index + 1 })}
-                aria-pressed={selectedId === region.id}
-                onClick={() => onSelect(region.id)}
-                className={cn(
-                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                  selectedId === region.id && "border-2 border-primary bg-primary-muted",
-                )}
-                style={{
-                  left: `${region.bounds.x * 100}%`,
-                  top: `${region.bounds.y * 100}%`,
-                  width: `${region.bounds.width * 100}%`,
-                  height: `${region.bounds.height * 100}%`,
-                }}
-              >
-                <span className="absolute -top-5 left-0 rounded-sm bg-primary-solid px-1 text-xs text-primary-foreground tabular-nums">
-                  {index + 1}
-                </span>
-              </button>
-            ))}
+            {regions.map((region, index) => {
+              const state = stateOf?.(region) ?? null;
+              const look = frameLook(state);
+              const status = look === "plain" ? null : IMAGE_TEXT_STATUS[look];
+              const StateIcon = status && STATUS_STYLES[status].icon;
+              const isSelected = selectedId === region.id;
+              const name = intl.formatMessage(messages.select, { index: index + 1 });
+              return (
+                <button
+                  key={region.id}
+                  id={frameIds && imageTextFrameId(frameIds, region.id)}
+                  type="button"
+                  aria-label={
+                    state === null
+                      ? name
+                      : intl.formatMessage(messages.selectWithState, {
+                          name,
+                          state: intl.formatMessage(imageTextListMessages[state]),
+                        })
+                  }
+                  aria-pressed={isSelected}
+                  onClick={(event) => onSelect(region.id, event.detail > 0)}
+                  className={cn(
+                    // Faint, and only where it helps: the text under a frame has to stay readable.
+                    "pointer-events-auto absolute border duration-feedback hover:bg-primary-solid/10 hover:transition-[background-color] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                    FRAME_CLASS_NAMES[look].frame,
+                    isSelected && "bg-primary-solid/10 ring-2 ring-primary-solid",
+                  )}
+                  style={{
+                    left: `${region.bounds.x * 100}%`,
+                    top: `${region.bounds.y * 100}%`,
+                    width: `${region.bounds.width * 100}%`,
+                    height: `${region.bounds.height * 100}%`,
+                    zIndex: stackingOf(region, regions),
+                  }}
+                >
+                  <span
+                    className={cn(
+                      "absolute -top-4 left-0 flex items-center gap-0.5 rounded-sm px-1 text-2xs tabular-nums sm:-top-5 sm:text-xs",
+                      FRAME_CLASS_NAMES[look].number,
+                    )}
+                  >
+                    {index + 1}
+                    {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
         {overlay}
+        {peekSrc ? (
+          // Covers the frames instead of removing them, so the focused one keeps its focus. It never
+          // fades: people compare by switching back and forth.
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 z-20 bg-muted-opaque",
+              !peeking && "invisible",
+            )}
+          >
+            {/* Authenticated project asset. */}
+            <img
+              src={peekSrc}
+              alt={peeking ? intl.formatMessage(messages.sourceAlt) : ""}
+              className="h-full w-full object-contain"
+            />
+          </div>
+        ) : null}
       </div>
       {mismatched ? (
         <Box tagName="p" paddingTop="1.5u" textSize="xsmall" textTone="subtle">

@@ -128,6 +128,33 @@ afterEach(() => {
 });
 
 describe("ContentEditorReviewController", () => {
+  it("reports a fixed QA check, but not problems that come and go while typing", async () => {
+    const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+    workspace.firstStrings.start(["qa-check"], { isNew: true });
+    const { controller } = createController(workspace, {
+      services: {
+        validateFormat: async (_segment, value) =>
+          value.includes("bad")
+            ? [{ id: "tone", label: "Tone", status: "warn", message: "Too casual" }]
+            : [],
+      },
+    });
+    const check = async (id: string, text: string) => {
+      workspace.setTargetText(id, text);
+      await controller.runChecks(workspace.getSegmentView(id)!, text);
+    };
+
+    await check("seg-01", "bad start");
+    await check("seg-01", "good end");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(false);
+
+    workspace.markSegmentSaved("seg-01", "bad saved", "needs_review");
+    await controller.runChecks(workspace.getSegmentView("seg-01")!, "bad saved");
+    await check("seg-01", "good now");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(true);
+    controller.dispose();
+  });
+
   it("stops selected-segment review reactions after disposal", async () => {
     const validateFormat = vi.fn().mockResolvedValue([]);
     const workspace = createTestWorkspace();

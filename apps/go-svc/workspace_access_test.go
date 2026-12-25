@@ -8,17 +8,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
 )
 
 func TestWorkosWorkspaceFlagsEnabled(t *testing.T) {
-	flags := workosWorkspaceFlags{}
+	flags := workosflags.Checker{}
 	enabled, err := flags.Enabled(t.Context(), "org_1", "user_1", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)
 	require.False(t, enabled)
 
-	flags.client = workos.NewClient("sk_test", workos.WithBaseURL("https://api.workos.test"))
+	flags.Client = workos.NewClient("sk_test", workos.WithBaseURL("https://api.workos.test"))
 	enabled, err = flags.Enabled(t.Context(), "org_1", "user_1", " ")
 	require.NoError(t, err)
 	require.False(t, enabled)
@@ -48,7 +49,7 @@ func TestFlagSlugEnabledFromOrganizationAndUserLists(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	flags := workosWorkspaceFlags{client: workos.NewClient("sk_test", workos.WithBaseURL(server.URL))}
+	flags := workosflags.Checker{Client: workos.NewClient("sk_test", workos.WithBaseURL(server.URL))}
 
 	enabled, err := flags.Enabled(t.Context(), "org_on", "user_off", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)

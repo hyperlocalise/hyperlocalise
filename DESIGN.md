@@ -374,6 +374,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).
   <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
+- **The text in an image is edited in a list beside the image, with every text and its translation open at once. Each text has a number, and its frame on the image has the same number and status color. Picking a frame puts the cursor in its row. Never put the editor on top of the image, or the rows below it.**
+  Why: "we want to show as much as possible at glance". An editor on the image covers what people are checking, and rows below it take the image out of view.
+  Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx).
+  <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype; the quote is from 2026-12-24 -->
+
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
 - **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**
@@ -409,6 +414,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   <!-- 2026-12-24: a screenshot of Linear's rail with "preview popup with info - like popover when hover a rail icon to show quick glance info", approved with "write all" -->
 
 - **News about the product waits until people ask for it. A change goes in the What's new list with a dot on its button, only for the roles whose work it changes, and never in the Inbox. A new page also carries a "New" mark in the menu until people open it, for 14 days at most. The card with a picture is for a big launch: only on Overview, and not in someone's first week.**
+- **A first visit starts with the work, not with questions or a tour. A slim bar names a few real actions, each ticks only when it has really happened, the next one is tinted, and people can hide the bar for good. `FirstStringsBar` in the Content Editor is the model.**
   Why: a card over the page stops people in the middle of a string, and news in the Inbox hides the work that waits for them.
   Example: [`announcing-updates`](apps/hyperlocalise-web/src/packages/workspace/announcing-updates/README.md), with the updates in [`product-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/whats-new/product-updates.ts).
   <!-- 2026-12-25: "what about onboarding? Announcer?", then chose "Build both" from four mock-ups (HL-2479) -->

@@ -207,34 +207,6 @@ func readWorkspaceObject(r *http.Request) (map[string]json.RawMessage, error) {
 	return fields, nil
 }
 
-type workosWorkspaceFlags struct {
-	client *workos.Client
-}
-
-func (f workosWorkspaceFlags) Enabled(ctx context.Context, workosOrganizationID, workosUserID, slug string) (bool, error) {
-	if f.client == nil || strings.TrimSpace(slug) == "" {
-		return false, nil
-	}
-	orgEnabled, err := flagSlugEnabled(f.client.FeatureFlags().ListOrganizationFeatureFlags(ctx, workosOrganizationID, &workos.FeatureFlagsListOrganizationFeatureFlagsParams{}), slug)
-	if err != nil {
-		return false, err
-	}
-	if orgEnabled {
-		return true, nil
-	}
-	return flagSlugEnabled(f.client.FeatureFlags().ListUserFeatureFlags(ctx, workosUserID, &workos.FeatureFlagsListUserFeatureFlagsParams{}), slug)
-}
-
-func flagSlugEnabled(iter *workos.Iterator[workos.Flag], slug string) (bool, error) {
-	for iter.Next() {
-		flag := iter.Current()
-		if flag != nil && flag.Slug == slug && flag.Enabled {
-			return true, nil
-		}
-	}
-	return false, iter.Err()
-}
-
 type workosPipeTokens struct {
 	client *workos.Client
 }

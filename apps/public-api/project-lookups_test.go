@@ -313,15 +313,26 @@ func TestProjectLookupsDatabase(t *testing.T) {
 			VALUES ($1, $2, $3, 'manual', 'failed', '{"provider":"github"}'::jsonb, 'push_failed', 'GitLab refused the push')`,
 			syncID, f.actor.OrganizationID, f.project)
 
+		var busyID string
+		require.NoError(t, f.pool.QueryRow(ctx, `INSERT INTO project_content_syncs (organization_id, project_id, sync_config, created_at)
+			VALUES ($1, $2, '{"provider":"notion","projectFolder":"notion"}'::jsonb, now() + interval '30 seconds')
+			RETURNING id`, f.actor.OrganizationID, f.project).Scan(&busyID))
+		f.exec(t, `INSERT INTO project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, error_code, created_at)
+			SELECT $1, $2, $3, 'scheduled', 'failed', 'run_' || n, now() - n * interval '1 minute' FROM generate_series(1, 12) n`,
+			busyID, f.actor.OrganizationID, f.project)
 		f.exec(t, `INSERT INTO project_content_syncs (organization_id, project_id, sync_config, created_at)
 			VALUES ($1, $2, '{"provider":"github","projectFolder":"ios"}'::jsonb, now() + interval '1 minute')`,
 			f.actor.OrganizationID, f.project)
 
 		syncs, err = f.store.listProjectContentSyncs(ctx, f.actor, f.project)
 		require.NoError(t, err)
-		require.Len(t, syncs, 2)
-		require.Equal(t, "github", *syncs[1].Sync.Provider)
-		require.Equal(t, []contentSyncRun{}, syncs[1].Runs)
+		require.Len(t, syncs, 3)
+		require.Equal(t, "github", *syncs[2].Sync.Provider)
+		require.Equal(t, []contentSyncRun{}, syncs[2].Runs)
+		require.Len(t, syncs[1].Runs, contentSyncRunLimit)
+		require.Equal(t, "run_1", *syncs[1].Runs[0].ErrorCode)
+		require.Equal(t, "run_10", *syncs[1].Runs[9].ErrorCode)
+		require.Equal(t, "notion", *syncs[1].Runs[0].Provider)
 		sync := syncs[0]
 		require.NotNil(t, sync.Sync)
 		require.Equal(t, syncID, sync.Sync.ID)

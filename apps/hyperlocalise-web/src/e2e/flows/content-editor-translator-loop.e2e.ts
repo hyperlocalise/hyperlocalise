@@ -37,6 +37,8 @@ import { noStringsReasonMessages } from "../../packages/content-editor/browsing-
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { contentEditorViewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
@@ -61,7 +63,6 @@ import {
   isSave,
   isSaveUrl,
   openContentEditor,
-  openContentEditorFirstVisit,
   openRow,
   provisionEditorFixture,
   readTranslations,
@@ -71,7 +72,6 @@ import {
   seedSourceFile,
   seedTaskForFile,
   seedTranslations,
-  skipEditorIntroduction,
   typeTranslation,
   type SeededString,
   filterQueue,
@@ -159,7 +159,7 @@ function segmentEditor(page: Page) {
 }
 
 /**
- * Opens a file in the editor as a first visit and answers its layout question with Visual, whose
+ * Opens a file in the editor and changes its starting layout to Visual from the View menu, whose
  * string editor beside the grid shows one string at a time. Its panel holds the keyboard shortcuts
  * for saving, copying the source, clearing and moving to the next untranslated string.
  */
@@ -168,7 +168,16 @@ async function openEditorWithSegmentEditor(
   project: NativeProjectFixture,
   sourcePath: string,
 ) {
-  await openContentEditorFirstVisit(page, project, sourcePath);
+  await openContentEditor(page, project, sourcePath);
+  await page
+    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("button", {
+      name: uiText(contentEditorLayoutMessages.changeStartingLayout),
+      exact: true,
+    })
+    .click({ timeout: UI_TIMEOUT_MS });
   const visual = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.visual;
   await page
     .getByRole("button", {
@@ -352,7 +361,6 @@ describe("a translator's everyday loop in the content editor", () => {
           projectFileTreeContextMenuMessages.openEditor,
         );
         await page.waitForURL(isEditorFor, { timeout: UI_TIMEOUT_MS });
-        await skipEditorIntroduction(page);
         expect(urlParam(page, "locale")).toBe(FRENCH);
         // The editor opens the file's first string, translated or not. HL-1347 asks for the first
         // untranslated one; the first string here is untranslated, so this holds either way.
@@ -447,7 +455,7 @@ describe("a translator's everyday loop in the content editor", () => {
           )
           .waitFor({ state: "visible" });
 
-        await openContentEditorFirstVisit(page, project, empty.sourcePath);
+        await openContentEditor(page, project, empty.sourcePath);
         await page
           .getByText(uiText(noStringsReasonMessages.emptyQueue), { exact: true })
           .first()

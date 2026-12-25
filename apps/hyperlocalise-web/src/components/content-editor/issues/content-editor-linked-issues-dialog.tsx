@@ -42,6 +42,8 @@ export type ContentEditorLinkedIssueSegmentContext = {
   translationKeyId: string | null;
   targetLocale: string;
   sourcePath: string;
+  /** Tells the editor that opened the dialog about a new query. */
+  onQueryCreated?: () => void;
 };
 
 export function ContentEditorLinkedIssuesDialog({
@@ -273,6 +275,7 @@ export function ContentEditorLinkedIssuesDialog({
           // swappable or removable in the dialog before creating.
           initialTemplateKey="tpl_context_request"
           onCreated={async (issue) => {
+            segment?.onQueryCreated?.();
             await invalidateLinked();
             done.show(intl.formatMessage(doneMarkMessages.added), issue.id);
           }}

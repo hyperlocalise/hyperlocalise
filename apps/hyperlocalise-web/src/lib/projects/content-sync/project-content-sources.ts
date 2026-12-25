@@ -39,7 +39,7 @@ import { db, schema } from "@/lib/database/client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   lastSyncedTimes,
-  listProjectContentSyncRuns,
+  latestContentSyncRuns,
   listProjectContentSyncs,
   contentSyncRunsOnPush,
   type ProjectContentSyncRow,
@@ -395,57 +395,53 @@ async function projectSyncSources(input: {
   syncs: { row: ProjectContentSyncRow; config: ContentSyncConfig }[];
   newContent: NewContentHandling;
 }): Promise<ContentSource[]> {
-  const lastSynced = await lastSyncedTimes({
+  const ids = {
     organizationId: input.organizationId,
     syncIds: input.syncs.map(({ row }) => row.id),
+  };
+  const [lastSynced, latestRuns] = await Promise.all([
+    lastSyncedTimes(ids),
+    latestContentSyncRuns(ids),
+  ]);
+  return input.syncs.map(({ row, config }) => {
+    const run = latestRuns.get(row.id);
+    const pushErrorCode = run ? pushErrorOf(run)?.code : null;
+    return {
+      id: row.id,
+      setUpIn: "sync",
+      targetId: row.id,
+      service: config.provider,
+      name: config.resourceKey,
+      resource: null,
+      branch: config.branch || null,
+      serviceFolder:
+        isServiceSyncProvider(config.provider) &&
+        !isNamedAfterItems(config.provider) &&
+        config.items?.length
+          ? nameOfItems(config.items, config.items[0]!.id)
+          : trimFolder(config.providerFolder),
+      projectFolder: trimFolder(config.projectFolder),
+      fileCount: null,
+      bringsIn: true,
+      sendsBack: true,
+      trigger:
+        row.schedule === "manual" && contentSyncRunsOnPush(config)
+          ? config.provider === "contentful"
+            ? "publish"
+            : "push"
+          : row.schedule,
+      alsoOnPush: row.schedule !== "manual" && contentSyncRunsOnPush(config),
+      nextRunAt: row.nextRunAt?.toISOString() ?? null,
+      newContent: input.newContent,
+      status:
+        run?.status === "succeeded" && runNeedsLook(run) ? "needs_look" : sourceStatus(run?.status),
+      cause: syncCause(
+        run?.errorCode ?? (typeof pushErrorCode === "string" ? pushErrorCode : null),
+      ),
+      filesSkipped: run ? readCount(run.summary?.pulled, "failed") : null,
+      lastSyncedAt: lastSynced.get(row.id)?.toISOString() ?? null,
+    } satisfies ContentSource;
   });
-  return Promise.all(
-    input.syncs.map(async ({ row, config }) => {
-      const [run] = await listProjectContentSyncRuns({
-        organizationId: input.organizationId,
-        syncId: row.id,
-        limit: 1,
-      });
-      const pushErrorCode = run ? pushErrorOf(run)?.code : null;
-      return {
-        id: row.id,
-        setUpIn: "sync",
-        targetId: row.id,
-        service: config.provider,
-        name: config.resourceKey,
-        resource: null,
-        branch: config.branch || null,
-        serviceFolder:
-          isServiceSyncProvider(config.provider) &&
-          !isNamedAfterItems(config.provider) &&
-          config.items?.length
-            ? nameOfItems(config.items, config.items[0]!.id)
-            : trimFolder(config.providerFolder),
-        projectFolder: trimFolder(config.projectFolder),
-        fileCount: null,
-        bringsIn: true,
-        sendsBack: true,
-        trigger:
-          row.schedule === "manual" && contentSyncRunsOnPush(config)
-            ? config.provider === "contentful"
-              ? "publish"
-              : "push"
-            : row.schedule,
-        alsoOnPush: row.schedule !== "manual" && contentSyncRunsOnPush(config),
-        nextRunAt: row.nextRunAt?.toISOString() ?? null,
-        newContent: input.newContent,
-        status:
-          run?.status === "succeeded" && runNeedsLook(run)
-            ? "needs_look"
-            : sourceStatus(run?.status),
-        cause: syncCause(
-          run?.errorCode ?? (typeof pushErrorCode === "string" ? pushErrorCode : null),
-        ),
-        filesSkipped: run ? readCount(run.summary?.pulled, "failed") : null,
-        lastSyncedAt: lastSynced.get(row.id)?.toISOString() ?? null,
-      } satisfies ContentSource;
-    }),
-  );
 }
 
 /** GitHub repositories whose own settings push source to this project or pull its translations. */

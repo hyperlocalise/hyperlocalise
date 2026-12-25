@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { FloppyDiskIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
+import { FlaskIcon, FloppyDiskIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -42,6 +42,7 @@ const RESOURCES = [
     write: "memories:write",
   },
   { id: "reports", Icon: ReportsIcon, read: "reports:read", write: null },
+  { id: "evals", Icon: FlaskIcon, read: "evals:read", write: "evals:write" },
 ] as const;
 
 const errorReason = (error: unknown) => (error instanceof Error ? error.message : undefined);
@@ -59,13 +60,21 @@ function PermissionRows({
   disabled: boolean;
   onChange: (value: string[]) => void;
 }) {
+  // Unticking the last box must not take its line away.
+  const [initial] = useState(value);
   const cannotGive = (scope: string) => !available.includes(scope) && !value.includes(scope);
-  const isLimited = RESOURCES.some(
+  // Evals are not on for every workspace. Where they are off, their line would only raise questions.
+  const resources = RESOURCES.filter(
+    ({ id, read, write }) =>
+      id !== "evals" ||
+      [read, write].some((scope) => available.includes(scope) || initial.includes(scope)),
+  );
+  const isLimited = resources.some(
     ({ read, write }) => cannotGive(read) || (write !== null && cannotGive(write)),
   );
   return (
     <OptionSection title={<FormattedMessage {...messages.permissionsLabel} />}>
-      {RESOURCES.map(({ id, Icon, read, write }) => (
+      {resources.map(({ id, Icon, read, write }) => (
         <OptionRow
           key={id}
           label={

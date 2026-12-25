@@ -49,6 +49,7 @@ const apiMocks = vi.hoisted(() => ({
   tmsJobs: vi.fn(),
   provider: vi.fn(),
   qaReports: vi.fn(),
+  account: vi.fn(),
 }));
 
 let latestViewProps: {
@@ -56,6 +57,7 @@ let latestViewProps: {
   automationsEnabled?: boolean;
   sectionStatus?: OverviewSectionStatuses;
   adaptive: OverviewAdaptiveState;
+  onHideGetStarted?: () => void;
 } | null = null;
 
 vi.mock("next/navigation", () => ({
@@ -70,6 +72,10 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
   useAppShellStore: () => ({ chatDock: { openNewTab: vi.fn() } }),
+}));
+
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => apiMocks.account(),
 }));
 
 vi.mock("@/components/qa/workspace-qa-attention-card", () => ({
@@ -148,6 +154,7 @@ const manager: OverviewViewer = {
   canCreateProject: true,
   canAddContent: true,
   canInviteMembers: true,
+  canImportLanguageAssets: true,
 };
 const noRisks = {
   native: { total: 0, items: [] },
@@ -187,6 +194,8 @@ function renderDashboard(
 describe("DashboardPageContent", () => {
   beforeEach(() => {
     latestViewProps = null;
+    apiMocks.account.mockReset();
+    apiMocks.account.mockReturnValue(null);
     apiMocks.metrics.mockReset();
     apiMocks.activity.mockReset();
     apiMocks.projects.mockReset();
@@ -401,6 +410,7 @@ describe("DashboardPageContent", () => {
       canCreateProject: false,
       canAddContent: false,
       canInviteMembers: false,
+      canImportLanguageAssets: false,
     };
 
     beforeEach(() => {
@@ -551,6 +561,39 @@ describe("DashboardPageContent", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("shows the first steps until they are hidden, and keeps that on the account", async () => {
+      const update = vi.fn().mockResolvedValue(undefined);
+      const account = (overrides: object) => ({
+        isLoading: false,
+        isError: false,
+        joinedAt: null,
+        preferences: { editorTipsSeen: ["news:1"] },
+        update,
+        ...overrides,
+      });
+      apiMocks.summary.mockResolvedValue({
+        summary: {
+          ...doneSummary,
+          setup: { ...doneSummary.setup, hasTeammates: false, hasDelivery: false, isNew: true },
+        },
+      });
+
+      apiMocks.account.mockReturnValue(account({ isLoading: true }));
+      const loading = renderDashboard();
+      await waitFor(() => expect(latestViewProps?.adaptive.summary).toBeDefined());
+      expect(latestViewProps?.adaptive.mode.kind).toBe("loading");
+      loading.unmount();
+
+      apiMocks.account.mockReturnValue(account({}));
+      renderDashboard();
+      await waitFor(() => expect(latestViewProps?.adaptive.getStarted?.nextStep).toBe("teammates"));
+      act(() => latestViewProps?.onHideGetStarted?.());
+      expect(latestViewProps?.adaptive.getStarted).toBeNull();
+      expect(update).toHaveBeenCalledWith({
+        editorTipsSeen: ["news:1", expect.stringMatching(/^getstarted:hidden:/)],
+      });
     });
 
     it("does not ask for queries without access to them", async () => {

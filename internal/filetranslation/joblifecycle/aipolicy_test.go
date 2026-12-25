@@ -39,7 +39,7 @@ func TestCheckAIFeaturesRefusesWhenAnyLevelIsOff(t *testing.T) {
 				return
 			}
 			// The switch comes before the plan, and holds on the workspace's own key.
-			err = CheckAIFeatures(ctx, pool, nil, f.orgID, f.projectID, ModelSourceBYOK)
+			err = CheckAIFeatures(ctx, pool, nil, f.orgID, f.projectID, ModelSourceBYOK, nil)
 			var refused *AIFeaturesError
 			require.True(t, errors.As(err, &refused), "got %v", err)
 			require.Equal(t, CodeAIDisabled, refused.Code)

@@ -34,10 +34,8 @@ import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizatio
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorSyncStatusMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
-import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
-import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -316,14 +314,6 @@ describe("Core pages: keyboard", () => {
         .toMatchObject([{ ingestState: "ingested" }]);
       await openFilesPage(page, project, name);
       await chooseWithKeys(page, row, menuMessages.openEditor);
-      for (const message of [
-        onboardingMessages.skip,
-        contentEditorLayoutOnboardingMessages.skipTour,
-      ]) {
-        const skip = named(page, message);
-        await press(page, skip);
-        await skip.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
-      }
 
       // After an approval the next string's text box has the focus, ready to type in.
       const openBox = page.locator("[data-segment-row][data-focused]").getByRole("textbox");

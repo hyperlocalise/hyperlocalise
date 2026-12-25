@@ -95,6 +95,10 @@ async function setup() {
       asked: readAiCredit.mock.calls.some(([id]) => id === organization.id),
     }));
   };
+  const recordUsage = (payload: Record<string, unknown>) =>
+    db
+      .insert(schema.usageOutbox)
+      .values({ organizationId: organization.id, operationKey: randomUUID(), payload });
   const notifications = async () =>
     (
       await db
@@ -107,7 +111,14 @@ async function setup() {
       recipientUserId,
       unread: readAt === null,
     }));
-  return { ownerId: owner.id, useAi, sweep, notifications };
+  return {
+    organizationId: organization.id,
+    ownerId: owner.id,
+    useAi,
+    recordUsage,
+    sweep,
+    notifications,
+  };
 }
 
 describe("runAiCreditSweep", () => {
@@ -140,6 +151,56 @@ describe("runAiCreditSweep", () => {
     expect((await sweep(null)).asked).toBe(false);
     await useAi();
     expect((await sweep(null)).asked).toBe(true);
+  });
+
+  it("asks about recorded usage only when it was a model on our key", async () => {
+    const { recordUsage, sweep } = await setup();
+    await recordUsage({ lineItemId: "storage.gb_day" });
+    await recordUsage({ lineItemId: "ai", credentialSource: "CREDENTIAL_SOURCE_BYOK" });
+    expect((await sweep(null)).asked).toBe(false);
+    await recordUsage({
+      lineItemId: "mt.lara.characters",
+      credentialSource: "CREDENTIAL_SOURCE_GATEWAY",
+    });
+    expect((await sweep(null)).asked).toBe(true);
+  });
+
+  it("tells about what it found before it ran out of time", async () => {
+    const first = await setup();
+    const second = await setup();
+    await first.useAi();
+    await second.useAi();
+    const own = [first.organizationId, second.organizationId];
+    const outOfTime = new AbortController();
+    let asked = 0;
+    const result = await runAiCreditSweep({
+      signal: outOfTime.signal,
+      readAiCredit: async (organizationId, _now, signal) => {
+        if (!own.includes(organizationId)) return null;
+        asked += 1;
+        if (asked === 1) return { level: "low", period: "1" };
+        // The second one never answers.
+        return new Promise((_, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason));
+          outOfTime.abort();
+        });
+      },
+    });
+    expect(result).toMatchObject({ failed: 0, notified: 1 });
+    expect(result.unchecked).toBeGreaterThan(0);
+    expect([...(await first.notifications()), ...(await second.notifications())]).toMatchObject([
+      { type: "ai_credit_low" },
+    ]);
+  });
+
+  it("fails when it gets no answer at all in time", async () => {
+    const { useAi } = await setup();
+    await useAi();
+    const readAiCredit = vi.fn();
+    await expect(
+      runAiCreditSweep({ readAiCredit, signal: AbortSignal.abort() }),
+    ).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(readAiCredit).not.toHaveBeenCalled();
   });
 
   it("goes on when a workspace can't be checked", async () => {

@@ -83,6 +83,7 @@ func HasCapability(role, capability string) bool {
 // APIKeyScopes lists the scopes a personal access token can be granted.
 var APIKeyScopes = []string{
 	"jobs:read", "jobs:write", "files:read", "files:write", "memories:read", "memories:write", "reports:read",
+	"evals:read", "evals:write",
 }
 
 // apiKeyScopeCapability names the capability a token's owner must hold to use each scope.
@@ -95,6 +96,9 @@ var apiKeyScopeCapability = map[string]string{
 	"memories:write": "memories:write",
 	// Reports are for the roles that see what work costs: admins and localization managers.
 	"reports:read": "billing:read",
+	// Evals show any project's text and spend on AI: also admins and localization managers.
+	"evals:read":  "provider_credentials:write",
+	"evals:write": "provider_credentials:write",
 }
 
 // IsAPIKeyScope reports whether scope is one a token can be granted.

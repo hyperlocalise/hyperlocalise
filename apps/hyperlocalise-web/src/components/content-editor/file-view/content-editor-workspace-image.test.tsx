@@ -88,7 +88,7 @@ describe("image workspace", () => {
     const user = userEvent.setup();
     show();
     await user.click(await screen.findByRole("button", { name: "Extract text" }));
-    expect(await screen.findByLabelText("Source text")).toHaveValue("A little closer");
+    expect(await screen.findByLabelText("Source text 1")).toHaveValue("A little closer");
     expect(fetchMock).toHaveBeenCalledWith(
       `${sourceSrc}/text-layers`,
       expect.objectContaining({ method: "POST" }),
@@ -113,7 +113,7 @@ describe("image workspace", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    await screen.findByLabelText("Source text");
+    await screen.findByLabelText("Source text 1");
     expect(extractionAttempts).toBe(2);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ method: "POST" }));

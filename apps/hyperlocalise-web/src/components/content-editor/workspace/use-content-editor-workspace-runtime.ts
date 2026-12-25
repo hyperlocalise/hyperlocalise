@@ -310,6 +310,7 @@ export function useContentEditorWorkspaceRuntime({
         onUseAiSuggestion?.(segmentId);
       },
       onUseTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => {
+        store.firstStrings.complete("memory-match");
         if (sendTextToGroupVariant(segmentId, match.targetText)) return;
         editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, match.targetText));
       },
@@ -376,7 +377,12 @@ export function useContentEditorWorkspaceRuntime({
       onExplainGuideline: (segmentId, check) => reviewController.explainGuideline(segmentId, check),
       onSkip: reviewController.skip.bind(reviewController),
       ...(reviewOverrides?.onAddToIssueSheet
-        ? { onAddToIssueSheet: reviewOverrides.onAddToIssueSheet }
+        ? {
+            onAddToIssueSheet: (segmentId: string) =>
+              reviewOverrides.onAddToIssueSheet?.(segmentId, {
+                onQueryCreated: () => store.firstStrings.complete("query"),
+              }),
+          }
         : {}),
       ...(reviewOverrides?.onSetLocked
         ? {

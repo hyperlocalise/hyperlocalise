@@ -20,7 +20,9 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { LanguageFlag } from "@/components/ui/language";
 import { OptionRow, OptionSection, OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
-import type { ModelGroup } from "@/packages/ai/choosing-models/model-picker";
+import { Box } from "@/components/ui/layout/box";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { ModelPicker, type ModelGroup } from "@/packages/ai/choosing-models/model-picker";
 import {
   resolveProjectIcon,
   type ProjectIcon,
@@ -30,17 +32,20 @@ import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/proj
 import type { EvalTestSet, EvalVersion, NewEval } from "./eval";
 import { newEvalDialogMessages as messages } from "./new-eval-dialog.messages";
 import {
-  emptyVersion,
+  EMPTY_PROMPT,
   expectedCalls,
   findModel,
   isSameVersion,
   newEvalFrom,
   SAMPLE_SIZES,
-  versionProblems,
+  promptProblems,
+  versionsOf,
   type EvalDraft,
+  type EvalSubject,
+  type PromptDraft,
   type VersionDraft,
 } from "./new-eval-draft";
-import { VersionFields } from "./setting-up-versions/version-fields";
+import { PromptFields } from "./setting-up-versions/prompt-fields";
 
 export type EvalProject = {
   id: string;
@@ -69,8 +74,9 @@ export type NewEvalDialogProps = {
 };
 
 const NEW = "new";
+const SUBJECTS = ["models", "prompts"] as const satisfies readonly EvalSubject[];
 
-/** Picks the strings and the two versions of an eval. */
+/** Picks whether to compare models or prompts, the strings, and the two versions of an eval. */
 export function NewEvalDialog(props: NewEvalDialogProps) {
   // Each time it opens it starts empty, and keeps what was chosen while it fades out.
   const [opened, setOpened] = useState({ open: props.open, count: 0 });
@@ -98,8 +104,9 @@ function NewEvalForm({
     testSetId: null,
     targetLocale: null,
     size: "300",
-    baseline: emptyVersion(startModels.baseline),
-    candidate: emptyVersion(startModels.candidate),
+    subject: "models",
+    models: startModels,
+    prompts: { baseline: EMPTY_PROMPT, candidate: EMPTY_PROMPT },
   }));
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
@@ -109,13 +116,13 @@ function NewEvalForm({
   const project = projects?.find(({ id }) => id === draft.projectId);
   const projectTestSets = testSets.filter(({ projectId }) => projectId === draft.projectId);
   /** A version is named after what sets it apart. */
-  const versionName = (version: VersionDraft) => {
-    const exampleCount = Number(version.exampleCount);
+  const versionName = ({ model, prompt }: VersionDraft) => {
+    const exampleCount = Number(prompt.exampleCount);
     const parts = [
-      findModel(models, version.model)?.name ?? version.model,
+      findModel(models, model)?.name ?? model,
       exampleCount > 0 && intl.formatMessage(messages.nameExamples, { count: exampleCount }),
-      version.hasOwnPrompt && intl.formatMessage(messages.nameOwnPrompt),
-      version.instructions.trim() && intl.formatMessage(messages.nameInstructions),
+      prompt.hasOwnPrompt && intl.formatMessage(messages.nameOwnPrompt),
+      prompt.instructions.trim() && intl.formatMessage(messages.nameInstructions),
     ];
     return intl.formatList(
       parts.filter((part): part is string => Boolean(part)),
@@ -123,22 +130,51 @@ function NewEvalForm({
     );
   };
 
-  const newEval = newEvalFrom(draft, {
-    testSet: intl.formatMessage(messages.testSetName, {
-      project: project?.name ?? "",
-      language: languageName(draft.targetLocale ?? "en"),
-      date: intl.formatDate(new Date(), { dateStyle: "medium" }),
-    }),
-    version: versionName,
-  });
-  const sameVersion = isSameVersion(draft.baseline, draft.candidate);
+  const comparesPrompts = draft.subject === "prompts";
+  const drafted = versionsOf(draft);
+  const newEval = newEvalFrom(
+    draft,
+    {
+      testSet: intl.formatMessage(messages.testSetName, {
+        project: project?.name ?? "",
+        language: languageName(draft.targetLocale ?? "en"),
+        date: intl.formatDate(new Date(), { dateStyle: "medium" }),
+      }),
+      version: versionName,
+      second: (name) => intl.formatMessage(messages.nameSecond, { name }),
+    },
+    versions,
+  );
+  const sameVersion = isSameVersion(draft);
+  const changePrompt = (role: "baseline" | "candidate", changes: Partial<PromptDraft>) =>
+    setDraft((now) => ({
+      ...now,
+      prompts: { ...now.prompts, [role]: { ...now.prompts[role], ...changes } },
+    }));
+  const modelRow = (role: "baseline" | "candidate", label: string) => {
+    const model = findModel(models, draft.models[role]);
+    return model ? (
+      <OptionRow label={label}>
+        <ModelPicker
+          variant="pill"
+          showCaret
+          label={label}
+          value={model}
+          groups={models}
+          onChange={(key) => {
+            if (key) setDraft((now) => ({ ...now, models: { ...now.models, [role]: key } }));
+          }}
+        />
+      </OptionRow>
+    ) : null;
+  };
 
   async function submit() {
     setSubmitted(true);
     const hasProblems =
       sameVersion ||
-      versionProblems(draft.baseline).size > 0 ||
-      versionProblems(draft.candidate).size > 0;
+      promptProblems(drafted.baseline.prompt).size > 0 ||
+      promptProblems(drafted.candidate.prompt).size > 0;
     if (!newEval || hasProblems) return;
     setFailureReason(null);
     setPending(true);
@@ -165,7 +201,11 @@ function NewEvalForm({
       submitIcon={<PlayIcon data-icon="inline-start" />}
       pending={pending}
       onSubmit={() => void submit()}
-      errors={[submitted && sameVersion ? intl.formatMessage(messages.sameVersion) : undefined]}
+      errors={[
+        submitted && sameVersion
+          ? intl.formatMessage(comparesPrompts ? messages.samePrompt : messages.sameModel)
+          : undefined,
+      ]}
       failure={
         failureReason !== null ? (
           <FailureNotice title={intl.formatMessage(messages.startFailed)} reason={failureReason} />
@@ -175,6 +215,31 @@ function NewEvalForm({
         <FormattedMessage {...messages.calls} values={{ count: expectedCalls(draft, testSets) }} />
       }
     >
+      <OptionRow
+        label={<FormattedMessage {...messages.compare} />}
+        help={
+          <FormattedMessage {...(comparesPrompts ? messages.promptsHelp : messages.modelsHelp)} />
+        }
+      >
+        <Box paddingStart="1u" paddingBottom="0.5u">
+          <SegmentedControl
+            size="compact"
+            aria-label={intl.formatMessage(messages.compare)}
+            value={draft.subject}
+            onValueChange={(subject) => {
+              // What is missing in the other kind of eval is not people's mistake yet.
+              setSubmitted(false);
+              change({ subject });
+            }}
+          >
+            {SUBJECTS.map((subject) => (
+              <SegmentedControlItem key={subject} value={subject}>
+                <FormattedMessage {...messages[subject]} />
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </Box>
+      </OptionRow>
       <OptionSection title={<FormattedMessage {...messages.strings} />}>
         <OptionRow
           label={<FormattedMessage {...messages.project} />}
@@ -294,20 +359,40 @@ function NewEvalForm({
           </>
         ) : null}
       </OptionSection>
-      {(["baseline", "candidate"] as const).map((role) => (
-        <VersionFields
-          key={role}
-          title={intl.formatMessage(messages[role])}
-          draft={draft[role]}
-          onChange={(changes) =>
-            setDraft((now) => ({ ...now, [role]: { ...now[role], ...changes } }))
-          }
-          versions={versions}
-          models={models}
-          generatedName={versionName(draft[role])}
-          showProblems={submitted}
-        />
-      ))}
+      {comparesPrompts ? (
+        <>
+          <OptionSection title={<FormattedMessage {...messages.sharedModel} />}>
+            {modelRow("baseline", intl.formatMessage(messages.model))}
+          </OptionSection>
+          {(["baseline", "candidate"] as const).map((role) => (
+            <PromptFields
+              key={role}
+              title={intl.formatMessage(
+                role === "baseline" ? messages.currentPrompt : messages.newPrompt,
+              )}
+              draft={draft.prompts[role]}
+              onChange={(changes) => changePrompt(role, changes)}
+              versions={versions}
+              generatedName={versionName(drafted[role])}
+              showProblems={submitted}
+            />
+          ))}
+        </>
+      ) : (
+        <>
+          <OptionSection title={<FormattedMessage {...messages.models} />}>
+            {modelRow("baseline", intl.formatMessage(messages.currentModel))}
+            {modelRow("candidate", intl.formatMessage(messages.newModel))}
+          </OptionSection>
+          <PromptFields
+            title={intl.formatMessage(messages.sharedPrompt)}
+            draft={draft.prompts.baseline}
+            onChange={(changes) => changePrompt("baseline", changes)}
+            versions={versions}
+            showProblems={submitted}
+          />
+        </>
+      )}
     </FormDialog>
   );
 }

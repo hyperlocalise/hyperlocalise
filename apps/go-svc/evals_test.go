@@ -189,7 +189,7 @@ func TestEvalRunIsRefused(t *testing.T) {
 	require.Subset(t, runs[0], map[string]any{"status": "failed", "failureCode": evals.CodeQueueUnavailable})
 
 	queue.err = nil
-	for range evalMaxWorkingRuns {
+	for range evals.MaxWorkingRuns {
 		c.call(http.MethodPost, "/runs", body(""), http.StatusAccepted)
 	}
 	require.Equal(t, "too_many_eval_runs", c.call(http.MethodPost, "/runs", body(""), http.StatusConflict)["error"])

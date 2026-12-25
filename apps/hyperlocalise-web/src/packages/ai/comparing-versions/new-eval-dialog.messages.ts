@@ -120,20 +120,82 @@ export const newEvalDialogMessages = defineMessages({
     id: "XptiE/KXB/",
     description: "Name given to a new test set, such as Website, German, Dec 25, 2026",
   },
-  baseline: {
-    defaultMessage: "Current version",
-    id: "SstM9M6rAx",
-    description: "Section: the version of the AI translation that is compared against",
+  compare: {
+    defaultMessage: "Compare",
+    id: "NwngUMMxoj",
+    description: "Field: whether an eval compares models or prompts",
   },
-  candidate: {
-    defaultMessage: "New version",
-    id: "FJrONfKOcD",
-    description: "Section: the version of the AI translation that people want to try",
+  models: {
+    defaultMessage: "Models",
+    id: "ivrv/Wxwes",
+    description: "Option, and section title: an eval that compares two AI models",
   },
-  setUpVersion: {
-    defaultMessage: "Set up here",
-    id: "3+9eeOsNHU",
-    description: "Option that sets up a version instead of choosing one from an earlier eval",
+  prompts: {
+    defaultMessage: "Prompts",
+    id: "H/L8PNi555",
+    description: "Option: an eval that compares two prompts",
+  },
+  modelsHelp: {
+    defaultMessage: "Two models get the same prompt.",
+    id: "5zmiC0OcFj",
+    description: "Help text when an eval compares models",
+  },
+  promptsHelp: {
+    defaultMessage: "One model gets two prompts.",
+    id: "a3GMQsNZ9x",
+    description: "Help text when an eval compares prompts",
+  },
+  currentModel: {
+    defaultMessage: "Current",
+    id: "xtCQm9yRwC",
+    description: "Field: the AI model that is compared against",
+  },
+  newModel: {
+    defaultMessage: "New",
+    id: "EW7IzjpCnn",
+    description: "Field: the AI model that people want to try",
+  },
+  sharedModel: {
+    defaultMessage: "Same for both",
+    id: "XFWRpISs9L",
+    description: "Section with the AI model that both prompts run on",
+  },
+  sharedPrompt: {
+    defaultMessage: "Same for both",
+    id: "t1zpU0Lxc5",
+    description: "Section with the prompt that both AI models get",
+  },
+  currentPrompt: {
+    defaultMessage: "Current prompt",
+    id: "wEmF5uR/wu",
+    description: "Section: the prompt that is compared against",
+  },
+  newPrompt: {
+    defaultMessage: "New prompt",
+    id: "bQd8Eb5gGB",
+    description: "Section: the prompt that people want to try",
+  },
+  earlierPrompt: {
+    defaultMessage: "From an earlier eval",
+    id: "WNQZ1xP9oZ",
+    description: "Below the name of an earlier version in the list of prompts",
+  },
+  sameModel: {
+    defaultMessage: "Choose two different models.",
+    id: "svKucQN71H",
+    description: "Error when an eval would compare a model with itself",
+  },
+  samePrompt: {
+    defaultMessage:
+      "Both prompts are the same. Change the prompt, instructions or examples of one.",
+    id: "8fJOFHtG+n",
+    description: "Error when an eval would compare a prompt with itself",
+  },
+  nameSecond: {
+    defaultMessage: "{name}, new",
+    id: "dLKSqHqfMJ",
+    description:
+      "Name of the new version when it would have the same name as the current one: GPT-6 Luna, own prompt, new",
   },
   model: {
     defaultMessage: "Model",
@@ -205,12 +267,6 @@ export const newEvalDialogMessages = defineMessages({
     defaultMessage: "with instructions",
     id: "d4B565KhRW",
     description: "Part of the name of a version, after its model: GPT-6 Luna, with instructions",
-  },
-  sameVersion: {
-    defaultMessage:
-      "Both versions are the same. Change the model, examples or instructions of one.",
-    id: "85QbaATVsW",
-    description: "Error when an eval would compare a version with itself",
   },
   calls: {
     defaultMessage: "{count, plural, one {About # AI call} other {About # AI calls}}",
