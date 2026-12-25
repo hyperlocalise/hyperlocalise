@@ -16,10 +16,10 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import { resetContentEditorTargetInsertForTests } from "@/components/content-editor/editor/content-editor-target-insert";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import { resetContentEditorTargetInsertForTests } from "./target-insert";
 
-import { ContentEditorUnicodePanel } from "./content-editor-unicode-panel";
+import { ContentEditorUnicodePanel } from "./unicode-panel";
 
 describe("ContentEditorUnicodePanel", () => {
   afterEach(() => {
@@ -27,7 +27,7 @@ describe("ContentEditorUnicodePanel", () => {
   });
 
   it("stays collapsed until expanded", () => {
-    renderWithContentEditorProviders(<ContentEditorUnicodePanel />);
+    renderWithIntl(<ContentEditorUnicodePanel />);
 
     expect(screen.getByRole("button", { name: /^Unicode/ })).toBeInTheDocument();
     expect(screen.queryByLabelText("Search unicode symbols")).not.toBeInTheDocument();
@@ -38,9 +38,7 @@ describe("ContentEditorUnicodePanel", () => {
     const user = userEvent.setup();
     const onInsertCharacter = vi.fn();
 
-    renderWithContentEditorProviders(
-      <ContentEditorUnicodePanel onInsertCharacter={onInsertCharacter} />,
-    );
+    renderWithIntl(<ContentEditorUnicodePanel onInsertCharacter={onInsertCharacter} />);
 
     await user.click(screen.getByRole("button", { name: /^Unicode/ }));
     await user.click(screen.getByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }));
@@ -51,18 +49,18 @@ describe("ContentEditorUnicodePanel", () => {
   it("filters the commonly used table", async () => {
     const user = userEvent.setup();
 
-    renderWithContentEditorProviders(<ContentEditorUnicodePanel defaultOpen />);
+    renderWithIntl(<ContentEditorUnicodePanel defaultOpen />);
 
     await user.type(screen.getByLabelText("Search unicode symbols"), "euro");
 
-    expect(screen.getByRole("button", { name: "Insert EURO SIGN, U+20AC" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Insert EURO SIGN, €, U+20AC" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Insert NO-BREAK SPACE, NBSP, U+00A0" }),
     ).not.toBeInTheDocument();
   });
 
   it("shows the table immediately in the tab variant", () => {
-    renderWithContentEditorProviders(<ContentEditorUnicodePanel variant="tab" />);
+    renderWithIntl(<ContentEditorUnicodePanel variant="tab" />);
 
     expect(screen.queryByRole("button", { name: /^Unicode/ })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Unicode table" })).toBeInTheDocument();
@@ -76,7 +74,7 @@ describe("ContentEditorUnicodePanel", () => {
     const user = userEvent.setup();
     const onInsertCharacter = vi.fn();
 
-    renderWithContentEditorProviders(
+    renderWithIntl(
       <ContentEditorUnicodePanel
         canInsert={false}
         defaultOpen

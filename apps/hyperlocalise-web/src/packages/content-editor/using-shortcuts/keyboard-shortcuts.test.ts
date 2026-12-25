@@ -20,7 +20,7 @@ import {
   getCatShortcutKeys,
   getCatShortcutLabel,
   getModKeyLabel,
-} from "./content-editor-keyboard-shortcuts";
+} from "./keyboard-shortcuts";
 
 describe("cat keyboard shortcuts", () => {
   it("uses command key labels on macOS", () => {

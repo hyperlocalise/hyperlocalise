@@ -31,7 +31,7 @@ const FOUNDATION = [
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(action|bulk-run|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
@@ -55,6 +55,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What an edit of an image, its text and a video consists of, shared with the server.
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
+  // How close a memory match is, by the same rules as the server.
+  /^src\/lib\/translation\/memory-match-score$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
 ];
 

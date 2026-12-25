@@ -18,12 +18,12 @@ import { useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage } from "react-intl";
 
-import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { tmMatchesMessages } from "./tm-matches.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 
-import { TM_MATCH_SHORTCUTS } from "./content-editor-tm-match-list";
+import { TM_MATCH_SHORTCUTS } from "./tm-match-list";
 import { requiresLowMatchConfirmation } from "./tm-match-quality";
 
 const TM_MATCH_SHORTCUT_DIGITS = ["Digit1", "Digit2", "Digit3"];
@@ -98,19 +98,17 @@ export function useContentEditorTmMatchUse({
           setPendingLowMatch(null);
         }
       }}
-      title={<FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmTitle} />}
+      title={<FormattedMessage {...tmMatchesMessages.lowMatchConfirmTitle} />}
       description={
         pendingLowMatch ? (
           <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.lowMatchConfirmDescription}
+            {...tmMatchesMessages.lowMatchConfirmDescription}
             values={{ matchPercent: pendingLowMatch.matchPercent }}
           />
         ) : null
       }
-      cancelLabel={<FormattedMessage {...contentEditorIntelligencePanelMessages.cancel} />}
-      confirmLabel={
-        <FormattedMessage {...contentEditorIntelligencePanelMessages.lowMatchConfirmAction} />
-      }
+      cancelLabel={<FormattedMessage {...tmMatchesMessages.cancel} />}
+      confirmLabel={<FormattedMessage {...tmMatchesMessages.lowMatchConfirmAction} />}
       icon={CheckIcon}
       onConfirm={confirmLowMatchApply}
     />

@@ -16,14 +16,14 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ShortcutHost, SHORTCUT_HINT_HOLD_MS } from "@/components/ui/shortcuts/shortcut-host";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "./shortcut-hints";
 
 vi.mock("@/hooks/use-is-mac", () => ({ useIsMac: () => false }));
 
 function renderHint() {
-  renderWithContentEditorProviders(
+  renderWithIntl(
     <>
       <ShortcutHost />
       <button type="button" className="relative">

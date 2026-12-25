@@ -19,12 +19,13 @@ import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { contentEditorTmNeedsReviewBadgeMessages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
+import { contentEditorTmNeedsReviewBadgeMessages } from "@/packages/content-editor/reusing-translations/tm-needs-review-badge.messages";
 import {
   contentEditorIntelligencePanelMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -211,7 +212,7 @@ describe("translation memory imports", () => {
       ).toBe(0);
       await approvedMatch
         .getByRole("button", {
-          name: uiText(contentEditorIntelligencePanelMessages.useTmMatch),
+          name: uiText(tmMatchesMessages.useTmMatch),
           exact: true,
         })
         .click();

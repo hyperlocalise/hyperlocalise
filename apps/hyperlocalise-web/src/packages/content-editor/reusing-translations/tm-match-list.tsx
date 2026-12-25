@@ -18,18 +18,18 @@ import { Badge } from "@/components/ui/badge";
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
-} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
+} from "./plural-suggestion-coverage";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
+import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import { diffWords } from "@/lib/primitives/diff-words";
-import type { ContentEditorShortcutId } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import type { ContentEditorShortcutId } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "./tm-matches.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -41,7 +41,10 @@ import { Rows } from "@/components/ui/layout/rows";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
+import {
+  ContentEditorEditTmSegmentButton,
+  type ContentEditorEditTmSegmentDialogProps,
+} from "./edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
 
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
@@ -50,9 +53,9 @@ const TM_CLAMP_MIN_CHARS = 140;
 function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
   switch (match.matchKind) {
     case "context":
-      return messages.matchKindContext;
+      return tmMatchesMessages.matchKindContext;
     case "fuzzy":
-      return messages.matchKindFuzzy;
+      return tmMatchesMessages.matchKindFuzzy;
     default:
       return null;
   }
@@ -122,9 +125,7 @@ function TranslationMemoryRow({
   pluralTarget,
   onUse,
   useShortcut,
-  organizationSlug,
-  projectId,
-  sourceLocale,
+  renderEditDialog,
   onTmSegmentMutated,
 }: {
   match: ContentEditorTranslationMemoryMatch;
@@ -132,16 +133,13 @@ function TranslationMemoryRow({
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   useShortcut?: ContentEditorShortcutId;
-  organizationSlug?: string;
-  projectId?: string;
-  sourceLocale?: string;
+  /** The dialog that changes an entry of the memory. Left out where that is not possible. */
+  renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
   onTmSegmentMutated?: () => void;
 }) {
   const intl = useIntl();
   const [isExpanded, setIsExpanded] = useState(false);
-  const canOpenEditor = Boolean(
-    match.canEdit && match.segmentRef && organizationSlug && projectId && sourceLocale,
-  );
+  const canOpenEditor = Boolean(match.canEdit && match.segmentRef && renderEditDialog);
   const target = formatInternalMarkupForDisplay(match.targetText);
   const source = formatInternalMarkupForDisplay(match.sourceText);
   const isLong =
@@ -173,7 +171,7 @@ function TranslationMemoryRow({
               {match.matchLocale ? (
                 <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
                   <FormattedMessage
-                    {...messages.matchLocale}
+                    {...tmMatchesMessages.matchLocale}
                     values={{ language: formatLocaleDisplayName(intl, match.matchLocale) }}
                   />
                 </Badge>
@@ -181,14 +179,14 @@ function TranslationMemoryRow({
               {match.matchPenalty ? (
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   <FormattedMessage
-                    {...messages.matchPenalty}
+                    {...tmMatchesMessages.matchPenalty}
                     values={{ penalty: match.matchPenalty }}
                   />
                 </Text>
               ) : null}
               {match.originalTargetText !== undefined ? (
                 <Text tagName="span" size="xsmall" tone="subtle" data-tm-adapted="">
-                  {intl.formatMessage(messages.tmMatchAdapted)}
+                  {intl.formatMessage(tmMatchesMessages.tmMatchAdapted)}
                 </Text>
               ) : null}
               {kindLabel ? (
@@ -205,18 +203,16 @@ function TranslationMemoryRow({
           </Column>
           <Column width="content">
             <Row spacing="0.5u" alignY="center">
-              {canOpenEditor && organizationSlug && projectId && sourceLocale ? (
+              {canOpenEditor && renderEditDialog ? (
                 <ContentEditorEditTmSegmentButton
                   match={match}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  sourceLocale={sourceLocale}
+                  renderDialog={renderEditDialog}
                   onMutated={onTmSegmentMutated}
                 />
               ) : null}
               {onUse ? (
                 <Button variant="outline" size="xs" onClick={() => onUse(match)}>
-                  <FormattedMessage {...messages.useTmMatch} />
+                  <FormattedMessage {...tmMatchesMessages.useTmMatch} />
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
                 </Button>
               ) : null}
@@ -260,7 +256,9 @@ function TranslationMemoryRow({
               onClick={() => setIsExpanded((value) => !value)}
             >
               <FormattedMessage
-                {...(isExpanded ? messages.tmMatchShowLess : messages.tmMatchShowMore)}
+                {...(isExpanded
+                  ? tmMatchesMessages.tmMatchShowLess
+                  : tmMatchesMessages.tmMatchShowMore)}
               />
             </Button>
           ) : null}
@@ -277,9 +275,7 @@ export function ContentEditorTmMatchList({
   matches,
   currentSourceText,
   onUse,
-  organizationSlug,
-  projectId,
-  sourceLocale,
+  renderEditDialog,
   onTmSegmentMutated,
   pluralTarget,
 }: {
@@ -289,9 +285,8 @@ export function ContentEditorTmMatchList({
   /** The string's source, to mark how a fuzzy match differs from it. */
   currentSourceText?: string;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
-  organizationSlug?: string;
-  projectId?: string;
-  sourceLocale?: string;
+  /** The dialog that changes an entry of the memory. Left out where that is not possible. */
+  renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
   onTmSegmentMutated?: () => void;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -311,9 +306,7 @@ export function ContentEditorTmMatchList({
             pluralTarget={pluralTarget}
             onUse={onUse}
             useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            sourceLocale={sourceLocale}
+            renderEditDialog={renderEditDialog}
             onTmSegmentMutated={onTmSegmentMutated}
           />
         ))}
@@ -329,7 +322,7 @@ export function ContentEditorTmMatchList({
             onClick={() => setIsExpanded(true)}
           >
             <FormattedMessage
-              {...messages.translationMemoryShowMore}
+              {...tmMatchesMessages.translationMemoryShowMore}
               values={{ count: hiddenCount }}
             />
             <CaretDownIcon className="size-3.5" aria-hidden />
@@ -339,7 +332,7 @@ export function ContentEditorTmMatchList({
       {canCollapse && isExpanded ? (
         <ShowLessButton
           className="border-t border-border py-2"
-          label={<FormattedMessage {...messages.translationMemoryShowLess} />}
+          label={<FormattedMessage {...tmMatchesMessages.translationMemoryShowLess} />}
           onClick={() => setIsExpanded(false)}
         />
       ) : null}

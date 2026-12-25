@@ -17,7 +17,7 @@ import type {
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
+import { inferTmMatchKind } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";

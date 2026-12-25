@@ -16,10 +16,10 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { registerContentEditorTargetInsert } from "@/components/content-editor/editor/content-editor-target-insert";
-import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { registerContentEditorTargetInsert } from "@/packages/content-editor/inserting-characters/target-insert";
+import { renderWithIntl } from "@/packages/render-with-intl";
 
-import { ContentEditorTmFragmentList } from "./content-editor-tm-fragment-list";
+import { ContentEditorTmFragmentList } from "./tm-fragment-list";
 
 const fragments = [
   { id: "a", sourceText: "the invoice", targetText: "la facture" },
@@ -34,9 +34,7 @@ describe("ContentEditorTmFragmentList", () => {
     const insertAtCursor = vi.fn(() => true);
     cleanups.push(registerContentEditorTargetInsert(insertAtCursor));
     const onInsert = vi.fn();
-    renderWithContentEditorProviders(
-      <ContentEditorTmFragmentList fragments={fragments} onInsert={onInsert} />,
-    );
+    renderWithIntl(<ContentEditorTmFragmentList fragments={fragments} onInsert={onInsert} />);
 
     expect(screen.getByRole("region", { name: "Parts of this string" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")[1]).toHaveTextContent("Needs review");
@@ -49,9 +47,7 @@ describe("ContentEditorTmFragmentList", () => {
 
   it("adds it at the end when no target field is open", async () => {
     const onInsert = vi.fn();
-    renderWithContentEditorProviders(
-      <ContentEditorTmFragmentList fragments={fragments} onInsert={onInsert} />,
-    );
+    renderWithIntl(<ContentEditorTmFragmentList fragments={fragments} onInsert={onInsert} />);
     await userEvent.click(
       screen.getByRole("button", { name: "Insert the translation of “due date”" }),
     );
@@ -59,7 +55,7 @@ describe("ContentEditorTmFragmentList", () => {
   });
 
   it("only shows the parts where the string can't be edited", () => {
-    renderWithContentEditorProviders(<ContentEditorTmFragmentList fragments={fragments} />);
+    renderWithIntl(<ContentEditorTmFragmentList fragments={fragments} />);
     expect(screen.getByText("la facture")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

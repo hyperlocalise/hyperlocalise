@@ -16,10 +16,7 @@ import type { ComponentProps } from "react";
 
 import { ShortcutHint } from "@/components/ui/shortcuts/shortcut";
 
-import {
-  getCatShortcutBinding,
-  type ContentEditorShortcutId,
-} from "./content-editor-keyboard-shortcuts";
+import { getCatShortcutBinding, type ContentEditorShortcutId } from "./keyboard-shortcuts";
 
 /** Badge pinned to a `relative` parent while ⌘ or Ctrl is held. */
 export function ContentEditorShortcutHint({

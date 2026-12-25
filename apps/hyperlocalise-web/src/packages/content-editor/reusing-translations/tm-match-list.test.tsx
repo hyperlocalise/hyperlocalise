@@ -15,7 +15,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { highlightTmSourceDifferences } from "./content-editor-tm-match-list";
+import { highlightTmSourceDifferences } from "./tm-match-list";
 
 function marks(matchSource: string, currentSource: string) {
   const { container } = render(<p>{highlightTmSourceDifferences(matchSource, currentSource)}</p>);
