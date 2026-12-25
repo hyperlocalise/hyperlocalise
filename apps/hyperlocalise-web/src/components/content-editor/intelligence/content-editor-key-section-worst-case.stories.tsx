@@ -15,7 +15,7 @@ import { useState } from "react";
 import { expect, fn } from "storybook/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";

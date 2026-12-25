@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
 import { ContentEditorAddToGlossary } from "./content-editor-add-to-glossary";

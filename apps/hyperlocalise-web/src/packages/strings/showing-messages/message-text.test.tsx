@@ -12,22 +12,14 @@
  */
 // @vitest-environment happy-dom
 
-import { render } from "@testing-library/react";
-import type { ReactElement } from "react";
-import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
+
+import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { MessageText, type MessageTextProps } from "./message-text";
 
-const renderText = (ui: ReactElement) =>
-  render(
-    <IntlProvider locale="en" messages={{}}>
-      {ui}
-    </IntlProvider>,
-  );
-
 function problems(props: MessageTextProps) {
-  const { container } = renderText(<MessageText {...props} />);
+  const { container } = renderWithIntl(<MessageText {...props} />);
   return Array.from(container.querySelectorAll<HTMLElement>("[data-problem]"), (chip) => [
     chip.dataset.problem,
     chip.textContent,
@@ -56,7 +48,7 @@ describe("MessageText", () => {
   });
 
   it("keeps the text and its chips in one element, so a flex parent leaves the spaces alone", () => {
-    const { container } = renderText(
+    const { container } = renderWithIntl(
       <div data-testid="parent">
         <MessageText text="Hi {name}, open <b>it</b>" />
       </div>,

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 // Segments of these kinds carry a repository source file id as their external
 // string id, not a `project_translation_keys` row id.

@@ -17,13 +17,14 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaFindingsTableMessages } from "@/packages/qa/reviewing-findings/qa-findings-table.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { initialTranslationQaScanProgress } from "@/lib/qa/qa-scan-progress";
 
 import { organizationPath } from "../constants";
@@ -377,7 +378,7 @@ export async function changeQaSettings(
   );
   await dialog.getByRole("tab", { name: uiText(qaSettingsDialogMessages[tab]) }).click();
   await change(dialog);
-  await dialog.getByRole("button", { name: uiText(qaProjectMessages.saveSettings) }).click();
+  await dialog.getByRole("button", { name: uiText(qaSettingsDialogMessages.saveSettings) }).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
@@ -440,7 +441,10 @@ export async function showFindingStatus(page: Page, status: "open" | "ignored" |
 
 /** Filters the findings with an option of the column beside them. */
 export async function filterFindings(page: Page, field: "severity" | "check", option: string) {
-  const section = page.getByRole("region", { name: uiText(qaMessages[field]), exact: true });
+  const section = page.getByRole("region", {
+    name: uiText(field === "check" ? qaCheckMessages.check : qaMessages[field]),
+    exact: true,
+  });
   const button = section
     .getByRole("button")
     .filter({ has: page.getByText(option, { exact: true }) });

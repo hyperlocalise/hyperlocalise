@@ -21,17 +21,17 @@ import type { Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { imageViewerMessages } from "@/components/content-editor/file-view/content-editor-image-viewer.messages";
+import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
+import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
 import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
+import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
 import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import {
-  contentEditorLottieContextPanelMessages as lottieMessages,
-  contentEditorSourceChangedMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";
+import { contentEditorLottieContextPanelMessages as lottieMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
+import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -259,8 +259,8 @@ describe("translated images", () => {
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByLabel(uiPattern(imageViewerMessages.replacement)).fill("Abmelden");
-      await button(page, imageViewerMessages.saveRegenerate).click();
-      await button(page.getByRole("dialog"), imageViewerMessages.saveRegenerate).click();
+      await button(page, generateImageMessages.saveRegenerate).click();
+      await button(page.getByRole("dialog"), generateImageMessages.saveRegenerate).click();
 
       const rewritten = await waitForNewImage(image, GERMAN, german.fileId);
       expect(rewritten.status).toBe("needs_review");
@@ -294,7 +294,7 @@ describe("translated images", () => {
 
       await openGallery(page, image);
       await expectShown(page, FRENCH, first.fileId);
-      await button(page, galleryMessages.regenerateAria, {
+      await button(page, generateImageActionMessages.regenerateAria, {
         language: languageName(FRENCH),
       }).click({ timeout: UI_TIMEOUT_MS });
 

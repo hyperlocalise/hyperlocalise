@@ -68,7 +68,7 @@ import {
   unmatchedChips,
   type MessageTextChip,
 } from "@/packages/strings/showing-messages/message-chips";
-import { ContentEditorCharacterMeter } from "@/components/content-editor/segment/content-editor-character-meter";
+import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,

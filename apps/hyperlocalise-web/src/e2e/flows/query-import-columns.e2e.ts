@@ -18,7 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
 import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";

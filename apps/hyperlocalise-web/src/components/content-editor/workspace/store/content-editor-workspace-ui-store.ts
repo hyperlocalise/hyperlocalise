@@ -18,11 +18,11 @@ import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sect
 import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
 import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
-import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   readCatFileViewSourcePaneVisible,
   writeCatFileViewSourcePaneVisible,
-} from "@/components/content-editor/file-view/content-editor-file-view-source-pane";
+} from "@/packages/content-editor/showing-files/file-view-source-pane";
 import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,

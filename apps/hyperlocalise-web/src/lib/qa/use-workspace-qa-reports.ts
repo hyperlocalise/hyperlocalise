@@ -17,7 +17,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
-import { createWorkspaceQaReportClient, type WorkspaceQaReportRow } from "./qa-report-client";
+import { createWorkspaceQaReportClient } from "./qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 
 const QA_REPORTS_STALE_TIME_MS = 60_000;
 const QA_IN_PROGRESS_REFETCH_MS = 2000;
@@ -81,33 +82,4 @@ export function useWorkspaceQaReports(
     onLive: setIsLive,
   });
   return query;
-}
-
-export type QaAttention = {
-  errors: number;
-  projectsWithErrors: number;
-  failedScans: number;
-};
-
-function latestCompletedErrorCount(row: WorkspaceQaReportRow): number {
-  if (row.report?.status === "succeeded") return row.report.errorCount;
-  return row.previousSuccessful?.errorCount ?? 0;
-}
-
-/** Errors come from each project's latest successful scan, even if a later scan is running or failed. */
-export function summarizeQaAttention(
-  rows: WorkspaceQaReportRow[] | undefined,
-  projectId?: string,
-): QaAttention {
-  const attention: QaAttention = { errors: 0, projectsWithErrors: 0, failedScans: 0 };
-  for (const row of rows ?? []) {
-    if (projectId && row.projectId !== projectId) continue;
-    if (row.report?.status === "failed") attention.failedScans += 1;
-    const errors = latestCompletedErrorCount(row);
-    if (errors > 0) {
-      attention.errors += errors;
-      attention.projectsWithErrors += 1;
-    }
-  }
-  return attention;
 }

@@ -19,7 +19,7 @@ import {
 import { createLogger, serializeErrorForLog, type Logger } from "@/lib/log";
 import { installQaSpellingSandboxCommand } from "@/lib/vercel-sandbox-config";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
-import type { QaCheckPolicy } from "./qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { qaValidateReportSchema, type QaPageSegment } from "./qa-validate-report";
 import type { TranslationQaGlossaryTerm } from "./types";
 

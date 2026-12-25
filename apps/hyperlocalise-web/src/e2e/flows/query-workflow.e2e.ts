@@ -19,8 +19,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-bulk-action-bar.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueBulkActionBarMessages } from "@/packages/queries/tracking-queries/issue-bulk-action-bar.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
@@ -28,12 +28,12 @@ import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authentica
 import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
 import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
 import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
-import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
-import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { issueGroupedListMessages } from "@/packages/queries/tracking-queries/issue-grouped-list.messages";
+import { issueListFiltersBarMessages as filters } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
-import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 
 import { savedViewsMessages } from "@/components/saved-views/saved-views.messages";
 import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolbar.messages";

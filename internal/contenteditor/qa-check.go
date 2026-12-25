@@ -45,7 +45,7 @@ type QaReport struct {
 	Failed     []RevisionQaFailure `json:"failed"`
 }
 
-// defaultEditorCatQaModes matches DEFAULT_QA_POLICY in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// defaultEditorCatQaModes matches DEFAULT_QA_POLICY in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 var defaultEditorCatQaModes = map[string]bool{
 	segmentvalidate.QAModeNotLocalized:      true,
 	segmentvalidate.QAModeWhitespaceOnly:    true,

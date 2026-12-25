@@ -30,7 +30,7 @@ import { ContentEditorShortcutHint } from "@/components/content-editor/editor/co
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";

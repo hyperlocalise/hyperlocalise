@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorEditorPanelProps } from "@/components/content-editor/editor/content-editor-editor-panel.types";
 
 import { ContentEditorEditorPanel } from "./content-editor-editor-panel";

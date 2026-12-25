@@ -28,10 +28,10 @@ import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
-import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
-import { IssueListEmpty } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-empty";
-import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
-import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
+import { WorkspaceIssueBulkActionBar } from "../../../../_components/workspace-issue-bulk-action-bar";
+import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import { WorkspaceIssueGroupedList } from "../../../../_components/workspace-issue-grouped-list";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import {
   isIssueListFiltered,
   issueListViewFormat,
@@ -213,7 +213,7 @@ export function IssueSheetPageContent({
           }
         />
 
-        <IssueGroupedList
+        <WorkspaceIssueGroupedList
           organizationSlug={organizationSlug}
           issues={listIssues}
           summary={data?.summary}
@@ -240,7 +240,7 @@ export function IssueSheetPageContent({
         />
 
         {canEditIssues ? (
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={organizationSlug}
             selectedCount={selection.selectedCount}
             loadedCount={listIssues.length}

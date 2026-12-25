@@ -12,7 +12,7 @@
  */
 import { useHotkeys } from "@/hooks/use-hotkeys";
 
-import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-editor/changing-strings/string-checkbox";
 
 import { useContentEditorTmSearch } from "@/components/content-editor/intelligence/content-editor-tm-search-context";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -22,7 +22,7 @@ import {
   useContentEditorSegmentEditing,
   useContentEditorSegmentEditSelection,
 } from "@/components/content-editor/segment/content-editor-segment-edits";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { getCatShortcutHotkey } from "./content-editor-keyboard-shortcuts";
 

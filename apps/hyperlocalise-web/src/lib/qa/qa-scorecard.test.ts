@@ -17,10 +17,12 @@ import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 
 import type {
   ProjectQaFinding,
-  ProjectQaReport,
   WorkspaceQaFinding,
+} from "@/packages/qa/reviewing-findings/qa-finding";
+import type {
+  ProjectQaReport,
   WorkspaceQaReportRow,
-} from "./qa-report-client";
+} from "@/packages/qa/following-scans/qa-report";
 import {
   buildQaScorecardCsv,
   buildQaScorecardRows,

@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
@@ -104,7 +105,7 @@ async function runDailyTemplate(name: string, skill: string) {
   await startFromTemplate(page, project, { card: name, name });
   await chooseOption(
     page,
-    page.getByRole("combobox", { name: uiText(formMessages.repositoryLabel) }),
+    page.getByRole("combobox", { name: uiText(choosingTriggersMessages.repositoryLabel) }),
     repository.fullName,
   );
   await page.getByLabel(uiText(formMessages.channelLabel), { exact: true }).fill(channel.id);
@@ -176,7 +177,9 @@ describe("ready-made automations that read code", () => {
       await chooseOption(
         page,
         // The trigger's comes first. The tool that comments shows the same choice.
-        page.getByRole("combobox", { name: uiText(formMessages.repositoryLabel) }).first(),
+        page
+          .getByRole("combobox", { name: uiText(choosingTriggersMessages.repositoryLabel) })
+          .first(),
         repository.fullName,
       );
       const id = await createAutomation(page);

@@ -27,9 +27,11 @@ const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
   /^src\/components\/workspace-list-header(\.messages)?$/,
+  // Logos of the products we connect to.
+  /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(bulk-run|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|bulk-run|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Which locales there are, and their names.
@@ -42,6 +44,10 @@ const FOUNDATION = [
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.
   /^src\/lib\/i18n\/(message-format|interpolation-placeholders|placeholder-patterns)$/,
+  // The states of reading an uploaded file.
+  /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What an edit of an image, its text and a video consists of, shared with the server.
+  /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
 ];
 

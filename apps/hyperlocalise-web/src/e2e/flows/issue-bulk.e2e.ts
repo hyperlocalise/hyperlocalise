@@ -12,9 +12,9 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { issueBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-bulk-action-bar.messages";
-import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueBulkActionBarMessages } from "@/packages/queries/tracking-queries/issue-bulk-action-bar.messages";
+import { issueGroupedListMessages } from "@/packages/queries/tracking-queries/issue-grouped-list.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 
 import { E2E_BASE_URL, E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -56,9 +56,7 @@ describe("issue bulk actions", () => {
       .locator('button[aria-haspopup="menu"]')
       .filter({ hasText: uiText(issueBulkActionBarMessages.setStatus) })
       .click();
-    await page
-      .getByRole("menuitem", { name: uiText(issueSheetSharedMessages.statusInProgress) })
-      .click();
+    await page.getByRole("menuitem", { name: uiText(issueLabelMessages.statusInProgress) }).click();
 
     const bulkResponse = await bulkResponsePromise;
     if (!bulkResponse.ok()) {

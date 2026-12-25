@@ -37,7 +37,7 @@ import {
 } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
 
-import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
+import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
 import {
   issueSheetTemplateConfigQueryKey,

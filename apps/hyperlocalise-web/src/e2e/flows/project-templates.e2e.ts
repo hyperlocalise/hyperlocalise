@@ -24,9 +24,11 @@ import { projectTemplateDialogMessages as templateMessages } from "@/app/[lang]/
 import { projectTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -119,15 +121,6 @@ async function saveAnswer(
   const body =
     response.status() === 204 ? {} : ((await response.json()) as Record<string, unknown>);
   return { status: response.status(), body };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openProjects(page: Page, slug: string) {
@@ -331,7 +324,7 @@ describe("project templates", () => {
       );
       expect(saved.status, JSON.stringify(saved.body)).toBe(201);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      await waitForToast(page, uiText(projectsPageContentMessages.templateSaved));
+      await waitForDone(page, projectsPageContentMessages.templateSaved);
 
       const templates = await readTemplates(organizationId);
       expect(templates.map(({ name }) => name)).toEqual([templateName]);
@@ -435,7 +428,7 @@ describe("project templates", () => {
       );
       expect(await people(dialog).isChecked()).toBe(true);
       const copyId = await saveNewProject(page, dialog, `Copy with people ${Date.now()}`);
-      await waitForToast(page, uiText(projectsPageContentMessages.projectCopied));
+      await waitForDone(page, doneMarkMessages.created);
 
       const settings = await readProjectSettings(copyId);
       expect(settings).toEqual(await readProjectSettings(project.projectId));

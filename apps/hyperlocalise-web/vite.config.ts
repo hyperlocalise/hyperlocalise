@@ -225,6 +225,7 @@ export default defineConfig({
           "src/components/content-editor/**",
           // Counts inside pickers, where there are no rows to act on.
           "**/automations/_components/**",
+          "src/packages/automations/choosing-content/**",
         ],
         rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
       },

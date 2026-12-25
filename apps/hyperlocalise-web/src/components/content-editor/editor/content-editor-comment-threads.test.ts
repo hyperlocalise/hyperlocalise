@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContentEditorSegmentComment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
 import { groupCommentThreads } from "./content-editor-editor-comments-section";
 

@@ -35,7 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
 import { isErr } from "@/lib/primitives/result/results";
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import type { HtmlPreviewBundle } from "@/lib/visual-context/html-preview-bundle";
 import {
   groupHtmlPreviewScreens,

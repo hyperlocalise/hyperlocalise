@@ -18,7 +18,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import {
   ContentEditorSourceTextEditingContext,
   type ContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
 
 import { ContentEditorDetailsSourceSection } from "./content-editor-details-section-views";
 

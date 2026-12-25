@@ -52,7 +52,7 @@ import {
 
 import { OverviewConnectAgentCard } from "../../_components/overview/overview-connect-agent-card";
 import { OverviewDeveloperResources } from "../../_components/overview/overview-developer-resources";
-import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
+import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";

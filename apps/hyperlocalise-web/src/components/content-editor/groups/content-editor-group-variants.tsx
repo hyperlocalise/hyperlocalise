@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
-import { contentEditorFailuresMessages as failureMessages } from "@/components/content-editor/failures/content-editor-failures.messages";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import {
@@ -54,12 +54,12 @@ import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
@@ -74,6 +74,7 @@ import {
 import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
 import { groupMessages as m } from "./content-editor-groups.messages";
+import { occurrenceBadgeMessages } from "@/packages/strings/describing-strings/occurrence-badge.messages";
 import {
   ContentEditorGroupVariantsController,
   type ContentEditorGroupVariantsPorts,
@@ -588,7 +589,9 @@ const VariantEditor = observer(function VariantEditor({
   });
   const highlightTokens = useMemo(() => qaHighlightTokens(firstIssue, text), [firstIssue, text]);
   const showInlineQa = variant.isCheckingFormat || variant.qaIssues.length > 0;
-  const occurrencesLabel = intl.formatMessage(m.occurrences, { count: occurrences.length });
+  const occurrencesLabel = intl.formatMessage(occurrenceBadgeMessages.occurrences, {
+    count: occurrences.length,
+  });
   const lockedLabel = intl.formatMessage(m.locked);
 
   return (

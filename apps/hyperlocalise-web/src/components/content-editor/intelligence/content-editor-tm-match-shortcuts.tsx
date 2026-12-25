@@ -21,7 +21,7 @@ import { FormattedMessage } from "react-intl";
 import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 
 import { TM_MATCH_SHORTCUTS } from "./content-editor-tm-match-list";
 import { requiresLowMatchConfirmation } from "./tm-match-quality";

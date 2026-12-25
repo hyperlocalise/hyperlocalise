@@ -14,7 +14,7 @@ import { makeAutoObservable, reaction } from "mobx";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import { segmentStatusFromTarget } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./content-editor-queue-store";
