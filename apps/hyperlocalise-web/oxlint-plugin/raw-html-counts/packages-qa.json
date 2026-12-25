@@ -1,0 +1,7 @@
+{
+  "src/packages/qa/following-scans/qa-run-status.tsx": 4,
+  "src/packages/qa/reviewing-findings/qa-findings-table.tsx": 7,
+  "src/packages/qa/reviewing-findings/qa-mqm-error-form.tsx": 4,
+  "src/packages/qa/reviewing-findings/showing-findings/qa-text.tsx": 1,
+  "src/packages/qa/setting-checks/qa-settings-dialog.tsx": 1
+}

@@ -28,7 +28,7 @@ import {
 import {
   EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
   setCatGlossaryGuidanceStatus,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+} from "@/packages/content-editor/using-glossaries/glossary-guidance-event";
 import { planUsagePrimaryFeatureId } from "@/lib/billing/plan-usage";
 
 const autumnMocks = vi.hoisted(() => ({

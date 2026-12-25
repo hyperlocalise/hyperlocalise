@@ -10,11 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
+import { useNotionPages } from "@/hooks/use-notion-pages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -25,14 +23,8 @@ import {
   type NotionPageProblem,
 } from "@/packages/guidelines/linking-notion-pages/notion-page-dialog";
 
-const CONNECTION_ERRORS = new Set(["pipes_not_connected", "pipes_needs_reauthorization"]);
-
 function errorCode(error: unknown): string | null {
   return error instanceof GoSvcClientError ? error.code : null;
-}
-
-function isConnectionError(error: unknown): boolean {
-  return CONNECTION_ERRORS.has(errorCode(error) ?? "");
 }
 
 function notionPageProblem(error: unknown): NotionPageProblem {
@@ -75,39 +67,12 @@ function OpenNotionPageDialog({
   isGlobal,
   onLinked,
 }: WorkspaceNotionPageDialogProps) {
-  const { client, loading } = useGoSvcClient();
-  const [search, setSearch] = useState("");
-  const pagesQuery = useInfiniteQuery({
-    queryKey: ["notion-pages", organizationSlug, search],
-    enabled: !loading,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      client.notion.listPages(organizationSlug, { query: search, cursor: pageParam }, { signal }),
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    retry: (count, error) => !isConnectionError(error) && count < 2,
-  });
+  const { client } = useGoSvcClient();
+  const notionPages = useNotionPages({ organizationSlug, kind: "page" });
 
   return (
     <NotionPageDialog
-      connection={
-        !isConnectionError(pagesQuery.error)
-          ? "connected"
-          : errorCode(pagesQuery.error) === "pipes_needs_reauthorization"
-            ? "expired"
-            : "missing"
-      }
-      found={{
-        pages: pagesQuery.data?.pages.flatMap((page) => page.pages) ?? [],
-        loading: loading || pagesQuery.isPending,
-        searching: pagesQuery.isFetching,
-        loadFailed: pagesQuery.isError,
-        onRetry: () => void pagesQuery.refetch(),
-        hasMore: pagesQuery.hasNextPage,
-        loadingMore: pagesQuery.isFetchingNextPage,
-        onLoadMore: () => void pagesQuery.fetchNextPage(),
-      }}
-      onSearchChange={setSearch}
-      integrationsLink={<Link href={buildOrganizationPath(organizationSlug, "integrations")} />}
+      {...notionPages}
       renderGuidelineLink={({ guidelineId, ...link }) => (
         <Link href={guidelineDocumentPath(organizationSlug, guidelineId)} {...link} />
       )}

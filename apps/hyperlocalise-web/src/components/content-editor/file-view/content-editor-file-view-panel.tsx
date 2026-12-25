@@ -77,7 +77,7 @@ import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/wor
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
 
-import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
+import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
 import { hubspotEmailPreviewSrcDoc } from "./content-editor-hubspot-email-preview";
 import { useAiRefusal } from "./use-ai-refusal";
 import { contentEditorFileViewMessages } from "./content-editor-file-view.messages";
@@ -692,7 +692,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             onBlockClick={onDocumentBlockClick}
             presence={documentPresence}
             renderAddToGlossary={({ glossary, sourceTerm, targetTerm, onAdded }) => (
-              <ContentEditorAddToGlossary
+              <ContentEditorWorkspaceAddToGlossary
                 key={`${sourceTerm}\n${targetTerm}`}
                 {...glossary}
                 sourceLocale={segment.sourceLocale}

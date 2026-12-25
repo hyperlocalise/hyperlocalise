@@ -166,6 +166,7 @@ var pushSummaryKeys = []string{
 	"hubspotPush",
 	"mailchimpPush",
 	"zendeskPush",
+	"notionPush",
 }
 
 var pushToolConfigKeys = []string{
@@ -182,6 +183,7 @@ var pushToolConfigKeys = []string{
 	"hubspot",
 	"mailchimp",
 	"zendesk",
+	"notion",
 }
 
 func automationHasPushTool(toolConfig json.RawMessage) bool {
@@ -633,6 +635,7 @@ var workspaceAutomationPipesToolKeys = map[string]struct{}{
 	"intercom":       {},
 	"sanity":         {},
 	"googleDrive":    {},
+	"notion":         {},
 	"brazeCampaigns": {},
 	"braze":          {},
 	"customerIo":     {},

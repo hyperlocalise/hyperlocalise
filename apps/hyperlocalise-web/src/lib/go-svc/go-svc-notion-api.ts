@@ -32,10 +32,17 @@ export type NotionPagesPage = {
 export class GoSvcNotionApi {
   constructor(private readonly request: GoSvcRequest) {}
 
-  /** `query` is part of a title or the link of a page. Without one, the latest edited come first. */
+  /**
+   * `query` is part of a title or the link of a page. Without one, the latest edited come first.
+   * The id of a database is that of its data source, which its rows are read by.
+   */
   async listPages(
     organizationSlug: string,
-    { query, cursor }: { query?: string; cursor?: string } = {},
+    {
+      query,
+      cursor,
+      kind = "page",
+    }: { query?: string; cursor?: string; kind?: "page" | "database" } = {},
     options: GoSvcRequestOptions = {},
   ): Promise<NotionPagesPage> {
     const body = await this.request.json<{
@@ -43,7 +50,7 @@ export class GoSvcNotionApi {
       nextCursor?: string | null;
     }>(orgPath(organizationSlug, "pipes", "notion", "pages"), {
       ...options,
-      query: { query: query || undefined, cursor },
+      query: { query: query || undefined, cursor, kind },
     });
     return { pages: body.pages ?? [], nextCursor: body.nextCursor || null };
   }

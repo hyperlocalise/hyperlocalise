@@ -30,7 +30,7 @@ import {
   EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
   setCatGlossaryGuidanceStatus,
   type ContentEditorGlossaryGuidanceStatus,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+} from "@/packages/content-editor/using-glossaries/glossary-guidance-event";
 
 import { AppShellFooter } from "./app-shell-footer";
 

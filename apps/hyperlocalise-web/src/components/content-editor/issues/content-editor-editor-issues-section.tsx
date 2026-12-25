@@ -21,12 +21,10 @@ import { XIcon, PlusIcon } from "@phosphor-icons/react";
 import { WorkspaceIssueGroupedList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list";
 import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
-import {
-  IssueSheetCreateIssueDialog,
-  type IssueSheetCreateStringLink,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
+import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -92,7 +90,7 @@ export function ContentEditorEditorIssuesSection({
   projectId: string;
   translationKeyId: string | null;
   targetLocale: string | null;
-  stringLink: IssueSheetCreateStringLink | null;
+  stringLink: NewIssueStringLink | null;
   canCreate: boolean;
   onOpenIssueCountChange?: (openIssueCount: number) => void;
   open?: boolean;
@@ -235,7 +233,7 @@ export function ContentEditorEditorIssuesSection({
 
   const createDialog =
     canCreate && stringLink ? (
-      <IssueSheetCreateIssueDialog
+      <WorkspaceCreateIssueDialog
         open={createOpen}
         onOpenChange={(next) => onCreateOpenChange?.(next)}
         organizationSlug={organizationSlug}

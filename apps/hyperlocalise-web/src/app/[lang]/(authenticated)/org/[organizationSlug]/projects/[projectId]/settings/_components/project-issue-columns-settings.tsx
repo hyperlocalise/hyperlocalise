@@ -55,9 +55,9 @@ import {
   issueSheetColumnsQueryKey,
   useIssueSheetColumnsQuery,
 } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
-import { IssueSheetColumnTypeIcon } from "../../issue-sheet/_components/issue-sheet-column-type-icon";
-import { IssueSheetCreateColumnDialog } from "../../issue-sheet/_components/issue-sheet-create-column-dialog";
-import { ProjectIssueColumnEditDialog } from "./project-issue-column-edit-dialog";
+import { IssueColumnTypeIcon } from "@/packages/queries/customizing-columns/issue-column-type-icon";
+import { WorkspaceCreateColumnDialog } from "../../issue-sheet/_components/workspace-create-column-dialog";
+import { WorkspaceEditColumnDialog } from "./workspace-edit-column-dialog";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import { moveColumnIdInGroup } from "./project-issue-columns-order";
 import { projectIssueColumnsSettingsMessages as messages } from "./project-issue-columns-settings.messages";
@@ -245,7 +245,7 @@ export function ProjectIssueColumnsSettings({
               )}
             </Badge>
             <Badge variant="secondary">
-              <IssueSheetColumnTypeIcon type={column.type} />
+              <IssueColumnTypeIcon type={column.type} />
               {columnTypeLabel(intl, column.type)}
             </Badge>
             {column.hidden ? (
@@ -430,7 +430,7 @@ export function ProjectIssueColumnsSettings({
         </Box>
       ) : null}
 
-      <IssueSheetCreateColumnDialog
+      <WorkspaceCreateColumnDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
         organizationSlug={organizationSlug}
@@ -443,7 +443,7 @@ export function ProjectIssueColumnsSettings({
       />
 
       {edited ? (
-        <ProjectIssueColumnEditDialog
+        <WorkspaceEditColumnDialog
           key={edited.opened}
           open={editOpen}
           onOpenChange={setEditOpen}

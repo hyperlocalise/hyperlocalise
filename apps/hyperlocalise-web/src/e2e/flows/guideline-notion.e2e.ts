@@ -24,6 +24,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { guidelineViewMessages as detailMessages } from "@/packages/guidelines/editing-guidelines/guideline-view.messages";
 import { guidelineListMessages as listMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { notionPagePickerMessages as pagePickerMessages } from "@/packages/notion/choosing-pages/notion-page-picker.messages";
 import { notionPageDialogMessages as pickerMessages } from "@/packages/guidelines/linking-notion-pages/notion-page-dialog.messages";
 import { guidelineSourcePanelMessages as panelMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source-panel.messages";
 import { guidelineTextDialogMessages as editMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
@@ -124,7 +125,7 @@ describe("Guidelines from Notion", () => {
       // Without a connection the picker says where to make one.
       const picker = await openNotionPicker(page, world);
       await picker
-        .getByRole("link", { name: uiText(pickerMessages.openIntegrations), exact: true })
+        .getByRole("link", { name: uiText(pagePickerMessages.openIntegrations), exact: true })
         .waitFor(VISIBLE);
       await connectNotion(world.identity, account);
 

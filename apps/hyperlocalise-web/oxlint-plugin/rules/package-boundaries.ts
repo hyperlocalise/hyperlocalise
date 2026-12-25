@@ -36,6 +36,8 @@ const FOUNDATION = [
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
+  // Reads and writes the rows of a CSV file.
+  /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
@@ -57,6 +59,8 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // The name of the team every workspace starts with.
+  /^src\/lib\/teams\/default-workspace-team-constants$/,
   // Which term names a glossary concept, by the same rules as the server.
   /^src\/lib\/glossary\/glossary-primary-term$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
