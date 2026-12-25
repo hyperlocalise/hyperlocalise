@@ -25,7 +25,7 @@ import {
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
@@ -542,7 +542,7 @@ export async function typeTranslation(page: Page, row: Locator, text: string) {
 /** Opens a row, replaces its translation and saves it as a draft. */
 export async function saveDraft(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
 }
 
 /** Opens a row and approves its translation. Only people who can approve have the button. */
@@ -568,7 +568,7 @@ export async function approveAllTranslations(page: Page, projectId: string, stri
 /** The Approve button of an open row. */
 export function approveButton(row: Locator) {
   return row.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.approve),
+    name: uiText(translationActionsMessages.approve),
     exact: true,
   });
 }

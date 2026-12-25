@@ -24,7 +24,7 @@ import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settin
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
@@ -237,7 +237,7 @@ function overrideDialog(page: Page) {
 
 /** Saves the open row as a draft and waits for the Save with QA errors? dialog. */
 async function saveIntoOverrideDialog(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   const dialog = overrideDialog(page);
   await dialog.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
   return dialog;
@@ -263,7 +263,7 @@ async function saveAnyway(dialog: Locator) {
 
 /** Saves the open row and waits for the editor to refuse it as Must fix. */
 async function expectMustFixRefusal(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   await page
     .getByText(uiPattern(projectFileCatWorkspaceMessages.qaMustFixSave))
     .first()
@@ -425,7 +425,7 @@ describe("placeholders and tags in the editor", () => {
 
       await typeTranslation(page, row, WELCOME_FR);
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           welcome: { text: WELCOME_FR, status: "draft" },
@@ -553,7 +553,7 @@ describe("whitespace and ending punctuation", () => {
         timeout: EDITOR_TIMEOUT_MS,
       });
       expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           back: { text: spaced, status: "draft" },
@@ -569,7 +569,7 @@ describe("whitespace and ending punctuation", () => {
         timeout: EDITOR_TIMEOUT_MS,
       });
       expect(await qaBadge(row, rowChecksMessages.formatCheckFail).count()).toBe(0);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readTranslations(project.projectId)).toEqual({
           back: { text: trailing, status: "draft" },
@@ -804,7 +804,7 @@ describe("placeholders used more or fewer times than in the source", () => {
       // Polish has four forms where English has two; {name} once in each is correct.
       await fillPluralForms(row, PLURAL_POLISH_FORMS);
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: PLURAL_POLISH, status: "draft" } });
       }, SAVED);
@@ -910,7 +910,7 @@ describe("ICU plurals in the editor", () => {
         other: "# elementu",
       });
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: POLISH, status: "draft" } });
       }, SAVED);
@@ -965,7 +965,7 @@ describe("plural forms, one field per form", () => {
       const polish =
         "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}";
       await expectNoBlockingFinding(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect(await readPolish()).toEqual({ items: { text: polish, status: "draft" } });
       }, SAVED);
@@ -1223,7 +1223,7 @@ describe("character limits in the editor", () => {
       await typeTranslation(page, subscribe, fits);
       await characterMeter(page, 20, 20).waitFor({ timeout: EDITOR_TIMEOUT_MS });
       await expectNoBlockingFinding(subscribe);
-      await chooseStringAction(page, subscribe, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, subscribe, translationActionsMessages.draftAction);
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId))["cta.subscribe"]).toEqual({
           text: fits,

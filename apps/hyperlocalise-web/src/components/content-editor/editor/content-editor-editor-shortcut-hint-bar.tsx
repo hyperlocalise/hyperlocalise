@@ -20,7 +20,7 @@ import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { getCatShortcutKeys } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 
 /**
@@ -35,7 +35,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
   const hints: Array<{ keys: string[]; label: string }> = [
     {
       keys: getCatShortcutKeys(isMac, "approve"),
-      label: intl.formatMessage(contentEditorEditorPanelMessages.approve),
+      label: intl.formatMessage(translationActionsMessages.approve),
     },
     {
       keys: getCatShortcutKeys(isMac, "previous"),

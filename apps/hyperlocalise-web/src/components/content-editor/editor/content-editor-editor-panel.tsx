@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
+import { useContentEditorSegmentEditSelection } from "@/components/content-editor/segment/use-segment-edit-selection";
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
-import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
@@ -26,7 +28,7 @@ import { useIntl } from "react-intl";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { Box } from "@/components/ui/layout/box";
 
@@ -36,19 +38,16 @@ import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comm
 import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
 import { ContentEditorEditorHeader } from "./content-editor-editor-header";
 import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
-import {
-  useContentEditorEditorHotkeys,
-  useContentEditorSegmentEditHotkeys,
-} from "./content-editor-editor-hotkeys";
+import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
-} from "./content-editor-editor-image-sections";
+} from "@/packages/content-editor/translating-media/image-sections";
 import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
-} from "./content-editor-editor-video-sections";
+} from "@/packages/content-editor/translating-media/video-sections";
 import type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";
 import { ContentEditorEditorSourceSection } from "./content-editor-editor-source-section";
 import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
@@ -131,7 +130,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
-    primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
+    primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const supportsIssueComments = providerKind === "crowdin" && canAddComment;
   // Divergent grouped rows are edited per translation; the single-target actions would
   // overwrite every copy with this row's translation.
@@ -174,7 +173,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const canEditSingleTarget =
     actionState.canEditTarget && !isAssetSegment && !hasTranslationVariants;
 
-  useContentEditorSegmentEditHotkeys(segment);
+  useSplitAndJoinShortcuts(segment, useContentEditorSegmentEditSelection());
   useContentEditorEditorHotkeys({
     hasPreviousSegment,
     hasNextSegment,

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   compareStructural,
   computed,
@@ -59,10 +60,7 @@ import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import { ContentEditorPanelLocaleController } from "./controllers/content-editor-panel-locale-controller";
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
-import {
-  ContentEditorQueueStore,
-  type ContentEditorRowSelectGesture,
-} from "./store/content-editor-queue-store";
+import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
 import {

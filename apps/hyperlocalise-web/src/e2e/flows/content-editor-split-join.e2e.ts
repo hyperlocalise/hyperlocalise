@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { segmentJoinText } from "@/lib/projects/files/segment-edits";
@@ -163,7 +163,7 @@ describe("splitting and joining segments", () => {
       await page.keyboard.type("Le vif renard brun");
       await page.keyboard.press("Enter");
       await page.keyboard.type("saute par-dessus le chien.");
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       const saved = [
         {
           text: segmentJoinText(["Le vif renard brun", "saute par-dessus le chien."]),

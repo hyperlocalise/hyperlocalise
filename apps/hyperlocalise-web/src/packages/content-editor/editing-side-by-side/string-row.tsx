@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
+import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
+import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
+import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
+import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import {
   CheckIcon,
   CopyIcon,
@@ -25,23 +31,19 @@ import {
 } from "@phosphor-icons/react";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
-import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
 import { ContentEditorDifferentTranslationsBadge } from "@/packages/content-editor/translating-identical-strings/different-translations";
-import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
 import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { differentTranslationsMessages } from "@/packages/content-editor/translating-identical-strings/different-translations.messages";
-import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -54,16 +56,15 @@ import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
-import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
 import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
-} from "@/components/content-editor/editor/content-editor-editor-image-sections";
+} from "@/packages/content-editor/translating-media/image-sections";
 import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
-} from "@/components/content-editor/editor/content-editor-editor-video-sections";
+} from "@/packages/content-editor/translating-media/video-sections";
 import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
@@ -71,12 +72,10 @@ import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-fil
 import { ContentEditorIcuStructureSummary } from "@/packages/content-editor/writing-translations/icu-structure";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
-import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
 import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import { ContentEditorPluralSourceForms } from "@/packages/content-editor/translating-plurals/plural-source-forms";
 import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
-import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
@@ -104,15 +103,13 @@ import {
 } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/string-tags";
-import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
+import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/changing-strings/string-actions-menu";
 import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
-import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { sideBySideMessages } from "./side-by-side.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
+import { translatingMediaMessages } from "@/packages/content-editor/translating-media/media.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
@@ -129,8 +126,6 @@ import type {
 } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
-import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
-import { ContentEditorWorkspaceRowAiSuggestion } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
 import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { MatchScore } from "@/components/ui/match-score";
@@ -146,7 +141,6 @@ import {
 } from "@/packages/content-editor/editing-side-by-side/columns";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
-import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaLines,
@@ -240,6 +234,33 @@ function isKeyboardInOpenRow() {
   );
 }
 
+/** What the app gives a row for the open file. A part that it leaves out is not shown. */
+export type ContentEditorSideBySideRowNeeds = {
+  /** The saved translation and the one being typed, so a missing tag is marked in the source. */
+  translationsToCompare?: readonly string[];
+  /** The words that the field offers while typing. */
+  completion?: WordCompletionSource;
+  /** Shown in place of the AI suggestion where the plan has no AI. */
+  upgradeButton?: ReactNode;
+  /** The row stands for identical strings whose translations differ. */
+  hasTranslationVariants?: boolean;
+  /** Puts the translations of identical strings in place of the one field, which is `children`. */
+  renderTranslationVariants?: (props: {
+    ai?: ContentEditorGroupVariantsAi;
+    actions?: ReactNode;
+    compact: boolean;
+    children: ReactNode;
+  }) => ReactNode;
+  /** What changed in the translation, shown under the field of the open row. */
+  translationChanges?: ReactNode;
+  /** The menu of the string, for an app that adds to it. */
+  renderActionsMenu?: (props: ComponentProps<typeof ContentEditorSegmentActionsMenu>) => ReactNode;
+  /** Shows the checks of the string in a panel. */
+  onOpenChecks?: () => void;
+  /** Opens the first of the new strings after a split or a join. */
+  onSelectString?: (segmentId: string) => void;
+};
+
 export const ContentEditorSideBySideRow = observer(function ContentEditorSideBySideRow({
   segment: rowSegment,
   pluralForms,
@@ -284,7 +305,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showSegmentNumber = false,
   showTmMatch = false,
   tmMatchPercent,
-}: {
+  translationsToCompare,
+  completion,
+  upgradeButton,
+  hasTranslationVariants = false,
+  renderTranslationVariants = ({ children }) => children,
+  translationChanges,
+  renderActionsMenu = (props) => <ContentEditorSegmentActionsMenu {...props} />,
+  onOpenChecks,
+  onSelectString,
+}: ContentEditorSideBySideRowNeeds & {
   segment: ContentEditorSegment;
   isFocused: boolean;
   isHovered?: boolean;
@@ -349,14 +379,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ? { ...rowSegment, key: rowSegment.pluralBase, status: leastCompleteStatus(pluralForms) }
       : rowSegment;
   const intl = useIntl();
-  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
-  const upgradeHref = useAiFeaturesUpgradeHref();
-  const workspace = useOptionalCatWorkspace();
-  const completion = useWordCompletionSource({
-    segmentId: segment.id,
-    targetLocale: segment.targetLocale,
-  });
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
   // The person pressed the translation to open the row, or went on to it from the row before with
@@ -371,10 +394,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     else if (isKeyboardInOpenRow()) setOpensWithFocus(true);
   }
   const resolvedPrimaryActionLabel =
-    primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
+    primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
-  const hasLiveSync = useContentEditorLiveSync() !== null;
+  const hasLiveSync = useContentEditorLiveEditing() !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -450,7 +473,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused &&
     canEditTarget &&
     !isAssetSegment &&
-    (canUseAiRecommendation || Boolean(upgradeHref)) &&
+    (canUseAiRecommendation || Boolean(upgradeButton)) &&
     Boolean(intelligence) &&
     Boolean(onUseAiSuggestion);
   const bestTmMatch =
@@ -489,7 +512,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const segmentEditing = useContentEditorSegmentEditing();
   const sourceReview = useContentEditorSourceReview();
   const canApproveSource = Boolean(sourceReview && segment.sourceReviewPending);
-  useContentEditorSegmentEditHotkeys(isFocused ? segment : null);
+  useSplitAndJoinShortcuts(isFocused ? segment : null, onSelectString);
   const showStringMenu =
     isFocused &&
     (Boolean(segmentShareUrl) ||
@@ -504,7 +527,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const copySourceLabel = intl.formatMessage(stringTextActionsMessages.copySource);
   const clearTargetLabel = intl.formatMessage(stringTextActionsMessages.clearTarget);
   const segmentTags = segment.tags ?? [];
-  const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
   const statusBadges = (
     <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
@@ -563,12 +585,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <ImageIcon className="size-3" aria-hidden />
           <FormattedMessage
             {...(treatAsImage
-              ? contentEditorEditorPanelMessages.treatAsText
-              : contentEditorEditorPanelMessages.treatAsImage)}
+              ? translatingMediaMessages.treatAsText
+              : translatingMediaMessages.treatAsImage)}
           />
         </TooltipTrigger>
         <TooltipContent>
-          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
+          {intl.formatMessage(translatingMediaMessages.treatAsImageTitle)}
         </TooltipContent>
       </Tooltip>
     ) : null;
@@ -589,12 +611,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <VideoIcon className="size-3" aria-hidden />
           <FormattedMessage
             {...(treatAsVideo
-              ? contentEditorEditorPanelMessages.treatAsText
-              : contentEditorEditorPanelMessages.treatAsVideo)}
+              ? translatingMediaMessages.treatAsText
+              : translatingMediaMessages.treatAsVideo)}
           />
         </TooltipTrigger>
         <TooltipContent>
-          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
+          {intl.formatMessage(translatingMediaMessages.treatAsVideoTitle)}
         </TooltipContent>
       </Tooltip>
     ) : null;
@@ -729,25 +751,25 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           disabled={!canTriggerReview}
         >
           <FloppyDiskIcon className="size-3.5" data-icon="inline-start" />
-          <FormattedMessage {...contentEditorEditorPanelMessages.draftAction} />
+          <FormattedMessage {...translationActionsMessages.draftAction} />
         </Button>
       ) : null}
     </>
   ) : null;
-  const secondaryActions = showStringMenu ? (
-    <ContentEditorSegmentActionsMenu
-      segment={segment}
-      segmentShareUrl={segmentShareUrl}
-      onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
-      isAddToIssueSheetDisabled={isActionBlocked}
-      activity={{
-        segmentId: segment.id,
-        sourcePath: segment.sourcePath,
-        targetLocale: segment.targetLocale,
-        label: segment.key,
-      }}
-    />
-  ) : null;
+  const secondaryActions = showStringMenu
+    ? renderActionsMenu({
+        segment,
+        segmentShareUrl,
+        onAddToIssueSheet: showIssueSheetAction ? onAddToIssueSheet : undefined,
+        isAddToIssueSheetDisabled: isActionBlocked,
+        activity: {
+          segmentId: segment.id,
+          sourcePath: segment.sourcePath,
+          targetLocale: segment.targetLocale,
+          label: segment.key,
+        },
+      })
+    : null;
   const toolbarLockToggle =
     showToolbarLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
@@ -793,7 +815,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
   const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
   const compactAiItem =
-    isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeHref ? (
+    isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeButton ? (
       isAiSuggestionLoading ? (
         <DropdownMenuItem disabled>
           <Spinner />
@@ -802,7 +824,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
           <UnicornIcon className="size-4 text-success" aria-hidden />
-          <FormattedMessage {...contentEditorEditorPanelMessages.useAiSuggestion} />
+          <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
         <DropdownMenuItem onClick={onGenerateAiRecommendation}>
@@ -857,7 +879,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {showReviewActions && onSaveDraft ? (
         <DropdownMenuItem disabled={!canTriggerReview} onClick={onSaveDraft}>
           <FloppyDiskIcon className="size-4" aria-hidden />
-          <FormattedMessage {...contentEditorEditorPanelMessages.draftAction} />
+          <FormattedMessage {...translationActionsMessages.draftAction} />
         </DropdownMenuItem>
       ) : null}
       {compactAiItem}
@@ -959,26 +981,26 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </TooltipContent>
         </Tooltip>
       ) : null}
-      <ContentEditorSegmentActionsMenu
-        size="icon-2xs"
-        segment={segment}
-        segmentShareUrl={segmentShareUrl}
-        onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}
-        isAddToIssueSheetDisabled={isActionBlocked}
-        activity={{
+      {renderActionsMenu({
+        size: "icon-2xs",
+        segment,
+        segmentShareUrl,
+        onAddToIssueSheet: showIssueSheetAction ? onAddToIssueSheet : undefined,
+        isAddToIssueSheetDisabled: isActionBlocked,
+        activity: {
           segmentId: segment.id,
           sourcePath: segment.sourcePath,
           targetLocale: segment.targetLocale,
           label: segment.key,
-        }}
-        leadingItems={hasCompactMenuItems ? compactMenuItems : undefined}
-      />
+        },
+        leadingItems: hasCompactMenuItems ? compactMenuItems : undefined,
+      })}
     </div>
   );
   const showCompactEditActions = isCompact && isFocused && canEdit && !isAssetSegment;
   const openQa = () => {
     onFocus();
-    workspace?.ui.openDetailsTab("qa");
+    onOpenChecks?.();
   };
   // Under the translation, level with the key line of the source card, so that the result of a
   // check changes neither the width of the text nor, for one issue, the height of the row.
@@ -1024,7 +1046,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <FormattedMessage
             {...(isCompact && segment.sourceReviewPending
               ? contentEditorSourceReviewMessages.badge
-              : contentEditorSideBySidePanelMessages.noTranslation)}
+              : sideBySideMessages.noTranslation)}
           />
         </Text>
       )}
@@ -1061,9 +1083,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Identical strings whose translations differ show a text box each, with nothing to compare.
   // Compact keeps its row height: the Activity panel shows the changes.
   const changes =
-    isFocused && !isCompact && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
-      <ContentEditorTranslationChangesSection segment={segment} />
-    ) : null;
+    isFocused && !isCompact && !isAssetSegment && !isTargetLoading && !hasTranslationVariants
+      ? translationChanges
+      : null;
   // Comfortable shows it right under the text box, above the suggestions and Approve.
   const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
 
@@ -1166,7 +1188,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     ? segment.sourceAssetUrl
                     : (segment.sourceAssetUrl ?? segment.sourceText)
                 }
-                emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.videoSourceEmpty)}
+                emptyLabel={intl.formatMessage(translatingMediaMessages.videoSourceEmpty)}
                 className={LIST_MEDIA_FRAME_CLASS_NAME}
                 fixedFrame
               />
@@ -1184,8 +1206,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     ? segment.sourceAssetUrl
                     : (segment.sourceAssetUrl ?? segment.sourceText)
                 }
-                alt={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceAlt)}
-                emptyLabel={intl.formatMessage(contentEditorEditorPanelMessages.imageSourceEmpty)}
+                alt={intl.formatMessage(translatingMediaMessages.imageSourceAlt)}
+                emptyLabel={intl.formatMessage(translatingMediaMessages.imageSourceEmpty)}
                 className={LIST_MEDIA_FRAME_CLASS_NAME}
                 fixedFrame
               />
@@ -1336,7 +1358,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     />
                   ) : null}
                   {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                    <ContentEditorWorkspaceRowAiSuggestion
+                    <ContentEditorSideBySideAiSuggestion
+                      upgradeButton={upgradeButton}
                       key={segment.id}
                       intelligence={intelligence}
                       isLoading={isAiSuggestionLoading}
@@ -1420,11 +1443,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               ) : isLockedTextTarget ? (
                 lockedTextTarget
               ) : (
-                <ContentEditorGroupVariantsGate
-                  segment={segment}
-                  locale={segment.targetLocale}
-                  ai={
-                    intelligence && (canUseAiRecommendation || Boolean(upgradeHref))
+                renderTranslationVariants({
+                  ai:
+                    intelligence && (canUseAiRecommendation || Boolean(upgradeButton))
                       ? {
                           intelligence,
                           isLoading: Boolean(isAiSuggestionLoading),
@@ -1432,13 +1453,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           aiCreditExhausted: aiRecommendationCreditExhausted,
                           onGenerateAiRecommendation,
                         }
-                      : undefined
-                  }
+                      : undefined,
                   // Compact rows already end in the string menu; a second ⋯ would repeat it.
-                  actions={isCompact ? undefined : secondaryActions}
-                  compact={isCompact}
-                >
-                  {isCompact ? (
+                  actions: isCompact ? undefined : secondaryActions,
+                  compact: isCompact,
+                  children: isCompact ? (
                     // Edits in the cell. QA opens from the row's status mark and the AI
                     // suggestion from the ⋯ menu, so the row stays one string tall.
                     <ContentEditorPresenceField
@@ -1538,7 +1557,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         />
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
-                        <ContentEditorWorkspaceRowAiSuggestion
+                        <ContentEditorSideBySideAiSuggestion
+                          upgradeButton={upgradeButton}
                           key={segment.id}
                           pluralTarget={pluralSuggestionTarget}
                           intelligence={intelligence}
@@ -1553,8 +1573,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         renderTargetToolbar(null)
                       )}
                     </Rows>
-                  )}
-                </ContentEditorGroupVariantsGate>
+                  ),
+                })
               )
             ) : (
               <button
@@ -1580,9 +1600,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           ? segment.targetText
                           : null)
                       }
-                      emptyLabel={intl.formatMessage(
-                        contentEditorEditorPanelMessages.videoTargetEmpty,
-                      )}
+                      emptyLabel={intl.formatMessage(translatingMediaMessages.videoTargetEmpty)}
                       className={LIST_MEDIA_FRAME_CLASS_NAME}
                       fixedFrame
                     />
@@ -1590,9 +1608,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <Row spacing="1u" alignY="center">
                       <VideoIcon className="size-4" aria-hidden />
                       <Text size="small" tone="subtle">
-                        <FormattedMessage
-                          {...contentEditorSideBySidePanelMessages.clickToLocalizeVideo}
-                        />
+                        <FormattedMessage {...sideBySideMessages.clickToLocalizeVideo} />
                       </Text>
                     </Row>
                   )
@@ -1608,10 +1624,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           ? segment.targetText
                           : null)
                       }
-                      alt={intl.formatMessage(contentEditorEditorPanelMessages.imageTargetAlt)}
-                      emptyLabel={intl.formatMessage(
-                        contentEditorEditorPanelMessages.imageTargetEmpty,
-                      )}
+                      alt={intl.formatMessage(translatingMediaMessages.imageTargetAlt)}
+                      emptyLabel={intl.formatMessage(translatingMediaMessages.imageTargetEmpty)}
                       className={LIST_MEDIA_FRAME_CLASS_NAME}
                       fixedFrame
                     />
@@ -1619,9 +1633,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <Row spacing="1u" alignY="center">
                       <ImageIcon className="size-4" aria-hidden />
                       <Text size="small" tone="subtle">
-                        <FormattedMessage
-                          {...contentEditorSideBySidePanelMessages.clickToLocalizeImage}
-                        />
+                        <FormattedMessage {...sideBySideMessages.clickToLocalizeImage} />
                       </Text>
                     </Row>
                   )

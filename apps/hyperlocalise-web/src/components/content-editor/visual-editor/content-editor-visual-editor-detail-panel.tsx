@@ -34,6 +34,7 @@ import {
 } from "@/packages/strings/describing-strings/string-status";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
@@ -284,7 +285,7 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingY="1.5u"
       >
         <Button variant="default" width="grow-on-mobile" onClick={onApprove} disabled={!canApprove}>
-          <FormattedMessage {...contentEditorEditorPanelMessages.approve} />
+          <FormattedMessage {...translationActionsMessages.approve} />
           <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
         {onSaveDraft ? (
@@ -294,7 +295,7 @@ export function ContentEditorVisualEditorDetailPanel({
             onClick={onSaveDraft}
             disabled={!canApprove}
           >
-            <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
+            <FormattedMessage {...translationActionsMessages.saveAsDraft} />
           </Button>
         ) : null}
       </Box>

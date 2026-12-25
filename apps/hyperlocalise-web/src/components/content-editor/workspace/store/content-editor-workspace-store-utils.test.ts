@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -22,7 +23,6 @@ import {
   hasSaveFailureCheck,
   mergeSegmentIntelligenceOnHydrate,
   resolveSegmentIntelligenceForDisplay,
-  withoutSaveFailureChecks,
 } from "./content-editor-workspace-store-utils";
 
 describe("withoutSaveFailureChecks", () => {

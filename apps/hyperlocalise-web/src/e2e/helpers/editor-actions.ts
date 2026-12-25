@@ -38,6 +38,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
@@ -332,7 +333,7 @@ export async function typeAnyTranslation(page: Page, row: Locator, text: string,
 
 /** Saves the open row as a draft. */
 export async function saveOpenRow(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
 }
 
 /** The row's QA badge with this label, whatever number of findings it counts. */
@@ -669,7 +670,7 @@ export async function takeAiSuggestion(page: Page, row: Locator, expected: strin
   // The compact grid has no room for the suggestion: the menu item changes once it is ready.
   for (const message of [
     suggestionsMessages.generateAiSuggestion,
-    contentEditorEditorPanelMessages.useAiSuggestion,
+    translationActionsMessages.useAiSuggestion,
   ]) {
     await row
       .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })

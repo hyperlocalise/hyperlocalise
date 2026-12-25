@@ -63,12 +63,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "D/arw4JcTP",
     description: "Label above download format options in the CAT queue",
   },
-  loadingMoreStrings: {
-    defaultMessage: "Loading more strings",
-    id: "2xWGGVcxgd",
-    description:
-      "Accessible status for the placeholder row at the end of the editor list while more strings can load",
-  },
   bulkApprove: {
     defaultMessage: "Approve selected",
     id: "sPeeyibl9Y",
@@ -328,105 +322,10 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "kHLqanH9yi",
     description: "Tooltip for the next segment navigation button",
   },
-  sourceHeading: {
-    defaultMessage: "Source ({locale})",
-    id: "wnYoaQhT6i",
-    description: "Section heading for the source string with locale code",
-  },
-  treatAsImage: {
-    defaultMessage: "Treat as image",
-    id: "ZkAl1q2it8",
-    description: "Button to treat a URL source string as a localizable image",
-  },
-  treatAsText: {
-    defaultMessage: "Treat as text",
-    id: "ismdmCNJ+n",
-    description: "Button to stop treating a URL source string as an image",
-  },
-  treatAsImageTitle: {
-    defaultMessage: "Preview and localize this URL as an image",
-    id: "vdOK0pRPUg",
-    description: "Tooltip for the treat-as-image toggle in CAT",
-  },
-  treatAsVideo: {
-    defaultMessage: "Treat as video",
-    id: "yxHGupHq+k",
-    description: "Button to treat a URL source string as a localizable video",
-  },
-  treatAsVideoTitle: {
-    defaultMessage: "Preview and localize this URL as a video",
-    id: "z0uvvDTD9z",
-    description: "Tooltip for the treat-as-video toggle in CAT",
-  },
-  regenerateImage: {
-    defaultMessage: "Regenerate image",
-    id: "zA2ZC7UBbt",
-    description: "Button to regenerate a localized image with the agent",
-  },
-  uploadImage: {
-    defaultMessage: "Upload image",
-    id: "SUoQN+pj+e",
-    description: "Button to upload a replacement localized image",
-  },
-  imageSourceAlt: {
-    defaultMessage: "Source image",
-    id: "cHvtlHrefQ",
-    description: "Alt text for the CAT source image preview",
-  },
-  imageTargetAlt: {
-    defaultMessage: "Target image",
-    id: "dv6HEp4mGP",
-    description: "Alt text for the CAT target image preview",
-  },
-  imageSourceEmpty: {
-    defaultMessage: "Source image unavailable",
-    id: "gInelMBn+I",
-    description: "Empty state when the CAT source image cannot be shown",
-  },
-  imageTargetEmpty: {
-    defaultMessage: "No localized image yet",
-    id: "V04dsqCSZQ",
-    description: "Empty state when the CAT target image has not been created",
-  },
-  regenerateVideo: {
-    defaultMessage: "Regenerate video",
-    id: "PgliwXORHi",
-    description: "Button to regenerate a localized video with the agent",
-  },
-  uploadVideo: {
-    defaultMessage: "Upload video",
-    id: "fCirHpiRXz",
-    description: "Button to upload a replacement localized video",
-  },
-  videoSourceEmpty: {
-    defaultMessage: "Source video unavailable",
-    id: "k6wO1BhuBw",
-    description: "Empty state when the CAT source video cannot be shown",
-  },
-  videoTargetEmpty: {
-    defaultMessage: "No localized video yet",
-    id: "24tcVtmHO9",
-    description: "Empty state when the CAT target video has not been created",
-  },
   segmentPosition: {
     defaultMessage: "{position} / {total}",
     id: "uadZLjPGYZ",
     description: "Current segment index and total count in the CAT editor header",
-  },
-  targetHeading: {
-    defaultMessage: "Target ({locale})",
-    id: "1PcszZ/Z93",
-    description: "Section heading for the target translation with locale code",
-  },
-  approve: {
-    defaultMessage: "Approve",
-    id: "0+GXVlndL6",
-    description: "Primary action to approve the current CAT translation",
-  },
-  saveAsDraft: {
-    defaultMessage: "Save draft",
-    id: "/entAaFkYZ",
-    description: "Secondary action to save the current translation without approving it",
   },
   previous: {
     defaultMessage: "Previous",
@@ -437,17 +336,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Next",
     id: "4R0gB8zCuT",
     description: "Desktop navigation button to the next segment",
-  },
-  useAiSuggestion: {
-    defaultMessage: "Use AI suggestion",
-    id: "CGYIg0J4PD",
-    description:
-      "Menu item on a content editor string that puts the generated AI suggestion into the translation",
-  },
-  draftAction: {
-    defaultMessage: "Save draft",
-    id: "4FiXJbyF1T",
-    description: "Secondary action to save the current translation as a draft",
   },
   queryAction: {
     defaultMessage: "Manage queries",
@@ -629,52 +517,10 @@ export const contentEditorWorkspaceViewModeMessages = defineMessages({
 });
 
 export const contentEditorSideBySidePanelMessages = defineMessages({
-  noTranslation: {
-    defaultMessage: "No translation yet",
-    id: "2JTdlEzKQS",
-    description: "Placeholder shown in a locked side-by-side row that has no translation",
-  },
-  segmentNumberColumn: {
-    defaultMessage: "Segment number",
-    id: "LuhXF4FQ5O",
-    description:
-      "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
-  },
-  statusColumn: {
-    defaultMessage: "Status",
-    id: "02MXJJxV6e",
-    description: "Column heading for segment status in side-by-side CAT view",
-  },
-  matchColumn: {
-    defaultMessage: "Match",
-    id: "mNyCPVMVmd",
-    description:
-      "Column heading for each string's best translation memory match percentage in side-by-side CAT view",
-  },
   keyColumn: {
     defaultMessage: "Key & context",
     id: "o2DtmdIldt",
     description: "Column heading for string keys and file paths in side-by-side CAT view",
-  },
-  sourceColumn: {
-    defaultMessage: "Source",
-    id: "fD0M5CBs5I",
-    description: "Column heading for source strings in side-by-side CAT view",
-  },
-  stringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "mV5y3xzAdJ",
-    description: "Number of strings in the current file, shown next to the file name",
-  },
-  previousString: {
-    defaultMessage: "Previous string",
-    id: "kXSIqlVgAT",
-    description: "Pager button that focuses the previous string in side-by-side CAT view",
-  },
-  nextString: {
-    defaultMessage: "Next string",
-    id: "c7wP+cCtlF",
-    description: "Pager button that focuses the next string in side-by-side CAT view",
   },
   keyField: {
     defaultMessage: "Key",
@@ -729,29 +575,9 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "qN0wGv1fCg",
     description: "Empty state for the QA checks tab in the CAT details panel",
   },
-  translationColumn: {
-    defaultMessage: "Translation",
-    id: "uuXWiAkNhO",
-    description: "Column heading for translations in side-by-side CAT view",
-  },
   intelligencePanelTitle: {
     defaultMessage: "Translation intelligence",
     id: "8Tp9Y/Dgx2",
     description: "Heading for the bottom intelligence panel in side-by-side CAT view",
-  },
-  segmentPosition: {
-    defaultMessage: "{position} / {total}",
-    id: "gLK1qAKU2c",
-    description: "Current segment position in side-by-side CAT view footer",
-  },
-  clickToLocalizeImage: {
-    defaultMessage: "Click to localize image",
-    id: "Ga0sjgCRoD",
-    description: "Placeholder when a side-by-side image row has no localized image yet",
-  },
-  clickToLocalizeVideo: {
-    defaultMessage: "Click to localize video",
-    id: "mz+/0gx1Ho",
-    description: "Placeholder when a side-by-side video row has no localized video yet",
   },
 });

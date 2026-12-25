@@ -27,7 +27,7 @@ import { Language } from "@/components/ui/language";
 
 import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
 import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
@@ -89,7 +89,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
-            {...contentEditorEditorPanelMessages.targetHeading}
+            {...textHeadingsMessages.targetHeading}
             values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>

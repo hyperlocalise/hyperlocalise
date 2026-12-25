@@ -33,7 +33,7 @@ import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settin
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorSyncStatusMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
@@ -171,9 +171,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       // A phone shows one string at a time, without the rows.
       content: (page) =>
         page.getByRole("textbox").and(page.locator("[contenteditable=true]")).first(),
-      actions: (page, locale) => [
-        named(page, contentEditorEditorPanelMessages.approve, locale).first(),
-      ],
+      actions: (page, locale) => [named(page, translationActionsMessages.approve, locale).first()],
     },
     {
       name: "My jobs",

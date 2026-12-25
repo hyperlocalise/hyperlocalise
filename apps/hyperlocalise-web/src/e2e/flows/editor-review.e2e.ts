@@ -30,6 +30,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
@@ -740,7 +741,7 @@ describe("reviewer in the editor", () => {
       await signInAs(role);
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
       await editorRow(page, "Your cart").waitFor();
-      expect(await button(page, uiText(contentEditorEditorPanelMessages.approve)).count()).toBe(0);
+      expect(await button(page, uiText(translationActionsMessages.approve)).count()).toBe(0);
       expect(await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).count()).toBe(
         0,
       );

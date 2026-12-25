@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
-import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
+import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
 import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
 import {
   SegmentStatusBadge,
@@ -116,7 +116,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             disabled={isNavigationBlocked}
           />
         ) : null}
-        <ContentEditorSegmentActionsMenu
+        <ContentEditorWorkspaceSegmentActionsMenu
           segment={segment}
           segmentShareUrl={segmentShareUrl}
           onAddToIssueSheet={onAddToIssueSheet}
