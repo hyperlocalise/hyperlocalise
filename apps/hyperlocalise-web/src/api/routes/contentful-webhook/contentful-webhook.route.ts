@@ -27,7 +27,10 @@ import {
   verifyContentfulWebhookSecret,
 } from "@/lib/contentful/webhook";
 import { db, schema } from "@/lib/database/client";
-import { createLogger } from "@/lib/log";
+import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { startContentfulPublishContentSyncs } from "@/lib/projects/content-sync/project-content-sync";
+import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
+import { createProjectContentSyncQueue } from "@/workflows/adapters";
 import { eq } from "drizzle-orm";
 
 import { contentfulWebhookSubscriptionParamSchema } from "../contentful-connection/contentful-connection.schema";
@@ -42,7 +45,9 @@ const validateWebhookParams = validator("param", (value, c) => {
 
 const logger = createLogger("contentful-webhook");
 
-export function createContentfulWebhookRoutes() {
+export function createContentfulWebhookRoutes(
+  options: { projectContentSyncQueue?: ProjectContentSyncQueue } = {},
+) {
   return new Hono().post("/:subscriptionId", validateWebhookParams, async (c) => {
     const { subscriptionId } = c.req.valid("param");
     const subscription = await getContentfulWebhookSubscription({ subscriptionId });
@@ -107,6 +112,27 @@ export function createContentfulWebhookRoutes() {
           eventType: parsedEvent.eventType,
         },
         202,
+      );
+    }
+
+    // Before the loop guard: the text of an entry that only an automation wrote to may be new to a
+    // project. A sync never publishes, so it can't start itself.
+    try {
+      const { started } = await startContentfulPublishContentSyncs({
+        organizationId: subscription.subscription.organizationId,
+        connectionId: subscription.subscription.connectionId,
+        contentTypeId: parsedEvent.contentTypeId,
+        queue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
+      });
+      logger.info(
+        { subscriptionId: subscription.subscription.id, started },
+        "contentful publish started project content syncs",
+      );
+    } catch (error) {
+      // The automations below still get the event.
+      logger.error(
+        { subscriptionId: subscription.subscription.id, err: serializeErrorForLog(error) },
+        "contentful publish could not start project content syncs",
       );
     }
 
@@ -181,6 +207,16 @@ export function createContentfulWebhookRoutes() {
       },
       "contentful webhook dispatch started",
     );
+
+    const { contentTypeIds } = subscription.connection;
+    if (
+      parsedEvent.contentTypeId &&
+      contentTypeIds.length > 0 &&
+      !contentTypeIds.includes(parsedEvent.contentTypeId)
+    ) {
+      // Reported for a project sync. Automations keep to the content types of the connection.
+      return c.json({ ok: true, eventId: record.event.id, dispatched: 0 }, 202);
+    }
 
     const results = await dispatchWorkspaceAutomationsForContentfulWebhook({
       organizationId: subscription.subscription.organizationId,

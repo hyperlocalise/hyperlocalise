@@ -1,0 +1,201 @@
+"use client";
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
+import { LoadError } from "@/components/ui/load-error";
+import { Section } from "@/components/ui/section";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+
+import type { EvalAnswer, EvalStringFilter, EvalStringResult, EvalTestSet } from "./eval";
+import { evalStringsMessages as messages } from "./eval-strings.messages";
+
+const FILTERS = ["all", "candidate", "baseline", "tie", "none"] as const;
+const ACCEPTED = "accepted";
+
+/** The strings of an eval with both translations, those the new version lost first. */
+export function EvalStrings({
+  results,
+  testSet,
+  error,
+  onRetry,
+  filter,
+  onFilterChange,
+  onMore,
+  loadingMore,
+}: {
+  /** Undefined while they load. */
+  results: readonly EvalStringResult[] | undefined;
+  testSet: Pick<EvalTestSet, "sourceLocale" | "targetLocale">;
+  /** They didn't load. */
+  error: boolean;
+  onRetry: () => void;
+  filter: EvalStringFilter;
+  onFilterChange: (filter: EvalStringFilter) => void;
+  /** Left out when every string is shown. */
+  onMore?: () => void;
+  loadingMore: boolean;
+}) {
+  const intl = useIntl();
+  return (
+    <Section title={<FormattedMessage {...messages.title} />}>
+      <SegmentedControl
+        variant="pill"
+        size="compact"
+        aria-label={intl.formatMessage(messages.filter)}
+        value={filter}
+        onValueChange={onFilterChange}
+      >
+        {FILTERS.map((option) => (
+          <SegmentedControlItem key={option} value={option}>
+            <FormattedMessage {...messages[option]} />
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      {error ? (
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(messages.loadFailed)}
+          onRetry={onRetry}
+        />
+      ) : !results ? (
+        <Skeleton height={200} width="full" />
+      ) : results.length === 0 ? (
+        <Empty size="compact" frame="outline">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.empty} />
+            </EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <Rows spacing="1.5u">
+          <List variant="divided" frame="outline" aria-label={intl.formatMessage(messages.title)}>
+            {results.map((result) => (
+              <ListItem key={result.stringId}>
+                <EvalString result={result} testSet={testSet} />
+              </ListItem>
+            ))}
+          </List>
+          {onMore ? (
+            <Row spacing="0" alignX="center">
+              <Button type="button" variant="outline" pending={loadingMore} onClick={onMore}>
+                <FormattedMessage {...messages.more} />
+              </Button>
+            </Row>
+          ) : null}
+        </Rows>
+      )}
+    </Section>
+  );
+}
+
+function EvalString({
+  result,
+  testSet: { sourceLocale, targetLocale },
+}: {
+  result: EvalStringResult;
+  testSet: Pick<EvalTestSet, "sourceLocale" | "targetLocale">;
+}) {
+  const { winner, decidedBy, sourceText } = result;
+  const why =
+    decidedBy === "checks"
+      ? messages.byChecks
+      : decidedBy === "identical"
+        ? messages.identical
+        : null;
+  return (
+    <Rows spacing="1.5u" minWidth="0">
+      <Row spacing="1u" alignY="center" wrap="wrap">
+        <Badge
+          appearance="muted"
+          intent={
+            winner === "candidate" ? "success" : winner === "baseline" ? "warning" : "neutral"
+          }
+        >
+          <FormattedMessage {...messages[winner ?? "none"]} />
+        </Badge>
+        {why ? (
+          <Text tagName="span" size="xsmall" tone="subtle">
+            <FormattedMessage {...why} />
+          </Text>
+        ) : null}
+        <Text tagName="span" size="xsmall" tone="subtle" font="mono" breakBehavior="anywhere">
+          {result.key}
+        </Text>
+      </Row>
+      <DescriptionList labelWidth="wide">
+        <DescriptionItem label={<FormattedMessage {...messages.source} />}>
+          <Text size="small" lang={sourceLocale} dir="auto" breakBehavior="anywhere">
+            <MessageText text={sourceText} />
+          </Text>
+        </DescriptionItem>
+        {(["baseline", "candidate"] as const).map((role) => (
+          <DescriptionItem
+            key={role}
+            label={
+              <FormattedMessage {...(role === "baseline" ? messages.current : messages.new)} />
+            }
+          >
+            <Answer answer={result[role]} source={sourceText} locale={targetLocale} />
+          </DescriptionItem>
+        ))}
+        <DescriptionItem label={<FormattedMessage {...messages.reference} />}>
+          <Text size="small" tone="subtle" lang={targetLocale} dir="auto" breakBehavior="anywhere">
+            <MessageText text={result.referenceText} source={sourceText} />
+          </Text>
+        </DescriptionItem>
+      </DescriptionList>
+    </Rows>
+  );
+}
+
+function Answer({
+  answer,
+  source,
+  locale,
+}: {
+  answer: EvalAnswer | null;
+  source: string;
+  locale: string;
+}) {
+  if (!answer?.text) {
+    return (
+      <Text size="small" tone="subtle">
+        <FormattedMessage {...messages.noTranslation} />
+      </Text>
+    );
+  }
+  return (
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Text size="small" lang={locale} dir="auto" breakBehavior="anywhere">
+        <MessageText text={answer.text} source={source} />
+      </Text>
+      {answer.status === ACCEPTED ? null : (
+        <Badge size="xs" appearance="muted" intent="destructive">
+          <FormattedMessage {...messages.broken} />
+        </Badge>
+      )}
+    </Row>
+  );
+}

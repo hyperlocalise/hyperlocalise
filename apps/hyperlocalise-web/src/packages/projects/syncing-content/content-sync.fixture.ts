@@ -123,6 +123,7 @@ export const contentfulSync = {
       providerFolder: "",
       projectFolder: "contentful/Marketing-site",
       contentTypeIds: ["landingPage", "blogPost"],
+      syncOnPush: true,
       importExistingTranslations: true,
       existingTranslationStatus: "needs_review",
     },
@@ -132,7 +133,7 @@ export const contentfulSync = {
       ...run,
       id: "contentful_2",
       provider: "contentful",
-      trigger: "scheduled",
+      trigger: "push",
       pulled: { uploaded: 4, skipped: 212, failed: 1, unmatched: 0, remaining: 0 },
       hiddenKeys: [
         {

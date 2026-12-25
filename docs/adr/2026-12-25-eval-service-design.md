@@ -51,4 +51,4 @@ It is one function rather than one per step, as file translation has. The steps 
 - A file's own placeholder patterns and import settings are not used, only the project's.
 - File jobs do not send examples yet. An eval of a version with examples shows whether they should.
 - Only models of the AI Gateway can be compared. Tuned models on Bedrock need the provider added to the worker.
-- The results page is not built yet.
+- The pages are in `src/packages/ai/comparing-versions` of the web app, at `/org/{slug}/evals`, and people reach them from AI Engine. Blind review has a page of its own that never shows the versions or the result.

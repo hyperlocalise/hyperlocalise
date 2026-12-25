@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import {
+  ArticleIcon,
   ArrowDownIcon,
   ArrowsClockwiseIcon,
   ArrowsDownUpIcon,
@@ -78,6 +79,7 @@ const TRIGGERS = {
   daily: { icon: ClockIcon, tone: "info", message: messages.daily },
   weekly: { icon: ClockIcon, tone: "info", message: messages.weekly },
   push: { icon: GitCommitIcon, tone: "positive", message: messages.push },
+  publish: { icon: ArticleIcon, tone: "positive", message: messages.publish },
   service_change: {
     icon: ArrowsClockwiseIcon,
     tone: "positive",
@@ -357,7 +359,11 @@ function SourceRow({
             cue={TRIGGERS[source.trigger]}
             detail={
               source.alsoOnPush ? (
-                <FormattedMessage {...messages.alsoOnPush} />
+                <FormattedMessage
+                  {...(source.service === "contentful"
+                    ? messages.alsoOnPublish
+                    : messages.alsoOnPush)}
+                />
               ) : source.nextRunAt ? (
                 <FormattedMessage
                   {...messages.nextRun}
