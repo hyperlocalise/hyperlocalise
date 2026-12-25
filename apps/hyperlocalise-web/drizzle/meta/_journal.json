@@ -2395,6 +2395,13 @@
       "when": 1798162860103,
       "tag": "0342_notion_page_sync_states",
       "breakpoints": true
+    },
+    {
+      "idx": 343,
+      "version": "7",
+      "when": 1798163515862,
+      "tag": "0343_work_ledger_partitions_app_grant",
+      "breakpoints": true
     }
   ]
 }
