@@ -20,7 +20,8 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -81,7 +82,9 @@ describe("what starts a visual workflow", () => {
       // The trigger's settings give the address, with its token.
       await openWorkflowEditor(page, project.organizationSlug, id);
       await stepCard(page, "trigger").click();
-      const address = page.getByRole("textbox", { name: uiText(messages.webhookUrl) });
+      const address = page.getByRole("textbox", {
+        name: uiText(visualWorkflowEditorMessages.webhookUrl),
+      });
       const url = await vi.waitFor(async () => {
         const value = await address.inputValue();
         expect(value).toContain(`/api/webhooks/visual-workflows/${id}?token=`);

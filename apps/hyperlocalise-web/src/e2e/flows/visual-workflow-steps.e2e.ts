@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";

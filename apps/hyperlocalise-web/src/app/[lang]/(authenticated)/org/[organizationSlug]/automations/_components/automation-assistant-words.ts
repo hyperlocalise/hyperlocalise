@@ -31,8 +31,8 @@ import { choosingTriggersMessages } from "@/packages/automations/choosing-trigge
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
-import { visualWorkflowNodeTitleMessage } from "./visual-workflow-editor/visual-workflow-node-picker";
-import { visualWorkflowSettingLabelMessage } from "./visual-workflow-editor/visual-workflow-setting-labels";
+import { stepTitleMessage } from "@/packages/workflows/adding-steps/step-picker";
+import { stepSettingLabelMessage } from "@/packages/workflows/setting-up-steps/setting-labels";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 
 export const AUTOMATION_ASSISTANT_INTEGRATION_LABELS: Record<
@@ -130,13 +130,13 @@ const REJECTED_LINE_MESSAGES = {
 
 /** A step by its type's title, or by its id where an older line has no type. */
 function stepName(intl: IntlShape, id: string, type: VisualCatalogType | undefined): string {
-  return type ? intl.formatMessage(visualWorkflowNodeTitleMessage(type)) : id;
+  return type ? intl.formatMessage(stepTitleMessage(type)) : id;
 }
 
 /** The changed settings of a step by their labels, with those that have none counted. */
 function settingNames(intl: IntlShape, type: VisualCatalogType, keys: readonly string[]) {
   const labels = keys.flatMap((key) => {
-    const label = visualWorkflowSettingLabelMessage(type, key);
+    const label = stepSettingLabelMessage(type, key);
     return label ? [intl.formatMessage(label)] : [];
   });
   const others = keys.length - labels.length;
@@ -177,14 +177,14 @@ function describeLine(intl: IntlShape, line: AutomationAssistantChangeLine): str
         : intl.formatMessage(messages.toolLineSkillWrongTrigger, { skill: line.skillName });
     case "node_added":
       return intl.formatMessage(messages.toolLineNodeAdded, {
-        node: intl.formatMessage(visualWorkflowNodeTitleMessage(line.type)),
+        node: intl.formatMessage(stepTitleMessage(line.type)),
       });
     case "node_removed":
       return intl.formatMessage(messages.toolLineNodeRemoved, {
-        node: intl.formatMessage(visualWorkflowNodeTitleMessage(line.type)),
+        node: intl.formatMessage(stepTitleMessage(line.type)),
       });
     case "node_configured": {
-      const node = intl.formatMessage(visualWorkflowNodeTitleMessage(line.type));
+      const node = intl.formatMessage(stepTitleMessage(line.type));
       const names = settingNames(intl, line.type, line.fields);
       return names.length > 0
         ? intl.formatMessage(messages.toolLineNodeConfigured, {
