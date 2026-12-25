@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,31 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useMemo } from "react";
+import Link from "next/link";
 import { useIntl } from "react-intl";
 
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
-
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
-import { IntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import { EmailIntegrationRow } from "./email-integration-row";
-import { GitHubIntegrationRow } from "./github-integration-row";
-import { integrationsPageContentMessages } from "./integrations-page-content.messages";
-import { BrazeConnectionPanel } from "./braze-connection-panel";
-import { CustomerIoConnectionPanel } from "./customer-io-connection-panel";
-import { HubspotConnectionPanel } from "./hubspot-connection-panel";
-import { IterableConnectionPanel } from "./iterable-connection-panel";
-import { LoopsConnectionPanel } from "./loops-connection-panel";
-import { MailchimpConnectionPanel } from "./mailchimp-connection-panel";
-import { IntercomConnectionPanel } from "./intercom-connection-panel";
-import { GoogleDriveConnectionPanel } from "./google-drive-connection-panel";
-import { BitbucketConnectionPanel } from "./bitbucket-connection-panel";
-import { GitLabServerConnectionPanel } from "./gitlab-server-connection-panel";
-import { gitlabServerConnectionPanelMessages } from "./gitlab-server-connection-panel.messages";
-import { useGitLabServerConnection } from "./use-gitlab-server-connection";
-import { PipesConnectionPanel, usePipesStatus } from "./pipes-connection-panel";
-import { SlackIntegrationRow } from "./slack-integration-row";
+import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import {
   resolveWorkspaceIntegrationsBySlugs,
   workspaceComingSoonCollaborationSlugs,
@@ -52,6 +34,25 @@ import {
 import { JIRA_PIPES_SLUG } from "@/lib/jira/constants";
 import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+
+import { BitbucketConnectionPanel } from "./bitbucket-connection-panel";
+import { EmailIntegrationRow } from "./email-integration-row";
+import { GitHubIntegrationRow } from "./github-integration-row";
+import { GitLabServerConnectionPanel } from "./gitlab-server-connection-panel";
+import { gitlabServerConnectionPanelMessages } from "./gitlab-server-connection-panel.messages";
+import { GoogleDriveConnectionPanel } from "./google-drive-connection-panel";
+import { integrationsPageContentMessages } from "./integrations-page-content.messages";
+import { PipesConnectionPanel, usePipesStatus } from "./pipes-connection-panel";
+import { SlackIntegrationRow } from "./slack-integration-row";
+import { useGitLabServerConnection } from "./use-gitlab-server-connection";
+import { WorkspaceBrazeConnectionPanel } from "./workspace-braze-connection-panel";
+import { WorkspaceCustomerIoConnectionPanel } from "./workspace-customer-io-connection-panel";
+import { WorkspaceHubspotConnectionPanel } from "./workspace-hubspot-connection-panel";
+import { WorkspaceIntercomConnectionPanel } from "./workspace-intercom-connection-panel";
+import { WorkspaceIterableConnectionPanel } from "./workspace-iterable-connection-panel";
+import { WorkspaceLoopsConnectionPanel } from "./workspace-loops-connection-panel";
+import { WorkspaceMailchimpConnectionPanel } from "./workspace-mailchimp-connection-panel";
 
 type AgentIntegrationsSectionProps = {
   organizationSlug: string;
@@ -249,13 +250,34 @@ export function CustomerEngagementIntegrationsSection({
     <>
       {showPipes ? (
         <>
-          <IntercomConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <BrazeConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <CustomerIoConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <IterableConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <LoopsConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <HubspotConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-          <MailchimpConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
+          <WorkspaceIntercomConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceBrazeConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceCustomerIoConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceIterableConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceLoopsConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceHubspotConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
+          <WorkspaceMailchimpConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
           <PipesIntegrationList
             organizationSlug={organizationSlug}
             slugs={workspacePipesCustomerEngagementSlugs.filter(
@@ -302,7 +324,7 @@ export function ExperimentationIntegrationsSection({
         icon={<IntegrationLogo src={brandLogomarkSrc} />}
         iconMuted
         action="open"
-        href={`/org/${organizationSlug}/hyperlab`}
+        openLink={<Link href={`/org/${organizationSlug}/hyperlab`} />}
       />
       {comingSoonExperimentation.map((integration, index) => (
         <ComingSoonIntegrationRow

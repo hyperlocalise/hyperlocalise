@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DeleteDialog } from "@/components/ui/delete-dialog";
+"use client";
+
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,37 +20,54 @@ import { WarningIcon, CaretDownIcon, LinkBreakIcon } from "@phosphor-icons/react
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
-
-import { hasCapability } from "@/api/auth/policy";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
-
-import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { createApiClient } from "@/lib/api-client";
-import type {
-  ExternalTmsProviderCredentialListItem,
-  ExternalTmsProviderCredentialSummary,
-} from "@/lib/providers/contracts/external-tms-provider-credential";
-import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
-import {
-  OAUTH_AUTH_MODE,
-  PAT_AUTH_MODE,
-} from "@/lib/providers/contracts/external-tms-provider-credential";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { ItemStack } from "@/components/ui/item";
 import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyMuted } from "@/components/ui/typography";
+import { hasCapability } from "@/api/auth/policy";
+import { createApiClient } from "@/lib/api-client";
+import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
+import {
+  resolveTmsIntegrationConfigs,
+  workspacePipesCmsSlugs,
+  workspacePipesSeoToolSlugs,
+  type TmsIntegrationConfig,
+} from "@/lib/integrations/workspace-integrations";
 import { cn } from "@/lib/primitives/cn";
-import { PageHeader } from "@/components/ui/page-header";
-import { PageShell } from "@/components/ui/page-shell";
-import { agentIntegrationsSectionMessages } from "./agent-integrations-section.messages";
+import type {
+  ExternalTmsProviderCredentialListItem,
+  ExternalTmsProviderCredentialSummary,
+} from "@/lib/providers/contracts/external-tms-provider-credential";
+import {
+  OAUTH_AUTH_MODE,
+  PAT_AUTH_MODE,
+} from "@/lib/providers/contracts/external-tms-provider-credential";
+import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
+import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
+import {
+  IntegrationCategoryLabel,
+  IntegrationRow,
+  IntegrationRowFrame,
+} from "@/packages/integrations/browsing-integrations/integration-row";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { cdnDestinationsPageContentMessages } from "@/packages/workspace/connecting-storage/destinations.messages";
+
+import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
+import { StorageIntegrationsSection } from "../../settings/_components/storage-integrations-section";
 import {
   CollaborationIntegrationsSection,
   CustomerEngagementIntegrationsSection,
@@ -59,46 +75,21 @@ import {
   GuidelineIntegrationsSection,
   SourceControlIntegrationsSection,
 } from "./agent-integrations-section";
-import { CanvaConnectionPanel } from "./canva-connection-panel";
-import { FigmaConnectionPanel } from "./figma-connection-panel";
-import { SanityConnectionPanel } from "./sanity-connection-panel";
-import { WebflowConnectionPanel } from "./webflow-connection-panel";
-import { StoryblokConnectionPanel } from "./storyblok-connection-panel";
-import { ZendeskConnectionPanel } from "./zendesk-connection-panel";
-import {
-  ContentfulConnectionPanel,
-  type ContentfulConnectionForm,
-  type ContentfulConnectionSummary,
-  useContentfulConnections,
-  useSaveContentfulConnection,
-} from "./contentful-connection-panel";
-import { McpServerConnectionPanel } from "./mcp-server-connection-panel";
+import { agentIntegrationsSectionMessages } from "./agent-integrations-section.messages";
 import { AhrefsConnectionPanel } from "./ahrefs-connection-panel";
-import { PipesConnectionPanel } from "./pipes-connection-panel";
-import { SemrushConnectionPanel } from "./semrush-connection-panel";
-import { ZernioConnectionPanel } from "./zernio-connection-panel";
-import { integrationRowMessages } from "./integration-row.messages";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
-import {
-  CollapsibleIntegrationRow,
-  IntegrationCategoryLabel,
-  IntegrationRow,
-  IntegrationRowFrame,
-} from "./integration-row";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { McpServerConnectionPanel } from "./mcp-server-connection-panel";
+import { PipesConnectionPanel } from "./pipes-connection-panel";
 import { TmsProviderCredentialPanel } from "./tms-provider-credential-panel";
-import { getTmsUserOAuthErrorCopy } from "@/lib/providers/credentials/tms-user-oauth-error-copy";
-import {
-  resolveContentfulIntegrationConfig,
-  resolveTmsIntegrationConfigs,
-  workspacePipesCmsSlugs,
-  workspacePipesSeoToolSlugs,
-  type TmsIntegrationConfig,
-} from "@/lib/integrations/workspace-integrations";
-import { cdnDestinationsPageContentMessages } from "@/packages/workspace/connecting-storage/destinations.messages";
-import { StorageIntegrationsSection } from "../../settings/_components/storage-integrations-section";
-import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
+import { WorkspaceCanvaConnectionPanel } from "./workspace-canva-connection-panel";
+import { WorkspaceContentfulConnectionPanel } from "./workspace-contentful-connection-panel";
+import { WorkspaceFigmaConnectionPanel } from "./workspace-figma-connection-panel";
+import { WorkspaceSanityConnectionPanel } from "./workspace-sanity-connection-panel";
+import { WorkspaceSemrushConnectionPanel } from "./workspace-semrush-connection-panel";
+import { WorkspaceStoryblokConnectionPanel } from "./workspace-storyblok-connection-panel";
+import { WorkspaceWebflowConnectionPanel } from "./workspace-webflow-connection-panel";
+import { WorkspaceZendeskConnectionPanel } from "./workspace-zendesk-connection-panel";
+import { WorkspaceZernioConnectionPanel } from "./workspace-zernio-connection-panel";
 
 const api = createApiClient();
 
@@ -637,14 +628,11 @@ export function IntegrationsPageContent({
   const integrationError = getTmsUserOAuthErrorCopy(errorCode ?? null);
   const [categoryFilter, setCategoryFilter] = useState<IntegrationCategoryFilter>("all");
   const [categoryListRef] = useAutoAnimate<HTMLDivElement>();
-  const [expandedContentful, setExpandedContentful] = useState(false);
 
   const { data: externalTmsCredentialState, isLoading: isLoadingExternalTms } =
     useExternalTmsCredentials(organizationSlug);
   const externalTmsCredentials = externalTmsCredentialState?.credentials;
   const activeExternalTmsProviderCredential = externalTmsCredentialState?.activeCredential ?? null;
-  const { data: contentfulConnections, isLoading: isLoadingContentful } =
-    useContentfulConnections(organizationSlug);
   const [expandedTmsProvider, setExpandedTmsProvider] = useState<ExternalTmsProviderKind | null>(
     null,
   );
@@ -654,8 +642,6 @@ export function IntegrationsPageContent({
   );
   const tmsFailure = useFailureNotice();
   const tmsDone = useDoneMark();
-  const contentfulFailure = useFailureNotice();
-  const contentfulDone = useDoneMark();
   const showTmsSaved = () => tmsDone.show(intl.formatMessage(doneMarkMessages.saved), "save");
   const showTmsSaveFailure = (error: Error) => {
     const provider = tmsIntegrations.find((item) => item.providerKind === expandedTmsProvider);
@@ -691,11 +677,6 @@ export function IntegrationsPageContent({
     showTmsSaved,
     showTmsSaveFailure,
   );
-  const saveContentfulConnection = useSaveContentfulConnection(
-    organizationSlug,
-    contentfulFailure,
-    contentfulDone,
-  );
   const deleteExternalTms = useDeleteExternalTmsCredential(organizationSlug);
   const [tmsDisplayName, setTmsDisplayName] = useState("");
   const [tmsSecret, setTmsSecret] = useState("");
@@ -707,17 +688,6 @@ export function IntegrationsPageContent({
   >(OAUTH_AUTH_MODE);
   const [disconnectingTmsProvider, setDisconnectingTmsProvider] =
     useState<ExternalTmsProviderKind | null>(null);
-  const [contentfulForm, setContentfulForm] = useState<ContentfulConnectionForm>({
-    displayName: intl.formatMessage(
-      integrationsPageContentMessages.contentfulHelpCenterDefaultName,
-    ),
-    spaceId: "",
-    environmentId: "master",
-    contentTypeIds: [],
-    accessToken: "",
-  });
-  const [lastContentfulWebhookSecret, setLastContentfulWebhookSecret] = useState("");
-
   const tmsDisplayNameFieldId = useId();
   const tmsSecretFieldId = useId();
   const tmsOauthClientIdFieldId = useId();
@@ -733,12 +703,6 @@ export function IntegrationsPageContent({
   );
   const showCategory = (categoryId: IntegrationCategoryId) =>
     categoryFilter === "all" || categoryFilter === categoryId;
-
-  const contentfulIntegration = useMemo(() => resolveContentfulIntegrationConfig(intl), [intl]);
-
-  const contentfulHelpCenterDefaultName = intl.formatMessage(
-    integrationsPageContentMessages.contentfulHelpCenterDefaultName,
-  );
 
   const disconnectingTmsProviderName = disconnectingTmsProvider
     ? tmsIntegrations.find((integration) => integration.providerKind === disconnectingTmsProvider)
@@ -760,26 +724,6 @@ export function IntegrationsPageContent({
         ? PAT_AUTH_MODE
         : OAUTH_AUTH_MODE,
     );
-  }
-
-  function loadContentfulForm(existingConnection?: ContentfulConnectionSummary) {
-    setContentfulForm({
-      displayName: existingConnection?.displayName ?? contentfulHelpCenterDefaultName,
-      spaceId: existingConnection?.spaceId ?? "",
-      environmentId: existingConnection?.environmentId ?? "master",
-      contentTypeIds: existingConnection?.contentTypeIds ?? [],
-      accessToken: "",
-    });
-  }
-
-  function handleContentfulExpandedChange(expanded: boolean) {
-    if (expanded) {
-      loadContentfulForm(contentfulConnections?.[0]);
-      setExpandedContentful(true);
-      return;
-    }
-
-    setExpandedContentful(false);
   }
 
   function handleTmsExpandedChange(
@@ -1002,73 +946,33 @@ export function IntegrationsPageContent({
                 iconMuted
                 action="coming-soon"
               />
-              <CollapsibleIntegrationRow
-                name={contentfulIntegration.name}
-                description={contentfulIntegration.detail}
-                icon={<IntegrationLogo src={contentfulIntegration.logo} />}
-                isConnected={Boolean(contentfulConnections?.[0])}
-                userIsAdmin={userIsAdmin}
-                expanded={expandedContentful}
-                onExpandedChange={handleContentfulExpandedChange}
-                isLoading={isLoadingContentful}
-                failure={contentfulFailure.notice}
-                done={contentfulDone.markAt()}
-              >
-                <ContentfulConnectionPanel
-                  connection={contentfulConnections?.[0]}
-                  disabled={!userIsAdmin}
-                  form={contentfulForm}
-                  onFormChange={setContentfulForm}
-                  lastWebhookSecret={lastContentfulWebhookSecret}
-                  isSaving={saveContentfulConnection.isPending}
-                  failure={contentfulFailure}
-                  done={contentfulDone}
-                  organizationSlug={organizationSlug}
-                  onDisconnected={() => {
-                    setExpandedContentful(false);
-                    setLastContentfulWebhookSecret("");
-                  }}
-                  onSave={() => {
-                    const accessToken = contentfulForm.accessToken.trim();
-                    const existingConnection = contentfulConnections?.[0];
-
-                    const payload = {
-                      displayName: contentfulForm.displayName.trim(),
-                      spaceId: contentfulForm.spaceId.trim(),
-                      environmentId: contentfulForm.environmentId.trim() || "master",
-                      contentTypeIds: contentfulForm.contentTypeIds,
-                    };
-
-                    saveContentfulConnection.mutate(
-                      existingConnection
-                        ? {
-                            ...payload,
-                            connectionId: existingConnection.id,
-                            ...(accessToken ? { accessToken } : {}),
-                          }
-                        : { ...payload, accessToken },
-                      {
-                        onSuccess: (result) => {
-                          setContentfulForm((current) => ({ ...current, accessToken: "" }));
-                          setLastContentfulWebhookSecret(result.webhookSecret ?? "");
-                        },
-                      },
-                    );
-                  }}
-                />
-              </CollapsibleIntegrationRow>
-              <CanvaConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-              <FigmaConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-              <SanityConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-              <WebflowConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
-              <StoryblokConnectionPanel
+              <WorkspaceContentfulConnectionPanel
                 organizationSlug={organizationSlug}
                 disabled={!userIsAdmin}
               />
-              <ZendeskConnectionPanel
+              <WorkspaceCanvaConnectionPanel
                 organizationSlug={organizationSlug}
                 disabled={!userIsAdmin}
-                isLast={workspacePipesCmsSlugs.length === 0}
+              />
+              <WorkspaceFigmaConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+              <WorkspaceSanityConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+              <WorkspaceWebflowConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+              <WorkspaceStoryblokConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
+              <WorkspaceZendeskConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
               />
               {workspacePipesCmsSlugs.map((slug, index) => (
                 <PipesConnectionPanel
@@ -1092,7 +996,7 @@ export function IntegrationsPageContent({
           {showCategory("customer-engagement") ? (
             <IntegrationCategorySection categoryId="customer-engagement">
               {canManageProviderIntegrations ? (
-                <ZernioConnectionPanel
+                <WorkspaceZernioConnectionPanel
                   organizationSlug={organizationSlug}
                   disabled={!userIsAdmin}
                 />
@@ -1118,7 +1022,10 @@ export function IntegrationsPageContent({
                 iconMuted
                 action="coming-soon"
               />
-              <SemrushConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
+              <WorkspaceSemrushConnectionPanel
+                organizationSlug={organizationSlug}
+                disabled={!userIsAdmin}
+              />
               <AhrefsConnectionPanel organizationSlug={organizationSlug} disabled={!userIsAdmin} />
               {workspacePipesSeoToolSlugs.map((slug, index) => (
                 <PipesConnectionPanel

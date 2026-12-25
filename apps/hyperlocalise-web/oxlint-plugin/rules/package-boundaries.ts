@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { relative, sep } from "node:path";
 
 import { defineRule } from "@oxlint/plugins";
@@ -29,6 +30,9 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  // Which regions and clusters the products we connect to have.
+  /^src\/lib\/(braze|customer-io|iterable|storyblok)\/constants$/,
+  /^src\/lib\/sanity\/auth-mode$/,
   /^src\/components\/settings\/settings-(item|section)$/,
   // A command to copy, which uses only the design system.
   /^src\/components\/ai-elements\/snippet$/,

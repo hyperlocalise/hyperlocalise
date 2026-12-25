@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
@@ -18,7 +19,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { repositoryAutomationSettingsActionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-action.messages";
 import { repositoryAutomationSettingsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-panel.messages";
 import { db, schema } from "@/lib/database/client";

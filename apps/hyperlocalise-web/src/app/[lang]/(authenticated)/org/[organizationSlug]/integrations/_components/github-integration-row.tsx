@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,36 +10,38 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GitBranchIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { siGithub } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { siGithub } from "simple-icons";
 
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { type DoneMarkState, useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { createApiClient } from "@/lib/api-client";
+import { cn } from "@/lib/primitives/cn";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
 import {
   getGithubConnectErrorMessage,
   githubIntegrationRowMessages,
 } from "./github-integration-row.messages";
-import { IntegrationRow } from "./integration-row";
 import { RepositoryAutomationSettingsAction } from "./repository-automation-settings-action";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Skeleton } from "@/components/ui/skeleton";
-import { createApiClient } from "@/lib/api-client";
-import { cn } from "@/lib/primitives/cn";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { SearchField } from "@/components/ui/search-field";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const api = createApiClient();
 

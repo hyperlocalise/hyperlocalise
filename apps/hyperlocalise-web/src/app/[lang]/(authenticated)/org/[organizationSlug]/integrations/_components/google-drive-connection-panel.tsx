@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,27 +10,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
+import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 
-import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { googleDriveConnectionPanelMessages } from "./google-drive-connection-panel.messages";
 import { GoogleDriveFolderManagement } from "./google-drive-folder-management";
-import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { usePipesStatus } from "./pipes-connection-panel";
 
 const GOOGLE_DRIVE_OAUTH_WINDOW_NAME = "hyperlocalise-google-drive-oauth";
@@ -207,7 +206,7 @@ export function GoogleDriveConnectionPanel({
   const description = statusQuery.isError
     ? intl.formatMessage(googleDriveConnectionPanelMessages.loadErrorDescription)
     : needsReauthorization
-      ? intl.formatMessage(pipesConnectionPanelMessages.reconnectHint, { providerName })
+      ? intl.formatMessage(reconnectHintMessages.reconnectHint, { providerName })
       : (summary?.detail ?? "");
 
   return (
@@ -234,7 +233,7 @@ export function GoogleDriveConnectionPanel({
           {needsReauthorization ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage
-                {...pipesConnectionPanelMessages.reconnectHint}
+                {...reconnectHintMessages.reconnectHint}
                 values={{ providerName }}
               />
             </TypographyP>

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useState } from "react";
 import { LinkBreakIcon, FloppyDiskIcon, CodeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Grid } from "@/components/ui/layout/grid";
-import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
 import {
   Select,
   SelectContent,
@@ -38,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Text } from "@/components/ui/typography";
 import { createApiClient } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 import type {
@@ -45,12 +45,12 @@ import type {
   McpServerConnectionSummary,
   McpServerTransport,
 } from "@/lib/mcp-server-connections/types";
+import { ConnectionDisconnectDialog } from "@/packages/integrations/browsing-integrations/disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
+import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
-import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
-import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { McpServerAllowedTools } from "./mcp-server-allowed-tools";
 import { mcpServerConnectionPanelMessages } from "./mcp-server-connection-panel.messages";
-import { CollapsibleIntegrationRow } from "./integration-row";
 
 const api = createApiClient();
 
