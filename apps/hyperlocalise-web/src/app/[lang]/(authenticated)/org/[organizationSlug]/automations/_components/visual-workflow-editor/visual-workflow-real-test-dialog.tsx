@@ -14,17 +14,8 @@ import { List } from "@/components/ui/list";
 import { BroadcastIcon, PlayIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Box } from "@/components/ui/layout/box";
-import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -47,50 +38,42 @@ export function VisualWorkflowRealTestDialog({
   const intl = useIntl();
 
   return (
-    <AlertDialog open={steps.length > 0} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.confirmRealTestTitle} values={{ count: steps.length }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.confirmRealTestDescription} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <List size="small">
-          {steps.map((step) => (
-            <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
-              <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              <Box tagName="span" display="grid" spacing="0.25u">
-                <Text tagName="span" size="inherit">
-                  <Text tagName="span" weight="medium" size="inherit">
-                    {step.title}
-                  </Text>{" "}
-                  <Text tagName="span" font="mono" size="xsmall" tone="subtle">
-                    {step.nodeId}
-                  </Text>
+    <ConfirmDialog
+      open={steps.length > 0}
+      onOpenChange={onOpenChange}
+      title={
+        <FormattedMessage {...messages.confirmRealTestTitle} values={{ count: steps.length }} />
+      }
+      description={<FormattedMessage {...messages.confirmRealTestDescription} />}
+      cancelLabel={<FormattedMessage {...messages.confirmRealTestCancel} />}
+      confirmLabel={<FormattedMessage {...messages.confirmRealTestRun} />}
+      icon={PlayIcon}
+      onConfirm={onConfirm}
+    >
+      <List size="small">
+        {steps.map((step) => (
+          <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
+            <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            <Box tagName="span" display="grid" spacing="0.25u">
+              <Text tagName="span" size="inherit">
+                <Text tagName="span" weight="medium" size="inherit">
+                  {step.title}
+                </Text>{" "}
+                <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                  {step.nodeId}
                 </Text>
-                {step.fedBy.length > 0 ? (
-                  <Text tagName="span" tone="warn" size="inherit">
-                    {intl.formatMessage(messages.confirmRealTestFedBy, {
-                      steps: intl.formatList(step.fedBy, { type: "conjunction" }),
-                    })}
-                  </Text>
-                ) : null}
-              </Box>
-            </Row>
-          ))}
-        </List>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <FormattedMessage {...messages.confirmRealTestCancel} />
-          </AlertDialogCancel>
-          <Button onClick={onConfirm}>
-            <PlayIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.confirmRealTestRun} />
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+              </Text>
+              {step.fedBy.length > 0 ? (
+                <Text tagName="span" tone="warn" size="inherit">
+                  {intl.formatMessage(messages.confirmRealTestFedBy, {
+                    steps: intl.formatList(step.fedBy, { type: "conjunction" }),
+                  })}
+                </Text>
+              ) : null}
+            </Box>
+          </Row>
+        ))}
+      </List>
+    </ConfirmDialog>
   );
 }

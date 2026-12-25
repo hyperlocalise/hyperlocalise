@@ -71,6 +71,7 @@ export const EverythingTranslated: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Translate document" }));
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(dialog).toBeVisible());
-    await expect(screen.getAllByRole("radio")[0]).toBeDisabled();
+    await userEvent.click(screen.getByRole("combobox"));
+    await expect(await screen.findAllByRole("option")).toHaveLength(1);
   },
 };

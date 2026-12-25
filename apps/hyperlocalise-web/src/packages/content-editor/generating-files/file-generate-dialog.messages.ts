@@ -43,10 +43,10 @@ export const fileGenerateDialogMessages = defineMessages({
     id: "1j5qZoDR84",
     description: "Description for the CAT file view AI generate/regenerate dialog",
   },
-  generatePromptLabel: {
-    defaultMessage: "Instructions for the model",
-    id: "iK15Pu+eHU",
-    description: "Label for the optional AI prompt textarea in CAT file view generate dialog",
+  instructions: {
+    defaultMessage: "Instructions",
+    id: "9CCoVUWuPW",
+    description: "Label of what people ask of the AI when it generates a translated file or image",
   },
   generatePromptPlaceholderImage: {
     defaultMessage: "e.g. Keep the logo unchanged and translate on-screen text only.",
@@ -98,11 +98,6 @@ export const fileGenerateDialogMessages = defineMessages({
     id: "bh/swl5LU5",
     description:
       "In the dialog that generates a translated file with AI, when it failed. The reason follows",
-  },
-  generateDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "06WDA4hoab",
-    description: "Cancel button in the CAT file view AI generate dialog",
   },
 });
 
@@ -173,10 +168,10 @@ export const generateImageMessages = defineMessages({
       "Uses the original image. Extract text layers first when you need exact wording or replacements.",
     description: "Image viewer: noLayerContext",
   },
-  additionalInstructions: {
-    id: "GIDnN6ezS4",
-    defaultMessage: "Additional image instructions",
-    description: "Image viewer: additionalInstructions",
+  textInImage: {
+    defaultMessage: "Text in the image",
+    id: "sXVRoKFJji",
+    description: "Label of where the wording comes from when an image is localised with AI",
   },
   additionalPlaceholder: {
     id: "lIRYmBIWre",

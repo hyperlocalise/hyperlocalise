@@ -26,14 +26,35 @@ export const addingImagesMessages = defineMessages({
     description: "Title of the dialog for choosing how to insert an image",
   },
   imageSourceUpload: {
-    defaultMessage: "Upload image",
-    id: "BWdxr7XQ2f",
-    description: "Dialog action to upload an image file",
+    defaultMessage: "Drop an image to upload",
+    id: "lLz8tKjJnv",
+    description: "Title of the upload area in the insert-image dialog",
   },
-  imageSourceEnterUrl: {
-    defaultMessage: "Enter URL",
-    id: "3poXpaPEFu",
-    description: "Dialog action to switch to entering an image URL",
+  imageSourceDescription: {
+    defaultMessage: "Upload an image, or link to one that is already online.",
+    id: "y9MruKxfTn",
+    description: "Read out by screen readers when the insert-image dialog opens",
+  },
+  imageSourceHint: {
+    defaultMessage: "PNG, JPEG or WebP, up to 10 MB.",
+    id: "DkGxGVJgD8",
+    description: "Which image files can be uploaded, in the insert-image dialog",
+  },
+  imageSourceOrLink: {
+    defaultMessage: "Or link to one",
+    id: "L5ySdYkQmA",
+    description: "Label of the image address in the insert-image dialog, below the upload area",
+  },
+  imageLink: {
+    defaultMessage: "Link",
+    id: "AQa0L4KI1u",
+    description:
+      "Label of the image address in the insert-image dialog, where no upload is possible",
+  },
+  imageLinkInvalid: {
+    defaultMessage: "Enter a link to an image that starts with https://.",
+    id: "yNMJWeC75Q",
+    description: "Error in the insert-image dialog when the image address is missing or wrong",
   },
   imageSourceUrlPlaceholder: {
     defaultMessage: "https://",
@@ -44,11 +65,6 @@ export const addingImagesMessages = defineMessages({
     defaultMessage: "Insert",
     id: "Qnl5usEJ9F",
     description: "Confirm button to insert an image from a URL",
-  },
-  imageSourceCancel: {
-    defaultMessage: "Cancel",
-    id: "ze9bxcwl8T",
-    description: "Cancel button on the insert-image dialog",
   },
   imageUnsupportedType: {
     defaultMessage: "Only PNG, JPEG, and WebP images are supported.",
