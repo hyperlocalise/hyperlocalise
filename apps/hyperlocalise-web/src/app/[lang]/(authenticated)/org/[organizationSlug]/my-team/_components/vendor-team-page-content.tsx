@@ -19,7 +19,9 @@ import { type FormEvent, useId, useState, type ReactNode } from "react";
 import { PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +65,9 @@ function roleLabel(role: string) {
   return role === "translator" || role === "reviewer" ? ROLE_LABELS[role] : messages.roleOther;
 }
 
+const NO_MEMBERS: VendorTeamMember[] = [];
+const memberKey = (member: VendorTeamMember) => member.workosUserId;
+
 export function vendorTeamQueryKey(organizationSlug: string) {
   return ["vendor-team-members", organizationSlug] as const;
 }
@@ -89,15 +94,17 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
     },
   });
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(teamQuery.data?.members ?? NO_MEMBERS, memberKey);
   const inviteFailure = useFailureNotice();
   const invite = useMutation({
     onMutate: inviteFailure.clear,
     mutationFn: (input: { email: string; role: VendorTeamRole }) =>
       client.member.inviteToVendorTeam(organizationSlug, input),
-    onSuccess: async () => {
+    onSuccess: async ({ member }) => {
       setIsInviteOpen(false);
       await queryClient.invalidateQueries({ queryKey });
-      toast.success(intl.formatMessage(messages.invitedToast));
+      done.show(intl.formatMessage(messages.invitationSent), member.workosUserId);
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.inviteFailed);
@@ -108,15 +115,15 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
   const remove = useMutation({
     mutationFn: (member: VendorTeamMember) =>
       client.member.removeFromVendorTeam(organizationSlug, member.workosUserId),
-    onSuccess: async () => {
+    onSuccess: async (_result, member) => {
+      removed.remove(member, intl.formatMessage(doneMarkMessages.removed));
       setRemoving(null);
       await queryClient.invalidateQueries({ queryKey });
-      toast.success(intl.formatMessage(messages.removed));
     },
   });
 
   const data = teamQuery.data;
-  const others = data?.members.filter((member) => !member.isCurrentUser) ?? [];
+  const others = removed.rows.filter((member) => !member.isCurrentUser);
 
   return (
     <PageShell data-testid="page-my-team">
@@ -146,56 +153,65 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         </TypographyP>
       ) : data ? (
         <List variant="divided" frame="outline">
-          {data.members.map((member) => (
-            <Box
-              tagName="li"
-              key={member.workosUserId}
-              display="flex"
-              flexWrap="wrap"
-              alignY="center"
-              spacing="1.5u"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
-                <Row
-                  spacing="1u"
-                  alignY="center"
-                  wrap="wrap"
-                  constrainChildren={false}
-                  width="auto"
-                >
-                  <Text tagName="span" lineClamp={1} size="small" weight="medium">
-                    {member.displayName}
+          {removed.rows.map((member) => {
+            const removedMark = removed.markAt(member.workosUserId);
+            return (
+              <Box
+                tagName="li"
+                key={member.workosUserId}
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                spacing="1.5u"
+                paddingX="2u"
+                paddingY="1.5u"
+              >
+                <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
+                    <Text tagName="span" lineClamp={1} size="small" weight="medium">
+                      {member.displayName}
+                    </Text>
+                    {member.isCurrentUser ? (
+                      <Badge variant="secondary">
+                        <FormattedMessage {...messages.you} />
+                      </Badge>
+                    ) : null}
+                    {member.teamRole === "manager" ? (
+                      <Badge variant="outline">
+                        <FormattedMessage {...messages.manager} />
+                      </Badge>
+                    ) : null}
+                    {member.status === "invited" ? (
+                      <Badge variant="outline">
+                        <FormattedMessage {...messages.invited} />
+                      </Badge>
+                    ) : null}
+                    {removedMark ?? done.markAt(member.workosUserId)}
+                  </Row>
+                  <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                    {member.email} · {intl.formatMessage(roleLabel(member.role))}
                   </Text>
-                  {member.isCurrentUser ? (
-                    <Badge variant="secondary">
-                      <FormattedMessage {...messages.you} />
-                    </Badge>
-                  ) : null}
-                  {member.teamRole === "manager" ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.manager} />
-                    </Badge>
-                  ) : null}
-                  {member.status === "invited" ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.invited} />
-                    </Badge>
-                  ) : null}
-                </Row>
-                <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-                  {member.email} · {intl.formatMessage(roleLabel(member.role))}
-                </Text>
+                </Box>
+                {member.canRemove && !removedMark ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRemoving(member)}
+                  >
+                    <TrashIcon />
+                    <FormattedMessage {...messages.remove} />
+                  </Button>
+                ) : null}
               </Box>
-              {member.canRemove ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(member)}>
-                  <TrashIcon />
-                  <FormattedMessage {...messages.remove} />
-                </Button>
-              ) : null}
-            </Box>
-          ))}
+            );
+          })}
           {others.length === 0 ? (
             <Box tagName="li" paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.empty} />

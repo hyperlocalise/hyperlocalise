@@ -24,13 +24,13 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorNewStringsMessages as newStringsMessages } from "@/components/content-editor/queue/content-editor-new-strings.messages";
-import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
+import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -358,7 +358,7 @@ describe("two people in one file, live", () => {
         // Both copies show the count for a moment before they become one row.
         await vi.waitFor(async () => {
           expect(await merged.count()).toBe(1);
-          const count = uiText(groupMessages.occurrenceBadge, { count: 2 });
+          const count = uiText(occurrenceBadgeMessages.occurrenceBadge, { count: 2 });
           expect(await merged.getByText(count).count()).toBe(1);
         }, SAVED);
         await saveDraft(page, merged, "Enregistrer");

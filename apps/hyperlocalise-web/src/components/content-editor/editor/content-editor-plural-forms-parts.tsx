@@ -24,7 +24,7 @@ import {
   pluralFormTokens,
   type PluralForm,
   type PluralFormFinding,
-} from "@/components/content-editor/message-format/content-editor-plural-forms";
+} from "@/packages/strings/showing-messages/plural-forms";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";

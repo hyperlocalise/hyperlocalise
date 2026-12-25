@@ -17,10 +17,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
-import { MessageText } from "@/components/content-editor/message-format/message-text";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryFragment } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryFragment } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";

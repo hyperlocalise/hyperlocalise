@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowSquareOutIcon, ArticleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { ArrowSquareOutIcon, ArticleIcon } from "@phosphor-icons/react";
 import { Grid } from "@/components/ui/layout/grid";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -465,16 +467,9 @@ function LiveRelease({
             return (
               <ListItem key={file.path}>
                 <Row spacing="1u" alignY="center">
-                  <FileTextIcon aria-hidden className="shrink-0" />
-                  <Text
-                    tagName="span"
-                    minWidth="0"
-                    flexSize="grow"
-                    font="mono"
-                    size="xsmall"
-                    breakBehavior="all"
-                  >
-                    {name}
+                  <FileKindIcon path={name} />
+                  <Text tagName="span" minWidth="0" flexSize="grow" size="inherit">
+                    <MiddleCutText>{name}</MiddleCutText>
                   </Text>
                   <a
                     href={`${file.url}?t=${integration.timestamp}`}

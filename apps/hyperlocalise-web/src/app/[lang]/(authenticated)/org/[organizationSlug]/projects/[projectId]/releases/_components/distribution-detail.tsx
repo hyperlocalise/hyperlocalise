@@ -52,7 +52,7 @@ import { distributionDeliveryMessages as deliveryMessages } from "./distribution
 import { DistributionHistory } from "./distribution-history";
 import { DistributionIntegration } from "./distribution-integration";
 import { distributionIntegrationMessages as integrationMessages } from "./distribution-integration.messages";
-import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
+import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
 import {
   distributionsApi,
   requireOk,

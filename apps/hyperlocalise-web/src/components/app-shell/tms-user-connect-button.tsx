@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { CrowdinUserPatConnectDialog } from "@/components/app-shell/crowdin-user-pat-connect-dialog";
+import { crowdinUserPatConnectDialogMessages } from "@/components/app-shell/crowdin-user-pat-connect-dialog.messages";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -139,6 +140,16 @@ export function TmsUserConnectButton({
           providerDisplayName={label}
           open={patDialogOpen}
           onOpenChange={setPatDialogOpen}
+          onConnected={() => {
+            // On a page, what the connection was needed for shows in place of the button. In the app
+            // bar the button just goes away.
+            if (failure) return;
+            toast.success(
+              intl.formatMessage(crowdinUserPatConnectDialogMessages.connected, {
+                provider: label,
+              }),
+            );
+          }}
         />
       ) : null}
     </>

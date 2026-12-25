@@ -12,21 +12,11 @@
  */
 "use client";
 
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 
 import type { ProjectListRow } from "./project-list";
 import { saveAsTemplateDialogMessages as messages } from "./save-as-template-dialog.messages";
@@ -37,91 +27,62 @@ const TEMPLATE_NAME_MAX = 200;
 export function SaveAsTemplateDialog({
   project,
   isSaving,
+  failure,
   onOpenChange,
   onSave,
 }: {
   project: ProjectListRow | null;
   isSaving: boolean;
+  /** Why the template wasn't saved. The dialog stays open, so people can choose another name. */
+  failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSave: (input: { projectId: string; name: string }) => void;
 }) {
   const intl = useIntl();
-  const nameId = useId();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (project) {
+  const [shown, setShown] = useState(project);
+  const [name, setName] = useState(project?.name ?? "");
+  const [attempted, setAttempted] = useState(false);
+  if (project !== shown) {
+    setShown(project);
+    // The name stays while the dialog fades out.
+    if (project && project.id !== shown?.id) {
       setName(project.name);
-      setError(null);
-    }
-  }, [project]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError(intl.formatMessage(messages.nameRequired));
-      return;
-    }
-    if (trimmed.length > TEMPLATE_NAME_MAX) {
-      setError(intl.formatMessage(messages.nameTooLong, { max: TEMPLATE_NAME_MAX }));
-      return;
-    }
-    if (project) {
-      onSave({ projectId: project.id, name: trimmed });
+      setAttempted(false);
     }
   }
+  const trimmed = name.trim();
+  const error = !trimmed
+    ? intl.formatMessage(messages.nameRequired)
+    : trimmed.length > TEMPLATE_NAME_MAX
+      ? intl.formatMessage(messages.nameTooLong, { max: TEMPLATE_NAME_MAX })
+      : undefined;
 
   return (
-    <Dialog
+    <FormDialog
       open={project !== null}
       onOpenChange={(open) => {
-        if (!open && isSaving) {
-          return;
-        }
-        onOpenChange(open);
+        if (open || !isSaving) onOpenChange(open);
+      }}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      failure={failure}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={isSaving}
+      onSubmit={() => {
+        setAttempted(true);
+        if (project && !error) onSave({ projectId: project.id, name: trimmed });
       }}
     >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.description} />
-            </DialogDescription>
-          </DialogHeader>
-          <Field density="compact">
-            <FieldLabel htmlFor={nameId}>
-              <FormattedMessage {...messages.nameLabel} />
-            </FieldLabel>
-            <Input
-              id={nameId}
-              value={name}
-              disabled={isSaving}
-              aria-invalid={Boolean(error)}
-              onChange={(event) => setName(event.target.value)}
-            />
-            <FieldError errors={error ? [{ message: error }] : undefined} />
-          </Field>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isSaving}>
-              <FloppyDiskIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.save} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.nameLabel)}
+        value={name}
+        disabled={isSaving}
+        error={attempted ? error : undefined}
+        onValueChange={setName}
+      />
+    </FormDialog>
   );
 }

@@ -16,7 +16,7 @@ import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 import type { LlmProvider } from "@/lib/database/types";
 import type { MachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import type { EmailProviderSlug } from "@/lib/email/constants";
-import type { TranslationQaCheckType } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";

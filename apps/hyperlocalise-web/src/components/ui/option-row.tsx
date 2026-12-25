@@ -250,11 +250,14 @@ export function OptionMultiSelect<T extends string>({
 
 /** Turns one thing on or off in an `OptionRow`. `children` says what happens when it is ticked. */
 export function OptionCheckbox({
+  label,
   checked,
   disabled,
   onCheckedChange,
   children,
 }: {
+  /** Names it for screen readers when `children` alone says too little, such as "Read". */
+  label?: string;
   checked: boolean;
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
@@ -265,6 +268,7 @@ export function OptionCheckbox({
     <span className="flex min-w-0 items-start gap-2 ps-2">
       <Checkbox
         id={id}
+        aria-label={label}
         align="text"
         checked={checked}
         disabled={disabled}
@@ -351,6 +355,7 @@ export function OptionInput({
   | "autoCapitalize"
   | "autoCorrect"
   | "onBlur"
+  | "onKeyDown"
 > & {
   /** Names it for screen readers, most often as the row does. */
   label: string;

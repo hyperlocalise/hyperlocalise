@@ -20,11 +20,6 @@ export const dictionariesPageContentMessages = defineMessages({
     id: "00A0rbyOSD",
     description: "Error when the dictionaries list cannot be loaded",
   },
-  createFailed: {
-    defaultMessage: "Couldn't create the dictionary.",
-    id: "IlAmGwTjji",
-    description: "Error when creating a spellcheck dictionary fails",
-  },
   nameRequired: {
     defaultMessage: "Enter a name.",
     id: "YbMmg9p0CC",

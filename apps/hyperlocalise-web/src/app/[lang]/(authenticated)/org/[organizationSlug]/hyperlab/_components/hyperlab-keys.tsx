@@ -14,37 +14,19 @@
  */
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useState, type SyntheticEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -121,6 +103,7 @@ export function HyperlabKeysSection({
   onCreate: () => void;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const [revoking, setRevoking] = useState<HyperlabClientKey | null>(null);
   const keysQuery = useHyperlabKeysQuery(organizationSlug, true);
   const keys = keysQuery.data;
@@ -165,7 +148,7 @@ export function HyperlabKeysSection({
         ]}
       >
         {keys.map((key) => (
-          <HyperlabTableRow key={key.id}>
+          <HyperlabTableRow key={key.id} flash={done.labelAt(key.id) !== null}>
             <HyperlabTableCell>
               <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
                 {key.name}
@@ -239,6 +222,12 @@ export function HyperlabKeysSection({
           organizationSlug={organizationSlug}
           apiKey={revoking}
           onClose={() => setRevoking(null)}
+          onRevoked={() =>
+            done.show(
+              intl.formatMessage(messages.revokedToast, { name: revoking.name }),
+              revoking.id,
+            )
+          }
         />
       ) : null}
     </Rows>
@@ -275,8 +264,7 @@ export function CreateHyperlabKeyDialog({
   const client = useHyperlabClient();
   const [name, setName] = useState("");
   const [revealed, setRevealed] = useState<RevealedKey | null>(null);
-  const [hasCopied, setHasCopied] = useState(false);
-  const [confirmingDismiss, setConfirmingDismiss] = useState(false);
+  const [attempted, setAttempted] = useState(false);
 
   const createMutation = useMutation({
     // Returns nothing, because what a mutation returns stays in the cache.
@@ -295,152 +283,68 @@ export function CreateHyperlabKeyDialog({
       queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.keys(organizationSlug) }),
   });
 
-  function requestClose() {
-    // The request may still make a key, and this dialog is the only place that can show it.
-    if (createMutation.isPending && !revealed) {
-      return;
-    }
-    if (revealed && !hasCopied) {
-      setConfirmingDismiss(true);
-      return;
-    }
-    onClose();
-  }
-
-  function handleSubmit(event: SyntheticEvent) {
-    event.preventDefault();
-    if (name.trim() && !createMutation.isPending) {
-      createMutation.mutate();
-    }
-  }
-
-  return (
-    <>
-      <Dialog open onOpenChange={(open) => (open ? undefined : requestClose())}>
-        <DialogContent size="lg">
-          {revealed ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  <FormattedMessage {...messages.revealTitle} />
-                </DialogTitle>
-                <DialogDescription>
-                  <FormattedMessage {...messages.revealDescription} />
-                </DialogDescription>
-              </DialogHeader>
-              <Field>
-                <FieldLabel htmlFor="hyperlab-key-secret">
-                  <FormattedMessage {...messages.secretLabel} />
-                </FieldLabel>
-                <div className="flex flex-wrap gap-2 sm:flex-nowrap">
-                  <Input
-                    id="hyperlab-key-secret"
-                    readOnly
-                    value={revealed.secret}
-                    font="mono"
-                    autoComplete="off"
-                    onFocus={(event) => event.target.select()}
-                  />
-                  <CopyButton
-                    value={revealed.secret}
-                    onCopied={() => setHasCopied(true)}
-                    variant="default"
-                    size="default"
-                  >
-                    <FormattedMessage {...messages.copy} />
-                  </CopyButton>
-                </div>
-                <FieldDescription>
-                  <FormattedMessage
-                    {...messages.revealNote}
-                    values={{ prefix: <code>{revealed.prefix}</code> }}
-                  />
-                </FieldDescription>
-              </Field>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant={hasCopied ? "default" : "outline"}
-                  onClick={requestClose}
-                >
-                  <FormattedMessage {...messages.done} />
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-              <DialogHeader>
-                <DialogTitle>
-                  <FormattedMessage {...messages.create} />
-                </DialogTitle>
-                <DialogDescription>
-                  <FormattedMessage {...messages.createDescription} />
-                </DialogDescription>
-              </DialogHeader>
-              <Field>
-                <FieldLabel htmlFor="hyperlab-key-name">
-                  <FormattedMessage {...messages.nameLabel} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-key-name"
-                  value={name}
-                  maxLength={KEY_NAME_MAX_LENGTH}
-                  autoComplete="off"
-                  placeholder={intl.formatMessage(messages.namePlaceholder)}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                />
-                <FieldDescription>
-                  <FormattedMessage {...messages.nameHint} />
-                </FieldDescription>
-              </Field>
-              {createMutation.isError ? (
-                <Alert variant="destructive" announce="urgent">
-                  <AlertDescription>
-                    {createMutation.error instanceof HyperlabRequestError
-                      ? createMutation.error.message
-                      : intl.formatMessage(messages.createFailed)}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={requestClose}
-                  disabled={createMutation.isPending}
-                >
-                  <FormattedMessage {...messages.cancel} />
-                </Button>
-                <Button
-                  type="submit"
-                  pending={createMutation.isPending}
-                  pendingLabel={<FormattedMessage {...messages.creating} />}
-                  disabled={!name.trim()}
-                >
-                  <FormattedMessage {...messages.createSubmit} />
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-      <ConfirmDialog
-        open={confirmingDismiss}
-        onOpenChange={setConfirmingDismiss}
-        title={<FormattedMessage {...messages.dismissTitle} />}
+  if (revealed) {
+    return (
+      <CopyOnceDialog
+        title={<FormattedMessage {...messages.revealTitle} />}
         description={
           <FormattedMessage
-            {...messages.dismissDescription}
-            values={{ name: revealed?.name ?? "" }}
+            {...messages.revealNote}
+            values={{ prefix: <code>{revealed.prefix}</code> }}
           />
         }
-        cancelLabel={<FormattedMessage {...messages.dismissStay} />}
-        confirmLabel={<FormattedMessage {...messages.dismissConfirm} />}
-        destructive
-        onConfirm={onClose}
+        label={revealed.name}
+        value={revealed.secret}
+        copyLabel={<FormattedMessage {...messages.copy} />}
+        dismissDescription={
+          <FormattedMessage {...messages.dismissDescription} values={{ name: revealed.name }} />
+        }
+        onClose={onClose}
       />
-    </>
+    );
+  }
+
+  const nameError = name.trim() ? undefined : intl.formatMessage(messages.nameMissing);
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        // The request may still make a key, and this dialog is the only place that can show it.
+        if (!open && !createMutation.isPending) onClose();
+      }}
+      title={<FormattedMessage {...messages.create} />}
+      description={<FormattedMessage {...messages.createDescription} />}
+      showDescription
+      failure={
+        createMutation.error ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.createFailedTitle)}
+            reason={
+              createMutation.error instanceof HyperlabRequestError
+                ? createMutation.error.message
+                : intl.formatMessage(messages.createFailed)
+            }
+          />
+        ) : null
+      }
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.createSubmit} />}
+      pending={createMutation.isPending}
+      onSubmit={() => {
+        setAttempted(true);
+        if (!nameError) createMutation.mutate();
+      }}
+    >
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.namePlaceholder)}
+        value={name}
+        maxLength={KEY_NAME_MAX_LENGTH}
+        disabled={createMutation.isPending}
+        error={attempted ? nameError : undefined}
+        onValueChange={setName}
+      />
+    </FormDialog>
   );
 }
 
@@ -448,10 +352,13 @@ export function RevokeHyperlabKeyDialog({
   organizationSlug,
   apiKey,
   onClose,
+  onRevoked,
 }: {
   organizationSlug: string;
   apiKey: HyperlabClientKey;
   onClose: () => void;
+  /** Runs once the list has the key's new status. */
+  onRevoked: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -463,66 +370,53 @@ export function RevokeHyperlabKeyDialog({
       });
       await readHyperlabJson(response, intl.formatMessage(messages.revokeFailedDescription));
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(messages.revokedToast, { name: apiKey.name }));
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.keys(organizationSlug) });
+      onRevoked();
       onClose();
     },
     // After a failure too: the list must show the status the server has, never a guess.
-    onSettled: () =>
+    onError: () =>
       queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.keys(organizationSlug) }),
   });
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !revokeMutation.isPending && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.revokeTitle} values={{ name: apiKey.name }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.revokeDescription} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <DescriptionList frame="outline">
-          <DescriptionItem label={<FormattedMessage {...messages.columnPrefix} />} mono>
-            {apiKey.keyPrefix}…
-          </DescriptionItem>
-          <DescriptionItem label={<FormattedMessage {...messages.columnLastUsed} />}>
-            <KeyDate value={apiKey.lastUsedAt} />
-          </DescriptionItem>
-        </DescriptionList>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.revokeAdvice} />
-        </TypographyP>
-        {revokeMutation.isError ? (
-          <Alert variant="destructive" announce="urgent">
-            <AlertTitle>
-              <FormattedMessage {...messages.revokeFailedTitle} />
-            </AlertTitle>
-            <AlertDescription>
-              {revokeMutation.error instanceof HyperlabRequestError &&
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={<FormattedMessage {...messages.revokeTitle} values={{ name: apiKey.name }} />}
+      description={<FormattedMessage {...messages.revokeDescription} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.revokeConfirm} />}
+      icon={ProhibitIcon}
+      destructive
+      pending={revokeMutation.isPending}
+      warning={<FormattedMessage {...messages.revokeAdvice} />}
+      failure={
+        revokeMutation.error ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.revokeFailedTitle)}
+            reason={
+              revokeMutation.error instanceof HyperlabRequestError &&
               revokeMutation.error.status < 500
                 ? revokeMutation.error.message
-                : intl.formatMessage(messages.revokeFailedDescription)}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={revokeMutation.isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            pending={revokeMutation.isPending}
-            pendingLabel={<FormattedMessage {...messages.revoking} />}
-            onClick={() => revokeMutation.mutate()}
-          >
-            <ProhibitIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.revokeConfirm} />
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+                : intl.formatMessage(messages.revokeFailedDescription)
+            }
+          />
+        ) : null
+      }
+      onConfirm={() => revokeMutation.mutate()}
+    >
+      <DescriptionList frame="outline">
+        <DescriptionItem label={<FormattedMessage {...messages.columnPrefix} />} mono>
+          {apiKey.keyPrefix}…
+        </DescriptionItem>
+        <DescriptionItem label={<FormattedMessage {...messages.columnLastUsed} />}>
+          <KeyDate value={apiKey.lastUsedAt} />
+        </DescriptionItem>
+      </DescriptionList>
+    </ConfirmDialog>
   );
 }

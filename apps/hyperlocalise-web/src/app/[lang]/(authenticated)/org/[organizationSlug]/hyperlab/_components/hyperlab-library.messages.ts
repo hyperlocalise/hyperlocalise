@@ -281,16 +281,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "FEGPpHYFml",
     description: "Moves to the list of experiments that use an audience",
   },
-  audienceSaved: {
-    defaultMessage: "Audience saved",
-    id: "UPCNuot7Vo",
-    description: "Confirmation after saving an audience",
-  },
-  audienceCreated: {
-    defaultMessage: "Audience created",
-    id: "dAemmaCxbA",
-    description: "Confirmation after creating an audience",
-  },
   saveFailedTitle: {
     defaultMessage: "Your changes were not saved",
     id: "ovTYrt1BSa",
@@ -600,11 +590,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "16+ugPlssq",
     description: "Label of the description field of a flag",
   },
-  flagSaved: {
-    defaultMessage: "Flag saved",
-    id: "OHVjU7p4bo",
-    description: "Confirmation after saving a flag",
-  },
   assignmentsTitle: {
     defaultMessage: "Variant assignments",
     id: "yf1TxKySy0",
@@ -731,16 +716,6 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "Remove flag",
     id: "lRmJ8tRdFd",
     description: "Button that removes a flag from a variant, in the question before it",
-  },
-  assignmentSaved: {
-    defaultMessage: "Assignment saved",
-    id: "kLD7rOd7c9",
-    description: "Confirmation after saving a flag assignment",
-  },
-  assignmentRemoved: {
-    defaultMessage: "Assignment removed",
-    id: "QjAb4kQvqx",
-    description: "Confirmation after removing a flag from a variant",
   },
   everyoneAudience: {
     defaultMessage: "Everyone",

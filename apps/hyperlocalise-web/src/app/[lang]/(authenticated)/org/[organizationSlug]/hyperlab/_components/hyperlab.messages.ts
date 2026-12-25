@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const hyperlabMessages = defineMessages({
+  flagKeyPlaceholder: {
+    defaultMessage: "Flag key, such as japan-checkout-cta",
+    id: "Z9esbVLaDR",
+    description: "Placeholder of the key of a new Hyperlab flag. Keep the example as it is",
+  },
+  flagNotePlaceholder: {
+    defaultMessage: "What it changes, and where",
+    id: "MdGxyuutQV",
+    description: "Placeholder of the description of a new Hyperlab flag",
+  },
   overviewTitle: {
     defaultMessage: "Hyperlab",
     id: "F9TKZ7VAEV",
@@ -222,16 +232,6 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "Loading…",
     id: "awOa5dMYx4",
     description: "Loading state for Hyperlab pages",
-  },
-  saveSuccess: {
-    defaultMessage: "Saved",
-    id: "Bf9K7N84st",
-    description: "Toast after a successful Hyperlab save",
-  },
-  createSuccess: {
-    defaultMessage: "Created",
-    id: "wGEGHcQdgU",
-    description: "Toast after a successful Hyperlab create",
   },
   deleteSuccess: {
     defaultMessage: "Deleted",

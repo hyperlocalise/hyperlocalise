@@ -16,7 +16,7 @@ import { expect, fn, within } from "storybook/test";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorGroupVariantsGate } from "./content-editor-group-variants";
 import { ContentEditorGroupingProvider } from "./content-editor-grouping-context";

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
   serializeAdvancedQueueFilter,

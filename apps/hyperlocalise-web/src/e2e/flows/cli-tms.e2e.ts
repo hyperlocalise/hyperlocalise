@@ -618,8 +618,9 @@ describe("hl with another translation tool", () => {
     { name: "Weblate", tms: "weblate" },
     { name: "Tolgee", tms: "tolgee" },
     { name: "Transifex", tms: "transifex" },
-    // The strings of such a resource come from its source file, so sync can't add any.
+    // The strings of these come from a source file, so sync can't add any.
     { name: "a JSON file at Transifex", tms: "transifex-file", hasAllStrings: true },
+    { name: "a JSON file at Pontoon", tms: "pontoon", hasAllStrings: true },
   ] as const)("syncs the strings of $name", async ({ tms, ...rest }) => {
     const source = {
       "cart.title": "Your cart",

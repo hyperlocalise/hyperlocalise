@@ -27,7 +27,7 @@ vi.mock("./use-content-editor-segment-target", () => ({
   fetchProjectFileContentEditorSegmentTarget: vi.fn(),
 }));
 
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import {

@@ -84,13 +84,13 @@ import {
   TermTypeDisplay,
   TermTypePicker,
   GLOSSARY_TERM_STATUS_INTENTS,
-} from "@/components/glossary/glossary-term-property-pickers";
+} from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
-import { glossaryTermStatusValues } from "@/lib/glossary/glossary";
+import { glossaryTermStatusValues } from "@/lib/glossary/glossary-term-properties";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";

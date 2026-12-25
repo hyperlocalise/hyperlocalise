@@ -14,6 +14,7 @@
  * Find terms: the glossary page searches the linked projects' source text for terms that come back
  * often. A manager adds or ignores them, and a translator's become proposals.
  */
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
@@ -194,7 +195,10 @@ describe("find glossary terms", () => {
       });
 
       await openFindTerms(page, project.organizationSlug, workspaceGlossary.id);
-      const tab = page.getByRole("link", { name: uiText(messages.tab), exact: true });
+      const tab = page.getByRole("link", {
+        name: uiText(glossaryHeaderMessages.findTab),
+        exact: true,
+      });
       expect(await tab.count()).toBe(0);
       expect(await checkbox(page, "invoice").count()).toBe(0);
     },

@@ -14,8 +14,8 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   failureReason,
   useContentEditorFailures,
-} from "@/components/content-editor/failures/content-editor-failures";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+} from "@/packages/content-editor/showing-failures/failures";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import {
   createContext,
   useCallback,
@@ -29,9 +29,9 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +53,7 @@ import {
   segmentEditSupportedPath,
   segmentSourcePieces,
   segmentSplitPoints,
-} from "./content-editor-segment-split-points";
+} from "@/packages/content-editor/changing-strings/split-points";
 
 type SegmentEditTarget = Pick<
   ContentEditorSegment,

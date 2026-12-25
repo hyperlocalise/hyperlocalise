@@ -22,21 +22,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
 import { ReportsPage } from "./reports-page";
+import { reportsResponseBodies, type ReportsApiCall } from "./reports.fixture";
 import {
   createReportsSettings,
+  reportsMembers,
+  reportsTasks,
+} from "@/packages/reports/filtering-reports/report-settings.fixture";
+import {
   createReportsWordCounts,
   createReportsWordSeries,
   reportsAiUsage,
   reportsBandSeries,
-  reportsCostEstimate,
   reportsCosts,
-  reportsResponseBodies,
-  reportsMembers,
-  reportsTasks,
   reportsWordCountSeries,
-  type ReportsApiCall,
   type WordCountSeries,
-} from "./reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsCostEstimate } from "@/packages/reports/pricing-work/pricing-work.fixture";
 
 const mocks = vi.hoisted(() => ({
   search: "",

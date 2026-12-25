@@ -17,7 +17,8 @@ import { useIntl } from "react-intl";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectLocaleProgressQueryOptions } from "@/lib/projects/use-project-locale-progress";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 import type {
   OverviewPersonal,
   OverviewSummary,

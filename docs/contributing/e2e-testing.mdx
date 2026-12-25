@@ -9,20 +9,55 @@ CI does not run these tests. Run them yourself when you change a flow they cover
 
 ## One command
 
-From the repository root, this builds the images, starts the stack, installs the browser, runs every test and removes the stack and its data, even when a test fails:
+From the repository root, this builds the images whose files changed, starts the stack, installs the browser and runs every test:
 
 ```bash
 make e2e
 ```
 
-Pass options and test files through `E2E_ARGS`, or call the script directly:
+The stack keeps running afterwards, so the next run starts sooner. Remove it and its data when you finish:
 
 ```bash
-make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
-./scripts/e2e.sh --keep
+make e2e-down
 ```
 
-`--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
+While you work on a flow, run only its file. That keeps the running stack:
+
+```bash
+make e2e E2E_ARGS="src/e2e/flows/public-api.e2e.ts"
+```
+
+Test paths are relative to `apps/hyperlocalise-web`. What the script does with the stack depends on what changed since it started:
+
+| What changed | What happens |
+| --- | --- |
+| Nothing, or only e2e tests | The tests start right away. |
+| `web`, go-svc, public-api or harmonia | Those images are built and their containers replaced. New migrations run. The data stays. |
+| A mock, a worker Lambda, a setting in `docker-compose.e2e.yml` or `e2e.env`, or a migration that already ran | The stack starts again, empty. Code in `internal` is in the worker Lambdas too. |
+
+A run of every test always starts with an empty stack, because some flows count what a scheduled job does for all workspaces. To get an empty stack for named files, pass `--fresh`.
+
+At the end, the script prints how long each step took, and a run of more than one file lists the 10 slowest files and the total of each phase.
+
+Pass options through `E2E_ARGS`, or call `./scripts/e2e.sh` directly:
+
+| Option | What it does |
+| --- | --- |
+| `--fresh` | Starts with an empty stack. |
+| `--rm` | Removes the stack after the tests. |
+| `--rebuild` | Builds every image, from the newest public images. |
+| `--no-build` | Uses the images from the last build, whatever changed. The stack starts again. |
+| `--base` | Chooses the [base images](#base-images). |
+
+The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. The rest of this page does the same steps by hand.
+
+The running stack uses memory. Run `make e2e-down` when you don't need it.
+
+### How it knows what changed
+
+`scripts/e2e-stack.mjs` hashes each image's Dockerfile and the files that its `COPY` lines take from your checkout, uncommitted changes included, and names the image after the hash. An image that exists is not built again, even after Docker cleared its build cache. The two newest images of each service stay, so going back to the last branch builds nothing.
+
+It reads the `COPY` lines itself, so a new one needs no other change. It stops with an error at a line it can't follow, such as a `COPY` with a here-document. The hash does not cover the public image that a Dockerfile starts from: use `--rebuild` to get a newer one.
 
 ### Keep builds fast
 
@@ -137,7 +172,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4200` | Phrase mock's test controls. `/accounts/<id>/requests` lists the requests of an account. |
 | `http://localhost:4380` | POEditor mock's test controls. `/projects/<id>` shows a project's terms. |
 | `http://localhost:4390` | LILT mock's test controls. `/projects/<id>` shows a project's strings. |
-| `http://localhost:4400` | Test controls of the mock of Weblate, Tolgee and Transifex. `/projects/<id>` shows a project's strings. |
+| `http://localhost:4400` | Test controls of the mock of Weblate, Tolgee, Transifex and Pontoon. `/projects/<id>` shows a project's strings. |
 | `http://localhost:4210` | Lokalise mock's test controls. `/accounts/<id>/projects` lists an account's projects as Lokalise holds them. |
 | `http://localhost:4220` | Webflow mock's test controls. `/sites/<site>` lists a site's collections and items, with each language. |
 | `http://localhost:4230` | Storyblok mock's test controls. `/spaces/<space>` lists a space's stories, with the text of each language. |
@@ -249,7 +284,7 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Phrase Strings | The Phrase mock, `docker/phrase-mock-e2e/strings.mjs`, at `https://api.phrase.com` through the [mock gateway](#mock-gateway) | What `hl phrase` calls with an API token: projects with their locales, uploads, downloads of JSON files, branches and glossaries. It is written from the documentation, and was not compared with the real API. |
 | POEditor | Our mock, `docker/poeditor-mock-e2e/server.mjs`, at `https://api.poeditor.com` through the [mock gateway](#mock-gateway) | What `hl sync` calls: a project's languages and terms, new terms and translations. It is written from the documentation, and was not compared with the real API. |
 | LILT | Our mock, `docker/lilt-mock-e2e/server.mjs`, at `https://api.lilt.com` through the [mock gateway](#mock-gateway) | What `hl sync` calls: projects with one language pair, XLIFF uploads and downloads, and changes to a segment. It is written from the documentation, and was not compared with the real API. The documentation doesn't say that a downloaded file keeps string IDs and unconfirmed translations, and the mock keeps both. |
-| Weblate, Tolgee and Transifex | Our mock, `docker/string-tms-mock-e2e/server.mjs`, at `https://hosted.weblate.org`, `https://app.tolgee.io` and `https://rest.api.transifex.com` through the [mock gateway](#mock-gateway). `https://weblate.harbour-e2e.test` is a Weblate that a company hosts itself. | What `hl sync` calls: a project's languages and strings, new strings and translations, and for Transifex also the files of a JSON resource. The answers of Weblate and Tolgee follow what their servers gave in December 2026. Transifex is written from the documentation, and was not compared with the real API. |
+| Weblate, Tolgee, Transifex and Pontoon | Our mock, `docker/string-tms-mock-e2e/server.mjs`, at `https://hosted.weblate.org`, `https://app.tolgee.io`, `https://rest.api.transifex.com` and `https://pontoon.mozilla.org` through the [mock gateway](#mock-gateway). `https://weblate.harbour-e2e.test` is a Weblate that a company hosts itself. | What `hl sync` calls: a project's languages and strings, new strings and translations, and for Transifex also the files of a JSON resource. The answers of Weblate, Tolgee and Pontoon follow what their servers gave in December 2026. Transifex is written from the documentation, and was not compared with the real API. |
 | Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/resend-mock-e2e/server.mjs` | It keeps emails in memory and sends none. It accepts any key. Tests read what was sent with `helpers/emails.ts`. A test can also send the app an email, with attachments, through `helpers/email-agent-fixture.ts`: the mock then calls the app's webhook, signed as Resend signs it. |
 | Slack | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/slack-mock-e2e/server.mjs`, at `https://slack.com` through the [mock gateway](#mock-gateway) | See [Slack](#slack). |
 | Smartling | Our mock, `docker/smartling-mock-e2e/server.mjs`, at `https://api.smartling.com` through the [mock gateway](#mock-gateway) | The sign-in with a user identifier and secret, and reading projects, files, source strings, glossaries and translation memories. A file can be uploaded and put in a job. For `hl smartling`, translated files, TBX and TMX files can be imported. A test loads an account, completes or cancels a job, makes Smartling fail or refuse the credentials, and reads the requests it received on `http://localhost:4180`. Any other call gets 404. |
@@ -327,7 +362,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `cloud.memsource.com`, `api.phrase.com` | Phrase mock, for Phrase TMS and Phrase Strings |
 | `api.poeditor.com` | POEditor mock |
 | `api.lilt.com` | LILT mock |
-| `hosted.weblate.org`, `weblate.harbour-e2e.test`, `app.tolgee.io`, `rest.api.transifex.com` | The mock of Weblate, Tolgee and Transifex |
+| `hosted.weblate.org`, `weblate.harbour-e2e.test`, `app.tolgee.io`, `rest.api.transifex.com`, `pontoon.mozilla.org` | The mock of Weblate, Tolgee, Transifex and Pontoon |
 | `api.smartling.com` | Smartling mock |
 | `slack.com` | Slack mock |
 | `api.github.com`, `github.com` | GitHub mock |
@@ -632,7 +667,7 @@ Three flows run `hl` with no Hyperlocalise project, as a developer does with the
 | Flow | What it covers |
 | --- | --- |
 | `cli-own-computer.e2e.ts` | `init`, `run`, `status`, `check`, `extract` and `eval`, with the AI mock as OpenAI and as a model on your computer. |
-| `cli-tms.e2e.ts` | `hl crowdin`, `hl smartling`, `hl phrase`, `hl lokalise` and `hl sync` with POEditor, LILT, Weblate, Tolgee and Transifex. `helpers/hl-tms-fixture.ts` makes an account for each. |
+| `cli-tms.e2e.ts` | `hl crowdin`, `hl smartling`, `hl phrase`, `hl lokalise` and `hl sync` with POEditor, LILT, Weblate, Tolgee, Transifex and Pontoon. `helpers/hl-tms-fixture.ts` makes an account for each. |
 | `cli-github-action.e2e.ts` | The steps of `action.yml` in a pull request, run by `helpers/github-action.ts` with Bash. The action installs the `hl` of your checkout instead of a release. |
 
 ## Settings
@@ -796,7 +831,7 @@ Start from these helpers:
 | `helpers/mcp-agent.ts` | Sign an MCP agent in as a person or as a new teammate with a role, upload a JSON source file as it does, and check the calls it is refused. |
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-computer.ts` | Run `hl` without a Hyperlocalise project, with the mocks as the AI provider and the TMS. |
-| `helpers/hl-tms-fixture.ts` | Make a Crowdin, Smartling, Phrase, Lokalise, POEditor, LILT, Weblate, Tolgee or Transifex account for `hl`, act as its team, and read what it holds. |
+| `helpers/hl-tms-fixture.ts` | Make a Crowdin, Smartling, Phrase, Lokalise, POEditor, LILT, Weblate, Tolgee, Transifex or Pontoon account for `hl`, act as its team, and read what it holds. |
 | `helpers/github-action.ts` | Run our GitHub Action in a folder, as a pull request does. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
@@ -834,7 +869,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 ## Add a service
 
 - **A Go service:** add it to `docker-compose.e2e.yml` next to `public-api`, and add its health address to the health check of `web`. The Go images cannot check themselves.
-- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.sh` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
+- **A worker Lambda:** add it to `docker/floci-e2e/setup-aws.py` and `docker/floci-e2e/Dockerfile`, then pass its queue URL to the service that sends to it. A Lambda that calls the AI mock starts through `docker/floci-e2e/forward`, as `file-translation-chunk` does, because the OpenAI client sends a key over plain HTTP only to its own machine.
 - **A service with a fixed HTTPS address:** add its host to `docker/mock-gateway-e2e/routes.mjs` with the address of its mock, or `null` while it has none, and to the `aliases` of `mock-gateway` in `docker-compose.e2e.yml`. Then rebuild `mock-gateway`, and run `down` and `up`. The gateway does not start when an alias is missing. A mock behind it needs only plain HTTP.
 - **A feature flag:** add it to `apps/hyperlocalise-web/e2e/workos-emulate.config.yaml`, then run `down` and `up`.
 - **A new kind of AI request:** add its reply to `docker/ai-mock-e2e/server.mjs`, then rebuild `ai-mock`. The web app does not need a rebuild.

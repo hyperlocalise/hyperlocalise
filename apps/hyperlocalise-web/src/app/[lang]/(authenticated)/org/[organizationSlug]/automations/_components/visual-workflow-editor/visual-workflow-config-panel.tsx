@@ -92,7 +92,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
-import { translationQaCheckTypes } from "@/lib/qa/types";
+import { translationQaCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import {
   catalogItemByType,
   createAssignmentRule,

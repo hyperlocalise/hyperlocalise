@@ -21,17 +21,17 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { providerJobDescriptionFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { jobReferenceFilesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
@@ -176,7 +176,7 @@ describe("the job page", () => {
       }, SAVED);
 
       // Due date: the end of that day, in the browser's time zone.
-      const dueDateLabel = uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel);
+      const dueDateLabel = uiText(jobDueDateInputMessages.dueDateAriaLabel);
       await page.getByRole("button", { name: dueDateLabel }).click();
       const typedDate = page.getByRole("textbox", { name: dueDateLabel, exact: true });
       await typedDate.fill("2027-03-15");

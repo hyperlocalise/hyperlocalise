@@ -17,11 +17,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
   buildIssueListHref,
-  clearIssueListFilters,
-  defaultSortDirForField,
   parseIssueListSearchParams,
   type IssueListUrlState,
 } from "./issue-list-url-state";
+import {
+  clearIssueListFilters,
+  defaultSortDirForField,
+} from "@/packages/queries/tracking-queries/issue-list-state";
 
 export function useIssueListUrlState(options?: { includeProject?: boolean }) {
   const router = useRouter();

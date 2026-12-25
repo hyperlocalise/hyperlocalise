@@ -12,36 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { memo, useId, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LockSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, GlobeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Textarea } from "@/components/ui/textarea";
+import { OptionRow } from "@/components/ui/option-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
 
-import { ProjectSourceLocalePicker } from "../../projects/_components/project-locale-picker";
 import type { MemoryDetails } from "../store/translation-memories-page-store";
 import { memoryDetailsDialogMessages as messages } from "./memory-details-dialog.messages";
-import { MemoryTargetLocalesField } from "./memory-target-locales-field";
 
 export const MEMORY_NAME_MAX_LENGTH = 200;
 /** Enough to say what a memory is for. A longer one from before this limit stays until it changes. */
@@ -86,62 +75,53 @@ export function MemoryDetailsDialog({
     },
   });
 
-  return (
-    <Dialog
+  // The last memory stays on show while the dialog fades out, and each opening starts afresh.
+  const [shown, setShown] = useState({ memory, open: memory !== null, opened: 0 });
+  if (memory !== null ? memory !== shown.memory || !shown.open : shown.open) {
+    setShown({
+      memory: memory ?? shown.memory,
+      open: memory !== null,
+      opened: memory && !shown.open ? shown.opened + 1 : shown.opened,
+    });
+  }
+
+  return shown.memory ? (
+    <MemoryDetailsForm
+      key={`${shown.memory.id}:${shown.opened}`}
       open={memory !== null}
-      onOpenChange={(open) => {
-        if (open || save.isPending) return;
+      memory={shown.memory}
+      isSaving={save.isPending}
+      error={
+        save.error ? goSvcErrorMessage(save.error, intl.formatMessage(messages.saveFailed)) : null
+      }
+      onCancel={() => {
+        if (save.isPending) return;
         save.reset();
         onClose();
       }}
-    >
-      <DialogContent size="md">
-        <MemoryDetailsBody
-          memory={memory}
-          isSaving={save.isPending}
-          error={
-            save.error
-              ? goSvcErrorMessage(save.error, intl.formatMessage(messages.saveFailed))
-              : null
-          }
-          onCancel={() => {
-            save.reset();
-            onClose();
-          }}
-          onSave={save.mutate}
-        />
-      </DialogContent>
-    </Dialog>
-  );
+      onSave={save.mutate}
+    />
+  ) : null;
 }
 
 type MemoryDetailsFormProps = {
+  open: boolean;
+  memory: MemoryDetails;
   isSaving: boolean;
   error: string | null;
   onCancel: () => void;
   onSave: (changes: MemoryChanges & { id: string }) => void;
 };
 
-/** Keeps the last memory on show while the dialog fades out, after the caller has cleared it. */
-const MemoryDetailsBody = memo(
-  function MemoryDetailsBody({
-    memory,
-    ...props
-  }: MemoryDetailsFormProps & { memory: MemoryDetails | null }) {
-    return memory ? <MemoryDetailsForm key={memory.id} memory={memory} {...props} /> : null;
-  },
-  (_, next) => next.memory === null,
-);
-
 function MemoryDetailsForm({
+  open,
   memory,
   isSaving,
   error,
   onCancel,
   onSave,
-}: MemoryDetailsFormProps & { memory: MemoryDetails }) {
+}: MemoryDetailsFormProps) {
   const intl = useIntl();
-  const countId = useId();
   // What the person started from. `memory` can be refreshed while they type, and comparing with the
   // newer values would send an untouched field back and undo someone else's edit.
   const [initial] = useState({
@@ -174,8 +154,7 @@ function MemoryDetailsForm({
       ? tooLong(MEMORY_DESCRIPTION_MAX_LENGTH)
       : undefined;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     setSubmitted(true);
     if (isSaving || nameError || descriptionError) return;
     if (!nameChanged && !descriptionChanged && !sourceLocaleChanged && !targetLocalesChanged) {
@@ -192,125 +171,97 @@ function MemoryDetailsForm({
     });
   }
 
+  const sourceLabel = intl.formatMessage(messages.sourceLocaleLabel);
+  const targetLabel = intl.formatMessage(messages.targetLocalesLabel);
+  const fixedSources = [
+    ...new Set([...(memory.sourceLocale ? [memory.sourceLocale] : []), ...memory.sourceLocales]),
+  ];
+  const isSourceFixed = memory.sourceLocales.length > 0;
+
   return (
-    <form onSubmit={submit} className="contents">
-      <DialogHeader>
-        <DialogTitle>
-          <FormattedMessage {...messages.title} />
-        </DialogTitle>
-        <DialogDescription>
-          <FormattedMessage {...messages.description} />
-        </DialogDescription>
-      </DialogHeader>
-      <Box display="grid" spacing="2u">
-        <Field density="compact">
-          <FieldLabel>
-            <FormattedMessage {...messages.nameLabel} />
-          </FieldLabel>
-          <Input
-            value={name}
-            disabled={isSaving}
-            onChange={(event) => setName(event.target.value)}
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onCancel();
+      }}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      failure={
+        error && !isSaving ? (
+          <FailureNotice title={intl.formatMessage(messages.saveFailed)} reason={error} />
+        ) : null
+      }
+      note={
+        <FormattedMessage
+          {...messages.characterCount}
+          values={{ current: description.trim().length, max: MEMORY_DESCRIPTION_MAX_LENGTH }}
+        />
+      }
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={isSaving}
+      onSubmit={submit}
+    >
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.nameLabel)}
+        value={name}
+        disabled={isSaving}
+        error={submitted ? nameError : undefined}
+        onValueChange={setName}
+      />
+      <FormDialogText
+        label={intl.formatMessage(messages.descriptionLabel)}
+        placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+        value={description}
+        disabled={isSaving}
+        error={descriptionError}
+        onValueChange={setDescription}
+      />
+      <OptionRow
+        label={sourceLabel}
+        help={
+          <FormattedMessage
+            {...(!isSourceFixed
+              ? messages.sourceLocaleHint
+              : fixedSources.length === 1
+                ? messages.sourceLocaleFixed
+                : messages.sourceLocalesFixed)}
           />
-          <FieldError errors={submitted && nameError ? [{ message: nameError }] : undefined} />
-        </Field>
-        <Field density="compact">
-          <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-            <FieldLabel>
-              <FormattedMessage {...messages.descriptionLabel} />
-            </FieldLabel>
-            <Box
-              tagName="span"
-              id={countId}
-              textNumeric="tabular"
-              textSize="xsmall"
-              textTone={descriptionError ? "critical" : "subtle"}
-            >
-              <FormattedMessage
-                {...messages.characterCount}
-                values={{
-                  current: description.trim().length,
-                  max: MEMORY_DESCRIPTION_MAX_LENGTH,
-                }}
-              />
-            </Box>
-          </Row>
-          <Textarea
-            value={description}
-            disabled={isSaving}
-            aria-describedby={countId}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <FieldError errors={descriptionError ? [{ message: descriptionError }] : undefined} />
-        </Field>
-        {memory.sourceLocales.length > 0 ? (
-          <FixedSourceLocaleField memory={memory} />
+        }
+      >
+        {isSourceFixed ? (
+          <Box paddingX="1u" paddingY="0.5u">
+            <LanguageList locales={fixedSources} />
+          </Box>
         ) : (
-          <ProjectSourceLocalePicker
-            value={sourceLocale}
-            onChange={(locale) => {
+          <LocaleMenu
+            showCaret
+            name={sourceLabel}
+            placeholder={intl.formatMessage(messages.sourceLocalePlaceholder)}
+            icon={<GlobeIcon />}
+            value={sourceLocale || null}
+            locales={COMMON_LOCALES}
+            allowOther
+            disabled={isSaving}
+            onValueChange={(locale) => {
               setSourceLocale(locale);
               setTargetLocales(targetLocales.filter((target) => target !== locale));
             }}
-            disabled={isSaving}
-            description={<FormattedMessage {...messages.sourceLocaleHint} />}
           />
         )}
-        <MemoryTargetLocalesField
+      </OptionRow>
+      <OptionRow label={targetLabel} help={<FormattedMessage {...messages.targetLocalesHint} />}>
+        <LocalesMenu
+          showCaret
+          name={targetLabel}
+          placeholder={intl.formatMessage(messages.targetLocalesPlaceholder)}
           value={targetLocales}
-          onChange={setTargetLocales}
           sourceLocale={sourceLocale}
           disabled={isSaving}
-          description={<FormattedMessage {...messages.targetLocalesHint} />}
+          onValueChange={setTargetLocales}
         />
-      </Box>
-      {error && !isSaving ? (
-        <Alert intent="destructive" announce="urgent">
-          <WarningCircleIcon />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={isSaving} onClick={onCancel}>
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button
-          type="submit"
-          pending={isSaving}
-          pendingLabel={<FormattedMessage {...messages.saving} />}
-        >
-          <FormattedMessage {...messages.save} />
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-}
-
-/** The source language of a memory with entries, and why it cannot be edited. */
-function FixedSourceLocaleField({ memory }: { memory: MemoryDetails }) {
-  const intl = useIntl();
-  const locales = [
-    ...new Set([...(memory.sourceLocale ? [memory.sourceLocale] : []), ...memory.sourceLocales]),
-  ];
-  return (
-    <Field density="compact">
-      <FieldLabel>
-        <FormattedMessage {...messages.sourceLocaleLabel} />
-      </FieldLabel>
-      <InputGroup>
-        <InputGroupInput
-          readOnly
-          value={locales.map((locale) => formatLocaleOptionLabel(intl, locale)).join(", ")}
-        />
-        <InputGroupAddon align="inline-end">
-          <LockSimpleIcon aria-hidden />
-        </InputGroupAddon>
-      </InputGroup>
-      <FieldDescription>
-        <FormattedMessage
-          {...(locales.length === 1 ? messages.sourceLocaleFixed : messages.sourceLocalesFixed)}
-        />
-      </FieldDescription>
-    </Field>
+      </OptionRow>
+    </FormDialog>
   );
 }

@@ -25,11 +25,9 @@ import {
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
-import type { AutomationsLinkRenderer } from "./automation-template-card";
-import {
-  AutomationsCreatePageView,
-  type AutomationWorkflowAccess,
-} from "./automations-create-page-view";
+import type { AutomationWorkflowAccess } from "@/packages/automations/starting-automations/workflow-access";
+import type { AutomationLinkRenderer } from "@/packages/automations/tracking-automations/tracked-automation";
+import { AutomationsCreatePageView } from "./automations-create-page-view";
 import { automationsCreatePageViewMessages } from "./automations-create-page-view.messages";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
@@ -40,7 +38,7 @@ function renderProductionAutomationLink({
   href,
   children,
   className,
-}: Parameters<AutomationsLinkRenderer>[0]) {
+}: Parameters<AutomationLinkRenderer>[0]) {
   return (
     <Link href={href} className={className}>
       {children}

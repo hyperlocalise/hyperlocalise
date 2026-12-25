@@ -18,12 +18,12 @@ import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { db, schema } from "@/lib/database/client";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
@@ -342,7 +342,7 @@ describe("requests to the public jobs API", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dueDate = page.getByRole("button", {
         // The date follows the label in the name.
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
       });
       expect(await dueDate.textContent()).toMatch(/\bMar 15\b/);
       // The picker's name is "Select assignee"; the person it shows is its text.

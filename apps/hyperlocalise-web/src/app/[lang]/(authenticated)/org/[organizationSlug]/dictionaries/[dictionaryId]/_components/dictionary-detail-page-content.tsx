@@ -17,46 +17,18 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { Grid } from "@/components/ui/layout/grid";
-import { PageHeader } from "@/components/ui/page-header";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { useEffect, useId, useMemo, useState } from "react";
-import {
-  ArchiveIcon,
-  ArrowCounterClockwiseIcon,
-  ClockCounterClockwiseIcon,
-  CopyIcon,
-  DotsThreeIcon,
-  DownloadSimpleIcon,
-  ListPlusIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
+import { useEffect, useMemo, useState } from "react";
+import { DownloadSimpleIcon, ListPlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
-import { Language } from "@/components/ui/language";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -66,36 +38,39 @@ import {
   type DictionaryRecord,
   type DictionaryWord,
 } from "@/lib/spellcheck-dictionary/client";
-import { SPELLCHECK_MAX_WORD_LENGTH, chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
+import { chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
 
 import {
   DictionaryStatusBanner,
-  DictionaryStatusMenu,
   type DictionaryStatus,
-} from "../../_components/dictionary-status";
+} from "@/packages/dictionaries/editing-dictionaries/dictionary-status";
 import {
   DictionaryDetailStoreProvider,
   useDictionaryDetailStore,
 } from "../store/dictionary-detail-store-context";
-import { DictionaryActivitySheet } from "./dictionary-activity-sheet";
-import { DictionaryAddManyDialog } from "./dictionary-add-many-dialog";
-import { DictionaryDeleteDialog } from "./dictionary-delete-dialog";
+import { DictionaryHeader } from "@/packages/dictionaries/editing-dictionaries/dictionary-header";
+import { DictionaryWordForm } from "@/packages/dictionaries/adding-words/dictionary-word-form";
+import { WorkspaceDictionaryActivitySheet } from "./workspace-dictionary-activity-sheet";
+import { DictionaryAddManyDialog } from "@/packages/dictionaries/adding-words/dictionary-add-many-dialog";
+import { DictionaryDeleteDialog } from "@/packages/dictionaries/editing-dictionaries/dictionary-delete-dialog";
 import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
-import { DictionaryEditDetailsDialog } from "./dictionary-edit-details-dialog";
-import { DictionaryImportDialog } from "./dictionary-import-dialog";
-import { dictionaryImportMessages } from "./dictionary-import.messages";
-import type { DictionaryImportRunner } from "./dictionary-import-run";
-import { DictionaryImportResult } from "./dictionary-import-result";
-import { DictionaryLocalePicker } from "./dictionary-locale-picker";
-import { DictionaryProjectsPanel, type DictionaryPanelProject } from "./dictionary-projects-panel";
-import { dictionaryVariantGroups } from "./dictionary-variants";
-import { DictionaryVariantsPanel } from "./dictionary-variants-panel";
-import { checkDictionaryWord, wordLength } from "./dictionary-word-input";
-import { DictionaryWordsPanel } from "./dictionary-words-panel";
+import { DictionaryEditDetailsDialog } from "@/packages/dictionaries/editing-dictionaries/dictionary-edit-details-dialog";
+import { DictionaryImportDialog } from "@/packages/dictionaries/adding-words/dictionary-import-dialog";
+import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/dictionary-import.messages";
+import type { DictionaryImportRunner } from "@/packages/dictionaries/adding-words/dictionary-word-input";
+import { DictionaryImportResult } from "@/packages/dictionaries/adding-words/dictionary-import-result";
+import { DictionaryLocalePicker } from "@/packages/dictionaries/editing-dictionaries/dictionary-locale-picker";
+import {
+  DictionaryProjectsPanel,
+  type DictionaryPanelProject,
+  type DictionaryProjectLinks,
+} from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel";
+import { dictionaryVariantGroups } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants";
+import { DictionaryVariantsPanel } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants-panel";
+import { DictionaryWordsPanel } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel";
 
 const DICTIONARY_WORDS_PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
-const HEADER_LOCALE_CHIPS = 4;
 const wordKey = (word: DictionaryWord) => word.id;
 const panelProjectKey = (project: DictionaryPanelProject) => project.id;
 const FALLBACK_LOCALE = "en-US";
@@ -170,9 +145,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
   const store = useDictionaryDetailStore();
   const param = { organizationSlug, dictionaryId };
-  const wordInputId = useId();
-  const wordHelpId = useId();
   const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
+  const projectLinks: DictionaryProjectLinks = {
+    project: ({ projectId, ...link }) => (
+      <OrgNavLink href={`/org/${organizationSlug}/projects/${projectId}`} {...link} />
+    ),
+    allProjects: (link) => <OrgNavLink href={`/org/${organizationSlug}/projects`} {...link} />,
+  };
   const query = useDebounced(store.searchQuery.trim(), SEARCH_DELAY_MS);
 
   /** Runs a request and turns its failure into readable text. */
@@ -298,16 +277,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       queryClient.invalidateQueries({ queryKey: ["spellcheck-dictionaries", organizationSlug] }),
     ]);
   }
-
-  const wordCheck = store.newWord.trim() ? checkDictionaryWord(store.newWord) : null;
-  const wordError =
-    wordCheck && !wordCheck.ok
-      ? wordCheck.reason === "too_long"
-        ? intl.formatMessage(messages.wordTooLong, { max: SPELLCHECK_MAX_WORD_LENGTH })
-        : wordCheck.reason === "invalid_characters"
-          ? intl.formatMessage(messages.wordInvalidCharacters)
-          : null
-      : null;
 
   const addWord = useMutation({
     onMutate: addWordFailure.clear,
@@ -617,8 +586,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     }
   }
 
-  const headerLocales = localeCounts.slice(0, HEADER_LOCALE_CHIPS);
-  const hiddenLocales = localeCounts.length - headerLocales.length;
   const moveLocales = [
     ...new Set([...localeCounts.map((entry) => entry.locale), ...projectLocales]),
   ].filter((candidate) => candidate !== locale);
@@ -634,153 +601,28 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       spacing="3u"
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
-      <Rows tagName="section" spacing="1.5u">
-        <PageHeader
-          titleVisibility="visible"
-          back={{
-            label: <FormattedMessage {...messages.backToDictionaries} />,
-            link: <OrgNavLink href={dictionariesHref} />,
-          }}
-          title={
-            dictionary?.name ??
-            (dictionaryQuery.isLoading ? (
-              <>
-                <VisuallyHidden>{intl.formatMessage(messages.backToDictionaries)}</VisuallyHidden>
-                <Skeleton height={8} width={64} />
-              </>
-            ) : (
-              intl.formatMessage(messages.backToDictionaries)
-            ))
-          }
-          badge={
-            dictionary ? (
-              <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
-                <DictionaryStatusMenu
-                  status={status}
-                  canChange={canWriteDictionaries}
-                  pending={updateDictionary.isPending}
-                  onChange={(next) => updateDictionary.mutate({ status: next })}
-                />
-                {headerMark.markAt()}
-              </Row>
-            ) : null
-          }
-          description={dictionary?.description || intl.formatMessage(messages.descriptionFallback)}
-          actions={
-            dictionary ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label={intl.formatMessage(messages.moreActions)}
-                    />
-                  }
-                >
-                  <DotsThreeIcon weight="bold" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" minWidth="xs">
-                  <DropdownMenuGroup>
-                    {canEdit ? (
-                      <DropdownMenuItem onClick={() => store.setDialogOpen("edit", true)}>
-                        <PencilSimpleIcon />
-                        <FormattedMessage {...messages.editDetails} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canWriteDictionaries ? (
-                      <DropdownMenuItem
-                        disabled={duplicateDictionary.isPending}
-                        onClick={() => duplicateDictionary.mutate(dictionary)}
-                      >
-                        <CopyIcon />
-                        <FormattedMessage {...messages.duplicate} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    <DropdownMenuItem onClick={() => void exportWords(true)}>
-                      <DownloadSimpleIcon />
-                      <FormattedMessage {...messages.exportAll} />
-                    </DropdownMenuItem>
-                    {canWriteDictionaries ? (
-                      <DropdownMenuItem onClick={() => store.setDialogOpen("activity", true)}>
-                        <ClockCounterClockwiseIcon />
-                        <FormattedMessage {...messages.activity} />
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuGroup>
-                  {canWriteDictionaries ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuGroup>
-                        <DropdownMenuItem
-                          disabled={updateDictionary.isPending}
-                          onClick={() =>
-                            updateDictionary.mutate({
-                              status: status === "archived" ? "active" : "archived",
-                            })
-                          }
-                        >
-                          {status === "archived" ? <ArrowCounterClockwiseIcon /> : <ArchiveIcon />}
-                          <FormattedMessage
-                            {...(status === "archived" ? messages.restore : messages.archive)}
-                          />
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => store.setDialogOpen("delete", true)}
-                          disabled={deleteDictionary.isPending}
-                        >
-                          <TrashIcon />
-                          <FormattedMessage {...messages.deleteDictionary} />
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null
-          }
-        />
-        {headerFailure.notice}
-        {dictionaryQuery.isError ? (
-          <TypographyP tone="critical" size="small">
-            {dictionaryQuery.error.message}
-          </TypographyP>
-        ) : null}
-        {dictionary ? (
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <Text tagName="span" size="xsmall" tone="subtle">
-              {intl.formatMessage(messages.headerWordCount, { count: dictionary.wordCount })}
-              {" · "}
-              {intl.formatMessage(messages.headerLocaleCount, { count: localeCounts.length })}
-            </Text>
-            {headerLocales.map((entry) => (
-              <Badge
-                key={entry.locale}
-                render={
-                  <button
-                    type="button"
-                    onClick={() => store.setLocale(entry.locale)}
-                    aria-pressed={entry.locale === locale}
-                  />
-                }
-                font="mono"
-                variant="outline"
-                intent={entry.locale === locale ? "primary" : undefined}
-                appearance={entry.locale === locale ? "muted" : undefined}
-              >
-                <Language locale={entry.locale} show="code" /> {intl.formatNumber(entry.count)}
-              </Badge>
-            ))}
-            {hiddenLocales > 0 ? (
-              <Text tagName="span" size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.moreLocales} values={{ count: hiddenLocales }} />
-              </Text>
-            ) : null}
-          </Row>
-        ) : null}
-      </Rows>
+      <DictionaryHeader
+        dictionary={dictionary ?? null}
+        isLoading={dictionaryQuery.isLoading}
+        loadError={dictionaryQuery.isError ? dictionaryQuery.error.message : null}
+        backLink={<OrgNavLink href={dictionariesHref} />}
+        status={status}
+        localeCounts={localeCounts}
+        locale={locale}
+        canWrite={canWriteDictionaries}
+        saving={updateDictionary.isPending}
+        duplicating={duplicateDictionary.isPending}
+        deleting={deleteDictionary.isPending}
+        done={headerMark.markAt()}
+        failure={headerFailure.notice}
+        onLocaleChange={(next) => store.setLocale(next)}
+        onStatusChange={(next) => updateDictionary.mutate({ status: next })}
+        onEditDetails={() => store.setDialogOpen("edit", true)}
+        onDuplicate={() => dictionary && duplicateDictionary.mutate(dictionary)}
+        onExport={() => void exportWords(true)}
+        onShowActivity={() => store.setDialogOpen("activity", true)}
+        onDelete={() => store.setDialogOpen("delete", true)}
+      />
 
       {dictionary && status !== "active" ? (
         <DictionaryStatusBanner
@@ -863,74 +705,19 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           ) : null}
 
           {canEdit ? (
-            <form
-              className="grid gap-1.5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!wordCheck?.ok) return;
+            <DictionaryWordForm
+              word={store.newWord}
+              onWordChange={(word) => store.setNewWord(word)}
+              pending={addWord.isPending}
+              done={addedMark.labelAt()}
+              failure={addWordFailure.notice}
+              onAdd={(word) =>
                 addWord.mutate(
-                  { word: wordCheck.word, wordLocale: locale },
+                  { word, wordLocale: locale },
                   { onSuccess: () => store.setNewWord("") },
-                );
-              }}
-            >
-              <Label htmlFor={wordInputId}>
-                <FormattedMessage {...messages.wordLabel} />
-              </Label>
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-                <Input
-                  id={wordInputId}
-                  value={store.newWord}
-                  aria-invalid={wordError ? true : undefined}
-                  aria-describedby={wordHelpId}
-                  onChange={(event) => store.setNewWord(event.target.value)}
-                  placeholder={intl.formatMessage(messages.wordPlaceholder)}
-                  width="fill"
-                />
-                <Button
-                  type="submit"
-                  pending={addWord.isPending}
-                  disabled={!wordCheck?.ok}
-                  done={addedMark.labelAt()}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addWord} />
-                </Button>
-              </Row>
-              <Row
-                id={wordHelpId}
-                spacing="1.5u"
-                alignX="spaceBetween"
-                alignY="start"
-                textSize="xsmall"
-                width="auto"
-                aria-live="polite"
-              >
-                <Text tagName="span" tone="critical" size="inherit">
-                  {wordError}
-                </Text>
-                {store.newWord ? (
-                  <Text
-                    tagName="span"
-                    size="inherit"
-                    flexSize="fixed"
-                    numeric="tabular"
-                    tone={
-                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH ? "critical" : "subtle"
-                    }
-                  >
-                    <FormattedMessage
-                      {...messages.wordLength}
-                      values={{
-                        length: wordLength(store.newWord),
-                        max: SPELLCHECK_MAX_WORD_LENGTH,
-                      }}
-                    />
-                  </Text>
-                ) : null}
-              </Row>
-              {addWordFailure.notice}
-            </form>
+                )
+              }
+            />
           ) : status === "archived" && canWriteDictionaries ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.archivedReadOnly} />
@@ -987,7 +774,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         </section>
 
         <DictionaryProjectsPanel
-          organizationSlug={organizationSlug}
+          links={projectLinks}
           wordCount={dictionary?.wordCount ?? 0}
           removed={removedProject}
           done={projectDone}
@@ -1063,7 +850,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           <DictionaryAddManyDialog
             open={store.dialog === "add-many"}
             onOpenChange={(open) => store.setDialogOpen("add-many", open)}
-            dictionaryId={dictionaryId}
             locale={locale}
             run={importRunner("paste")}
             onDone={(summary) => {
@@ -1090,7 +876,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             }}
             onPartlySaved={() => void invalidateDictionary()}
           />
-          <DictionaryActivitySheet
+          <WorkspaceDictionaryActivitySheet
             open={store.dialog === "activity"}
             onOpenChange={(open) => store.setDialogOpen("activity", open)}
             organizationSlug={organizationSlug}

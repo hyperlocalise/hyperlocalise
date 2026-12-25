@@ -17,7 +17,8 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
   const { experiment: experimentStore } = useHyperlabWorkspace();
+  const done = useDoneMark();
   const [tab, setTab] = useState("variants");
   // One guard for the page's cards: only one can be active at a time.
   const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(experimentStore.isDirty);
@@ -295,9 +297,12 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                       variants={variants}
                     />
                     <Row spacing="1.5u" align="spaceBetween" alignY="center">
-                      <TypographyP weight="medium">
-                        <FormattedMessage {...messages.variantsTitle} />
-                      </TypographyP>
+                      <Row spacing="1u" alignY="center">
+                        <TypographyP weight="medium">
+                          <FormattedMessage {...messages.variantsTitle} />
+                        </TypographyP>
+                        {done.markAt()}
+                      </Row>
                       {canEdit && isAb ? (
                         <AddVariantDialog
                           organizationSlug={organizationSlug}
@@ -305,6 +310,9 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                           variants={variants}
                           isActive={experiment.status === "active"}
                           onRefresh={refresh}
+                          onAdded={(variantId) =>
+                            done.show(intl.formatMessage(doneMarkMessages.added), variantId)
+                          }
                         />
                       ) : null}
                     </Row>
@@ -324,7 +332,9 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                           canEdit={canEdit}
                           isAb={isAb}
                           hasSiblings={variants.length > 1}
+                          isNew={done.labelAt(variant.id) !== null}
                           onRefresh={refresh}
+                          onDeleted={() => done.show(intl.formatMessage(doneMarkMessages.removed))}
                         />
                       ))
                     )}
@@ -398,6 +408,7 @@ const AddVariantDialog = observer(function AddVariantDialog({
   variants,
   isActive,
   onRefresh,
+  onAdded,
 }: {
   organizationSlug: string;
   experimentId: string;
@@ -405,6 +416,8 @@ const AddVariantDialog = observer(function AddVariantDialog({
   /** Visitors must not reach a version before it has something to show them. */
   isActive: boolean;
   onRefresh: () => Promise<void>;
+  /** Runs once the page has the new version. */
+  onAdded: (variantId: string) => void;
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
@@ -430,12 +443,12 @@ const AddVariantDialog = observer(function AddVariantDialog({
               }),
         },
       });
-      return readHyperlabJson(response, "");
+      return readHyperlabJson<{ variant: HyperlabVariant }>(response, "");
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.createSuccess));
+    onSuccess: async ({ variant }) => {
       uiStore.resetAddVariantDialog();
       await onRefresh();
+      onAdded(variant.id);
     },
     onError: (error) => failure.show(experimentMessages.addVersionFailed, error),
   });

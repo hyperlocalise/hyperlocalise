@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Row } from "@/components/ui/layout/row";
 
 import type { TermDraft } from "../store/glossary-concept-detail-store";
-import { glossarySettingsTabMessages as messages } from "./glossary-settings-tab.messages";
+import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 
 type TermMatching = Pick<TermDraft, "caseSensitive" | "includeWordForms">;
 

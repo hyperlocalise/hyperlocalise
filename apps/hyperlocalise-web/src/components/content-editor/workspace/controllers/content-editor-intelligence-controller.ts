@@ -23,7 +23,7 @@ import type {
   ContentEditorVisualContextVideoLoader,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ApiResponseError } from "@/lib/api-error";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {

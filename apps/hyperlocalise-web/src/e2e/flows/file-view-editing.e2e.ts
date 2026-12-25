@@ -21,12 +21,13 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { officeFilesMessages } from "../../packages/content-editor/editing-office-files/office-files.messages";
+import { pdfFileViewerMessages } from "../../packages/content-editor/showing-files/pdf-file-viewer.messages";
 import {
   officeFieldText,
   officeTargetFromFieldText,
-} from "@/components/content-editor/file-view/content-editor-office-segment-fields";
+} from "@/packages/content-editor/editing-office-files/office-segment-fields";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages as workspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -113,7 +114,7 @@ const field = (page: Page, sourceText: string) =>
 const saveFields = (page: Page, count: number) =>
   page
     .getByRole("button", {
-      name: uiText(fileViewMessages.officeSaveDrafts, { count }),
+      name: uiText(officeFilesMessages.officeSaveDrafts, { count }),
       exact: true,
     })
     .click(UI);
@@ -121,7 +122,7 @@ const saveFields = (page: Page, count: number) =>
 const saysNotSaved = (page: Page, count: number) =>
   page
     .getByRole("alert")
-    .filter({ hasText: uiText(fileViewMessages.officeSaveDraftsFailed, { count }) })
+    .filter({ hasText: uiText(officeFilesMessages.officeSaveDraftsFailed, { count }) })
     .waitFor({ state: "visible", ...UI });
 
 const isMarked = async (page: Page, sourceText: string) =>
@@ -541,7 +542,7 @@ describe("editing Office files in File view", () => {
       await expectTranslations(uploaded, { [WELCOME]: draft(WELCOME_FR) });
       await page
         .getByRole("button", {
-          name: uiText(fileViewMessages.officeSaveDrafts, { count: 0 }),
+          name: uiText(officeFilesMessages.officeSaveDrafts, { count: 0 }),
           exact: true,
         })
         .waitFor({ state: "visible", ...UI });
@@ -811,7 +812,7 @@ describe("editing PDF files in File view", () => {
       // The server gives the reason; the message is the editor's own when it gives none.
       await page
         .getByText("The target text uses a script this PDF export does not support.")
-        .or(page.getByText(uiText(fileViewMessages.pdfScriptUnsupported)))
+        .or(page.getByText(uiText(pdfFileViewerMessages.pdfScriptUnsupported)))
         .first()
         .waitFor({ state: "visible", ...UI });
     },

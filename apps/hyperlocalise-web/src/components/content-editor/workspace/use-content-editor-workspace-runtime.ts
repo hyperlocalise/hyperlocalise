@@ -12,14 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,
   ContentEditorWorkspaceEditing,
@@ -31,7 +31,7 @@ import type {
 import type {
   ContentEditorSegment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";

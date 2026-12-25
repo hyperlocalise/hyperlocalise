@@ -41,6 +41,7 @@ export const ROUTES = {
   "weblate.harbour-e2e.test": "http://string-tms-mock:4401",
   "app.tolgee.io": "http://string-tms-mock:4402",
   "rest.api.transifex.com": "http://string-tms-mock:4403",
+  "pontoon.mozilla.org": "http://string-tms-mock:4404",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.

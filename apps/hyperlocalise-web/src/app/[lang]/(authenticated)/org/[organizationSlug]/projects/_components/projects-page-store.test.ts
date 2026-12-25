@@ -49,6 +49,18 @@ describe("ProjectsPageStore", () => {
     expect(store.nativeVisibleCount).toBe(PROJECTS_PAGE_SIZE);
   });
 
+  it("knows when a search or a filter hides a project", () => {
+    const store = new ProjectsPageStore("acme");
+    const projects = [createRow("project_docs", "Product Docs")];
+    expect(store.showsNativeProject("project_docs", projects)).toBe(true);
+
+    store.setSearchQuery("marketing");
+    expect(store.showsNativeProject("project_docs", projects)).toBe(false);
+    store.setSearchQuery("");
+    store.setSourceFilter("tms");
+    expect(store.showsNativeProject("project_docs", projects)).toBe(false);
+  });
+
   it("tracks create, edit, and delete dialog chrome", () => {
     const store = new ProjectsPageStore("acme");
     const project = createRow("project_alpha", "Marketing Site");

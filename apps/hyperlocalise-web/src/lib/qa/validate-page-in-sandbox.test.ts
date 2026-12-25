@@ -22,7 +22,7 @@ vi.mock("@/lib/agent-runtime/workspaces/vercel-sandbox-runtime", () => ({
   disposeWorkspace,
 }));
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import {
   QaCliUnavailableError,
   qaScanSandboxName,

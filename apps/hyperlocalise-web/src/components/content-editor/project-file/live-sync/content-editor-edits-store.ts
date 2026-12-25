@@ -15,7 +15,7 @@ import { makeAutoObservable, observableRef } from "mobx";
 import type { EditsState } from "@/lib/harmonia/harmonia-client";
 import type { RejectedEdit } from "@/lib/harmonia/replica";
 
-import { ContentEditorConflictsStore } from "./content-editor-conflicts-store";
+import { ContentEditorConflictsStore } from "@/packages/content-editor/working-together/conflicts-store";
 
 /** The person's edits on their way to the server, in every file. Live sync writes it. */
 export class ContentEditorEditsStore {

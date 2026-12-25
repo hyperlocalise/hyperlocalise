@@ -75,6 +75,8 @@ export type ViewToolbarExtension = {
   onEditView?: (viewId: string) => void;
   /** Saves the current state in one of this extension's views that is `changed`. */
   onUpdateView?: (viewId: string) => void;
+  /** Says that one of this extension's saved views was just updated or deleted. */
+  viewResult?: () => ReactNode;
   /** Loads this extension's saved views again. Null unless they didn't load. */
   viewsRetry?: () => (() => void) | null;
   /** Customize view: renames one of this extension's saved views. */
@@ -218,6 +220,14 @@ export class ViewToolbarStore {
 
   updateView(viewId: string) {
     this.viewOwner(viewId)?.onUpdateView?.(viewId);
+  }
+
+  get savedViewResult(): ReactNode {
+    for (const extension of this.extensions) {
+      const result = extension.viewResult?.();
+      if (result) return result;
+    }
+    return null;
   }
 
   get viewsFailedToLoad(): boolean {

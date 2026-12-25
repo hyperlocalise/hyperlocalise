@@ -18,7 +18,7 @@ import type {
 import type {
   ContentEditorQueueTargetStatus,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorQueueFilter = ProjectFileContentEditorQueueFilter | "skipped" | "unsaved";
 export type ContentEditorQueueSort = ProjectFileContentEditorQueueSort;

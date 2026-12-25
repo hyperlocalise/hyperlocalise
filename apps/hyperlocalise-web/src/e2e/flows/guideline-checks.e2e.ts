@@ -21,10 +21,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
@@ -334,7 +334,7 @@ describe("Guideline checks", () => {
       ]);
       // The page says that guideline findings are missing.
       await page
-        .getByText(uiText(qaMessages.guidelineCheckHalted), { exact: true })
+        .getByText(uiText(qaScanMessages.guidelineCheckHalted), { exact: true })
         .waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,

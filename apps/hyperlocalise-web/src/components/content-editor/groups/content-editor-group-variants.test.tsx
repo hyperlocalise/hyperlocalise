@@ -19,7 +19,7 @@ import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { contentEditorIntelligenceFixture } from "../shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorGroupingProvider } from "./content-editor-grouping-context";

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { AUTOMATION_SHORTCUT_KEYS } from "../automation-shortcut-keys";
+import { AUTOMATION_SHORTCUT_KEYS } from "@/packages/automations/editing-automations/automation-shortcut-keys";
 import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 

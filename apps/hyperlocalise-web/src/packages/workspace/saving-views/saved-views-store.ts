@@ -39,6 +39,8 @@ export type SavedViewsSource = {
   remove: (viewId: string) => void;
   /** The `useFailureNotice` of the last change. `SavedViewEditor` shows its `notice`. */
   failure?: { notice: ReactNode; clear: () => void };
+  /** What was just updated or deleted, for the toolbar to show beside the views. */
+  result?: ReactNode;
 };
 
 export type SavedViewsInput<TState> = {
@@ -67,6 +69,8 @@ export class SavedViewsStore<TState> {
   saving = false;
   /** Says that a view was not saved or deleted. */
   failure: ReactNode = null;
+  /** Says that a view was updated, or deleted with a way back. */
+  result: ReactNode = null;
   private lastOpenedId: string | null = null;
   private input: SavedViewsInput<TState>;
   private views: readonly SavedView[];
@@ -87,6 +91,7 @@ export class SavedViewsStore<TState> {
         // Its functions are new on every render, and nothing shows them.
         input: false,
         failure: observableRef,
+        result: observableRef,
         views: observableRef,
         state: observableRef,
         before: false,
@@ -106,6 +111,7 @@ export class SavedViewsStore<TState> {
     this.loading = Boolean(input.source.loading);
     this.failedToLoad = Boolean(input.source.retry);
     this.failure = input.source.failure?.notice ?? null;
+    this.result = input.source.result ?? null;
     // The open view, or the changed one, is the last opened. Clearing the filters forgets it.
     if (this.views.length > 0) {
       this.lastOpenedId = this.resolved.selectedViewId ?? this.resolved.changedViewId;

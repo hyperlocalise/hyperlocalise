@@ -95,10 +95,10 @@ export const distributionSettingsDialogMessages = defineMessages({
     id: "hrCSPb610S",
     description: "Heading of the section that shows what apps get now",
   },
-  publishedReleasedAt: {
-    defaultMessage: "Released {date}",
-    id: "XwV0ay9ejI",
-    description: "When the published version of a CDN distribution was released",
+  publishedReleased: {
+    defaultMessage: "Released",
+    id: "a+P46vF6U5",
+    description: "Label of the time when the version that apps get now was released",
   },
   publishedFormat: {
     defaultMessage: "Format",
@@ -138,10 +138,12 @@ export const distributionSettingsDialogMessages = defineMessages({
     description:
       "Warning when the chosen format differs from the published one. {published} and {next} are format names",
   },
-  missingFile: {
-    defaultMessage: "No longer on this branch",
-    id: "5WIe3zC+gZ",
-    description: "Label on a selected file that was deleted from the distribution's branch",
+  missingFiles: {
+    defaultMessage:
+      "{count, plural, one {# file is} other {# files are}} no longer on this branch.",
+    id: "HfvoT4LZCP",
+    description:
+      "Below the source files of a CDN distribution when some were removed from the branch",
   },
   removedFiles: {
     defaultMessage: "Removed: {files}. Apps stop getting these files after the next release.",

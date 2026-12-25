@@ -230,11 +230,11 @@ export async function createLiltForHl(targets: string[]) {
 type TmsString = { key: string; source: string; translations: Record<string, string> };
 
 /**
- * A project at Weblate, Tolgee or Transifex from English into these languages, with these strings and
+ * A project at Weblate, Tolgee, Transifex or Pontoon from English into these languages, with these strings and
  * a token. `transifex-file` is a Transifex resource that comes from a JSON file.
  */
 export async function createStringTmsForHl(
-  tms: "weblate" | "tolgee" | "transifex" | "transifex-file",
+  tms: "weblate" | "tolgee" | "transifex" | "transifex-file" | "pontoon",
   languages: string[],
   strings: TmsString[],
 ) {
@@ -266,6 +266,10 @@ export async function createStringTmsForHl(
     tolgee: { storage: { adapter: "tolgee", config: {} }, env: { TOLGEE_API_KEY: token } },
     transifex,
     "transifex-file": transifex,
+    pontoon: {
+      storage: { adapter: "pontoon", config: { project: id, resource: "app.json" } },
+      env: { PONTOON_API_TOKEN: token },
+    },
   }[tms];
   return {
     ...settings,

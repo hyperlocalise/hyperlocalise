@@ -42,7 +42,10 @@ import {
   automationEditorDisconnectedMswHandlers,
   automationEditorMswHandlers,
 } from "./automation-msw-handlers";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
 function WorkspaceAutomationEditorStory({

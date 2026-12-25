@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -40,19 +40,19 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
   ContentEditorQueueSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
-import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
   loadedSegmentTargetText,
@@ -73,7 +73,7 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {

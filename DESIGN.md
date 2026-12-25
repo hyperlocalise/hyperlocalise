@@ -153,7 +153,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
 
-- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/components/content-editor/message-format/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
+- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/packages/strings/showing-messages/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
   An opening and a closing tag are two chips, so the words between them stay readable. A source text doesn't turn red while someone types their first translation.
   Why: translators must keep these exactly as they are, so they should find them at a glance, and know them again in a TM match, a check or an old version. Red has to mean that something is wrong.
   Not for: blue, which marks glossary terms, or status colors. Tooltips show the text as it is saved.
@@ -189,6 +189,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
   Not for: the file's format when it matters by itself, such as in download options. Write its name there.
+  Lint: `hyperlocalise/file-kind-icon`, which stops a plain file icon beside a file's name.
   Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/files/content-editor-files-sidebar.stories.tsx).
   <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
 
@@ -224,7 +225,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
-  Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
+  Example: [`screenshots-page.tsx`](apps/hyperlocalise-web/src/packages/screenshots/managing-screenshots/screenshots-page.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
 
 - **The whole unicorn appears on an empty screen at five moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**

@@ -13,9 +13,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
-import { DictionariesEmptyState } from "../dictionaries/_components/dictionaries-empty-state";
-import { GlossariesEmptyState } from "../glossaries/_components/glossaries-empty-state";
-import { GlossariesEmptyAction } from "../glossaries/_components/glossaries-table";
+import { DictionariesEmptyState } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-empty-state";
+import { GlossariesEmptyState } from "@/packages/glossaries/browsing-glossaries/glossaries-empty-state";
+import { ConnectProviderButton } from "@/packages/glossaries/browsing-glossaries/connect-provider-button";
 import { GuidelinesEmptyState } from "../knowledge/_components/guidelines-empty-state";
 import { PageShell } from "@/components/ui/page-shell";
 
@@ -33,7 +33,9 @@ export const Glossaries: Story = {
     <PageShell>
       <GlossariesEmptyState
         onCreate={fn()}
-        secondaryAction={<GlossariesEmptyAction organizationSlug="acme" />}
+        secondaryAction={
+          <ConnectProviderButton integrationsLink={<a href="/org/acme/integrations" />} />
+        }
       />
     </PageShell>
   ),

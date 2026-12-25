@@ -66,7 +66,8 @@ import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueMarkdownFieldMessages as markdownFieldMessages } from "./issue-markdown-field.messages";
 import { IssueCommentThread } from "./issue-comment-thread";
 import { IssueDuplicateBanner } from "./issue-duplicate-banner";
-import { buildIssueCatHref, linkKindLabel } from "./issue-detail-utils";
+import { buildIssueCatHref } from "./issue-detail-utils";
+import { linkKindLabel } from "@/packages/queries/tracking-queries/issue-labels";
 import { IssueRelationshipRows } from "./issue-relationship-rows";
 import {
   currentAgentReply,

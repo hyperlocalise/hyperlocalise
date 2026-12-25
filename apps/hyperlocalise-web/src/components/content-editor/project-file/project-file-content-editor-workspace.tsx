@@ -28,13 +28,13 @@ import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { useSyncedLanguage } from "@/lib/harmonia/use-synced-language";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
-import { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import {
   ContentEditorFailures,
   failureReason,
   type ContentEditorFailure,
-} from "@/components/content-editor/failures/content-editor-failures";
+} from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -80,13 +80,13 @@ import { AiFeaturesUpgradeHrefProvider } from "@/lib/billing/ai-features-upgrade
 import {
   ContentEditorSourceReviewContext,
   type ContentEditorSourceReview,
-} from "@/components/content-editor/segment/content-editor-source-review";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+} from "@/packages/strings/describing-strings/source-review";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import {
   ContentEditorSourceTextEditingContext,
   type ContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
 import {
   ContentEditorSavedVersionsContext,
@@ -107,12 +107,12 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
-  applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -148,7 +148,7 @@ import {
 } from "@/components/content-editor/queue/content-editor-find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import type {
   ContentEditorBulkApproveResult,
@@ -161,7 +161,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import {
   canUseGoSvcCat,
   isContentEditorGroupingAvailable,
@@ -211,8 +211,8 @@ import {
   storedFileIdFromAssetSrc,
   type ContentEditorFileSaveOptions,
   type ContentEditorFileSaveResult,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
@@ -227,8 +227,11 @@ import {
 } from "./spellcheck-dictionary-context";
 import { useCatScanFindings } from "./use-cat-scan-findings";
 import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
-import { qaMqmAnnotationBody, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
-import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import {
+  qaMqmAnnotationBody,
+  type QaMqmFormValues,
+} from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,

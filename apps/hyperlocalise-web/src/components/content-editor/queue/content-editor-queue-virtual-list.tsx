@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import { StatusDot } from "@/components/ui/status-dot";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
-import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
+import { ContentEditorPresenceRowAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useRef } from "react";
@@ -27,19 +27,19 @@ import {
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
-} from "@/components/content-editor/segment/content-editor-segment-checkbox";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
+} from "@/packages/content-editor/changing-strings/string-checkbox";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
-import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
+import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { Box } from "@/components/ui/layout/box";
 import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
 

@@ -483,7 +483,7 @@ services:
       timeout: 5s
       retries: 30
 
-  # Stands in for the APIs of Weblate, Tolgee and Transifex, behind mock-gateway.
+  # Stands in for the APIs of Weblate, Tolgee, Transifex and Pontoon, behind mock-gateway.
   # docker/string-tms-mock-e2e/server.mjs keeps each project's strings in memory. Tests load and read
   # them on the published control port.
   string-tms-mock:
@@ -1031,6 +1031,7 @@ services:
           - weblate.harbour-e2e.test
           - app.tolgee.io
           - rest.api.transifex.com
+          - pontoon.mozilla.org
           - slack.com
           - api.github.com
           - github.com
@@ -1083,10 +1084,10 @@ services:
       - workers:/out
       - mock-gateway-ca:/mock-gateway-ca:ro
 
-  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.sh creates the bucket, queues, secrets
+  # Local AWS: https://floci.io. docker/floci-e2e/setup-aws.py creates the bucket, queues, secrets
   # and functions at every start, and state is kept in memory.
   floci:
-    # Official image. The -compat variant includes the AWS CLI, which setup-aws.sh needs.
+    # Official image. The -compat variant includes boto3, which setup-aws.py needs.
     image: floci/floci:2.7.0-compat
     # For WORKOS_COOKIE_PASSWORD, which signs the calls of the file translation pipeline to go-svc.
     env_file: *e2e-env-file
@@ -1122,7 +1123,7 @@ services:
       E2E_BLOB_READ_WRITE_TOKEN: *blob-token
       E2E_GO_SVC_URL: http://go-svc:8080
     volumes:
-      - ./docker/floci-e2e/setup-aws.sh:/etc/floci/init/ready.d/setup-aws.sh:ro
+      - ./docker/floci-e2e/setup-aws.py:/etc/floci/init/ready.d/setup-aws.py:ro
       - workers:/opt/workers:ro
       # Functions run in their own containers. This gives Floci, and anyone who can call it, full
       # control of Docker on this machine, so its port stays on loopback.
@@ -1140,7 +1141,7 @@ services:
           # front of .localhost for a bucket.
           - s3.localhost
     healthcheck:
-      # The image's own check passes after 5 seconds even when setup-aws.sh is still running.
+      # The image's own check passes after 5 seconds even when setup-aws.py is still running.
       test: ["CMD-SHELL", "curl -fsS http://localhost:4566/_floci/init | grep -q '\"ready\":true'"]
       interval: 2s
       timeout: 5s
@@ -1323,6 +1324,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+      start_interval: 1s
 
 networks:
   default:

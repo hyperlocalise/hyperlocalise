@@ -12,13 +12,16 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, within } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
 import {
   hyperlabAbExperiment,
+  hyperlabAssignmentsFixture,
+  hyperlabCheckoutAssignment,
   hyperlabOrganizationSlug,
   hyperlabToggleExperiment,
 } from "./hyperlab.fixture";
+import type { HyperlabAssignment } from "./hyperlab-api";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 
@@ -90,6 +93,69 @@ export const Toggle: Story = {
     await expect(canvas.queryByText("How traffic is split")).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add version" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  },
+};
+
+/** Keeps the flags of the versions, so that a change is still there after the page reads them again. */
+function savingHandlers() {
+  let assignments = [...hyperlabAssignmentsFixture];
+  const base = "*/v1/orgs/:organizationSlug/hyperlab/assignments";
+  return [
+    http.get(base, () => HttpResponse.json({ assignments })),
+    http.post(base, async ({ request }) => {
+      const body = (await request.json()) as Partial<HyperlabAssignment>;
+      const assignment = {
+        ...hyperlabCheckoutAssignment,
+        ...body,
+        id: `new-${assignments.length}`,
+      };
+      assignments = [...assignments, assignment];
+      return HttpResponse.json({ assignment }, { status: 201 });
+    }),
+    http.put(`${base}/:assignmentId`, async ({ params, request }) => {
+      const change = (await request.json()) as Partial<HyperlabAssignment>;
+      assignments = assignments.map((item) =>
+        item.id === params.assignmentId ? { ...item, ...change } : item,
+      );
+      return HttpResponse.json({ assignment: assignments[0] });
+    }),
+    http.delete(`${base}/:assignmentId`, ({ params }) => {
+      assignments = assignments.filter((item) => item.id !== params.assignmentId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    ...hyperlabPopulatedMswHandlers,
+  ];
+}
+
+/** The row of the flag says that its switch was saved. */
+export const FlagChangeSaved: Story = {
+  parameters: { ...AbTest.parameters, msw: { handlers: savingHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("switch"))[0]!);
+    const saved = await canvas.findByText("Saved");
+    await waitFor(() => expect(saved).toBeVisible());
+  },
+};
+
+/** A removed flag keeps its place, with the way back. */
+export const FlagRemoved: Story = {
+  parameters: { ...AbTest.parameters, msw: { handlers: savingHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Remove" }))[0]!);
+    const removed = await canvas.findByText("Removed");
+    await waitFor(() => expect(removed).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Undo" })).toBeEnabled();
+  },
+};
+
+/** Undo brings the flag back with its value. */
+export const FlagBroughtBack: Story = {
+  parameters: { ...AbTest.parameters, msw: { handlers: savingHandlers() } },
+  play: async (context) => {
+    await FlagRemoved.play?.(context);
+    await context.userEvent.click(context.canvas.getByRole("button", { name: "Undo" }));
+    await expect(await context.canvas.findByText("Restored")).toBeInTheDocument();
+    await expect((await context.canvas.findAllByRole("switch"))[0]).toBeChecked();
   },
 };
 

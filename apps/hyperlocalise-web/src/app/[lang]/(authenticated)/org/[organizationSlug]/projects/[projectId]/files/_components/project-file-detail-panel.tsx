@@ -43,7 +43,7 @@ import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
-import { formatBytes } from "./project-files-shared";
+import { formatBytes } from "@/packages/files/browsing-files/file-size-label";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";

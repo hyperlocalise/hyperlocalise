@@ -14,22 +14,25 @@
  */
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
+import {
+  ArchiveIcon,
+  ArrowCounterClockwiseIcon,
+  CalendarBlankIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  StopCircleIcon,
+  TrashIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
 
 import {
   hyperlabQueryKeys,
@@ -49,31 +52,41 @@ import { HyperlabIssues, issuesFromError } from "./hyperlab-issues";
 
 const ACTIONS: Record<
   LifecycleAction,
-  { button: MessageDescriptor; title: MessageDescriptor; body: MessageDescriptor }
+  { button: MessageDescriptor; icon: Icon; title: MessageDescriptor; body: MessageDescriptor }
 > = {
   activate: {
     button: messages.start,
+    icon: PlayIcon,
     title: messages.activateTitle,
     body: messages.activateBodyNow,
   },
   return_to_draft: {
     button: messages.actionReturnToDraft,
+    icon: PencilSimpleIcon,
     title: messages.returnToDraftTitle,
     body: messages.returnToDraftBody,
   },
-  end: { button: messages.actionEnd, title: messages.endTitle, body: messages.endBody },
+  end: {
+    button: messages.actionEnd,
+    icon: StopCircleIcon,
+    title: messages.endTitle,
+    body: messages.endBody,
+  },
   archive: {
     button: messages.actionArchive,
+    icon: ArchiveIcon,
     title: messages.archiveTitle,
     body: messages.archiveBody,
   },
   restore: {
     button: messages.actionRestore,
+    icon: ArrowCounterClockwiseIcon,
     title: messages.restoreTitle,
     body: messages.restoreBody,
   },
   delete: {
     button: sharedMessages.delete,
+    icon: TrashIcon,
     title: sharedMessages.deleteExperimentTitle,
     body: sharedMessages.deleteExperimentBody,
   },
@@ -81,6 +94,10 @@ const ACTIONS: Record<
 
 const PRIMARY_ACTIONS: readonly LifecycleAction[] = ["activate", "restore"];
 const DESTRUCTIVE_ACTIONS: readonly LifecycleAction[] = ["end", "delete"];
+
+function ActionIcon({ icon: Icon }: { icon: Icon }) {
+  return <Icon data-icon="inline-start" />;
+}
 
 export function HyperlabLifecycleActions({
   organizationSlug,
@@ -103,6 +120,7 @@ export function HyperlabLifecycleActions({
   const intl = useIntl();
   const client = useHyperlabClient();
   const queryClient = useQueryClient();
+  const done = useDoneMark();
   const [open, setOpen] = useState(false);
   // Kept while the dialog closes, so its text does not change on the way out.
   const [action, setAction] = useState<LifecycleAction>("activate");
@@ -133,16 +151,21 @@ export function HyperlabLifecycleActions({
         queryKey: hyperlabQueryKeys.experiments(organizationSlug),
       });
       if (next === "delete") {
+        // The experiment's page is about to close.
         toast.success(intl.formatMessage(sharedMessages.deleteSuccess));
         onDeleted();
         return;
       }
-      toast.success(
+      await onChanged();
+      done.show(
         intl.formatMessage(
-          next === "activate" ? messages.experimentOn : sharedMessages.saveSuccess,
+          next === "archive"
+            ? doneMarkMessages.archived
+            : next === "restore"
+              ? doneMarkMessages.restored
+              : doneMarkMessages.updated,
         ),
       );
-      await onChanged();
     },
   });
 
@@ -159,11 +182,14 @@ export function HyperlabLifecycleActions({
     });
   const buttonMessage = (item: LifecycleAction) =>
     item === "activate" && startsLater ? messages.schedule : ACTIONS[item].button;
+  const buttonIcon = (item: LifecycleAction) =>
+    item === "activate" && startsLater ? CalendarBlankIcon : ACTIONS[item].icon;
   const body =
     action === "activate" && startsLater ? messages.activateBodyLater : ACTIONS[action].body;
 
   return (
     <>
+      {done.markAt()}
       {LIFECYCLE_ACTIONS[experimentState(experiment)].map((item) => (
         <Button
           key={item}
@@ -186,6 +212,7 @@ export function HyperlabLifecycleActions({
             setOpen(true);
           }}
         >
+          <ActionIcon icon={buttonIcon(item)} />
           <FormattedMessage {...buttonMessage(item)} />
         </Button>
       ))}
@@ -218,59 +245,44 @@ export function HyperlabLifecycleActions({
         }
         onConfirm={() => change.mutate("delete")}
       />
-      <AlertDialog
+      <ConfirmDialog
         open={open && action !== "delete"}
-        onOpenChange={(next) => {
-          if (!change.isPending) {
-            setOpen(next);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...ACTIONS[action].title} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...body}
-                values={{
-                  name: experiment.name,
-                  start: formatMoment(experiment.startAt),
-                  end: formatMoment(experiment.endAt),
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <HyperlabIssues organizationSlug={organizationSlug} issues={issues} />
-          {hasUnsavedChanges ? (
-            <TypographyP size="small" tone="critical">
-              <FormattedMessage {...messages.unsavedDiscarded} />
-            </TypographyP>
-          ) : null}
-          {change.isError && refused.length === 0 ? (
+        onOpenChange={setOpen}
+        title={<FormattedMessage {...ACTIONS[action].title} />}
+        description={
+          <FormattedMessage
+            {...body}
+            values={{
+              name: experiment.name,
+              start: formatMoment(experiment.startAt),
+              end: formatMoment(experiment.endAt),
+            }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...sharedMessages.cancel} />}
+        confirmLabel={<FormattedMessage {...buttonMessage(action)} />}
+        icon={buttonIcon(action)}
+        destructive={DESTRUCTIVE_ACTIONS.includes(action)}
+        pending={change.isPending}
+        confirmDisabled={isBlocked}
+        warning={
+          hasUnsavedChanges ? <FormattedMessage {...messages.unsavedDiscarded} /> : undefined
+        }
+        failure={
+          change.isError && refused.length === 0 ? (
             <FailureNotice
               title={intl.formatMessage(messages.lifecycleFailed)}
               reason={change.error.message}
               onDismiss={() => change.reset()}
             />
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={change.isPending}>
-              <FormattedMessage {...sharedMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant={DESTRUCTIVE_ACTIONS.includes(action) ? "destructive" : "default"}
-              onClick={() => change.mutate(action)}
-              pending={change.isPending}
-              disabled={isBlocked}
-            >
-              <FormattedMessage {...buttonMessage(action)} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          ) : null
+        }
+        onConfirm={() => change.mutate(action)}
+      >
+        {issues.length > 0 ? (
+          <HyperlabIssues organizationSlug={organizationSlug} issues={issues} />
+        ) : null}
+      </ConfirmDialog>
     </>
   );
 }

@@ -33,19 +33,19 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ContentEditorVisualContextVideoLoader } from "@/components/content-editor/shared/dependencies";
 import { cn } from "@/lib/primitives/cn";
 import { isErr } from "@/lib/primitives/result/results";
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
 import type {
   ProjectCaptureVideo,
   ProjectCaptureVideoCue,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 import {
-  formatVideoTime,
   listVideoCaptures,
   videoCaptionLines,
   videoCuesAt,
   type VideoCaptionMode,
 } from "@/lib/visual-context/video-captions";
+import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
 
 import { contentEditorVideoPreviewMessages as messages } from "./content-editor-video-preview.messages";
 

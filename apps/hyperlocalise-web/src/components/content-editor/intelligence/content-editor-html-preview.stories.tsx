@@ -17,7 +17,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { Textarea } from "@/components/ui/textarea";
 import type { ContentEditorVisualContextPreviewLoader } from "@/components/content-editor/shared/dependencies";
 import { err, ok } from "@/lib/primitives/result/results";
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import {
   htmlPreviewFileType,
   type HtmlPreviewBundle,

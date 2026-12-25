@@ -20,7 +20,7 @@ import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organ
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
-vi.mock("../files/_components/project-files-tree", () => ({
+vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ProjectFilesTree: ({
     files,
     onSelectFile,

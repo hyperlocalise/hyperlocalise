@@ -56,7 +56,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
-import { TaskReport } from "@/components/reports/task-report";
+import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -91,14 +91,14 @@ import {
   type JobPanelField,
 } from "@/packages/jobs/completing-jobs/job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
-import { JobDetailEditableTitle } from "./job-detail-editable-title";
-import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
+import { JobDetailEditableTitle } from "@/packages/jobs/editing-jobs/job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import {
   getInputPayloadMetadataDescription,
   jobDetailTaskLayoutFromRecord,
   shortJobTitle,
 } from "./job-detail-layout-helpers";
-import { JobDetailTaskView } from "./job-detail-task-view";
+import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import {
   CancelJobDialog,
@@ -112,10 +112,10 @@ import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-st
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
-import { JobComesAfterField } from "./job-comes-after-field";
-import { jobComesAfterFieldMessages } from "./job-comes-after-field.messages";
+import { WorkspaceJobComesAfterField } from "./workspace-job-comes-after-field";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
 import { JobFilesSection } from "./job-files-section";
-import { JobUrgentField } from "./job-urgent-field";
+import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
 import { NativeJobDueDateField } from "./native-job-due-date-field";
 import {
   isNativeFileTranslationJob,
@@ -132,7 +132,7 @@ import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobReferenceFiles } from "./job-reference-files";
-import { JobOpenQueriesNotice } from "./job-open-queries-notice";
+import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
 import { workspaceJobLink } from "./workspace-job-link";
 import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
@@ -826,7 +826,7 @@ export function NativeJobDetailContent({
             icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
-              <JobComesAfterField
+              <WorkspaceJobComesAfterField
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 afterJobId={job.afterJobId ?? null}
@@ -935,7 +935,7 @@ export function NativeJobDetailContent({
       : canMarkUrgent
         ? {
             control: (
-              <JobUrgentField
+              <WorkspaceJobUrgentField
                 organizationSlug={organizationSlug}
                 jobId={jobId}
                 urgent={job.urgent ?? false}
@@ -1172,8 +1172,6 @@ export function NativeJobDetailContent({
     <>
       <JobDetailTaskView
         jobId={jobId}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
         headerDone={done.markAt("header")}
         headerNotice={retryInNotice ? null : failure.notice}
         title={
@@ -1272,7 +1270,7 @@ export function NativeJobDetailContent({
         renderReportSection={
           job && !isProviderBackedJob(job) && !taskOwnerOnly
             ? () => (
-                <TaskReport
+                <WorkspaceTaskReport
                   organizationSlug={organizationSlug}
                   jobId={jobId}
                   defaultStep={job.kind === "proofread" ? "review" : "translation"}
@@ -1287,7 +1285,7 @@ export function NativeJobDetailContent({
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
-                    <JobOpenQueriesNotice
+                    <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       targetLocales={openQueryLocales}

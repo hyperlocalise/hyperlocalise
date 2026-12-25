@@ -59,11 +59,14 @@ export function GuidelineProjectDocumentPicker({
   organizationSlug,
   projectId,
   placement = "footer",
+  onAssigned,
 }: {
   organizationSlug: string;
   projectId: string;
   /** `inline` sits under the empty state; `footer` follows a non-empty list. */
   placement?: "footer" | "inline";
+  /** Once the list has the guideline. */
+  onAssigned: (documentId: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -106,14 +109,17 @@ export function GuidelineProjectDocumentPicker({
     onMutate: failure.clear,
     mutationFn: (documentId: string) =>
       client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId),
-    onSuccess: () => {
+    onSuccess: async (_data, documentId) => {
       setSelected("");
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+        }),
+      ]);
+      onAssigned(documentId);
     },
     onError: (error) =>
       failure.show(intl.formatMessage(messages.assignFailed), goSvcErrorMessage(error, "")),

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { MemorySuggestions } from "@/lib/go-svc/go-svc-memory-api";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";

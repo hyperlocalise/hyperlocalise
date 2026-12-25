@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import {
   ArrowSquareOutIcon,
   CopyIcon,
@@ -121,8 +122,9 @@ function ProjectRow({
   onCopyProject,
   onSaveAsTemplate,
   onOpenProject,
-  highlighted = false,
-  onHighlightEnd,
+  mark,
+  removed = false,
+  isNew = false,
 }: {
   project: ProjectListRow;
   organizationSlug: string;
@@ -133,8 +135,11 @@ function ProjectRow({
   onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onOpenProject?: (projectId: string) => void;
-  highlighted?: boolean;
-  onHighlightEnd?: () => void;
+  /** What just happened to the project, in place of its description. */
+  mark?: ReactNode;
+  /** The project is gone, and its row is about to go. */
+  removed?: boolean;
+  isNew?: boolean;
 }) {
   const intl = useIntl();
   const providerName =
@@ -153,30 +158,32 @@ function ProjectRow({
   const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 
   return (
-    <TableRow
-      flash={highlighted}
-      onAnimationEnd={(event) => {
-        // Tooltip and menu animations bubble here through their portals.
-        if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
-      }}
-    >
+    <TableRow flash={isNew}>
       <TableRowHeader weight="regular">
         <Row spacing="1u" alignY="center" width="auto" minWidth="0">
           <ProjectAvatar project={project} />
           <Box minWidth="0">
-            <OrgNavLink
-              href={projectHref}
-              prefetch
-              onClick={() => onOpenProject?.(project.id)}
-              className="block truncate text-sm font-medium text-foreground hover:underline"
-            >
-              {project.name}
-            </OrgNavLink>
-            <Box maxWidth="form" paddingTop="0.25u">
-              <Text size="xsmall" tone="subtle" lineClamp={1}>
-                {project.descriptionValue ||
-                  intl.formatMessage(projectsTableMessages.noDescriptionYet)}
+            {removed ? (
+              <Text size="small" weight="medium" tone="content" lineClamp={1}>
+                {project.name}
               </Text>
+            ) : (
+              <OrgNavLink
+                href={projectHref}
+                prefetch
+                onClick={() => onOpenProject?.(project.id)}
+                className="block truncate text-sm font-medium text-foreground hover:underline"
+              >
+                {project.name}
+              </OrgNavLink>
+            )}
+            <Box maxWidth="form" paddingTop="0.25u">
+              {mark ?? (
+                <Text size="xsmall" tone="subtle" lineClamp={1}>
+                  {project.descriptionValue ||
+                    intl.formatMessage(projectsTableMessages.noDescriptionYet)}
+                </Text>
+              )}
             </Box>
           </Box>
           {!project.isActive ? (
@@ -253,7 +260,7 @@ function ProjectRow({
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {isNativeProject && onEditProject && onDeleteProject ? (
+          {isNativeProject && !removed && onEditProject && onDeleteProject ? (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -368,8 +375,9 @@ export function ProjectsTable({
   onSaveAsTemplate,
   onCreateProject,
   onOpenProject,
-  highlightedProjectId = null,
-  onHighlightEnd,
+  markAt,
+  isRemoved,
+  isNew,
 }: {
   projects: ProjectListRow[];
   projectsQuery: UseQueryResult<ProjectListRow[], Error>;
@@ -390,9 +398,11 @@ export function ProjectsTable({
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onCreateProject?: () => void;
   onOpenProject?: (projectId: string) => void;
-  /** Row to flash once, such as a project just created. */
-  highlightedProjectId?: string | null;
-  onHighlightEnd?: () => void;
+  /** What just happened to a project, from `useDoneMark` or `useRemovedRow`. */
+  markAt?: (projectId: string) => ReactNode;
+  isRemoved?: (projectId: string) => boolean;
+  /** Tints the row. */
+  isNew?: (projectId: string) => boolean;
 }) {
   const intl = useIntl();
 
@@ -489,8 +499,9 @@ export function ProjectsTable({
               onCopyProject={onCopyProject}
               onSaveAsTemplate={onSaveAsTemplate}
               onOpenProject={onOpenProject}
-              highlighted={project.id === highlightedProjectId}
-              onHighlightEnd={onHighlightEnd}
+              mark={markAt?.(project.id)}
+              removed={isRemoved?.(project.id)}
+              isNew={isNew?.(project.id)}
             />
           ))
         : null}

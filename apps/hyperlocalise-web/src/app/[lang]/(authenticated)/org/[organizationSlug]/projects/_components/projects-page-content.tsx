@@ -14,7 +14,9 @@
  */
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { PlusIcon } from "@phosphor-icons/react";
@@ -30,6 +32,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
@@ -60,6 +63,7 @@ import { projectsPageContentMessages } from "./projects-page-content.messages";
 import { ProjectsPageStore, type ProjectSourceFilter } from "./projects-page-store";
 
 const EMPTY_PROJECTS: ProjectListRow[] = [];
+const projectKey = (project: ProjectListRow) => project.id;
 
 function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
   return (
@@ -173,6 +177,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     select: (projects) => projects.map((project) => mapProjectToListRow(project, intl)),
   });
   const projectFailure = useFailureNotice();
+  const done = useDoneMark();
+  const refreshProjects = () =>
+    queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
   const createProject = useMutation({
     onMutate: projectFailure.clear,
     mutationFn: async (values: ProjectFormValues) => {
@@ -196,9 +203,16 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       }
     },
     onSuccess: async (body, values) => {
-      pageStore.markProjectCreated(body.project.id);
-      void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
       pageStore.closeProjectDialog(false);
+      await refreshProjects();
+      const rows = queryClient.getQueryData<ProjectListRow[]>(
+        nativeProjectsQueryKey(organizationSlug),
+      );
+      if (pageStore.showsNativeProject(body.project.id, rows ?? [])) {
+        done.show(intl.formatMessage(doneMarkMessages.created), body.project.id);
+        return;
+      }
+      // A search or a filter hides the new row, so nothing on the page would say it.
       toast.success(
         intl.formatMessage(
           values.copyFromProjectId
@@ -233,22 +247,13 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
           fromProjectId: projectId,
         });
       } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(projectsPageContentMessages.saveTemplateFailed),
-          ),
-          { cause: error },
-        );
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
-    onSuccess: () => {
+    onSuccess: (_data, { projectId }) => {
       void queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
       pageStore.setTemplateSourceProject(null);
-      toast.success(intl.formatMessage(projectsPageContentMessages.templateSaved));
-    },
-    onError: (error) => {
-      toast.error(error.message);
+      done.show(intl.formatMessage(projectsPageContentMessages.templateSaved), projectId);
     },
   });
   const updateProject = useMutation({
@@ -275,10 +280,10 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         );
       }
     },
-    onSuccess: async () => {
-      void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
+    onSuccess: async (_data, { projectId }) => {
       pageStore.closeProjectDialog(false);
-      toast.success(intl.formatMessage(projectsPageContentMessages.projectUpdated));
+      await refreshProjects();
+      done.show(intl.formatMessage(doneMarkMessages.saved), projectId);
     },
     onError: (error) => {
       projectFailure.show(
@@ -301,10 +306,11 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         );
       }
     },
-    onSuccess: async () => {
-      void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
+    onSuccess: async (_data, { projectId }) => {
+      const project = nativeProjects.find((row) => row.id === projectId);
+      if (project) removed.remove(project, intl.formatMessage(doneMarkMessages.deleted));
       pageStore.setDeleteProject(null);
-      toast.success(intl.formatMessage(projectsPageContentMessages.projectDeleted));
+      await refreshProjects();
     },
   });
 
@@ -318,6 +324,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   const filteredTmsProjects = pageStore.filterProjects(tmsProjects);
   const visibleNativeProjects = filteredNativeProjects.slice(0, pageStore.nativeVisibleCount);
   const visibleTmsProjects = filteredTmsProjects.slice(0, pageStore.tmsVisibleCount);
+  const removed = useRemovedRow(visibleNativeProjects, projectKey, pageStore.searchQuery);
   const hasMoreNativeProjects = visibleNativeProjects.length < filteredNativeProjects.length;
   const hasMoreTmsProjects = visibleTmsProjects.length < filteredTmsProjects.length;
 
@@ -365,7 +372,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     ],
   );
 
-  const hasAnyProjects = nativeProjects.length > 0 || tmsProjects.length > 0;
+  const hasAnyProjects = removed.hasRemoved || nativeProjects.length > 0 || tmsProjects.length > 0;
   const isTmsProjectsLoading = tmsProjectsQuery.isLoading || tmsProjectsQuery.isFetching;
   const showTmsSection =
     (hasTmsConnection || isTmsProjectsLoading) &&
@@ -437,7 +444,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       groupLabel={intl.formatMessage(projectsPageContentMessages.filterHyperlocalise)}
       totalCount={filteredNativeProjects.length}
       suppressEmpty={Boolean(pageStore.searchQuery.trim())}
-      projects={visibleNativeProjects}
+      projects={removed.rows}
       projectsQuery={nativeProjectsQuery}
       isSavingProject={isSavingProject}
       isDeletingProject={deleteProjectMutation.isPending}
@@ -459,8 +466,11 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         canManageTemplates ? (project) => pageStore.setTemplateSourceProject(project) : undefined
       }
       onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
-      highlightedProjectId={pageStore.createdProjectId}
-      onHighlightEnd={() => pageStore.clearCreatedProject()}
+      markAt={(projectId) => removed.markAt(projectId) ?? done.markAt(projectId)}
+      isRemoved={(projectId) => removed.markAt(projectId) !== null}
+      isNew={(projectId) =>
+        done.labelAt(projectId) === intl.formatMessage(doneMarkMessages.created)
+      }
       onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
     />
   ) : null;
@@ -666,8 +676,17 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       <SaveAsTemplateDialog
         project={pageStore.templateSourceProject}
         isSaving={saveAsTemplate.isPending}
+        failure={
+          saveAsTemplate.error ? (
+            <FailureNotice
+              title={intl.formatMessage(projectsPageContentMessages.saveTemplateFailed)}
+              reason={saveAsTemplate.error.message}
+            />
+          ) : null
+        }
         onOpenChange={(open) => {
           if (!open) {
+            saveAsTemplate.reset();
             pageStore.setTemplateSourceProject(null);
           }
         }}

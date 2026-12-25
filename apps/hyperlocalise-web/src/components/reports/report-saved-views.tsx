@@ -17,7 +17,10 @@ import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-ed
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import { reportViewFormat } from "./report-view-format";
-import type { ReportsTab, ReportsUrlState } from "./reports-url-state";
+import type {
+  ReportsTab,
+  ReportsUrlState,
+} from "@/packages/reports/filtering-reports/reports-url-state";
 
 /** The person's saved views of every report, above the open report's filters, and the form for one. */
 export function ReportSavedViews({

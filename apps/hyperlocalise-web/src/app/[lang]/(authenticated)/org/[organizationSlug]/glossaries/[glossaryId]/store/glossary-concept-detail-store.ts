@@ -20,7 +20,10 @@ import type {
   UpsertGlossaryConceptTermBody,
 } from "@/lib/glossary/glossary-api.schema";
 import { getLocaleLabel } from "@/lib/i18n/locales";
-import type { GlossaryPartOfSpeech, GlossaryTermStatus } from "@/lib/glossary/glossary";
+import type {
+  GlossaryPartOfSpeech,
+  GlossaryTermStatus,
+} from "@/lib/glossary/glossary-term-properties";
 
 import { selectConceptDetailSourceTermText } from "../_components/concept-detail-source-term";
 import { sortConceptDetailTermGroups } from "../_components/concept-detail-term-order";
