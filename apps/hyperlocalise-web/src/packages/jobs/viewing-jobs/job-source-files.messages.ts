@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const jobSourceFilesPanelMessages = defineMessages({
+export const jobSourceFilesMessages = defineMessages({
   noTargetLocaleForTaskFile: {
     defaultMessage: "No target locale is available for this task file.",
     id: "6euABf86mn",

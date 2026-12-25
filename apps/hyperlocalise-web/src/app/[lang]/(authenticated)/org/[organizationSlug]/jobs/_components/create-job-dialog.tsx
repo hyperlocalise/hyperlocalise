@@ -66,12 +66,9 @@ import {
 } from "@/lib/translation/file-formats";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
-import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
+import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
-import {
-  addReferenceFilesProblem,
-  useAddReferenceFiles,
-} from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
+import { useAddReferenceFiles } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
 import { createJobDialogMessages } from "./create-job-dialog.messages";
 import { JobFileTree, type JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
@@ -96,7 +93,8 @@ import {
   StringScopeProperty,
   TaskTypeProperty,
 } from "@/packages/jobs/creating-jobs/job-properties";
-import { CreateJobReferenceFiles } from "./create-job-reference-files";
+import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
+import { referenceFilesProblem } from "@/packages/jobs/attaching-files/reference-files-problem";
 import {
   fileCountsFromProgress,
   planJobGroups,
@@ -656,7 +654,7 @@ export function CreateJobDialog({
       );
       return;
     }
-    toast.error(addReferenceFilesProblem(intl, result), {
+    toast.error(referenceFilesProblem(intl, result), {
       duration: PARTIAL_CREATE_TOAST_MS,
       action: {
         label: intl.formatMessage(operationProgressMessages.retryFailed),
@@ -1405,7 +1403,7 @@ export function CreateJobDialog({
 
       <Box display={descriptionExpanded ? "none" : "flex"} flexDirection="column" spacing="1.5u">
         {!isProviderProject ? (
-          <CreateJobReferenceFiles
+          <NewJobReferenceFiles
             files={referenceFiles}
             onFilesChange={setReferenceFiles}
             disabled={createJob.isPending}

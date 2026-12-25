@@ -134,7 +134,7 @@ describe("urgent jobs and files", () => {
 
     await openFilesTab();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Mark locales/home.json as urgent" }),
+      await screen.findByRole("button", { name: "Mark as urgent: locales/home.json" }),
     );
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", {
       urgent: true,

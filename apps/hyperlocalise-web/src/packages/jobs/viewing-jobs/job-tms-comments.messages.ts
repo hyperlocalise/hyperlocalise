@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const tmsLiveJobCommentsSectionMessages = defineMessages({
+export const jobTmsCommentsMessages = defineMessages({
   failedToLoadComments: {
     defaultMessage: "Couldn't load the task comments ({status})",
     id: "G7Kc4bHsL7",

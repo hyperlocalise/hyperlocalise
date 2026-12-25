@@ -39,7 +39,7 @@ vi.mock("@/lib/projects/files/project-upload-client", () => ({
   uploadProjectFile: mocks.uploadProjectFile,
 }));
 
-import { JobReferenceFiles } from "./job-reference-files";
+import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 
 const brief = {
   id: "file_1",
@@ -57,7 +57,12 @@ function renderFiles(canAdd: boolean) {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <JobReferenceFiles organizationSlug="acme" projectId="p1" jobId="job_1" canAdd={canAdd} />
+        <WorkspaceJobReferenceFiles
+          organizationSlug="acme"
+          projectId="p1"
+          jobId="job_1"
+          canAdd={canAdd}
+        />
       </QueryClientProvider>
     </IntlProvider>,
   );
@@ -68,7 +73,7 @@ const pick = (container: HTMLElement, files: File[]) =>
     .setup({ pointerEventsCheck: 0 })
     .upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, files);
 
-describe("JobReferenceFiles", () => {
+describe("WorkspaceJobReferenceFiles", () => {
   afterEach(() => {
     cleanup();
     vi.resetAllMocks();

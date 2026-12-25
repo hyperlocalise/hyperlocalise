@@ -27,6 +27,11 @@ export const jobReferenceFilesMessages = defineMessages({
     description:
       "Under the Reference files heading on a job's page. Steps are the tasks that follow each other, such as translate and proofread",
   },
+  newJobsHint: {
+    defaultMessage: "To read, not to translate. Every job you create here gets them.",
+    id: "sURfaWEmyQ",
+    description: "Under the heading of the reference files picked in the create job dialog",
+  },
   add: {
     defaultMessage: "Add reference files",
     id: "hZ/OUgolgG",
