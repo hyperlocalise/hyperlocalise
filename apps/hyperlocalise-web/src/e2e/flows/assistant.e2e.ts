@@ -19,9 +19,9 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationMessageListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.messages";
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { conversationMessageListMessages } from "@/packages/inbox/following-conversations/conversation-message-list.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 
 import {
   getE2ePage,

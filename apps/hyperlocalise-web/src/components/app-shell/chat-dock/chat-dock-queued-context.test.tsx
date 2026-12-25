@@ -58,13 +58,19 @@ vi.mock("@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/i
   createInboxApi: () => inboxApiMock,
 }));
 vi.mock(
-  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list",
-  () => ({ ConversationMessageList: () => null }),
+  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
+  () => ({
+    WorkspaceConversationMessageList: () => null,
+  }),
 );
 vi.mock(
-  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer",
+  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer",
   () => ({
-    ReplyComposer: ({ onSend }: { onSend: (text: string, files: File[]) => Promise<void> }) => (
+    WorkspaceReplyComposer: ({
+      onSend,
+    }: {
+      onSend: (text: string, files: File[]) => Promise<void>;
+    }) => (
       <button type="button" onClick={() => void onSend("Is this formal?", [])}>
         send
       </button>

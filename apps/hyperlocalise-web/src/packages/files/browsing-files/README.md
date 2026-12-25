@@ -3,6 +3,8 @@
 The files of a project in their folders: what kind each one is, where it sits, how much work is left in
 it, and what can be done with it.
 
+- `project-files-header.tsx`: `ProjectFilesHeader`, the title, how many files there are, and menus that change the list
+- `project-files-list.tsx`: `ProjectFilesList`, the table with what goes around it: how to open a file, the empty screen and the files not loaded yet
 - `project-files-table.tsx`: `ProjectFilesTable`, the files with a column for each thing to know, or two lines each where it is narrow
 - `project-files-tree.tsx`: `ProjectFilesTree`, the same files in two lines each, for a side panel or a dialog
 - `project-file-tree-context-menu.tsx`: `ProjectFileTreeContextMenu`, the menu behind the "..." of a row
