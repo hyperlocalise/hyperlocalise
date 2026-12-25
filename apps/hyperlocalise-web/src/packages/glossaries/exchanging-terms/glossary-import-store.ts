@@ -16,14 +16,7 @@ import type {
   GlossaryImportColumnTarget,
   GlossaryImportInspection,
   GlossaryImportMode,
-} from "@/lib/go-svc/go-svc-client.types";
-
-export const GLOSSARY_IMPORT_MODES = [
-  "create",
-  "update",
-  "merge",
-  "replace",
-] as const satisfies readonly GlossaryImportMode[];
+} from "./glossary-exchange";
 
 export type GlossaryImportSource = "file" | "tms";
 
@@ -38,11 +31,8 @@ function sameTarget(a: GlossaryImportColumnTarget, b: GlossaryImportColumnTarget
   return a.kind === b.kind && a.value?.toLowerCase() === b.value?.toLowerCase();
 }
 
-/** The choices for one glossary import, up to its preview. */
-export class GlossaryImportPageStore {
-  readonly organizationSlug: string;
-  readonly glossaryId: string;
-
+/** The choices for one glossary import, up to its preview. The app creates one per glossary. */
+export class GlossaryImportStore {
   source: GlossaryImportSource = "file";
   mode: GlossaryImportMode = "merge";
   /** Merge entries that match an existing source term instead of adding copies. */
@@ -53,22 +43,12 @@ export class GlossaryImportPageStore {
   tmsGlossaryId: string | null = null;
   private uploadSequence = 0;
 
-  constructor(organizationSlug: string, glossaryId: string) {
-    this.organizationSlug = organizationSlug;
-    this.glossaryId = glossaryId;
+  constructor() {
     makeAutoObservable<this, "uploadSequence">(
       this,
       { upload: observableRef, uploadSequence: false },
       { autoBind: true },
     );
-  }
-
-  get glossaryHref() {
-    return `/org/${this.organizationSlug}/glossaries/${this.glossaryId}`;
-  }
-
-  runHref(runId: string) {
-    return `${this.glossaryHref}/imports/${encodeURIComponent(runId)}`;
   }
 
   setSource(source: GlossaryImportSource) {

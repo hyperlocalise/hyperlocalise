@@ -36,17 +36,11 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type {
-  GlossaryImportColumnTarget,
-  GlossaryImportInspection,
-} from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryImportColumnTarget, GlossaryImportInspection } from "../glossary-exchange";
 import { canonicalizeLocale, getLocaleLabel } from "@/lib/i18n/locales";
 
-import {
-  GLOSSARY_IMPORT_COLUMN_FIELDS,
-  glossaryImportFieldMessage,
-} from "./glossary-import-labels";
-import { glossaryImportMessages as messages } from "./glossary-import.messages";
+import { GLOSSARY_IMPORT_COLUMN_FIELDS, glossaryImportFieldMessage } from "./import-field-labels";
+import { glossaryImportMessages as messages } from "../glossary-import.messages";
 
 function targetLabel(target: GlossaryImportColumnTarget, intl: IntlShape): string {
   if (target.kind === "ignore") return intl.formatMessage(messages.targetIgnore);
@@ -58,7 +52,7 @@ function targetLabel(target: GlossaryImportColumnTarget, intl: IntlShape): strin
 type ColumnUsing = (target: GlossaryImportColumnTarget, exceptHeader: string) => string | null;
 
 /** The table that says what each column of an uploaded file holds. */
-export function GlossaryImportColumnMapping({
+export function ImportColumnTable({
   inspection,
   targets,
   columnUsing,

@@ -12,9 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GlossaryImportInspection } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryImportInspection } from "./glossary-exchange";
 
-import { GlossaryImportPageStore } from "./glossary-import-page-store";
+import { GlossaryImportStore } from "./glossary-import-store";
 
 const wide: GlossaryImportInspection = {
   layout: "wide",
@@ -23,10 +23,9 @@ const wide: GlossaryImportInspection = {
       header: "en_us",
       sample: ["cart"],
       suggestion: { kind: "locale", value: "en-US" },
-      exact: true,
     },
-    { header: "French", sample: ["panier"], suggestion: null, exact: false },
-    { header: "Owner", sample: ["Ada"], suggestion: null, exact: false },
+    { header: "French", sample: ["panier"], suggestion: null },
+    { header: "Owner", sample: ["Ada"], suggestion: null },
   ],
   locales: ["en-US"],
   sourceLocale: "en-US",
@@ -34,7 +33,7 @@ const wide: GlossaryImportInspection = {
 };
 
 function createStore(inspection: GlossaryImportInspection | null = wide) {
-  const store = new GlossaryImportPageStore("acme", "glossary-1");
+  const store = new GlossaryImportStore();
   if (inspection) {
     store.finishUpload(store.beginUpload(), {
       reportId: "run-1",
@@ -45,7 +44,7 @@ function createStore(inspection: GlossaryImportInspection | null = wide) {
   return store;
 }
 
-describe("GlossaryImportPageStore", () => {
+describe("GlossaryImportStore", () => {
   it("starts from the suggested columns and leaves unmatched ones out of the import", () => {
     const store = createStore();
     expect(store.unmatchedColumns).toEqual(["French", "Owner"]);

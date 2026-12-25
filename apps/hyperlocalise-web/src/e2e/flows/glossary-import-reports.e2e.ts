@@ -16,8 +16,8 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryInterchangeHistoryMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

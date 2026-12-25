@@ -12,7 +12,7 @@
  */
 import type { MessageDescriptor } from "react-intl";
 
-import { glossaryImportMessages as messages } from "./glossary-import.messages";
+import { glossaryImportMessages as messages } from "../glossary-import.messages";
 
 /** The concept fields a column of a file with one column per language can hold. */
 export const GLOSSARY_IMPORT_COLUMN_FIELDS = [

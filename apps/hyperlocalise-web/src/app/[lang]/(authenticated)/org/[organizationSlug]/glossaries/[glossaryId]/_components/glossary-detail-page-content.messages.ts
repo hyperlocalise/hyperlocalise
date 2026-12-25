@@ -45,24 +45,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "YuBDggDkK8",
     description: "Fallback error when saving a glossary term fails",
   },
-  importDeduplicate: {
-    defaultMessage: "Merge entries that are already in the glossary",
-    id: "Tnu8zR3u89",
-    description:
-      "Glossary import option: merge imported entries into existing ones with the same source term",
-  },
-  importDeduplicateDescription: {
-    defaultMessage:
-      "An entry whose source term matches an existing one, ignoring case, is added to it instead of being imported again.",
-    id: "UK53vyc7Hy",
-    description:
-      "Explains the glossary import option that merges entries with matching source terms",
-  },
-  importFormats: {
-    defaultMessage: "Choose a TBX, XLSX, or CSV file",
-    id: "tOAFgS8YTm",
-    description: "Accepted glossary import file formats",
-  },
   termActionsColumn: {
     defaultMessage: "Actions",
     id: "iJugkYnd2S",
@@ -649,57 +631,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "Couldn't load authors",
     id: "Z1ThzkGUUX",
     description: "Fallback error when workspace members fail to load for the author filter",
-  },
-  importModeLabel: {
-    defaultMessage: "Import mode",
-    id: "anXAoJqaIO",
-    description: "Legend of the glossary import mode choices",
-  },
-  importModeCreate: {
-    defaultMessage: "Add new only",
-    id: "8EM/sx3cCh",
-    description: "Glossary import mode that only adds concepts the glossary does not have",
-  },
-  importModeCreateDescription: {
-    defaultMessage: "Skip concepts that already exist. Nothing is changed.",
-    id: "rlIYMvEopJ",
-    description: "Explains the add-new-only glossary import mode",
-  },
-  importModeUpdate: {
-    defaultMessage: "Update existing",
-    id: "8Rx0UNPd3K",
-    description: "Glossary import mode that only changes concepts the glossary already has",
-  },
-  importModeUpdateDescription: {
-    defaultMessage: "Overwrite matching concepts with the file. Don't add new ones.",
-    id: "gTPKRwAtaV",
-    description: "Explains the update-existing glossary import mode",
-  },
-  importModeMerge: {
-    defaultMessage: "Merge",
-    id: "sZX0P4Wyer",
-    description: "Glossary import mode that adds new concepts and missing terms",
-  },
-  importModeRecommended: {
-    defaultMessage: "Recommended",
-    id: "UY6E9fZosc",
-    description: "Marks the recommended glossary import mode",
-  },
-  importModeMergeDescription: {
-    defaultMessage: "Add new concepts and add missing terms to existing ones. Keeps your edits.",
-    id: "jWRnDE9sMi",
-    description: "Explains the merge glossary import mode",
-  },
-  importModeReplace: {
-    defaultMessage: "Replace all",
-    id: "dgDyV5XBsq",
-    description: "Glossary import mode that deletes every concept before importing",
-  },
-  importModeReplaceDescription: {
-    defaultMessage:
-      "{count, plural, one {Deletes the # concept first, then imports the file.} other {Deletes all # concepts first, then imports the file.}} Can't be undone.",
-    id: "Lb1ep5DP6N",
-    description: "Explains the replace-all glossary import mode",
   },
   conceptHistory: {
     defaultMessage: "History",

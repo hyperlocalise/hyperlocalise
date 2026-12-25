@@ -14,11 +14,11 @@
  */
 import type { IntlShape } from "react-intl";
 
-import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryRun } from "./glossary-exchange";
 
-import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
+import { glossaryRunMessages as messages } from "./glossary-runs.messages";
 
-export function formatGlossaryInterchangeRunName(run: GlossaryInterchangeRun, intl: IntlShape) {
+export function formatGlossaryRunName(run: GlossaryRun, intl: IntlShape) {
   const filename = (run.operation === "export" ? run.resultFilename : run.sourceFilename)?.trim();
   if (filename) {
     return intl.formatMessage(

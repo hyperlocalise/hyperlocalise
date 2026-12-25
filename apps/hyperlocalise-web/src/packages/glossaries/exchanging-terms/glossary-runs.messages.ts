@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const glossaryInterchangeHistoryMessages = defineMessages({
+export const glossaryRunMessages = defineMessages({
   title: {
     id: "bex2oneg24",
     defaultMessage: "Import/export history",

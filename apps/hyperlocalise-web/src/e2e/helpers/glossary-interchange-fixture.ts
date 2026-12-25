@@ -21,8 +21,8 @@ import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryInterchangeHistoryMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";

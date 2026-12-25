@@ -10,10 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  GlossaryImportInspection,
-  GlossaryInterchangeReport,
-} from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryImportInspection, GlossaryRun, GlossaryRunEntry } from "./glossary-exchange";
+
+export type GlossaryRunReport = { report: GlossaryRun; entries: GlossaryRunEntry[] };
 
 /** A file with one column per language, two of whose columns match nothing. */
 export const wideInspectionFixture: GlossaryImportInspection = {
@@ -23,29 +22,26 @@ export const wideInspectionFixture: GlossaryImportInspection = {
       header: "en",
       sample: ["Checkout", "Cart"],
       suggestion: { kind: "locale", value: "en-US" },
-      exact: true,
     },
     {
       header: "vi_VN",
       sample: ["Thanh toán", "Giỏ hàng"],
       suggestion: { kind: "locale", value: "vi-VN" },
-      exact: true,
     },
-    { header: "Français", sample: ["Paiement", "Panier"], suggestion: null, exact: false },
+    { header: "Français", sample: ["Paiement", "Panier"], suggestion: null },
     {
       header: "Notes",
       sample: ["Button on the cart page"],
       suggestion: { kind: "field", value: "note" },
-      exact: true,
     },
-    { header: "Owner", sample: ["Growth team"], suggestion: null, exact: false },
+    { header: "Owner", sample: ["Growth team"], suggestion: null },
   ],
   locales: ["en-US", "vi-VN"],
   sourceLocale: "en-US",
   availableLocales: ["en-US", "vi-VN", "fr-FR"],
 };
 
-export const previewReportFixture: GlossaryInterchangeReport = {
+export const previewReportFixture: GlossaryRunReport = {
   report: {
     id: "run-preview",
     operation: "import",
@@ -55,12 +51,10 @@ export const previewReportFixture: GlossaryInterchangeReport = {
     sourceFilename: "terms.csv",
     counts: { concepts: 6, terms: 14, new: 1, updated: 1, unchanged: 4, skipped: 2 },
     createdAt: "2026-08-19T12:00:00.000Z",
-    completedAt: "2026-08-19T12:00:04.000Z",
     committedRunId: null,
     preview: {
       rows: [
         {
-          conceptId: null,
           primaryTerm: "Wishlist",
           kind: "new",
           changes: [
@@ -69,7 +63,6 @@ export const previewReportFixture: GlossaryInterchangeReport = {
           ],
         },
         {
-          conceptId: "concept-1",
           primaryTerm: "Checkout",
           kind: "updated",
           changes: [
@@ -99,7 +92,7 @@ export const previewReportFixture: GlossaryInterchangeReport = {
 };
 
 /** A preview of a file the glossary already has in full. */
-export const unchangedPreviewReportFixture: GlossaryInterchangeReport = {
+export const unchangedPreviewReportFixture: GlossaryRunReport = {
   report: {
     ...previewReportFixture.report,
     counts: { concepts: 6, terms: 14, new: 0, updated: 0, unchanged: 6, skipped: 0 },
@@ -109,7 +102,7 @@ export const unchangedPreviewReportFixture: GlossaryInterchangeReport = {
 };
 
 /** A Replace all preview that cannot be applied, because a row has an error. */
-export const blockedReplaceReportFixture: GlossaryInterchangeReport = {
+export const blockedReplaceReportFixture: GlossaryRunReport = {
   report: {
     ...previewReportFixture.report,
     counts: { concepts: 2, terms: 4, new: 1, updated: 0, unchanged: 1, removed: 1, skipped: 1 },
@@ -117,7 +110,6 @@ export const blockedReplaceReportFixture: GlossaryInterchangeReport = {
       rows: [
         previewReportFixture.report.preview!.rows[0]!,
         {
-          conceptId: "concept-2",
           primaryTerm: "Basket",
           kind: "removed",
           changes: [{ locale: "en-US", field: "term", before: "Basket", after: null }],

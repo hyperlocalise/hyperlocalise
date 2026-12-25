@@ -13,13 +13,13 @@
 import { createIntl, createIntlCache } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryRun } from "./glossary-exchange";
 
-import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
+import { formatGlossaryRunName } from "./glossary-run-name";
 
 const intl = createIntl({ locale: "en-US", messages: {} }, createIntlCache());
 
-function run(overrides: Partial<GlossaryInterchangeRun> = {}): GlossaryInterchangeRun {
+function run(overrides: Partial<GlossaryRun> = {}): GlossaryRun {
   return {
     id: "run_1",
     operation: "import",
@@ -34,10 +34,10 @@ function run(overrides: Partial<GlossaryInterchangeRun> = {}): GlossaryInterchan
   };
 }
 
-describe("formatGlossaryInterchangeRunName", () => {
+describe("formatGlossaryRunName", () => {
   it("prefers the import source filename when present", () => {
     expect(
-      formatGlossaryInterchangeRunName(
+      formatGlossaryRunName(
         run({
           operation: "import",
           sourceFilename: " glossary.csv ",
@@ -50,7 +50,7 @@ describe("formatGlossaryInterchangeRunName", () => {
 
   it("prefers the export result filename when present", () => {
     expect(
-      formatGlossaryInterchangeRunName(
+      formatGlossaryRunName(
         run({
           operation: "export",
           sourceFilename: "ignored.csv",
@@ -67,11 +67,11 @@ describe("formatGlossaryInterchangeRunName", () => {
       timeStyle: "short",
     });
 
+    expect(formatGlossaryRunName(run({ operation: "import", sourceFilename: "  " }), intl)).toBe(
+      `Import · ${timestamp}`,
+    );
     expect(
-      formatGlossaryInterchangeRunName(run({ operation: "import", sourceFilename: "  " }), intl),
-    ).toBe(`Import · ${timestamp}`);
-    expect(
-      formatGlossaryInterchangeRunName(
+      formatGlossaryRunName(
         run({ operation: "export", sourceFilename: null, resultFilename: null }),
         intl,
       ),

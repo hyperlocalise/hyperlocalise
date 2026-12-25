@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isGlossaryTextField } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
 import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,65 +35,80 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text, Title } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
+import { isGlossaryTextField } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
+
+import {
+  glossaryImportFieldMessage,
+  glossaryImportSkipMessage,
+} from "./matching-columns/import-field-labels";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
-  GlossaryInterchangeRun,
-} from "@/lib/go-svc/go-svc-client.types";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { List, ListItem } from "@/components/ui/list";
-import { Language } from "@/components/ui/language";
-
-import { glossaryImportFieldMessage, glossaryImportSkipMessage } from "./glossary-import-labels";
+  GlossaryRun,
+} from "./glossary-exchange";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
 
 /** Changes shown for one concept before "more changes". */
 const VISIBLE_CHANGES = 6;
 
-function count(run: GlossaryInterchangeRun, key: string): number {
+function count(run: GlossaryRun, key: string): number {
   const value = run.counts[key];
   return typeof value === "number" ? value : 0;
 }
 
 /** The concepts an import writes. Replace all deletes and imports the unchanged ones again. */
-export function glossaryImportConceptCount(run: GlossaryInterchangeRun): number {
+function importedConceptCount(run: GlossaryRun): number {
   const changed = count(run, "new") + count(run, "updated");
   return isReplace(run) ? changed + count(run, "unchanged") : changed;
 }
 
 /** Only a preview of a replace import counts removed concepts. */
-function isReplace(run: GlossaryInterchangeRun): boolean {
+function isReplace(run: GlossaryRun): boolean {
   return typeof run.counts.removed === "number";
 }
 
 /** What a glossary import would change, with the button that applies it. */
 export function GlossaryImportReview({
-  organizationSlug,
-  glossaryId,
-  glossaryName,
   run,
+  glossaryName,
+  backLink,
+  newImportLink,
+  renderRunLink,
+  onCommit,
 }: {
-  organizationSlug: string;
-  glossaryId: string;
-  glossaryName?: string;
   /** A preview run. */
-  run: GlossaryInterchangeRun;
+  run: GlossaryRun;
+  glossaryName?: string;
+  backLink: ReactElement;
+  newImportLink: ReactElement;
+  /** A link to the import that a preview became. */
+  renderRunLink: (runId: string, props: { className: string; children: ReactNode }) => ReactElement;
+  /** Starts the import and opens it. Rejects with an error whose message says why. */
+  onCommit: () => Promise<void>;
 }) {
   const intl = useIntl();
-  const router = useRouter();
-  const { client } = useGoSvcClient();
-  const importsHref = `/org/${organizationSlug}/glossaries/${glossaryId}/imports`;
-  const commit = useMutation({
-    mutationFn: () => client.glossary.importCommit(organizationSlug, glossaryId, run.id),
-    onSuccess: ({ reportId }) => router.push(`${importsHref}/${encodeURIComponent(reportId)}`),
-  });
+  // Stays true after the import has started, until its page opens.
+  const [busy, setBusy] = useState(false);
+  const [commitError, setCommitError] = useState<string | null>(null);
+  const commit = async () => {
+    setCommitError(null);
+    setBusy(true);
+    try {
+      await onCommit();
+    } catch (error) {
+      setCommitError(
+        error instanceof Error ? error.message : intl.formatMessage(messages.commitFailed),
+      );
+      setBusy(false);
+    }
+  };
 
   const preview = run.status === "completed" ? run.preview : undefined;
-  const conceptCount = glossaryImportConceptCount(run);
-  const busy = commit.isPending || commit.isSuccess;
+  const conceptCount = importedConceptCount(run);
   const chooseAnotherFile = (
-    <Button variant="outline" render={<OrgNavLink href={`${importsHref}/new`} />}>
+    <Button variant="outline" render={newImportLink}>
       <FormattedMessage {...messages.chooseAnotherFile} />
     </Button>
   );
@@ -117,7 +128,7 @@ export function GlossaryImportReview({
         titleVisibility="visible"
         back={{
           label: <FormattedMessage {...messages.backToGlossary} />,
-          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />,
+          link: backLink,
         }}
         title={<FormattedMessage {...messages.reviewTitle} />}
         description={
@@ -170,12 +181,10 @@ export function GlossaryImportReview({
                 <FormattedMessage {...messages.alreadyImported} />
               </AlertTitle>
               <AlertDescription>
-                <OrgNavLink
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                  href={`${importsHref}/${run.committedRunId}`}
-                >
-                  <FormattedMessage {...messages.viewImport} />
-                </OrgNavLink>
+                {renderRunLink(run.committedRunId, {
+                  className: "font-medium text-primary underline-offset-4 hover:underline",
+                  children: <FormattedMessage {...messages.viewImport} />,
+                })}
               </AlertDescription>
             </Alert>
           ) : (
@@ -213,9 +222,9 @@ export function GlossaryImportReview({
               <FormattedMessage {...messages.replaceBlocked} />
             </Text>
           ) : null}
-          {commit.isError ? (
+          {commitError !== null ? (
             <Text size="small" tone="critical" role="alert">
-              {goSvcErrorMessage(commit.error, intl.formatMessage(messages.commitFailed))}
+              {commitError}
             </Text>
           ) : null}
           <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
@@ -226,7 +235,7 @@ export function GlossaryImportReview({
                 variant={isReplace(run) ? "destructive" : "default"}
                 pending={busy}
                 disabled={conceptCount === 0 || preview.replaceBlocked}
-                onClick={() => commit.mutate()}
+                onClick={() => void commit()}
               >
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
@@ -238,7 +247,7 @@ export function GlossaryImportReview({
   );
 }
 
-function PreviewCounts({ run }: { run: GlossaryInterchangeRun }) {
+function PreviewCounts({ run }: { run: GlossaryRun }) {
   const intl = useIntl();
   const counts = [
     { key: "new", label: messages.countNew },
@@ -294,7 +303,7 @@ const KIND_BADGES = {
   removed: { message: messages.kindRemoved, variant: "destructive" },
 } as const;
 
-function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
+function PreviewChanges({ rows }: { rows: readonly GlossaryImportPreviewRow[] }) {
   return (
     <Box tagName="section" display="grid" spacing="1.5u">
       <Title tagName="h2" typographyRole="section-title">

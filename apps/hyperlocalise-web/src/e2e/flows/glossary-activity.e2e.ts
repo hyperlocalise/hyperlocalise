@@ -22,6 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
 import { glossaryActivityFeedMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.messages";
@@ -286,7 +287,12 @@ function acceptDialogs(page: Page) {
 
 /** Imports a CSV with Merge from the glossary page, and waits for the import to end. */
 async function importWithMerge(page: Page, rows: readonly string[]) {
-  const { run } = await importCsvInApp(page, detailMessages.importModeMerge, rows, "activity.csv");
+  const { run } = await importCsvInApp(
+    page,
+    glossaryImportMessages.importModeMerge,
+    rows,
+    "activity.csv",
+  );
   return run;
 }
 

@@ -42,6 +42,6 @@ export const Default: Story = {
         locale: "fr-FR",
       }),
     );
-    await waitFor(() => expect(canvas.getByRole("button", { name: /Sent/ })).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Sent")).toBeVisible());
   },
 };
