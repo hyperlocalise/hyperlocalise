@@ -92,6 +92,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsPreferences",
   "settingsActivityLogs",
   "settingsApiKeys",
+  "settingsSignIn",
   "settingsWebhooks",
   "settingsCdn",
   "settingsProjectTemplates",
@@ -1065,6 +1066,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Workspace API keys.",
       id: "FV8RX1GO5Z",
       description: "Document description for workspace API keys settings",
+    },
+  },
+  settingsSignIn: {
+    title: {
+      defaultMessage: "Sign-in & user sync",
+      id: "R+qCTLfOdC",
+      description: "Document title for single sign-on and directory sync settings",
+    },
+    description: {
+      defaultMessage: "Company domains, single sign-on and user sync.",
+      id: "kZ0CciJajR",
+      description: "Meta description for single sign-on and directory sync settings",
     },
   },
   settingsWebhooks: {
