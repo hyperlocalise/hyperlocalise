@@ -19,14 +19,13 @@ import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
 
-import { useAutomationAssistant } from "./automation-assistant-session-provider";
 import {
   AUTOMATION_SHORTCUT_KEYS,
   listAutomationShortcuts,
   type AutomationShortcutId,
   type AutomationShortcutSurface,
-} from "@/packages/automations/editing-automations/automation-shortcut-keys";
-import { automationShortcutsMessages as messages } from "@/packages/automations/editing-automations/automation-shortcuts.messages";
+} from "./automation-shortcut-keys";
+import { automationShortcutsMessages as messages } from "./automation-shortcuts.messages";
 
 function ignoreWhenModal(): boolean {
   return hasOpenShortcutModal();
@@ -178,21 +177,5 @@ export function useAutomationPowerShortcuts({
       ignoreEventWhen: ignoreWhenTypingOrModal,
     },
     [enabled, onFitView],
-  );
-}
-
-export function useAutomationAssistantShortcut(enabled = true) {
-  const assistant = useAutomationAssistant();
-
-  useHotkeys(
-    AUTOMATION_SHORTCUT_KEYS.assistant,
-    () => assistant?.setOpen(!assistant.open),
-    {
-      enabled: enabled && Boolean(assistant),
-      enableOnFormTags: true,
-      preventDefault: true,
-      ignoreEventWhen: ignoreWhenModal,
-    },
-    [enabled, assistant],
   );
 }

@@ -45,7 +45,7 @@ import {
   AutomationShortcutAffordance,
   ShortcutHintAnchor,
 } from "@/packages/automations/editing-automations/automation-shortcut-hint";
-import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
+import { useAutomationPowerShortcuts } from "@/packages/automations/editing-automations/use-automation-power-shortcuts";
 import {
   AutomationUndoRedoButtons,
   useAutomationUndoNotice,
