@@ -145,8 +145,9 @@ export function ImageCanvas({
                 aria-pressed={selectedId === region.id}
                 onClick={() => onSelect(region.id)}
                 className={cn(
-                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                  selectedId === region.id && "border-2 border-primary bg-primary-muted",
+                  // Faint, and only where it helps: the text under a frame has to stay readable.
+                  "pointer-events-auto absolute border border-primary/60 hover:bg-primary-solid/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  selectedId === region.id && "border-2 border-primary bg-primary-solid/10",
                 )}
                 style={{
                   left: `${region.bounds.x * 100}%`,

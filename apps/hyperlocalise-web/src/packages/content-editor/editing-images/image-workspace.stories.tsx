@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
   SAMPLE_IMAGE_SOURCE,
@@ -66,6 +66,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Translated: Story = {};
+
+/** The frames are on the translated image, and picking a text stays on it. */
+export const FramesOnTranslated: Story = {
+  play: async ({ canvas }) => {
+    const translated = within(await canvas.findByRole("region", { name: "Localised image" }));
+    const frame = await translated.findByRole("button", { name: "Select text layer 2" });
+    await userEvent.click(frame);
+    await expect(frame).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("region", { name: "Localised image" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Hide text regions" }));
+    await expect(translated.queryByRole("button", { name: "Select text layer 2" })).toBeNull();
+  },
+};
 
 export const SideBySide: Story = { args: { sourcePaneVisible: true } };
 
