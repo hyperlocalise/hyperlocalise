@@ -35,12 +35,10 @@ import { ContentEditorPresenceField } from "@/packages/content-editor/working-to
 import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import {
-  ContentEditorIcuStructureSummary,
-  ContentEditorTargetEditor,
-} from "./content-editor-target-editor";
-import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-forms";
-import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
+import { ContentEditorIcuStructureSummary } from "@/packages/content-editor/writing-translations/icu-structure";
+import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
+import { ContentEditorKeyPluralStackedForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
+import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { useWordCompletionSource } from "./word-completion/use-word-completion-source";
 

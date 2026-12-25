@@ -22,14 +22,14 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
-import type { HyperlabClientKey } from "../../hyperlab/_components/hyperlab-api";
-import { ApiKeyStatusBadge, ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
-import { hyperlabKeysMessages } from "../../hyperlab/_components/hyperlab-keys.messages";
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../hyperlab/_components/hyperlab-ui";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import { ApiKeyStatusBadge } from "@/packages/hyperlab/managing-keys/key-status-badge";
+import { ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
+import { HyperlabTable } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
+import { keyWordsMessages } from "@/packages/hyperlab/managing-keys/key-words.messages";
 import { formatKeyDate, type ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 import { allApiKeysTableMessages as messages } from "./all-api-keys-table.messages";
 import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
@@ -69,14 +69,14 @@ export function AllApiKeysTable({
     <Rows spacing="1.5u">
       <HyperlabTable
         headers={[
-          <FormattedMessage key="name" {...hyperlabKeysMessages.columnName} />,
-          <FormattedMessage key="type" {...hyperlabKeysMessages.columnType} />,
-          <FormattedMessage key="prefix" {...hyperlabKeysMessages.columnPrefix} />,
-          <FormattedMessage key="used" {...hyperlabKeysMessages.columnLastUsed} />,
-          <FormattedMessage key="status" {...hyperlabKeysMessages.columnStatus} />,
+          <FormattedMessage key="name" {...keysSectionMessages.columnName} />,
+          <FormattedMessage key="type" {...messages.columnType} />,
+          <FormattedMessage key="prefix" {...keysSectionMessages.columnPrefix} />,
+          <FormattedMessage key="used" {...keysSectionMessages.columnLastUsed} />,
+          <FormattedMessage key="status" {...keysSectionMessages.columnStatus} />,
           <span key="actions" className="relative">
             <VisuallyHidden>
-              <FormattedMessage {...hyperlabKeysMessages.columnActions} />
+              <FormattedMessage {...keysSectionMessages.columnActions} />
             </VisuallyHidden>
           </span>,
         ]}
@@ -115,7 +115,7 @@ export function AllApiKeysTable({
                   {formatKeyDate(
                     intl,
                     row.item.lastUsedAt,
-                    intl.formatMessage(hyperlabKeysMessages.neverUsed),
+                    intl.formatMessage(keyWordsMessages.neverUsed),
                   )}
                 </span>
               </HyperlabTableCell>
@@ -139,14 +139,14 @@ export function AllApiKeysTable({
                     size="sm"
                     variant="ghost"
                     tone="critical"
-                    aria-label={intl.formatMessage(hyperlabKeysMessages.revokeLabel, {
+                    aria-label={intl.formatMessage(keysSectionMessages.revokeLabel, {
                       name: row.item.name,
                     })}
                     onClick={() =>
                       row.kind === "token" ? onRevokeToken(row.item) : onRevokeHyperlabKey(row.item)
                     }
                   >
-                    <FormattedMessage {...hyperlabKeysMessages.revoke} />
+                    <FormattedMessage {...keysSectionMessages.revoke} />
                   </Button>
                 ) : null}
               </HyperlabTableCell>

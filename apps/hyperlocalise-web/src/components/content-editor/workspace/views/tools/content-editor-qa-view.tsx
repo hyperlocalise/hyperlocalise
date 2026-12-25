@@ -17,7 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
-import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
+import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
 import {
   canShowQaHistory,
   ContentEditorQaHistory,

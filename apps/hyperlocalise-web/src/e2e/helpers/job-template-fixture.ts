@@ -14,8 +14,8 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { jobTemplateDialogMessages } from "@/packages/jobs/setting-up-job-templates/job-template-dialog.messages";
 import { jobTemplatesPageContentMessages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
@@ -324,7 +324,7 @@ export async function openCreateJobDialog(
 }
 
 export function templatePicker(dialog: Locator) {
-  return propertyField(dialog, uiText(createJobHumanStepsSectionMessages.templateLabel));
+  return propertyField(dialog, uiText(jobTemplateStepsMessages.templateLabel));
 }
 
 export function submitCreateJob(dialog: Locator) {

@@ -27,7 +27,7 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "@/compone
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
@@ -39,8 +39,9 @@ import {
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
@@ -346,7 +347,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
 
 /** The row's QA badge for blocking findings, whatever number it counts. */
 export function blockingQaBadge(row: Locator) {
-  return qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail);
+  return qaBadge(row, rowChecksMessages.formatCheckFail);
 }
 
 /**
@@ -355,7 +356,7 @@ export function blockingQaBadge(row: Locator) {
  */
 async function waitForCheckToStart(row: Locator) {
   await row
-    .getByRole("status", { name: uiText(contentEditorSideBySidePanelMessages.formatCheckLoading) })
+    .getByRole("status", { name: uiText(rowChecksMessages.formatCheckLoading) })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => undefined);
 }
@@ -370,8 +371,8 @@ export async function waitForBlockingFinding(row: Locator) {
 export async function expectNoBlockingFinding(row: Locator) {
   await waitForCheckToStart(row);
   await row
-    .getByRole("button", { name: uiText(contentEditorSideBySidePanelMessages.qaStatusClear) })
-    .or(qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn))
+    .getByRole("button", { name: uiText(rowChecksMessages.qaStatusClear) })
+    .or(qaBadge(row, rowChecksMessages.formatCheckWarn))
     .waitFor({ timeout: UI_TIMEOUT_MS });
   expect(await blockingQaBadge(row).count()).toBe(0);
 }
@@ -669,7 +670,7 @@ export async function readStringEvents(keyId: string) {
 export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
   // The compact grid has no room for the suggestion: the menu item changes once it is ready.
   for (const message of [
-    contentEditorEditorPanelMessages.generateAiSuggestion,
+    suggestionsMessages.generateAiSuggestion,
     contentEditorEditorPanelMessages.useAiSuggestion,
   ]) {
     await row

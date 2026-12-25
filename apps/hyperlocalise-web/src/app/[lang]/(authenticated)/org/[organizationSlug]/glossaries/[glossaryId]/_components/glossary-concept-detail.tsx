@@ -188,7 +188,7 @@ const ConceptDetail = observer(function ConceptDetail({
     store.applySavedConcept(saved);
     if (!isCreatingConcept) return;
     leaveTo(conceptHref(saved.id));
-    // The new page shows the concept, but not that a manager still has to approve it.
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- The new page shows the concept, not that a manager must approve it.
     if (!canReview) toast.success(intl.formatMessage(editorMessages.conceptSentForReview));
   };
 
@@ -201,6 +201,7 @@ const ConceptDetail = observer(function ConceptDetail({
     }
     await invalidateConcept();
     leaveTo(glossaryHref);
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
     toast.success(intl.formatMessage(editorMessages.conceptDeleted));
   };
 

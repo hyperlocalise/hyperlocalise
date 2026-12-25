@@ -31,4 +31,9 @@ export const allApiKeysTableMessages = defineMessages({
     id: "oTeII25qk4",
     description: "Count below the table with every API key",
   },
+  columnType: {
+    defaultMessage: "Type",
+    id: "NXS8kUifgY",
+    description: "API keys table column for the kind of key",
+  },
 });

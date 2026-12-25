@@ -35,6 +35,7 @@ const FOUNDATION = [
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
+  /^src\/components\/people-menu\//,
   /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
@@ -99,6 +100,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   // The extra parts of an assistant's message, such as a question with options, as the server sends them.
   /^src\/lib\/agent-contracts\/inbox-chat-message$/,
+  // Which format a file has, by its name.
+  /^src\/lib\/translation\/file-formats$/,
   // How close a memory match is, by the same rules as the server.
   /^src\/lib\/translation\/memory-match-score$/,
   // What a string's preview shows: a captured page, a video's captions or an animation.

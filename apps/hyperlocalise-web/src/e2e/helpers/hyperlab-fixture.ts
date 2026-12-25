@@ -15,13 +15,14 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { hyperlabKeysMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-keys.messages";
-
 import { organizationPath } from "../constants";
 import { openDialog, openPage, waitForSettledPage } from "../fixtures/browser";
 import { publicApiRequest } from "./public-api";
 import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
+import { createKeyDialogMessages } from "@/packages/hyperlab/managing-keys/create-key-dialog.messages";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
+import { revokeKeyDialogMessages } from "@/packages/hyperlab/managing-keys/revoke-key-dialog.messages";
 
 const EVALUATE_PATH = "/ofrep/v1/evaluate/flags";
 
@@ -60,30 +61,30 @@ export async function createHyperlabKey(page: Page, organizationSlug: string) {
   const dialog = await openDialog(
     page,
     // An empty list repeats the button.
-    page.getByRole("button", { name: uiText(hyperlabKeysMessages.create), exact: true }).first(),
-    uiText(hyperlabKeysMessages.create),
+    page.getByRole("button", { name: uiText(keysSectionMessages.create), exact: true }).first(),
+    uiText(keysSectionMessages.create),
   );
   await dialog
-    .getByRole("textbox", { name: uiText(hyperlabKeysMessages.nameLabel), exact: true })
+    .getByRole("textbox", { name: uiText(createKeyDialogMessages.nameLabel), exact: true })
     .fill(name);
   await dialog
-    .getByRole("button", { name: uiText(hyperlabKeysMessages.createSubmit), exact: true })
+    .getByRole("button", { name: uiText(createKeyDialogMessages.createSubmit), exact: true })
     .click();
 
-  const secret = await takeShownOnce(page, uiText(hyperlabKeysMessages.revealTitle));
+  const secret = await takeShownOnce(page, uiText(createKeyDialogMessages.revealTitle));
   return { name, secret };
 }
 
 /** Turns off the Hyperlab key with this name, on the settings page, which must be open. */
 export async function revokeHyperlabKey(page: Page, name: string) {
   await page
-    .getByRole("button", { name: uiText(hyperlabKeysMessages.revokeLabel, { name }), exact: true })
+    .getByRole("button", { name: uiText(keysSectionMessages.revokeLabel, { name }), exact: true })
     .click();
   const confirm = page.getByRole("alertdialog", {
-    name: uiText(hyperlabKeysMessages.revokeTitle, { name }),
+    name: uiText(revokeKeyDialogMessages.revokeTitle, { name }),
   });
   await confirm
-    .getByRole("button", { name: uiText(hyperlabKeysMessages.revokeConfirm), exact: true })
+    .getByRole("button", { name: uiText(revokeKeyDialogMessages.revokeConfirm), exact: true })
     .click();
   // The dialog closes once the key is off.
   await confirm.waitFor({ state: "hidden", timeout: 30_000 });

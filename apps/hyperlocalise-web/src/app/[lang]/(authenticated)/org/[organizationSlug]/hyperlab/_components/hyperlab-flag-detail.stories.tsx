@@ -20,7 +20,7 @@ import {
   hyperlabNoUsage,
   hyperlabOrganizationSlug,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 
