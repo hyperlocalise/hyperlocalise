@@ -18,7 +18,7 @@ import { COMMON_LOCALES } from "@/lib/i18n/locales";
  * The concept API allows multiple terms in one locale (synonyms and variants),
  * including the source locale. Already-used locales therefore stay selectable.
  */
-export function availableConceptTermLocales(
+export function availableTermLocales(
   commonLocales: readonly string[] = COMMON_LOCALES,
 ): readonly string[] {
   return commonLocales;

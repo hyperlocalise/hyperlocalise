@@ -10,19 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
 
-export type ConceptDetailSourceTermCandidate = {
+export type SourceTermCandidate = {
   id?: string | number;
   locale: string;
   term: string;
   status?: string | null;
 };
 
-export function selectConceptDetailSourceTermText(
-  terms: readonly ConceptDetailSourceTermCandidate[],
-  sourceLocale: string,
-) {
+export function sourceTermText(terms: readonly SourceTermCandidate[], sourceLocale: string) {
   const sourceTerms = terms.filter(
     (term) =>
       term.locale === sourceLocale && (term.id !== undefined || term.term.trim().length > 0),

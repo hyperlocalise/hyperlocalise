@@ -22,7 +22,7 @@ import * as XLSX from "xlsx";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
+import { glossaryRunMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -32,7 +32,7 @@ import { IMPORT_WORK, chooseMenuItem, csvFile, waitForPathId } from "./library-f
 import { uiText } from "./ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
-const historyMessages = glossaryInterchangeHistoryMessages;
+const historyMessages = glossaryRunMessages;
 const importMessages = glossaryImportMessages;
 
 /** Time for the app to show something it already has, such as a polled status. */

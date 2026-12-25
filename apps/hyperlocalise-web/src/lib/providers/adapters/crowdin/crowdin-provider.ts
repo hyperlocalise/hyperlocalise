@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 
-import { GlossaryValidationError, selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
+import { GlossaryValidationError } from "@/lib/glossary/glossary";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
 import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {

@@ -45,10 +45,10 @@ import {
   normalizeGlossaryPartOfSpeech,
   normalizeGlossaryTermStatus,
   normalizeGlossaryTermType,
-  selectGlossaryPrimaryTerm,
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
 } from "./glossary";
+import { selectGlossaryPrimaryTerm } from "./glossary-primary-term";
 import type {
   GlossaryConceptImportEntry,
   GlossaryConcept,

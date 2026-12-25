@@ -17,13 +17,13 @@ import { FormattedMessage } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Row } from "@/components/ui/layout/row";
 
-import type { TermDraft } from "../store/glossary-concept-detail-store";
+import type { TermDraft } from "../glossary-concept-store";
 import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
 
 type TermMatching = Pick<TermDraft, "caseSensitive" | "includeWordForms">;
 
 /** How one term is matched in text. A new term shows the glossary's defaults until changed. */
-export function GlossaryTermMatchingFields({
+export function TermMatchingFields({
   value,
   defaults,
   disabled,

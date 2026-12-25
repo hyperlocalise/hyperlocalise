@@ -42,6 +42,8 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // Which term names a glossary concept, by the same rules as the server.
+  /^src\/lib\/glossary\/glossary-primary-term$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.

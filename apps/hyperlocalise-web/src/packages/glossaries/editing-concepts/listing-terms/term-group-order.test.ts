@@ -12,25 +12,22 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  compareConceptDetailTermGroupLocale,
-  sortConceptDetailTermGroups,
-} from "./concept-detail-term-order";
+import { compareTermGroupLocale, sortTermGroups } from "./term-group-order";
 
-describe("compareConceptDetailTermGroupLocale", () => {
+describe("compareTermGroupLocale", () => {
   it("ranks the source locale before other locales", () => {
-    expect(compareConceptDetailTermGroupLocale("en-US", "fr-FR", "en-US")).toBeLessThan(0);
-    expect(compareConceptDetailTermGroupLocale("fr-FR", "en-US", "en-US")).toBeGreaterThan(0);
+    expect(compareTermGroupLocale("en-US", "fr-FR", "en-US")).toBeLessThan(0);
+    expect(compareTermGroupLocale("fr-FR", "en-US", "en-US")).toBeGreaterThan(0);
   });
 
   it("sorts non-source locales alphabetically", () => {
-    expect(compareConceptDetailTermGroupLocale("de-DE", "fr-FR", "en-US")).toBeLessThan(0);
+    expect(compareTermGroupLocale("de-DE", "fr-FR", "en-US")).toBeLessThan(0);
   });
 });
 
-describe("sortConceptDetailTermGroups", () => {
+describe("sortTermGroups", () => {
   it("puts the source locale group first", () => {
-    const groups = sortConceptDetailTermGroups(
+    const groups = sortTermGroups(
       [
         {
           locale: "vi-VN",
@@ -64,14 +61,14 @@ describe("sortConceptDetailTermGroups", () => {
       },
     ];
 
-    sortConceptDetailTermGroups(input, "en-US");
+    sortTermGroups(input, "en-US");
 
     expect(input.map((group) => group.locale)).toEqual(["vi-VN", "en-US"]);
     expect(input[0]?.terms.map((term) => term.id)).toEqual(["2"]);
   });
 
   it("preserves term order within each locale group", () => {
-    const groups = sortConceptDetailTermGroups(
+    const groups = sortTermGroups(
       [
         {
           locale: "en-US",

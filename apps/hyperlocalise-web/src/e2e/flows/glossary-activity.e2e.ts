@@ -21,7 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
-import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryConceptEditorMessages as detailMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";

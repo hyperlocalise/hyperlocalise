@@ -13,20 +13,20 @@
 import { makeAutoObservable } from "mobx";
 
 import type {
-  CreateGlossaryConceptBody,
-  GlossaryConceptRecord,
-  GlossaryConceptTermRecord,
-  UpdateGlossaryConceptBody,
-  UpsertGlossaryConceptTermBody,
-} from "@/lib/glossary/glossary-api.schema";
+  NewConcept,
+  EditedConcept,
+  EditedTerm,
+  ConceptChanges,
+  ConceptTermChanges,
+} from "./edited-concept";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type {
   GlossaryPartOfSpeech,
   GlossaryTermStatus,
 } from "@/lib/glossary/glossary-term-properties";
 
-import { selectConceptDetailSourceTermText } from "../_components/concept-detail-source-term";
-import { sortConceptDetailTermGroups } from "../_components/concept-detail-term-order";
+import { sourceTermText } from "./naming-concepts/source-term-text";
+import { sortTermGroups } from "./listing-terms/term-group-order";
 
 export type ConceptDraft = {
   primaryTerm: string;
@@ -89,7 +89,7 @@ export function createCreatingTermDraft(locale: string, id: string): CreatingTer
   return { ...emptyTermDraft(), id, locale };
 }
 
-export function conceptDraftFromRecord(concept: GlossaryConceptRecord): ConceptDraft {
+export function conceptDraftFromRecord(concept: EditedConcept): ConceptDraft {
   return {
     primaryTerm: concept.primaryTerm,
     subject: concept.subject,
@@ -100,7 +100,7 @@ export function conceptDraftFromRecord(concept: GlossaryConceptRecord): ConceptD
   };
 }
 
-export function termDraftFromRecord(term: GlossaryConceptTermRecord): TermDraft {
+export function termDraftFromRecord(term: EditedTerm): TermDraft {
   return {
     term: term.term,
     partOfSpeech: normalizePartOfSpeech(term.partOfSpeech) ?? "",
@@ -164,10 +164,10 @@ function localeMatchesFilter(locale: string, normalizedFilter: string) {
   );
 }
 
-export class GlossaryConceptDetailStore {
-  readonly organizationSlug: string;
-  readonly glossaryId: string;
-  readonly conceptId: string;
+/** What people typed on the page of one concept. The app creates one per concept. */
+export class GlossaryConceptStore {
+  /** False for a concept that is saved already. */
+  readonly isCreatingConcept: boolean;
 
   sourceLocale = "";
   languageFilter = "";
@@ -183,26 +183,12 @@ export class GlossaryConceptDetailStore {
   expandedTermIds = new Set<string>();
   expandedCreatingTermIds = new Set<string>();
   conceptDraft: ConceptDraft = emptyConceptDraft();
-  persistedConcept: GlossaryConceptRecord | null = null;
-  persistedTerms: GlossaryConceptTermRecord[] = [];
+  persistedConcept: EditedConcept | null = null;
+  persistedTerms: EditedTerm[] = [];
 
-  constructor(organizationSlug: string, glossaryId: string, conceptId: string) {
-    this.organizationSlug = organizationSlug;
-    this.glossaryId = glossaryId;
-    this.conceptId = conceptId;
-    makeAutoObservable(this, {}, { autoBind: true });
-  }
-
-  get isCreatingConcept() {
-    return this.conceptId === "new";
-  }
-
-  get glossaryHref() {
-    return `/org/${this.organizationSlug}/glossaries/${this.glossaryId}`;
-  }
-
-  conceptHref(conceptId: string) {
-    return `${this.glossaryHref}/concepts/${conceptId}`;
+  constructor({ creating }: { creating: boolean }) {
+    this.isCreatingConcept = creating;
+    makeAutoObservable(this, { isCreatingConcept: false }, { autoBind: true });
   }
 
   get normalizedLanguageFilter() {
@@ -242,7 +228,7 @@ export class GlossaryConceptDetailStore {
 
   get sourceTermText() {
     return (
-      selectConceptDetailSourceTermText(this.conceptTermCandidates, this.sourceLocale) ||
+      sourceTermText(this.conceptTermCandidates, this.sourceLocale) ||
       this.persistedConcept?.primaryTerm ||
       ""
     );
@@ -252,7 +238,7 @@ export class GlossaryConceptDetailStore {
   get termGroups() {
     const unsorted = this.persistedTerms
       .filter((term) => localeMatchesFilter(term.locale, this.normalizedLanguageFilter))
-      .reduce<Array<{ locale: string; terms: GlossaryConceptTermRecord[] }>>((groups, term) => {
+      .reduce<Array<{ locale: string; terms: EditedTerm[] }>>((groups, term) => {
         const group = groups.find((item) => item.locale === term.locale);
         if (group) group.terms.push(term);
         else groups.push({ locale: term.locale, terms: [term] });
@@ -264,11 +250,11 @@ export class GlossaryConceptDetailStore {
       localeMatchesFilter(this.newTermLocale, this.normalizedLanguageFilter)
         ? [...unsorted, { locale: this.newTermLocale, terms: [] }]
         : unsorted;
-    return sortConceptDetailTermGroups(withPendingLocale, this.sourceLocale);
+    return sortTermGroups(withPendingLocale, this.sourceLocale);
   }
 
   get creatingTermGroups() {
-    return sortConceptDetailTermGroups(
+    return sortTermGroups(
       this.creatingTermDrafts
         .filter((term) => localeMatchesFilter(term.locale, this.normalizedLanguageFilter))
         .reduce<Array<{ locale: string; terms: CreatingTermDraft[] }>>((groups, term) => {
@@ -357,7 +343,7 @@ export class GlossaryConceptDetailStore {
     this.initializedConceptId = "new";
   }
 
-  hydrateFromServer(concept: GlossaryConceptRecord) {
+  hydrateFromServer(concept: EditedConcept) {
     const terms = concept.terms ?? [];
     this.persistedConcept = concept;
     this.persistedTerms = terms;
@@ -384,7 +370,7 @@ export class GlossaryConceptDetailStore {
     this.expandedCreatingTermIds = new Set();
   }
 
-  applySavedConcept(concept: GlossaryConceptRecord) {
+  applySavedConcept(concept: EditedConcept) {
     this.persistedConcept = concept;
     this.persistedTerms = concept.terms ?? [];
     this.initializedConceptId = concept.id;
@@ -500,26 +486,24 @@ export class GlossaryConceptDetailStore {
     this.expandedCreatingTermIds = next;
   }
 
-  termDraftFor(term: GlossaryConceptTermRecord) {
+  termDraftFor(term: EditedTerm) {
     return this.termDrafts[term.id] ?? termDraftFromRecord(term);
   }
 
-  isTermDirty(term: GlossaryConceptTermRecord) {
+  isTermDirty(term: EditedTerm) {
     return !areTermDraftsEqual(this.termDraftFor(term), termDraftFromRecord(term));
   }
 
-  buildCreateBody(): CreateGlossaryConceptBody {
+  buildCreateBody(): NewConcept {
     const primaryTerm = this.sourceTermText.trim();
-    const terms: NonNullable<CreateGlossaryConceptBody["terms"]> = this.creatingTermDrafts
+    const terms: ConceptTermChanges[] = this.creatingTermDrafts
       .filter(({ term }) => term.trim())
       .map(({ id: _id, ...term }) => ({
         ...term,
         term: term.term.trim(),
         partOfSpeech: normalizePartOfSpeech(term.partOfSpeech),
-        gender: term.gender as NonNullable<CreateGlossaryConceptBody["terms"]>[number]["gender"],
-        termType: term.termType as NonNullable<
-          CreateGlossaryConceptBody["terms"]
-        >[number]["termType"],
+        gender: term.gender as ConceptTermChanges["gender"],
+        termType: term.termType as ConceptTermChanges["termType"],
         ...termMatchingFields(term),
         forbidden: false,
       }));
@@ -534,9 +518,9 @@ export class GlossaryConceptDetailStore {
     };
   }
 
-  buildUpdateBody(): UpdateGlossaryConceptBody {
+  buildUpdateBody(): ConceptChanges {
     const primaryTerm = this.sourceTermText.trim();
-    const terms: UpsertGlossaryConceptTermBody[] = this.persistedTerms
+    const terms: ConceptTermChanges[] = this.persistedTerms
       .filter((term) => !this.deletedTermIds.has(term.id))
       .map((term) => {
         const termDraft = this.termDrafts[term.id] ?? termDraftFromRecord(term);
@@ -545,8 +529,8 @@ export class GlossaryConceptDetailStore {
           locale: term.locale,
           term: termDraft.term,
           partOfSpeech: normalizePartOfSpeech(termDraft.partOfSpeech),
-          gender: termDraft.gender as UpsertGlossaryConceptTermBody["gender"],
-          termType: termDraft.termType as UpsertGlossaryConceptTermBody["termType"],
+          gender: termDraft.gender as ConceptTermChanges["gender"],
+          termType: termDraft.termType as ConceptTermChanges["termType"],
           status: termDraft.status,
           description: termDraft.description,
           note: termDraft.note,
@@ -561,8 +545,8 @@ export class GlossaryConceptDetailStore {
         locale: this.newTermLocale,
         term: this.newTermDraft.term,
         partOfSpeech: normalizePartOfSpeech(this.newTermDraft.partOfSpeech),
-        gender: this.newTermDraft.gender as UpsertGlossaryConceptTermBody["gender"],
-        termType: this.newTermDraft.termType as UpsertGlossaryConceptTermBody["termType"],
+        gender: this.newTermDraft.gender as ConceptTermChanges["gender"],
+        termType: this.newTermDraft.termType as ConceptTermChanges["termType"],
         status: this.newTermDraft.status,
         description: this.newTermDraft.description,
         note: this.newTermDraft.note,

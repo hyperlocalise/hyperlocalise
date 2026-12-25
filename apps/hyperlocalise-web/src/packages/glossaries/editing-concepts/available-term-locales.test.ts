@@ -14,17 +14,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
-import { availableConceptTermLocales } from "./available-concept-term-locales";
+import { availableTermLocales } from "./available-term-locales";
 
-describe("availableConceptTermLocales", () => {
+describe("availableTermLocales", () => {
   it("keeps the source locale and occupied locales selectable for synonyms", () => {
-    const locales = availableConceptTermLocales(["en", "vi-VN", "fr-FR"]);
+    const locales = availableTermLocales(["en", "vi-VN", "fr-FR"]);
 
     expect(locales).toEqual(["en", "vi-VN", "fr-FR"]);
     expect(locales).toContain("en");
   });
 
   it("offers the full common locale list by default", () => {
-    expect(availableConceptTermLocales()).toEqual(COMMON_LOCALES);
+    expect(availableTermLocales()).toEqual(COMMON_LOCALES);
   });
 });

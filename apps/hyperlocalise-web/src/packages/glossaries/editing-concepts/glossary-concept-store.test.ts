@@ -12,21 +12,15 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type {
-  GlossaryConceptRecord,
-  GlossaryConceptTermRecord,
-} from "@/lib/glossary/glossary-api.schema";
+import type { EditedConcept, EditedTerm } from "./edited-concept";
 
-import { GlossaryConceptDetailStore } from "./glossary-concept-detail-store";
+import { GlossaryConceptStore } from "./glossary-concept-store";
 
-function createTerm(overrides: Partial<GlossaryConceptTermRecord> = {}): GlossaryConceptTermRecord {
+function createTerm(overrides: Partial<EditedTerm> = {}): EditedTerm {
   return {
     id: "term_1",
-    glossaryId: "glo_1",
-    conceptId: "con_1",
     locale: "en-US",
     term: "checkout",
-    isPrimary: true,
     description: "",
     note: "",
     partOfSpeech: "",
@@ -36,41 +30,36 @@ function createTerm(overrides: Partial<GlossaryConceptTermRecord> = {}): Glossar
     status: "preferred",
     caseSensitive: false,
     forbidden: false,
-    provenance: "manual",
-    reviewStatus: "approved",
     createdAt: "2026-07-20T10:15:00.000Z",
     updatedAt: "2026-07-20T10:15:00.000Z",
     ...overrides,
   };
 }
 
-function createConcept(overrides: Partial<GlossaryConceptRecord> = {}): GlossaryConceptRecord {
+function createConcept(overrides: Partial<EditedConcept> = {}): EditedConcept {
   const terms = overrides.terms ?? [createTerm()];
   return {
     id: "con_1",
-    glossaryId: "glo_1",
     primaryTerm: "checkout",
     subject: "",
     definition: "",
     translatable: true,
     note: "",
     url: null,
-    createdAt: "2026-07-20T10:15:00.000Z",
-    updatedAt: "2026-07-20T10:15:00.000Z",
     ...overrides,
     terms,
   };
 }
 
 function createNewStore() {
-  return new GlossaryConceptDetailStore("acme", "glo_1", "new");
+  return new GlossaryConceptStore({ creating: true });
 }
 
 function createSavedStore() {
-  return new GlossaryConceptDetailStore("acme", "glo_1", "con_1");
+  return new GlossaryConceptStore({ creating: false });
 }
 
-describe("GlossaryConceptDetailStore", () => {
+describe("GlossaryConceptStore", () => {
   it("does not treat an empty new concept as unsaved", () => {
     const store = createNewStore();
     store.initializeNewConcept("en-US");
@@ -178,7 +167,6 @@ describe("GlossaryConceptDetailStore", () => {
       id: "term_2",
       locale: "fr-FR",
       term: "paiement",
-      isPrimary: false,
       status: "draft",
     });
     store.hydrateFromServer(createConcept({ terms: [firstTerm, secondTerm] }));
@@ -249,7 +237,6 @@ describe("GlossaryConceptDetailStore", () => {
       id: "term_2",
       locale: "fr-FR",
       term: "paiement",
-      isPrimary: false,
       status: "draft",
     });
     store.setSourceLocale("en-US");
@@ -334,7 +321,7 @@ describe("GlossaryConceptDetailStore", () => {
   });
 
   it("sends matching settings only once someone picks them", () => {
-    const store = new GlossaryConceptDetailStore("acme", "glossary-1", "new");
+    const store = new GlossaryConceptStore({ creating: true });
     store.updateNewTermDraft({ term: "Kasse", caseSensitive: true });
     expect(store.newTermDraft.caseSensitive).toBe(true);
     expect(store.newTermDraft.includeWordForms).toBeNull();

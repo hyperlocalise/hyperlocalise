@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-export type ConceptDetailTermGroup<T> = {
+export type TermGroup<T> = {
   locale: string;
   terms: T[];
 };
 
-export function compareConceptDetailTermGroupLocale(
+export function compareTermGroupLocale(
   leftLocale: string,
   rightLocale: string,
   sourceLocale: string,
@@ -25,14 +25,9 @@ export function compareConceptDetailTermGroupLocale(
   return leftLocale.localeCompare(rightLocale);
 }
 
-export function sortConceptDetailTermGroups<T>(
-  groups: ConceptDetailTermGroup<T>[],
-  sourceLocale: string,
-): ConceptDetailTermGroup<T>[] {
+export function sortTermGroups<T>(groups: TermGroup<T>[], sourceLocale: string): TermGroup<T>[] {
   return groups
-    .toSorted((left, right) =>
-      compareConceptDetailTermGroupLocale(left.locale, right.locale, sourceLocale),
-    )
+    .toSorted((left, right) => compareTermGroupLocale(left.locale, right.locale, sourceLocale))
     .map((group) => ({
       ...group,
       terms: [...group.terms],

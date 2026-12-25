@@ -12,12 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { selectConceptDetailSourceTermText } from "./concept-detail-source-term";
+import { sourceTermText } from "./source-term-text";
 
-describe("selectConceptDetailSourceTermText", () => {
+describe("sourceTermText", () => {
   it("selects the preferred source-locale term", () => {
     expect(
-      selectConceptDetailSourceTermText(
+      sourceTermText(
         [
           { id: "2", locale: "en-US", term: "Checkout", status: "admitted" },
           { id: "1", locale: "en-US", term: "Payment", status: "preferred" },
@@ -30,7 +30,7 @@ describe("selectConceptDetailSourceTermText", () => {
 
   it("uses the glossary fallback for source-locale terms without a preferred term", () => {
     expect(
-      selectConceptDetailSourceTermText(
+      sourceTermText(
         [
           { id: "2", locale: "en-US", term: "Checkout", status: "admitted" },
           { id: "1", locale: "en-US", term: "Payment", status: "draft" },
@@ -43,7 +43,7 @@ describe("selectConceptDetailSourceTermText", () => {
 
   it("returns an empty string when no source-locale term exists", () => {
     expect(
-      selectConceptDetailSourceTermText(
+      sourceTermText(
         [{ id: "1", locale: "fr-FR", term: "Paiement", status: "preferred" }],
         "en-US",
       ),
@@ -52,7 +52,7 @@ describe("selectConceptDetailSourceTermText", () => {
 
   it("keeps a blank unsaved term from displacing a persisted source term", () => {
     expect(
-      selectConceptDetailSourceTermText(
+      sourceTermText(
         [
           { id: "1", locale: "en-US", term: "Payment", status: "draft" },
           { locale: "en-US", term: "", status: "draft" },
