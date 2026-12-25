@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import type { MemoryListLinks, MemoryListRow } from "../memory-list";
+import { providerLabel, type MemoryListLinks, type MemoryListRow } from "../memory-list";
 import { memoryRowActionsMessages as messages } from "./memory-row-actions.messages";
 
 export type MemoryRowActionHandlers = {
@@ -49,8 +49,6 @@ export function MemoryRowActions({
 }: { links: MemoryListLinks; memory: MemoryListRow } & MemoryRowActionHandlers) {
   const intl = useIntl();
   const { isLive } = memory;
-  // A memory read live from a TMS opens there, like its name in the table.
-  if (isLive && !memory.externalUrl) return null;
 
   return (
     <DropdownMenu>
@@ -67,19 +65,23 @@ export function MemoryRowActions({
         <DotsThreeIcon weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {isLive ? (
+        <DropdownMenuItem render={links.memory({ memoryId: memory.id })}>
+          <FolderOpenIcon />
+          <FormattedMessage {...messages.open} />
+        </DropdownMenuItem>
+        {memory.externalUrl ? (
           <DropdownMenuItem
-            render={<a href={memory.externalUrl ?? undefined} target="_blank" rel="noreferrer" />}
+            render={<a href={memory.externalUrl} target="_blank" rel="noreferrer" />}
           >
             <ArrowSquareOutIcon />
-            <FormattedMessage {...messages.open} />
+            <FormattedMessage
+              {...messages.openInTms}
+              values={{ provider: providerLabel(memory.externalProviderKind ?? "") }}
+            />
           </DropdownMenuItem>
-        ) : (
+        ) : null}
+        {isLive ? null : (
           <>
-            <DropdownMenuItem render={links.memory({ memoryId: memory.id })}>
-              <FolderOpenIcon />
-              <FormattedMessage {...messages.open} />
-            </DropdownMenuItem>
             {memory.capabilities?.edit.allowed ? (
               <DropdownMenuItem onClick={() => onRename(memory)}>
                 <PencilSimpleIcon />

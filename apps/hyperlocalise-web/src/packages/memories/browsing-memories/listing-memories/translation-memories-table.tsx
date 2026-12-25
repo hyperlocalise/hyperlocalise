@@ -38,17 +38,9 @@ function MemoryNameCell({
   isDeleted: boolean;
   mark: ReactNode;
 }) {
-  const name = isDeleted ? (
-    memory.name
-  ) : !memory.isLive ? (
-    links.memory({ memoryId: memory.id, children: memory.name })
-  ) : memory.externalUrl ? (
-    <a href={memory.externalUrl} target="_blank" rel="noreferrer">
-      {memory.name}
-    </a>
-  ) : (
-    memory.name
-  );
+  const name = isDeleted
+    ? memory.name
+    : links.memory({ memoryId: memory.id, children: memory.name });
 
   return (
     <Row spacing="1u" alignY="center">

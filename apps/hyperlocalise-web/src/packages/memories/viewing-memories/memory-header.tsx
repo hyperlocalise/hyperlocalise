@@ -28,6 +28,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ReportsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,15 +73,21 @@ export function MemoryHeader({
     description: string;
     /** It comes from a TMS. */
     isExternal: boolean;
-    /** It is read live from a TMS, so projects can't be chosen here. */
+    /** It is read live from a TMS, so nothing in the menu works on it. */
     isLive: boolean;
-    entryCount: number;
+    /** Null when the TMS does not say. */
+    entryCount: number | null;
     projectCount: number;
     localeCoverage: readonly string[];
   };
   can: { edit: boolean; replace: boolean; delete: boolean };
   /** Empty links, because the app knows its addresses. */
-  links: { list: ReactElement; align: ReactElement; settings: ReactElement };
+  links: {
+    list: ReactElement;
+    align: ReactElement;
+    analysis: ReactElement;
+    settings: ReactElement;
+  };
   /** The clean up actions of the menu. */
   cleanup?: ReactNode;
   /** What was just done, beside where it shows. */
@@ -111,12 +118,16 @@ export function MemoryHeader({
       description={memory.description}
       meta={
         <>
-          <Text tagName="span" size="inherit">
-            <FormattedMessage {...messages.entryCount} values={{ count: memory.entryCount }} />
-          </Text>
-          <Text tagName="span" size="inherit" aria-hidden="true">
-            ·
-          </Text>
+          {memory.entryCount === null ? null : (
+            <>
+              <Text tagName="span" size="inherit">
+                <FormattedMessage {...messages.entryCount} values={{ count: memory.entryCount }} />
+              </Text>
+              <Text tagName="span" size="inherit" aria-hidden="true">
+                ·
+              </Text>
+            </>
+          )}
           {memory.localeCoverage.length > 0 ? (
             <Popover>
               <PopoverTrigger render={<Button type="button" variant="link" tone="muted" />}>
@@ -168,78 +179,81 @@ export function MemoryHeader({
       }
       actions={
         <>
-          {" "}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="pill"
-                  size="icon-sm"
-                  aria-label={intl.formatMessage(messages.moreActions)}
-                />
-              }
-            >
-              <DotsThreeIcon className="size-4" weight="bold" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" minWidth="xs">
-              {can.edit ? (
-                <DropdownMenuItem onClick={() => onOpenDialog("details")}>
-                  <PencilSimpleIcon className="size-4" />
-                  <FormattedMessage {...messages.editDetails} />
-                </DropdownMenuItem>
-              ) : null}
-              {can.edit ? (
-                <>
-                  <DropdownMenuItem onClick={() => onOpenDialog("import")}>
-                    <UploadSimpleIcon className="size-4" />
-                    <FormattedMessage {...messages.importAction} />
+          {memory.isLive ? null : (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="pill"
+                    size="icon-sm"
+                    aria-label={intl.formatMessage(messages.moreActions)}
+                  />
+                }
+              >
+                <DotsThreeIcon className="size-4" weight="bold" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" minWidth="xs">
+                {can.edit ? (
+                  <DropdownMenuItem onClick={() => onOpenDialog("details")}>
+                    <PencilSimpleIcon className="size-4" />
+                    <FormattedMessage {...messages.editDetails} />
                   </DropdownMenuItem>
-                  <DropdownMenuItem render={links.align}>
-                    <ColumnsIcon className="size-4" />
-                    <FormattedMessage {...messages.alignAction} />
+                ) : null}
+                {can.edit ? (
+                  <>
+                    <DropdownMenuItem onClick={() => onOpenDialog("import")}>
+                      <UploadSimpleIcon className="size-4" />
+                      <FormattedMessage {...messages.importAction} />
+                    </DropdownMenuItem>
+                    <DropdownMenuItem render={links.align}>
+                      <ColumnsIcon className="size-4" />
+                      <FormattedMessage {...messages.alignAction} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+                {can.replace ? (
+                  <DropdownMenuItem onClick={() => onOpenDialog("find-replace")}>
+                    <MagnifyingGlassIcon className="size-4" />
+                    <FormattedMessage {...messages.findReplaceAction} />
                   </DropdownMenuItem>
-                </>
-              ) : null}
-              {can.replace ? (
-                <DropdownMenuItem onClick={() => onOpenDialog("find-replace")}>
-                  <MagnifyingGlassIcon className="size-4" />
-                  <FormattedMessage {...messages.findReplaceAction} />
+                ) : null}
+                <DropdownMenuItem onClick={() => onOpenDialog("export")}>
+                  <DownloadSimpleIcon className="size-4" />
+                  <FormattedMessage {...messages.exportAction} />
                 </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onClick={() => onOpenDialog("export")}>
-                <DownloadSimpleIcon className="size-4" />
-                <FormattedMessage {...messages.exportAction} />
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onOpenDialog("import-history")}>
-                <ClockIcon className="size-4" />
-                <FormattedMessage {...messages.importHistory} />
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {!memory.isLive ? (
+                <DropdownMenuItem onClick={() => onOpenDialog("import-history")}>
+                  <ClockIcon className="size-4" />
+                  <FormattedMessage {...messages.importHistory} />
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => onOpenDialog("projects")}>
                   <FolderSimpleIcon className="size-4" />
                   <FormattedMessage {...messages.manageProjects} />
                 </DropdownMenuItem>
-              ) : null}
-              {can.edit ? (
-                <DropdownMenuItem render={links.settings}>
-                  <GearIcon className="size-4" />
-                  <FormattedMessage {...messages.settingsAction} />
+                <DropdownMenuItem render={links.analysis}>
+                  <ReportsIcon className="size-4" />
+                  <FormattedMessage {...messages.analysisAction} />
                 </DropdownMenuItem>
-              ) : null}
-              {cleanup}
-              {can.delete ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => onOpenDialog("delete")}>
-                    <TrashIcon className="size-4" />
-                    <FormattedMessage {...messages.deleteMemory} />
+                {can.edit ? (
+                  <DropdownMenuItem render={links.settings}>
+                    <GearIcon className="size-4" />
+                    <FormattedMessage {...messages.settingsAction} />
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+                {cleanup}
+                {can.delete ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => onOpenDialog("delete")}>
+                      <TrashIcon className="size-4" />
+                      <FormattedMessage {...messages.deleteMemory} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {can.edit ? (
             <Button
               type="button"
@@ -253,6 +267,17 @@ export function MemoryHeader({
           ) : null}
         </>
       }
+    />
+  );
+}
+
+/** In place of the header while a memory of a TMS could not be read, so its name is not known. */
+export function UnreadMemoryHeader({ listLink }: { listLink: ReactElement }) {
+  return (
+    <PageHeader
+      titleVisibility="visible"
+      back={{ label: <FormattedMessage {...messages.backToList} />, link: listLink }}
+      title={<FormattedMessage {...messages.unreadTitle} />}
     />
   );
 }
