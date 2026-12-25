@@ -245,11 +245,6 @@
   "src/components/not-found/not-found-recovery.tsx": 1,
   "src/components/oauth-consent/oauth-consent-card.tsx": 4,
   "src/components/placeholder-patterns/placeholder-patterns-field.tsx": 2,
-  "src/components/reports/activity-tab.tsx": 3,
-  "src/components/reports/edit-time-dialog.tsx": 1,
-  "src/components/reports/report-chart.tsx": 1,
-  "src/components/reports/reports-date-range.tsx": 1,
-  "src/components/reports/word-counts-tab.tsx": 3,
   "src/components/settings/settings-item.tsx": 1,
   "src/components/srx-editor/srx-editor.tsx": 2,
   "src/components/visual-context/context-coverage-card.tsx": 4,
@@ -308,5 +303,9 @@
   "src/packages/qa/setting-checks/qa-settings-dialog.tsx": 1,
   "src/packages/queries/tracking-queries/issue-assignee-picker.tsx": 2,
   "src/packages/queries/tracking-queries/issue-grouped-list.tsx": 8,
-  "src/packages/queries/tracking-queries/issue-priority-icon.tsx": 1
+  "src/packages/queries/tracking-queries/issue-priority-icon.tsx": 1,
+  "src/packages/reports/filtering-reports/reports-date-range.tsx": 1,
+  "src/packages/reports/reading-reports/activity-tab.tsx": 3,
+  "src/packages/reports/reading-reports/word-counts-tab.tsx": 3,
+  "src/packages/reports/showing-figures/report-chart.tsx": 1
 }

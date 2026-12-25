@@ -24,7 +24,7 @@ import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organ
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { userPreferencesProviderMessages } from "@/components/user-preferences/user-preferences-provider.messages";
@@ -280,7 +280,7 @@ describe("personal preferences", () => {
           async () =>
             plainSpaces(
               await page
-                .getByRole("button", { name: uiPattern(reportsPageMessages.dates) })
+                .getByRole("button", { name: uiPattern(reportsFiltersMessages.dates) })
                 .first()
                 .textContent({ timeout: UI_TIMEOUT_MS }),
             ),

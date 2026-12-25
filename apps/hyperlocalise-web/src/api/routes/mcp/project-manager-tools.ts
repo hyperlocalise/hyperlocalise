@@ -62,7 +62,7 @@ import {
   AI_ORIGINS,
   AI_USAGE_DIMENSIONS,
   AI_USAGE_MEASURES,
-} from "@/lib/reporting/ai-usage-origins";
+} from "@/packages/reports/measuring-work/ai-usage-origins";
 import {
   RAW_REPORT_INTERVALS,
   REPORT_STEPS,
@@ -71,7 +71,7 @@ import {
   VOLUME_WEIGHT_STEPS,
   WORD_COUNT_INTERVALS,
   WORD_COUNT_SPLITS,
-} from "@/lib/reporting/report-units";
+} from "@/packages/reports/measuring-work/report-units";
 
 const logger = createLogger("mcp-project-manager-tools");
 

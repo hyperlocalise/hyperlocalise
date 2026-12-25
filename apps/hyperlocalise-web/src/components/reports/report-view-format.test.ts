@@ -13,7 +13,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { reportViewFormat } from "./report-view-format";
-import { MEMBER_TABS, parseReportsSearchParams, REPORTS_TABS } from "./reports-url-state";
+import {
+  MEMBER_TABS,
+  parseReportsSearchParams,
+  REPORTS_TABS,
+} from "@/packages/reports/filtering-reports/reports-url-state";
 
 const pageState = (query: string) => parseReportsSearchParams(new URLSearchParams(query));
 const workspace = reportViewFormat({ tabs: REPORTS_TABS });

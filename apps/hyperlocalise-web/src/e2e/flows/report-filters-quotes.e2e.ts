@@ -14,11 +14,14 @@ import type { Page, Route } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
-import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
+import { costEstimateTabMessages } from "@/packages/reports/reading-reports/cost-estimate-tab.messages";
+import { quoteDialogMessages } from "@/packages/reports/pricing-work/quote-dialog.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { reportNamesMessages } from "@/packages/reports/filtering-reports/report-names.messages";
+import { reportSectionMessages } from "@/packages/reports/showing-figures/report-section.messages";
+import { wordCountsTabMessages } from "@/packages/reports/reading-reports/word-counts-tab.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -106,7 +109,7 @@ async function failReport(page: Page, report: string, status: number, error: str
 }
 
 const chooseProject = (page: Page, name: string) =>
-  toggleFilter(page, uiText(reportsPageMessages.project), name);
+  toggleFilter(page, uiText(reportsFiltersMessages.project), name);
 
 const searchParam = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
@@ -135,7 +138,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
         page.waitForEvent("popup", { timeout: 30_000 }),
         dialog.getByRole("button", { name: uiText(quoteDialogMessages.printPdf) }).click(),
       ]);
-      const unit = uiText(reportsPageMessages.unitCharactersWithSpaces);
+      const unit = uiText(reportFormatMessages.unitCharactersWithSpaces);
       await printed.getByRole("columnheader", { name: unit, exact: true }).waitFor(VISIBLE);
       const french = printed.getByRole("row").filter({ hasText: FRENCH });
       expect((await french.getByRole("cell").allTextContents())[2]).toBe("17");
@@ -158,17 +161,17 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
 
       // Back on the estimate later, it is read again behind the figures loaded before.
       const report = (name: string) => page.getByRole("radio", { name, exact: true });
-      await report(uiText(reportsPageMessages.tabCosts)).click();
+      await report(uiText(reportNamesMessages.tabCosts)).click();
       await estimate.waitFor({ state: "hidden" });
       const allow = await failReport(page, "cost-estimate", 403, "report_costs_forbidden");
       await page.clock.setFixedTime(Date.now() + REPORT_IS_OLD_MS);
-      await report(uiText(reportsPageMessages.tabEstimate)).click();
-      await page.getByText(uiText(reportsPageMessages.loadFailed)).waitFor(VISIBLE);
+      await report(uiText(reportNamesMessages.tabEstimate)).click();
+      await page.getByText(uiText(reportSectionMessages.loadFailed)).waitFor(VISIBLE);
       expect(await createQuote.isDisabled()).toBe(true);
       expect(await estimate.count()).toBe(0);
 
       await allow();
-      await page.getByRole("button", { name: uiText(reportsPageMessages.retry) }).click();
+      await page.getByRole("button", { name: uiText(reportSectionMessages.retry) }).click();
       await estimate.waitFor(VISIBLE);
       expect(await createQuote.isEnabled()).toBe(true);
     },
@@ -240,16 +243,16 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
       await openReport(page, shop.organizationSlug, "estimate");
       const failure = page
         .getByRole("alert")
-        .filter({ hasText: uiText(reportsPageMessages.tasksLoadFailed) });
+        .filter({ hasText: uiText(reportsFiltersMessages.tasksLoadFailed) });
       await failure.waitFor(VISIBLE);
-      expect(await page.getByText(uiText(reportsPageMessages.noTasks)).count()).toBe(0);
+      expect(await page.getByText(uiText(reportsFiltersMessages.noTasks)).count()).toBe(0);
 
       await recover();
       await failure.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
       await failure.waitFor({ state: "hidden" });
-      const box = page.getByRole("combobox", { name: uiText(reportsPageMessages.tasks) });
+      const box = page.getByRole("combobox", { name: uiText(reportsFiltersMessages.tasks) });
       await box.fill("no such task");
-      await page.getByText(uiText(reportsPageMessages.noTasks)).waitFor(VISIBLE);
+      await page.getByText(uiText(reportsFiltersMessages.noTasks)).waitFor(VISIBLE);
       await box.fill("the shop");
       await page.getByRole("option", { name: new RegExp(`^${TASK}`) }).click();
       await expect.poll(() => searchParam(page, "tasks"), SHOWN).toBe(taskId);
