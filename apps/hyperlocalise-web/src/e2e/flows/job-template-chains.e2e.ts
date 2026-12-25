@@ -23,8 +23,8 @@ import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-d
 import { jobTemplateStepsMessages as previewMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
-import { jobTemplateDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
-import { jobTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
+import { jobTemplateDialogMessages as dialogMessages } from "@/packages/jobs/setting-up-job-templates/job-template-dialog.messages";
+import { jobTemplatesPageContentMessages as pageMessages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { updateJobs } from "@/lib/job-change-events/job-writes";

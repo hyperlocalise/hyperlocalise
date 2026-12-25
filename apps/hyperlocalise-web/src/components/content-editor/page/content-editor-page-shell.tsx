@@ -17,7 +17,7 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { ContentEditorPageBody } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { ContentEditorPageBody } from "@/packages/content-editor/opening-files/page-with-files";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";

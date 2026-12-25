@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -25,9 +27,13 @@ import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TeamRole } from "@/lib/teams/team.schema";
-import { createTeamsApi, type TeamMemberRow, type TeamsApi } from "./teams-api";
-import { toUpdateTeamPayload } from "./team-form";
-import { TeamDetailPageView, teamMemberPlace } from "./team-detail-page-view";
+import { createTeamsApi, type TeamsApi } from "./teams-api";
+import type { TeamMemberRow } from "@/packages/workspace/organizing-teams/teams";
+import { toUpdateTeamPayload } from "@/packages/workspace/organizing-teams/team-form";
+import {
+  TeamDetailPageView,
+  teamMemberPlace,
+} from "@/packages/workspace/organizing-teams/team-detail-page-view";
 import { teamDetailPageContentMessages } from "./team-detail-page-content.messages";
 
 function teamQueryKey(organizationSlug: string, teamId: string) {
@@ -197,7 +203,14 @@ export function TeamDetailPageContent({
 
   return (
     <TeamDetailPageView
-      organizationSlug={organizationSlug}
+      navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
+      teamsLink={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
+      renderProjectLink={(projectId, props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/projects/${projectId}`} />
+      )}
+      renderMembersLink={(props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/settings/members`} />
+      )}
       team={team}
       done={done}
       removedMarkAt={removed.markAt}

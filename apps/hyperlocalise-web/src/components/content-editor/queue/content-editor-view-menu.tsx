@@ -17,7 +17,7 @@ import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
-import { hasHiddenContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { hasHiddenContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorViewMenuMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
@@ -34,8 +34,8 @@ import {
 import { ViewToolbarStore, type ViewToolbarExtension } from "@/components/ui/view-toolbar-store";
 import { useIsMac } from "@/hooks/use-is-mac";
 
-import type { ContentEditorQueueSort } from "./content-editor-queue-filter";
-import { queueSortMessageByValue } from "./content-editor-queue-filter-messages";
+import type { ContentEditorQueueSort } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { queueSortMessageByValue } from "@/packages/content-editor/filtering-strings/filter-names";
 
 export const CONTENT_EDITOR_QUEUE_DISPLAY_EXTENSION_ID = "content-editor-queue-display";
 const PROJECT_DEFAULT_GROUPING = "project-default";

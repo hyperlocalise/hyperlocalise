@@ -3,9 +3,12 @@
 What someone does on a job's page to move it along: take a task or turn it down, mark it done, cancel
 it, and choose who does it.
 
+- `job-actions.tsx`: `JobActions`, the buttons at the top of a job's page, with `RetryJobButton`. `jobStatusActions` gives the same changes to the menu on the status
 - `job-status-control.tsx`: `JobStatusControl`, the job's status with a menu of ways to change it
-- `job-status-dialogs.tsx`: `MarkTaskDoneDialog` and `CancelJobDialog`, and `JobStatusChange`, which shows the status now and the next one in any other dialog
+- `job-status-dialogs.tsx`: `MarkTaskDoneDialog`, `ReopenTaskDialog`, `CancelJobDialog` and `MarkJobFailedDialog`, and `JobStatusChange`, which shows the status now and the next one in any other dialog
 - `task-answer-actions.tsx`: `TaskAnswerActions`, the buttons to accept, decline or give back a task, and the question why
+- `task-declines.tsx`: `TaskDeclines`, who turned a task down and why
+- `task-audience-field.tsx`: `TaskAudienceField`, who a task is for, on its page
 - `task-audience-dialog.tsx`: `TaskAudienceDialog`, who a task is for: one person, whoever claims it first, or one of a group picked automatically
 - `task-audience-list.tsx`: `TaskAudienceList`, the people and teams in that dialog, each with the roles it is narrowed to. Job templates use it too
 - `task-assignment-options.tsx`: the ways to give out a task, with their icons and words

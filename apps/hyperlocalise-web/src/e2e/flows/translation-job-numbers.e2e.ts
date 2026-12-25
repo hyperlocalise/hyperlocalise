@@ -28,6 +28,7 @@ import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { activityTabMessages } from "@/packages/reports/reading-reports/activity-tab.messages";
 import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
 import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
@@ -428,7 +429,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
         await translateByHand(file, "broken", "Réparé");
         await openJobPage(page, file.project, jobId);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
+        await jobButton(page, jobActionsMessages.retryJob).first().click();
         await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
         await vi.waitFor(async () => {
           expect((await readFileJob(jobId)).status).toBe("succeeded");

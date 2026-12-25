@@ -24,18 +24,18 @@ import {
   ViewToolbarExtensionControls,
 } from "@/components/ui/view-toolbar-connected";
 
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {
   contentEditorQueueFilterValues,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
-import type { ContentEditorQueueViewState } from "./content-editor-queue-view-format";
+import type { ContentEditorQueueViewState } from "@/packages/content-editor/filtering-strings/saved-view-format";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { ContentEditorSavedViews } from "./content-editor-saved-views";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";

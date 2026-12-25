@@ -16,10 +16,10 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { addTeamMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/add-team-member-dialog.messages";
-import { teamDetailPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-detail-page-view.messages";
-import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-dialog.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
+import { addTeamMemberDialogMessages } from "@/packages/workspace/organizing-teams/add-team-member-dialog.messages";
+import { teamDetailPageViewMessages } from "@/packages/workspace/organizing-teams/team-detail-page-view.messages";
+import { teamDialogMessages } from "@/packages/workspace/organizing-teams/team-dialog.messages";
+import { teamsPageViewMessages } from "@/packages/workspace/organizing-teams/teams-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";

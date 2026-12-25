@@ -14,22 +14,22 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorActivityFiltersMessages } from "@/components/content-editor/activity-log/content-editor-activity-filters.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
-import { contentEditorSegmentActivityListMessages } from "@/components/content-editor/activity-log/content-editor-segment-activity-list.messages";
-import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorSegmentActivityListMessages } from "@/packages/content-editor/viewing-activity/activity-list.messages";
+import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -164,7 +164,7 @@ describe("reviewer in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
 
@@ -280,7 +280,7 @@ describe("reviewer in the editor", () => {
       await page.keyboard.type(note);
       // The approve shortcut does nothing while typing a comment.
       await page.keyboard.press("ControlOrMeta+Enter");
-      await button(page, uiText(contentEditorEditorPanelMessages.addComment)).click();
+      await button(page, uiText(commentsMessages.addComment)).click();
       const comments = schema.projectTranslationComments;
       await vi.waitFor(async () => {
         const saved = await db
@@ -739,7 +739,7 @@ describe("reviewer in the editor", () => {
       await signInAs(role);
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
       await editorRow(page, "Your cart").waitFor();
-      expect(await button(page, uiText(contentEditorEditorPanelMessages.approve)).count()).toBe(0);
+      expect(await button(page, uiText(translationActionsMessages.approve)).count()).toBe(0);
       expect(await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).count()).toBe(
         0,
       );

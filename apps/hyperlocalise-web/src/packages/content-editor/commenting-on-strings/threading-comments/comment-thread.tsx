@@ -1,0 +1,257 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { ArrowBendUpLeftIcon, CheckIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { FormattedMessage, type IntlShape } from "react-intl";
+
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+
+import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
+import { ContentEditorCommentMentionComposer } from "../comment-box";
+import { contentEditorCommentThreadsMessages as threadMessages } from "../comment-threads.messages";
+import { type ContentEditorCommentThreads } from "../comment-threads-context";
+import type {
+  ContentEditorSegmentComment,
+  ContentEditorSegmentCommentInput,
+} from "@/packages/strings/describing-strings/string-types";
+
+import { formatCommentTimestamp } from "./format-comment-time";
+import type { CommentThread } from "./group-comment-threads";
+
+function ThreadCommentBody({
+  comment,
+  intl,
+}: {
+  comment: ContentEditorSegmentComment;
+  intl: IntlShape;
+}) {
+  return (
+    <Row spacing="1u" width="auto">
+      <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
+      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
+        <Row
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtlest"
+        >
+          {comment.author ? (
+            <Text
+              tagName="span"
+              weight="medium"
+              tone="content"
+              size="inherit"
+              breakBehavior="anywhere"
+            >
+              {comment.author}
+            </Text>
+          ) : null}
+          {comment.createdAt ? (
+            <Text tagName="span" size="inherit">
+              {formatCommentTimestamp(intl, comment.createdAt)}
+            </Text>
+          ) : null}
+        </Row>
+        <MarkdownPreview
+          value={comment.text}
+          variant="minimal"
+          className="border-0 bg-transparent p-0 text-sm leading-relaxed wrap-anywhere"
+        />
+      </Box>
+    </Row>
+  );
+}
+
+/** A comment with its replies, which people can answer, resolve and open again. */
+export function ContentEditorCommentThreadItem({
+  thread,
+  segmentId,
+  threads,
+  intl,
+  canAddComment,
+  isBusy,
+  isResolvingComment,
+  resolvingCommentId,
+  onAddComment,
+  onResolveComment,
+}: {
+  thread: CommentThread;
+  segmentId: string;
+  threads: ContentEditorCommentThreads;
+  intl: IntlShape;
+  canAddComment: boolean;
+  isBusy: boolean;
+  isResolvingComment: boolean;
+  resolvingCommentId: string | null;
+  onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
+  onResolveComment?: (commentId: string) => void | Promise<void>;
+}) {
+  const { root, replies } = thread;
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [replyKey, setReplyKey] = useState(0);
+  const [isSendingReply, setIsSendingReply] = useState(false);
+  const [isReopening, setIsReopening] = useState(false);
+  const isThreadRoot = root.type === "comment" && !root.parentId;
+  const isResolved = Boolean(root.resolvedAt);
+  const failure = useFailureNotice();
+  const canResolve = threads.canResolve(root);
+  const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
+
+  async function sendReply() {
+    const text = replyDraft.trim();
+    if (!text || !onAddComment || isSendingReply) {
+      return;
+    }
+    setIsSendingReply(true);
+    try {
+      await onAddComment({
+        text,
+        parentCommentId: root.id,
+        mentionedUserIds: extractMentionIdsFromMarkdown(text).mentionedUserIds,
+      });
+      setReplyDraft("");
+      setReplyKey((key) => key + 1);
+      setReplyOpen(false);
+    } finally {
+      setIsSendingReply(false);
+    }
+  }
+
+  async function reopen() {
+    failure.clear();
+    setIsReopening(true);
+    try {
+      await threads.onReopenComment(
+        segmentId,
+        root.id,
+        root.locale ? { targetLocale: root.locale } : undefined,
+      );
+    } catch {
+      failure.show(intl.formatMessage(threadMessages.reopenFailed));
+    } finally {
+      setIsReopening(false);
+    }
+  }
+
+  return (
+    <li
+      className={
+        isResolved
+          ? "space-y-3 rounded-lg border border-border-faint bg-muted-faint p-3"
+          : "space-y-3 rounded-lg border border-border bg-background p-3"
+      }
+    >
+      {isResolved ? (
+        <Badge variant="outline">
+          <CheckIcon className="size-3" />
+          {root.resolvedBy
+            ? intl.formatMessage(threadMessages.resolvedBy, { name: root.resolvedBy })
+            : intl.formatMessage(threadMessages.resolved)}
+        </Badge>
+      ) : null}
+      <ThreadCommentBody comment={root} intl={intl} />
+      {replies.length > 0 ? (
+        <Box
+          tagName="ul"
+          display="flex"
+          flexDirection="column"
+          spacing="1.5u"
+          border="start"
+          paddingStart="1.5u"
+        >
+          {replies.map((reply) => (
+            <Box tagName="li" key={reply.id}>
+              <ThreadCommentBody comment={reply} intl={intl} />
+            </Box>
+          ))}
+        </Box>
+      ) : null}
+      {replyOpen ? (
+        <Rows spacing="1u">
+          <ContentEditorCommentMentionComposer
+            key={replyKey}
+            mentions={threads.mentions}
+            value={replyDraft}
+            onChange={setReplyDraft}
+            placeholder={intl.formatMessage(threadMessages.replyPlaceholder)}
+            disabled={isSendingReply}
+          />
+          <Row spacing="1u" alignX="end">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setReplyOpen(false)}
+              disabled={isSendingReply}
+            >
+              <FormattedMessage {...threadMessages.cancel} />
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => void sendReply()}
+              pending={isSendingReply}
+              disabled={!replyDraft.trim()}
+            >
+              <FormattedMessage {...threadMessages.sendReply} />
+            </Button>
+          </Row>
+        </Rows>
+      ) : isThreadRoot && (canResolve || (canAddComment && !isResolved)) ? (
+        <Row spacing="0.5u" alignX="end" width="auto">
+          {!isResolved && canAddComment && onAddComment ? (
+            <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
+              <ArrowBendUpLeftIcon className="size-4" />
+              <FormattedMessage {...threadMessages.reply} />
+            </Button>
+          ) : null}
+          {!canResolve ? null : isResolved ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void reopen()}
+              pending={isReopening}
+              disabled={isBusy}
+            >
+              <FormattedMessage {...threadMessages.reopen} />
+            </Button>
+          ) : onResolveComment ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void onResolveComment(root.id)}
+              pending={resolvingThis}
+              disabled={isBusy || isResolvingComment}
+            >
+              <CheckIcon className="size-4" data-icon="inline-start" />
+              <FormattedMessage {...threadMessages.resolve} />
+            </Button>
+          ) : null}
+        </Row>
+      ) : null}
+      {failure.notice}
+    </li>
+  );
+}

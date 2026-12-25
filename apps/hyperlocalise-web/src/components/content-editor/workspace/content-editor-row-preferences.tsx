@@ -20,7 +20,7 @@ import {
   useOptionalUserPreferences,
 } from "@/components/user-preferences/user-preferences-provider";
 
-import type { ContentEditorDensity } from "./content-editor-density";
+import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 /**

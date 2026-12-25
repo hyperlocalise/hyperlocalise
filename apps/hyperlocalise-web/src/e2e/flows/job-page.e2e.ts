@@ -31,6 +31,7 @@ import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-fai
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
@@ -112,7 +113,7 @@ async function seedStrings(project: NativeProjectFixture, prefix: string) {
 
 /** Expects the page to offer none of Retry, Cancel and Mark as failed. */
 async function expectNoManagerActions(page: Page) {
-  for (const message of [jobMessages.retryJob, jobMessages.moreActions]) {
+  for (const message of [jobActionsMessages.retryJob, jobActionsMessages.moreActions]) {
     expect(await jobButton(page, message).count(), uiText(message)).toBe(0);
   }
 }
@@ -415,7 +416,7 @@ describe("the job page", () => {
           ),
         );
       expect(broken?.sourceText).toBe("Sign out");
-      await jobButton(page, jobMessages.retryJob).first().click();
+      await jobButton(page, jobActionsMessages.retryJob).first().click();
       await waitForDone(page, jobMessages.jobQueuedForRetry);
 
       // The same job runs again and succeeds; Retry makes no new job.
@@ -463,8 +464,8 @@ describe("the job page", () => {
       });
 
       await openJobPage(page, project, aiJob!);
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
       await waitForDone(page, jobMessages.jobMarkedAsFailed);
 
       await vi.waitFor(async () => {
@@ -563,12 +564,12 @@ describe("the job page", () => {
       }
 
       const closed = uiText(jobMessages.taskAlreadyClosed);
-      await jobButton(page, jobMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
       await expectFailure(page, uiText(jobMessages.failedToRetryJob));
       await expectFailure(page, closed);
 
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
       await expectFailure(page, uiText(jobMessages.failedToMarkJobFailed));
       await expectFailure(page, closed);
 

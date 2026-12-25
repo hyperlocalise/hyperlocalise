@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";

@@ -19,12 +19,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
 import { jobAssigneesFieldMessages as assigneeMessages } from "@/packages/jobs/editing-jobs/job-assignees-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobDueDateInputMessages as dueDateMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
-import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";
+import { jobTmsActionsMessages as jobMessages } from "@/packages/jobs/viewing-jobs/job-tms-actions.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { jobStatusMessages } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
@@ -138,14 +139,14 @@ async function openJobEditor(
 }
 
 function commentBox(page: Page) {
-  return page.getByPlaceholder(uiText(contentEditorEditorPanelMessages.commentPlaceholder), {
+  return page.getByPlaceholder(uiText(commentsMessages.commentPlaceholder), {
     exact: true,
   });
 }
 
 function addCommentButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.addComment),
+    name: uiText(commentsMessages.addComment),
     exact: true,
   });
 }
@@ -355,7 +356,7 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      await shows(page.getByText(uiText(jobsPageViewMessages.loadErrorTitle)));
+      await shows(page.getByText(uiText(jobsSectionMessages.loadErrorTitle)));
       // go-svc writes this text, from Crowdin's answer.
       await shows(page.getByText(/^Crowdin: /));
 

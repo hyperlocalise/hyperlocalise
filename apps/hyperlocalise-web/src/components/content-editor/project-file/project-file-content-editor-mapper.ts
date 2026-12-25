@@ -38,7 +38,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";
 
 type ContentEditorFile = ProjectFileContentEditorQueueFile;
@@ -449,7 +449,7 @@ export function projectFileCatToWorkspaceState(
     ],
     primaryActionLabel: contentEditorFile.provider
       ? intl.formatMessage(projectFileCatMapperMessages.saveToProvider)
-      : intl.formatMessage(contentEditorEditorPanelMessages.approve),
+      : intl.formatMessage(translationActionsMessages.approve),
     canEditTranslations: contentEditorFile.canEditTranslations,
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     providerKind: fileContext.providerKind,

@@ -10,8 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GoSvcRecord } from "@/lib/go-svc/go-svc-client.types";
-
 /** How much text of a document one pair holds. Files with keys ignore it. */
 export type MemoryAlignSegmentation = "paragraph" | "sentence";
 
@@ -24,7 +22,7 @@ export type MemoryAlignRow = {
   check: boolean;
 };
 
-export type MemoryAlignResponse = GoSvcRecord & {
+export type MemoryAlignResponse = Record<string, unknown> & {
   sourceLocale: string;
   targetLocale: string;
   rows: MemoryAlignRow[];

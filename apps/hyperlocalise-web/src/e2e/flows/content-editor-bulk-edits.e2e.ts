@@ -13,12 +13,10 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorFindReplaceMessages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
-import {
-  contentEditorOverflowMenuMessages,
-  contentEditorSegmentActionsMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+import { contentEditorFindReplaceMessages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
+import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -159,10 +157,13 @@ describe("editor changes that reach many strings", () => {
         uiText(contentEditorFindReplaceMessages.title),
       );
       await dialog
-        .getByLabel(uiText(contentEditorFindReplaceMessages.findLabel), { exact: true })
+        .getByRole("textbox", {
+          name: uiText(contentEditorFindReplaceMessages.findLabel),
+          exact: true,
+        })
         .fill("panier");
       await dialog
-        .getByLabel(uiText(contentEditorFindReplaceMessages.replaceLabel))
+        .getByRole("textbox", { name: uiText(contentEditorFindReplaceMessages.replaceLabel) })
         .fill("chariot");
       await dialog
         .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.find), exact: true })
@@ -194,14 +195,15 @@ describe("editor changes that reach many strings", () => {
           name: uiText(contentEditorFindReplaceMessages.replaceAll, { count: 2 }),
         })
         .click();
-      await dialog
+      await page
+        .getByRole("alertdialog")
         .getByRole("button", {
           name: uiText(contentEditorFindReplaceMessages.confirm),
           exact: true,
         })
         .click();
       const undo = page
-        .locator("[data-sonner-toast]")
+        .locator('[data-slot="selection-result"]')
         .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.undo) });
       await undo.waitFor({ state: "visible" });
       expect(await readTranslations(project.projectId)).toEqual({

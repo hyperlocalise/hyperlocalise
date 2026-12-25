@@ -12,10 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
+import { useContentEditorSegmentEditSelection } from "@/components/content-editor/segment/use-segment-edit-selection";
 import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
-import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
+import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
-import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
+import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
@@ -23,35 +26,34 @@ import { observer } from "mobx-react-lite";
 import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
+import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { Box } from "@/components/ui/layout/box";
 
-import { ContentEditorEditorActions } from "./content-editor-editor-actions";
+import { ContentEditorEditorActions } from "@/packages/content-editor/editing-one-string/translation-buttons";
 import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
-import { ContentEditorEditorHeader } from "./content-editor-editor-header";
-import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
-import {
-  useContentEditorEditorHotkeys,
-  useContentEditorSegmentEditHotkeys,
-} from "./content-editor-editor-hotkeys";
-import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
+import { ContentEditorEditorHeader } from "@/packages/content-editor/editing-one-string/string-header";
+import { ContentEditorEditorMqmErrorSection } from "@/packages/content-editor/showing-checks/mark-error-section";
+import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import { ContentEditorEditorShortcutHintBar } from "@/packages/content-editor/using-shortcuts/shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
-} from "./content-editor-editor-image-sections";
+} from "@/packages/content-editor/translating-media/image-sections";
 import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
-} from "./content-editor-editor-video-sections";
+} from "@/packages/content-editor/translating-media/video-sections";
 import type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";
-import { ContentEditorEditorSourceSection } from "./content-editor-editor-source-section";
-import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
+import { ContentEditorEditorSourceSection } from "@/packages/content-editor/editing-one-string/source-section";
+import { ContentEditorWorkspaceTranslationSection } from "@/components/content-editor/editor/content-editor-workspace-translation-section";
 
 function isImageEditorSegment(segment: ContentEditorEditorPanelProps["segment"]) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -129,9 +131,10 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const intl = useIntl();
   const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
+  const ui = useOptionalCatWorkspace()?.ui;
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
-    primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
+    primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const supportsIssueComments = providerKind === "crowdin" && canAddComment;
   // Divergent grouped rows are edited per translation; the single-target actions would
   // overwrite every copy with this row's translation.
@@ -174,7 +177,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const canEditSingleTarget =
     actionState.canEditTarget && !isAssetSegment && !hasTranslationVariants;
 
-  useContentEditorSegmentEditHotkeys(segment);
+  useSplitAndJoinShortcuts(segment, useContentEditorSegmentEditSelection());
   useContentEditorEditorHotkeys({
     hasPreviousSegment,
     hasNextSegment,
@@ -191,6 +194,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
     onCopySource,
     onClearTarget,
     onAskQuestion,
+    onSearchSelection: ui ? (text) => ui.requestTmSearch(text) : undefined,
   });
 
   return (
@@ -201,7 +205,20 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
           segmentPosition={segmentPosition}
           totalSegments={totalSegments}
           isTargetDirty={isTargetDirty}
-          segmentShareUrl={segmentShareUrl}
+          actionsMenu={
+            <ContentEditorWorkspaceSegmentActionsMenu
+              segment={segment}
+              segmentShareUrl={segmentShareUrl}
+              onAddToIssueSheet={onAddToIssueSheet}
+              isAddToIssueSheetDisabled={isApproving || isSavingDraft}
+              activity={{
+                segmentId: segment.id,
+                sourcePath: segment.sourcePath,
+                targetLocale: segment.targetLocale,
+                label: segment.key,
+              }}
+            />
+          }
           hasPreviousSegment={hasPreviousSegment}
           hasNextSegment={hasNextSegment}
           isMac={isMac}
@@ -210,7 +227,6 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
           isNavigationBlocked={isApproving || isSavingDraft}
           canEditTranslations={canEditTranslations}
           onToggleLocked={onToggleLocked}
-          onAddToIssueSheet={onAddToIssueSheet}
         />
       </ContentEditorSectionErrorBoundary>
 
@@ -298,7 +314,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                     : undefined
                 }
               >
-                <ContentEditorEditorTargetSection
+                <ContentEditorWorkspaceTranslationSection
                   segment={segment}
                   canEditTarget={actionState.canEditTarget}
                   isLoading={isSegmentTargetLoading}
@@ -316,6 +332,9 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               targetLocale={segment.targetLocale}
               formatChecks={formatChecks}
             />
+            <Box position="relative">
+              <ContentEditorStringResult segmentId={segment.id} />
+            </Box>
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
@@ -362,6 +381,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
             >
               <ContentEditorEditorFormatChecksSection
                 formatChecks={withoutSaveFailureChecks(formatChecks)}
+                scope={`${segment.id}:${segment.targetLocale}`}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}

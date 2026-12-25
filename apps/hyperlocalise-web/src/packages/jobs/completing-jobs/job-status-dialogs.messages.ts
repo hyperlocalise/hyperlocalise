@@ -129,4 +129,43 @@ export const jobStatusDialogsMessages = defineMessages({
     description:
       "Under the checkbox for the tasks after a job, while it is ticked: when to leave them",
   },
+  markFailedTitle: {
+    defaultMessage: "Mark job as failed?",
+    id: "hy+niFk4Hc",
+    description: "Title of the mark-as-failed confirmation dialog",
+  },
+  markFailedDescription: {
+    defaultMessage:
+      "This will stop the job from appearing queued or running and prevent the current workflow run from updating it later.",
+    id: "vEvX8KwGFa",
+    description: "Description in the mark-as-failed confirmation dialog",
+  },
+  keepStatus: {
+    defaultMessage: "Cancel",
+    id: "djWAPr32N4",
+    description: "Dismiss button in the mark-as-failed confirmation dialog",
+  },
+  markFailedConfirm: {
+    defaultMessage: "Mark failed",
+    id: "kiUN7wuEU1",
+    description: "Confirm button to mark a job as failed",
+  },
+  reopenTask: {
+    defaultMessage: "Reopen",
+    id: "DDOtrbYfum",
+    description: "Button on a done task's page that puts the task back to open for its assignee",
+  },
+  reopenTaskTitle: {
+    defaultMessage: "Reopen this task?",
+    id: "hxu6oqyRrb",
+    description:
+      "Title of the confirmation dialog for reopening a task for people that was marked done",
+  },
+  reopenTaskDescription: {
+    defaultMessage:
+      "The task opens again for its assignee, who can edit its strings and mark it done again. A step after it that already opened waits until then.",
+    id: "ToxVyT1iUg",
+    description:
+      "Body of the confirmation dialog for reopening a task for people that was marked done",
+  },
 });

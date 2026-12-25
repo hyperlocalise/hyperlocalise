@@ -24,7 +24,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { onboardingWizardMessages } from "@/app/auth/onboarding/_components/onboarding-wizard.messages";
 import { organizationSwitcherMessages } from "@/components/app-shell/organization-switcher.messages";
 import { db, schema } from "@/lib/database/client";

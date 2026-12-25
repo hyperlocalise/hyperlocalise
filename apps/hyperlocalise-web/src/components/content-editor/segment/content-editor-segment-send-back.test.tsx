@@ -18,17 +18,17 @@ import { IntlProvider } from "react-intl";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
+import type { ContentEditorSendBackInput } from "@/packages/content-editor/changing-strings/send-back";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
-import { ContentEditorSegmentActionsMenu } from "./content-editor-segment-actions-menu";
+import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/changing-strings/string-actions-menu";
 import {
   ContentEditorSegmentSendBackProvider,
   isSendBackTarget,
-  sentBackToastMessage,
-} from "./content-editor-segment-send-back";
-import { contentEditorSegmentSendBackMessages as messages } from "./content-editor-segment-send-back.messages";
+  sentBackMessage,
+} from "@/packages/content-editor/changing-strings/send-back";
+import { contentEditorSegmentSendBackMessages as messages } from "@/packages/content-editor/changing-strings/send-back.messages";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -94,14 +94,14 @@ describe("isSendBackTarget", () => {
   });
 });
 
-describe("sentBackToastMessage", () => {
+describe("sentBackMessage", () => {
   it("says whether the translator was told and their task opened again", () => {
-    expect(sentBackToastMessage(sentBack)).toBe(messages.sentBack);
-    expect(sentBackToastMessage({ notifiedUserIds: ["translator-1"] })).toBe(messages.sentBack);
-    expect(sentBackToastMessage({ ...sentBack, reopenedJobId: "job_1" })).toBe(
+    expect(sentBackMessage(sentBack)).toBe(messages.sentBack);
+    expect(sentBackMessage({ notifiedUserIds: ["translator-1"] })).toBe(messages.sentBack);
+    expect(sentBackMessage({ ...sentBack, reopenedJobId: "job_1" })).toBe(
       messages.sentBackTaskReopened,
     );
-    expect(sentBackToastMessage({ notifiedUserIds: [], reopenedJobId: null })).toBe(
+    expect(sentBackMessage({ notifiedUserIds: [], reopenedJobId: null })).toBe(
       messages.sentBackNobodyNotified,
     );
   });
@@ -172,6 +172,7 @@ describe("Send back when the translator's task opens again", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Sent back to the translator, and their task is open again",
+        expect.anything(),
       ),
     );
   });

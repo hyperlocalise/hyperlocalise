@@ -86,7 +86,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
 import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";

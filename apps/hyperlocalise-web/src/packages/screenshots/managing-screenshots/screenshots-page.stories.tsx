@@ -271,10 +271,11 @@ export const UploadWithMatchScope: Story = {
     const upload = await body.findByRole("dialog", { name: "Upload screenshots" });
     await waitFor(() => expect(within(upload).getByText("release")).toBeVisible());
 
-    await userEvent.click(within(upload).getByRole("button", { name: "Change" }));
+    await userEvent.click(within(upload).getByRole("button", { name: /^Change which/ }));
     const scope = await body.findByRole("dialog", { name: "Match strings after upload" });
-    await userEvent.click(within(scope).getByRole("radio", { name: "Strings I pick" }));
-    await userEvent.click(await within(scope).findByRole("checkbox", { name: "checkout.title" }));
+    await userEvent.click(within(scope).getByRole("combobox", { name: "Look for" }));
+    await userEvent.click(await body.findByRole("option", { name: "Strings I pick" }));
+    await userEvent.click(await within(scope).findByRole("checkbox", { name: /checkout\.title/ }));
     await userEvent.click(within(scope).getByRole("button", { name: "Use these strings" }));
     await expect(args.onMatchAfterUploadScopeChange).toHaveBeenCalledWith({
       kind: "keys",
@@ -332,5 +333,23 @@ export const Results: Story = {
     const deleted = canvas.getByText("Deleted").closest("li")!;
     await expect(within(deleted).queryByRole("button", { name: /Actions/ })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  },
+};
+
+/** The old name is selected, so typing replaces it. An empty name says so once people save. */
+export const Rename: Story = {
+  args: Populated.args,
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const actions = await canvas.findAllByRole("button", { name: /actions|more|options/i });
+    await userEvent.click(actions.at(-1)!);
+    await userEvent.click(await body.findByRole("menuitem", { name: "Rename" }));
+    const dialog = await body.findByRole("dialog", { name: "Rename screenshot" });
+    const name = within(dialog).getByRole<HTMLTextAreaElement>("textbox");
+    await waitFor(() => expect(name.selectionEnd).toBe(name.value.length));
+    await expect(name.selectionStart).toBe(0);
+    await userEvent.clear(name);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(dialog).getByText("Enter a name.")).toBeVisible());
   },
 };

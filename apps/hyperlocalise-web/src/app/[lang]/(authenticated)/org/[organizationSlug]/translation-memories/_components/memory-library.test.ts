@@ -12,7 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { NO_MEMORY_FILTERS } from "../store/translation-memories-page-store";
+import { NO_MEMORY_FILTERS } from "@/packages/memories/browsing-memories/memory-list";
+import { createMemoryListRow } from "@/packages/memories/browsing-memories/translation-memories.fixture";
+
 import {
   addLiveMemoriesToTotals,
   filterLiveMemories,
@@ -20,7 +22,6 @@ import {
   memoryLibraryProject,
   storedMemoriesQuery,
 } from "./memory-library";
-import { createMemoryListRow } from "./translation-memories.fixture";
 
 const NAMES: Record<string, string> = {
   "de-DE": "German (Germany)",
@@ -110,18 +111,23 @@ describe("storedMemoriesQuery", () => {
 });
 
 describe("filterLiveMemories", () => {
-  const shop = createMemoryListRow({
-    name: "Shop",
-    externalProviderKind: "crowdin",
+  const shop = {
+    ...createMemoryListRow({
+      name: "Shop",
+      externalProviderKind: "crowdin",
+      localeCoverage: ["en-US", "fr-FR"],
+    }),
     externalMemoryId: "7",
-    localeCoverage: ["en-US", "fr-FR"],
-  });
-  const blog = createMemoryListRow({
-    name: "Blog",
-    externalProviderKind: "crowdin",
-    externalProjectName: "Help center",
-    localeCoverage: ["en-US", "de-DE"],
-  });
+  };
+  const blog = {
+    ...createMemoryListRow({
+      name: "Blog",
+      externalProviderKind: "crowdin",
+      externalProjectName: "Help center",
+      localeCoverage: ["en-US", "de-DE"],
+    }),
+    externalMemoryId: null,
+  };
   const names = (filters: Partial<typeof NO_MEMORY_FILTERS>, searchLocales: string[] = []) =>
     filterLiveMemories([shop, blog], { ...NO_MEMORY_FILTERS, ...filters }, searchLocales).map(
       ({ name }) => name,

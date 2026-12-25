@@ -19,6 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -74,7 +75,7 @@ async function signInWithTeam(role: OrganizationMembershipRole) {
 }
 
 async function claim(page: Page) {
-  await jobButton(page, jobMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
+  await jobButton(page, jobActionsMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Holds each page's claim until every page has sent one, so that they reach go-svc together. */
@@ -174,7 +175,7 @@ describe("a task given to a team", () => {
       // Given back: nobody has it, and the others are told again, but not Ana.
       await switchTo(page, ana);
       await openTask(page, project, proofread);
-      await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
       await waitForDoneOrToast(page, jobMessages.taskReleased);
       await expectOwner(proofread, null);
       await announceChanges([proofread]);
@@ -239,7 +240,7 @@ describe("a task given to a team", () => {
         const pages = [page, other.page];
         for (const each of pages) {
           await openTask(each, project, task);
-          await jobButton(each, jobMessages.claimTask).waitFor({
+          await jobButton(each, jobActionsMessages.claimTask).waitFor({
             state: "visible",
             timeout: UI_TIMEOUT_MS,
           });
@@ -266,7 +267,7 @@ describe("a task given to a team", () => {
           );
         expect(claims).toEqual([{ actorUserId: winner.userId }]);
         // The page of the one who lost now has nothing to claim.
-        await jobButton(loserPage, jobMessages.claimTask).waitFor({
+        await jobButton(loserPage, jobActionsMessages.claimTask).waitFor({
           state: "hidden",
           timeout: UI_TIMEOUT_MS,
         });
@@ -342,7 +343,7 @@ describe("a task given to a team", () => {
       // Ana has the task open when the admin removes her from the team.
       await switchTo(page, ana);
       const unroute = await openStaleJobPage(page, project, task.id);
-      await jobButton(page, jobMessages.claimTask).waitFor({
+      await jobButton(page, jobActionsMessages.claimTask).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });

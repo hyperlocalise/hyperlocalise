@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { relative, sep } from "node:path";
 
 import { defineRule } from "@oxlint/plugins";
@@ -29,6 +30,9 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  // Which regions and clusters the products we connect to have.
+  /^src\/lib\/(braze|customer-io|iterable|storyblok)\/constants$/,
+  /^src\/lib\/sanity\/auth-mode$/,
   /^src\/components\/settings\/settings-(item|section)$/,
   // A command to copy, which uses only the design system.
   /^src\/components\/ai-elements\/snippet$/,
@@ -51,6 +55,27 @@ const FOUNDATION = [
   /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
   // Which addresses from outside are safe to link to.
   /^src\/lib\/security\/safe-external-url$/,
+  // The text of a message, also where there is no page around it.
+  /^src\/lib\/app-i18n\/resolve-message$/,
+  // What each role can do, by the same rules as the server.
+  /^src\/lib\/members\/role-permission-matrix$/,
+  // How a team's name becomes its short name.
+  /^src\/lib\/teams\/team-slug$/,
+  // Which events the activity log has, as the server sends them.
+  /^src\/lib\/activity-log\/activity-log-contract$/,
+  // What the steps of a job template consist of, by the same rules as the server.
+  /^src\/lib\/projects\/job-templates\/job-template-(assignment-draft|types)$/,
+  // Which changes a webhook can hear about, by the same rules as the server.
+  /^src\/lib\/(outbound-webhooks\/webhook-event-types|(job|content)-change-events\/(job|content)-change-events-contract)$/,
+  // Readable names of AI models and time zones.
+  /^src\/lib\/(models\/format-model-name|agents\/automation-time-zones)$/,
+  // How a repository's translations can run by themselves, by the same rules as the server.
+  /^src\/lib\/agents\/github\/github-repository-automation-settings$/,
+  /^src\/components\/automation\/automation-time-zone-select$/,
+  // The kinds of files Google Drive has.
+  /^src\/lib\/google-drive\/constants$/,
+  // The names of the light and dark theme.
+  /^src\/components\/theme-toggle\/theme-toggle\.messages$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What the short code of a project, such as WEB in WEB-12, can be.
@@ -70,6 +95,10 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // Which placeholders two texts of an entry share, and what changed between two texts.
+  /^src\/lib\/translation\/(adapt-memory-translation|compare-memory-placeholders)$/,
+  // The files a translation memory can be imported from or made from, and the name a file suggests.
+  /^src\/lib\/memory\/(interchange-formats|decode-import-file|align-files)$/,
   // The name of the team every workspace starts with.
   /^src\/lib\/teams\/default-workspace-team-constants$/,
   // Which term names a glossary concept, by the same rules as the server.
@@ -84,6 +113,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   // The extra parts of an assistant's message, such as a question with options, as the server sends them.
   /^src\/lib\/agent-contracts\/inbox-chat-message$/,
+  // The path that stands for every file in the content editor, which the server knows too.
+  /^src\/lib\/projects\/content-editor-all-files$/,
   // Which format a file has, by its name.
   /^src\/lib\/translation\/file-formats$/,
   // How close a memory match is, by the same rules as the server.
@@ -91,12 +122,13 @@ const FOUNDATION = [
   // What a string's preview shows: a captured page, a video's captions or an animation.
   /^src\/lib\/visual-context\/(html-preview-(bundle|captures|document|layout|text)|preview-bundle-manifest|video-captions)$/,
   /^src\/lib\/translation\/lottie\/lottie-document$/,
+  // What the string list can be filtered, sorted and downloaded by, shared with the server.
+  /^src\/lib\/projects\/content-editor\/(content-editor-advanced-queue-filter|content-editor-filtered-export|queue-filter-schema)$/,
+  /^src\/lib\/projects\/translations\/(translated-by-qualifier|translation-origin-rule)$/,
   // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
   // Which locale an app gets from a release, by the same rules as our SDKs, and where our CDN is.
   /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
-  // What changed between two versions of a text.
-  /^src\/components\/content-editor\/activity-log\/content-editor-revision-diff-text$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 

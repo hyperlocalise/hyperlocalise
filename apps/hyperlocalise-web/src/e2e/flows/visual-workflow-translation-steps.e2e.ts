@@ -51,6 +51,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, readChain, switchTo } from "../helpers/job-template-fixture";
 import { publicApiRequest } from "../helpers/public-api";
+import { toggleProperties } from "../helpers/property-menu";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import {
   openWorkflowEditor,
@@ -195,10 +196,6 @@ describe("the localization steps of a visual workflow", () => {
         name: uiText(workWhatMessages.groupName),
         exact: true,
       });
-      const localesBox = groups.getByRole("textbox", {
-        name: uiText(workWhatMessages.groupLocales),
-        exact: true,
-      });
       const create = groups.getByRole("button", {
         name: uiText(workWhatMessages.groupCreate),
         exact: true,
@@ -208,7 +205,7 @@ describe("the localization steps of a visual workflow", () => {
       await create.click();
       await groups.getByText(uiText(workWhatMessages.groupNeedsLanguages)).waitFor();
       // The project has no Spanish, so the step leaves it out.
-      await localesBox.fill("fr-FR, es-ES");
+      await toggleProperties(groups, uiText(workWhatMessages.groupLanguages), ["fr-FR", "es-ES"]);
       await create.click();
       await groups
         .getByRole("button", {

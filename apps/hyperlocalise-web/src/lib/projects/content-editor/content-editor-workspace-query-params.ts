@@ -13,16 +13,16 @@
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   projectFileCatQueueFilterSchema,
   projectFileCatQueueSortSchema,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   contentEditorWorkspaceQueueAdvancedParam,
   contentEditorWorkspaceQueueFilterQualifierParam,

@@ -476,7 +476,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
       expect(screen.getByRole("heading", { name: "Files" })).toBeInTheDocument();
       expect(screen.getByLabelText("Source files")).toBeInTheDocument();
       expect(screen.getByLabelText("Target locale")).toBeInTheDocument();
-      expect(screen.getByLabelText("Source file")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Source file/ })).toBeInTheDocument();
     });
     expect(screen.getByLabelText("Code repositories for string context")).toBeInTheDocument();
   });

@@ -14,18 +14,17 @@
  */
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRightIcon, LinkBreakIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
 import { Row } from "@/components/ui/layout/row";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -35,19 +34,18 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
+
+import { issueStatusLabel } from "@/packages/queries/tracking-queries/issue-labels";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 
 import { contentEditorLinkedIssuesDialogMessages as messages } from "./content-editor-linked-issues-dialog.messages";
 
@@ -75,6 +73,7 @@ export function ContentEditorLinkedIssuesDialog({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
@@ -170,8 +169,12 @@ export function ContentEditorLinkedIssuesDialog({
       setLinkSearch("");
       await invalidateLinked();
     },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.linkFailed)),
+    onMutate: failure.clear,
+    onError: (error) => {
+      // The list would cover the notice.
+      setLinkPickerOpen(false);
+      failure.show(intl.formatMessage(messages.linkFailed), error);
+    },
   });
 
   const unlinkIssue = useMutation({
@@ -190,10 +193,8 @@ export function ContentEditorLinkedIssuesDialog({
       toast.success(intl.formatMessage(messages.unlinked));
       await invalidateLinked();
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.unlinkFailed),
-      ),
+    onMutate: failure.clear,
+    onError: (error) => failure.show(intl.formatMessage(messages.unlinkFailed), error),
   });
 
   const linkedIds = new Set(linkedIssues.map((issue) => issue.id));
@@ -226,40 +227,32 @@ export function ContentEditorLinkedIssuesDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" scroll="body" padding="0" spacing="0">
-          <DialogHeader inset="standard" divider>
-            <DialogTitle>
-              <FormattedMessage {...messages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.description} />
-            </DialogDescription>
-          </DialogHeader>
-
-          <Box
-            display="flex"
-            flexWrap="wrap"
-            spacing="1u"
-            border="bottom"
-            paddingX="3u"
-            paddingY="1.5u"
-          >
-            <Button type="button" size="sm" onClick={() => setCreateOpen(true)} disabled={!segment}>
+      <FormDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) failure.clear();
+          onOpenChange(nextOpen);
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+        failure={failure.notice}
+        otherAction={
+          <Row spacing="1u" wrap="wrap" width="auto">
+            <Button disabled={!segment} onClick={() => setCreateOpen(true)}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.createIssue} />
             </Button>
             {canManageLinks ? (
               <Popover open={linkPickerOpen} onOpenChange={setLinkPickerOpen}>
-                <PopoverTrigger
-                  render={<Button type="button" size="sm" variant="outline" disabled={!segment} />}
-                >
+                <PopoverTrigger render={<Button variant="outline" disabled={!segment} />}>
+                  <LinkIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.linkExisting} />
                 </PopoverTrigger>
                 <PopoverContent width="lg" padding="0" align="start">
                   <Command filter={false} query={linkSearch} onQueryChange={setLinkSearch}>
                     <CommandInput placeholder={intl.formatMessage(messages.searchIssues)} />
                     <CommandList>
-                      {searchIssuesQuery.isLoading ? null : (
+                      {searchIssuesQuery.isLoading || searchIssuesQuery.isError ? null : (
                         <CommandGroup>
                           {linkCandidates.map((issue) => (
                             <CommandItem
@@ -268,12 +261,35 @@ export function ContentEditorLinkedIssuesDialog({
                               disabled={linkIssue.isPending}
                               onSelect={() => linkIssue.mutate(issue.id)}
                             >
-                              <Text tagName="span" lineClamp={1} size="inherit">
-                                {issue.title}
-                              </Text>
-                              <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
-                                {issue.status}
+                              <IssueStatusIcon status={issue.status} />
+                              <Box tagName="span" minWidth="0" flexSize="fill">
+                                <Text
+                                  tagName="span"
+                                  display="block"
+                                  size="inherit"
+                                  dir="auto"
+                                  breakBehavior="anywhere"
+                                >
+                                  {issue.title}
+                                </Text>
+                                {issue.translationKeyId && issue.key ? (
+                                  <Text
+                                    tagName="span"
+                                    display="block"
+                                    size="xsmall"
+                                    tone="subtle"
+                                    breakBehavior="anywhere"
+                                  >
+                                    <FormattedMessage
+                                      {...messages.linkedElsewhere}
+                                      values={{ key: issue.key }}
+                                    />
+                                  </Text>
+                                ) : null}
                               </Box>
+                              <Text tagName="span" size="xsmall" tone="subtle">
+                                {issueStatusLabel(intl, issue.status)}
+                              </Text>
                             </CommandItem>
                           ))}
                         </CommandGroup>
@@ -284,6 +300,13 @@ export function ContentEditorLinkedIssuesDialog({
                         <Row spacing="0" alignX="center" width="auto">
                           <Spinner />
                         </Row>
+                      ) : searchIssuesQuery.isError ? (
+                        <LoadError
+                          size="compact"
+                          frame="none"
+                          title={<FormattedMessage {...messages.searchError} />}
+                          onRetry={() => void searchIssuesQuery.refetch()}
+                        />
                       ) : (
                         <FormattedMessage {...messages.noMatches} />
                       )}
@@ -292,75 +315,89 @@ export function ContentEditorLinkedIssuesDialog({
                 </PopoverContent>
               </Popover>
             ) : null}
+          </Row>
+        }
+        closeOnly={<FormattedMessage {...messages.close} />}
+      >
+        {!canManageLinks ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.linkingUnavailable} />
+          </Text>
+        ) : linkedIssuesQuery.isLoading ? (
+          <Box display="flex" alignX="center" paddingY="4u">
+            <Spinner size="lg" />
           </Box>
-
-          <ScrollArea overscroll="contain" height="fill">
-            <Box paddingX="3u" paddingY="2u">
-              {!canManageLinks ? (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.linkingUnavailable} />
-                </Text>
-              ) : linkedIssuesQuery.isLoading ? (
-                <Box display="flex" alignX="center" paddingY="4u">
-                  <Spinner size="lg" />
-                </Box>
-              ) : linkedIssuesQuery.isError ? (
-                <LoadError
-                  size="compact"
-                  title={<FormattedMessage {...messages.loadError} />}
-                  onRetry={() => void linkedIssuesQuery.refetch()}
-                />
-              ) : linkedIssues.length === 0 ? (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.emptyLinked} />
-                </Text>
-              ) : (
-                <List spacing="1u">
-                  {linkedIssues.map((issue) => (
-                    <Box
-                      tagName="li"
-                      key={issue.id}
-                      display="flex"
-                      alignY="start"
-                      spacing="1u"
-                      borderRadius="standard"
-                      border="standard"
-                      paddingX="1.5u"
-                      paddingY="1u"
+        ) : linkedIssuesQuery.isError ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.loadError} />}
+            onRetry={() => void linkedIssuesQuery.refetch()}
+          />
+        ) : linkedIssues.length === 0 ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.emptyLinked} />
+          </Text>
+        ) : (
+          <List spacing="1.5u">
+            {linkedIssues.map((issue) => (
+              <ListItem key={issue.id}>
+                <Row spacing="1u" alignY="start" constrainChildren={false}>
+                  <Box display="flex" paddingTop="0.5u">
+                    <IssueStatusIcon status={issue.status} />
+                  </Box>
+                  <Box minWidth="0" flexSize="fill">
+                    <Text size="small" weight="medium" dir="auto" breakBehavior="anywhere">
+                      {issue.title}
+                    </Text>
+                    <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" constrainChildren={false}>
+                      <Text tagName="span" size="xsmall" tone="subtle">
+                        {issueStatusLabel(intl, issue.status)}
+                      </Text>
+                      {issue.identifier ? (
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {issue.identifier}
+                        </Text>
+                      ) : null}
+                      {issue.assignee ? (
+                        <Row spacing="0.5u" width="auto" minWidth="0" constrainChildren={false}>
+                          <PersonAvatar
+                            size="xs"
+                            userId={issue.assigneeUserId}
+                            name={issue.assignee}
+                          />
+                          <Text tagName="span" size="xsmall" tone="subtle" dir="auto">
+                            {issue.assignee}
+                          </Text>
+                        </Row>
+                      ) : null}
+                    </Row>
+                  </Box>
+                  <Row spacing="0" width="auto" constrainChildren={false}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      render={<a href={issueDetailHref(issue.id)} />}
                     >
-                      <Column alignY="start">
-                        <Text lineClamp={1} size="small" weight="medium">
-                          {issue.title}
-                        </Text>
-                        <Text size="xsmall" tone="subtle">
-                          {issue.status}
-                        </Text>
-                      </Column>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        render={<a href={issueDetailHref(issue.id)} />}
-                      >
-                        <FormattedMessage {...messages.openIssue} />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={unlinkIssue.isPending}
-                        onClick={() => unlinkIssue.mutate(issue.id)}
-                      >
-                        <FormattedMessage {...messages.unlink} />
-                      </Button>
-                    </Box>
-                  ))}
-                </List>
-              )}
-            </Box>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
+                      <ArrowRightIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.openIssue} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      pending={unlinkIssue.isPending && unlinkIssue.variables === issue.id}
+                      disabled={unlinkIssue.isPending}
+                      onClick={() => unlinkIssue.mutate(issue.id)}
+                    >
+                      <LinkBreakIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.unlink} />
+                    </Button>
+                  </Row>
+                </Row>
+              </ListItem>
+            ))}
+          </List>
+        )}
+      </FormDialog>
 
       {createStringLink ? (
         <WorkspaceCreateIssueDialog

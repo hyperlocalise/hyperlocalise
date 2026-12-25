@@ -11,11 +11,9 @@
  * Version 2.0 or later.
  */
 import type { LlmProvider } from "@/lib/database/types";
+import type { TmsProviderCapabilityAction } from "@/lib/providers/capabilities/tms-capabilities";
 import type { ExternalTmsProviderCredentialListItem } from "@/lib/providers/contracts/external-tms-provider-credential";
 import { OAUTH_AUTH_MODE } from "@/lib/providers/contracts/external-tms-provider-credential";
-import type { TmsProviderCapabilityAction } from "@/lib/providers/capabilities/tms-capabilities";
-
-import type { ContentfulConnectionSummary } from "./contentful-connection-panel";
 
 const integrationTimestamp = "2026-06-01T12:00:00.000Z";
 
@@ -106,7 +104,7 @@ export const integrationsEmailAgentFixture = {
   inboundEmailAddress: "automation@inbound.hyperlocalise.test" as string | null,
 };
 
-export const integrationsContentfulConnectionsFixture: ContentfulConnectionSummary[] = [
+export const integrationsContentfulConnectionsFixture = [
   {
     id: "contentful_conn_001",
     displayName: "Help center",

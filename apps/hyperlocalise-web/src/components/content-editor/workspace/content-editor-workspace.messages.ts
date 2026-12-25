@@ -25,11 +25,6 @@ export const contentEditorWorkspaceViewMessages = defineMessages({
     id: "0x11s5ha3b",
     description: "Current segment index when more queue pages may exist and total count is unknown",
   },
-  resizeFilesPanel: {
-    defaultMessage: "Resize files panel",
-    id: "35isho44eM",
-    description: "Accessible name for the horizontal handle that resizes the CAT files panel",
-  },
   showFilesPanel: {
     defaultMessage: "Show files panel",
     id: "fyzfb0jEn1",

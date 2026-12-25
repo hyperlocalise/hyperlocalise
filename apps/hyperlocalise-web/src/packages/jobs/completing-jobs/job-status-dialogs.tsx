@@ -11,7 +11,12 @@
  * Version 2.0 or later.
  */
 import { useId, useState, type ReactNode } from "react";
-import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  StopCircleIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { CancelledIcon } from "@/components/ui/app-icons";
@@ -217,6 +222,69 @@ export function CancelJobDialog({
           </Box>
         </Box>
       ) : null}
+    </ConfirmDialog>
+  );
+}
+
+type JobStatusQuestionProps = Omit<JobStatusDialogProps, "change"> & {
+  /** Null while the job loads. */
+  change: JobStatusMove | null;
+  onConfirm: () => void;
+};
+
+/** Asks before a job that is stuck is marked as failed. */
+export function MarkJobFailedDialog({
+  open,
+  onOpenChange,
+  name,
+  change,
+  pending,
+  error,
+  onConfirm,
+}: JobStatusQuestionProps) {
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.markFailedTitle} />}
+      description={<FormattedMessage {...messages.markFailedDescription} />}
+      cancelLabel={<FormattedMessage {...messages.keepStatus} />}
+      confirmLabel={<FormattedMessage {...messages.markFailedConfirm} />}
+      icon={StopCircleIcon}
+      destructive
+      pending={pending}
+      error={error}
+      onConfirm={onConfirm}
+    >
+      {change ? <JobStatusChange name={name} {...change} /> : null}
+    </ConfirmDialog>
+  );
+}
+
+/** Asks before a task that was marked done opens again. */
+export function ReopenTaskDialog({
+  open,
+  onOpenChange,
+  name,
+  change,
+  pending,
+  error,
+  onConfirm,
+}: JobStatusQuestionProps) {
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.reopenTaskTitle} />}
+      description={<FormattedMessage {...messages.reopenTaskDescription} />}
+      cancelLabel={<FormattedMessage {...messages.keepStatus} />}
+      confirmLabel={<FormattedMessage {...messages.reopenTask} />}
+      icon={ArrowCounterClockwiseIcon}
+      pending={pending}
+      error={error}
+      onConfirm={onConfirm}
+    >
+      {change ? <JobStatusChange name={name} {...change} /> : null}
     </ConfirmDialog>
   );
 }

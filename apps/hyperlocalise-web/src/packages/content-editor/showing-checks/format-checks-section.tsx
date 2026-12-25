@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -43,18 +44,23 @@ function FormatChecksSkeleton() {
 
 export function ContentEditorEditorFormatChecksSection({
   formatChecks,
+  scope,
+  empty,
   isLoading,
   showHeading = true,
   explainingCheckId = null,
   onExplain,
 }: {
   formatChecks: ContentEditorFormatCheck[];
+  /** Names the translation these checks are about. */
+  scope?: string;
+  /** What to show without checks. */
+  empty?: ReactNode;
   isLoading: boolean;
   showHeading?: boolean;
   explainingCheckId?: string | null;
   onExplain?: (check: ContentEditorFormatCheck) => void;
 }) {
-  const showInitialSkeleton = isLoading && formatChecks.length === 0;
   const showLoadingSpinner = isLoading && formatChecks.length > 0;
 
   return (
@@ -71,17 +77,15 @@ export function ContentEditorEditorFormatChecksSection({
           {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
         </Row>
       ) : null}
-      {showInitialSkeleton ? (
-        <FormatChecksSkeleton />
-      ) : (
-        <div className={showLoadingSpinner ? "opacity-80 transition-opacity" : undefined}>
-          <ContentEditorFormatChecks
-            checks={formatChecks}
-            explainingCheckId={explainingCheckId}
-            onExplain={onExplain}
-          />
-        </div>
-      )}
+      <div className={showLoadingSpinner ? "opacity-80 transition-opacity" : undefined}>
+        <ContentEditorFormatChecks
+          checks={formatChecks}
+          scope={scope}
+          empty={isLoading ? <FormatChecksSkeleton /> : empty}
+          explainingCheckId={explainingCheckId}
+          onExplain={onExplain}
+        />
+      </div>
     </section>
   );
 }

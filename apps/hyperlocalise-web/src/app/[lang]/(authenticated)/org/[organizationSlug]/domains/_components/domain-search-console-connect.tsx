@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useEffect, useRef } from "react";
-import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -25,12 +25,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { GSC_PIPES_SLUG } from "@/lib/gsc/constants";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
-
 import { searchConsoleMessages as messages } from "@/packages/domains/following-search/search-console.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 
-import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
-import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 import { usePipesStatus } from "../../integrations/_components/pipes-connection-panel";
+import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 
 export function DomainSearchConsoleConnect({
   organizationSlug,
@@ -103,7 +103,7 @@ export function DomainSearchConsoleConnect({
             {statusQuery.data?.needsReauthorization ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage
-                  {...pipesConnectionPanelMessages.reconnectHint}
+                  {...reconnectHintMessages.reconnectHint}
                   values={{ providerName }}
                 />
               </TypographyP>

@@ -21,7 +21,7 @@ import { orgPath, type GoSvcRequest } from "./go-svc-request";
 import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/packages/qa/setting-checks/mqm";
 import type { QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
 import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
-import type { QaSegmentHistoryPage } from "@/lib/qa/segment-history";
+import type { QaSegmentHistoryPage } from "@/packages/content-editor/viewing-check-history/check-history-page";
 
 export class GoSvcQaReportApi {
   readonly findings: GoSvcQaReportFindingsApi;

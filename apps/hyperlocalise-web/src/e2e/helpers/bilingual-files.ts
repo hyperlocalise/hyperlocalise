@@ -15,11 +15,9 @@ import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 
 import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 
@@ -50,8 +48,11 @@ export async function exportBilingualFile(
     name: uiText(contentEditorExportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: format, exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+    .click();
+  // An option starts with the format's name, which has no message.
+  await page.getByRole("option", { name: new RegExp(`^${format}\\b`) }).click();
   const download = page.waitForEvent("download", { timeout });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })

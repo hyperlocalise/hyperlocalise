@@ -23,16 +23,6 @@ import {
 } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
-  loadErrorTitle: {
-    defaultMessage: "Couldn't load jobs.",
-    id: "LoIaW0/Kgp",
-    description: "Error title when the jobs list request fails",
-  },
-  loadErrorFallback: {
-    defaultMessage: "Couldn't load jobs.",
-    id: "1nb7Krs8h9",
-    description: "Fallback error description when no API message is available",
-  },
   loadingJobs: {
     defaultMessage: "Loading jobs…",
     id: "Dwu72TwwL/",
@@ -72,21 +62,6 @@ export const jobsPageViewMessages = defineMessages({
     defaultMessage: "Due {due}",
     id: "GvcjcKm7Sc",
     description: "Relative due date under job task details",
-  },
-  viewModeAriaLabel: {
-    defaultMessage: "Jobs view mode",
-    id: "9yljEAQK89",
-    description: "Accessible label for the row versus board view toggle",
-  },
-  viewModeRow: {
-    defaultMessage: "Row",
-    id: "dsAsLnB2MG",
-    description: "Button label to show jobs as a list",
-  },
-  viewModeBoard: {
-    defaultMessage: "Board",
-    id: "KG5OUSGbKU",
-    description: "Button label to show jobs as a kanban board",
   },
   filterSearch: {
     defaultMessage: "Search",
@@ -208,48 +183,12 @@ export const jobsPageViewMessages = defineMessages({
     id: "MR3nUfsG07",
     description: "Fallback asset operation word in an asset job name",
   },
-  emptyTitle: {
-    defaultMessage: "No jobs yet",
-    id: "4WItMAgow3",
-    description: "Title of an empty jobs list",
-  },
-  emptyDescription: {
-    defaultMessage:
-      "Jobs are pieces of translation work for people and agents. They show up here once they are created.",
-    id: "xQ2CQ5bUpf",
-    description: "Description of an empty jobs list",
-  },
-  emptyTmsTitle: {
-    defaultMessage: "No TMS jobs yet",
-    id: "ND6iHFulSn",
-    description: "Title of an empty list of jobs from the connected TMS",
-  },
-  emptyTmsDescription: {
-    defaultMessage: "Jobs from your connected TMS show up here.",
-    id: "lIiqPuUhzd",
-    description: "Description of an empty list of jobs from the connected TMS",
-  },
-  lastUpdated: {
-    defaultMessage: "Last updated",
-    id: "ecdsgUhYoz",
-    description: "Jobs list label for Last updated",
-  },
-  allJobs: {
-    defaultMessage: "All jobs",
-    id: "ieSONIOcEN",
-    description: "Jobs list label for All jobs",
-  },
   native: { defaultMessage: "Native", id: "2lCtRuTIMe", description: "Jobs list label for Native" },
   tms: { defaultMessage: "TMS", id: "VooKSBH4cp", description: "Jobs list label for TMS" },
   source: {
     defaultMessage: "Job source",
     id: "iW6B+CGUGY",
     description: "Jobs list label for Job source",
-  },
-  noMatches: {
-    defaultMessage: "No jobs match your search or filters.",
-    id: "35PqJF9Yr8",
-    description: "Shown when a search or filter hides every job",
   },
 });
 

@@ -101,11 +101,15 @@ vi.mock("@/components/app-shell/org-nav-link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-vi.mock("./tm-entry-explorer", () => ({ TmEntryExplorer: () => null }));
-vi.mock("./tm-import-export-panel", () => ({ TmImportExportPanel: () => null }));
-vi.mock("./tm-import-history", () => ({
-  TmImportHistory: ({ open }: { open: boolean }) => (open ? <p>Import history is open</p> : null),
-  tmImportAttemptsQueryKey: () => ["imports"],
+vi.mock("./workspace-memory-entries", () => ({ WorkspaceMemoryEntries: () => null }));
+vi.mock("./workspace-memory-cleanup-submenu", () => ({
+  WorkspaceMemoryCleanupSubmenu: () => null,
+}));
+vi.mock("./workspace-import-memory-dialog", () => ({ WorkspaceImportMemoryDialog: () => null }));
+vi.mock("./workspace-export-memory-dialog", () => ({ WorkspaceExportMemoryDialog: () => null }));
+vi.mock("./workspace-memory-import-history", () => ({
+  WorkspaceMemoryImportHistory: ({ open }: { open: boolean }) =>
+    open ? <p>Import history is open</p> : null,
 }));
 
 /** Renders the page, with a freshly loaded memories list in the cache. */

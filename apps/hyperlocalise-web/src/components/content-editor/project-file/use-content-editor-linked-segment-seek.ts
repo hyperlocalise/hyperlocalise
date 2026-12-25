@@ -15,7 +15,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   serializeAdvancedQueueFilter,
   type ContentEditorAdvancedQueueFilter,

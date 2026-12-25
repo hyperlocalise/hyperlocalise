@@ -13,7 +13,6 @@
 import type { UIMessage } from "ai";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
-import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
 import {
   summarizeAutomationAssistantCall,
   type AutomationAssistantCallSummary,
@@ -21,20 +20,20 @@ import {
   type AutomationAssistantPageEdit,
 } from "@/lib/agents/automation-assistant-editors";
 import type { WorkspaceAutomationTriggerSummary } from "@/lib/agents/workspace-automation-proposal-form";
+import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
-
-import { visualWorkflowNodeTitleMessage } from "./visual-workflow-editor/visual-workflow-node-picker";
-import { visualWorkflowSettingLabelMessage } from "./visual-workflow-editor/visual-workflow-setting-labels";
-import { automationAssistantMessages as messages } from "./automation-assistant.messages";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
-import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-
-import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import type {
   AssistantCall,
   AssistantReplyPart,
 } from "@/packages/automations/asking-the-assistant/assistant-conversation";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
+import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
+
+import { automationAssistantMessages as messages } from "./automation-assistant.messages";
+import { visualWorkflowNodeTitleMessage } from "./visual-workflow-editor/visual-workflow-node-picker";
+import { visualWorkflowSettingLabelMessage } from "./visual-workflow-editor/visual-workflow-setting-labels";
+import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 
 export const AUTOMATION_ASSISTANT_INTEGRATION_LABELS: Record<
   WorkspaceAutomationSkillIntegration,

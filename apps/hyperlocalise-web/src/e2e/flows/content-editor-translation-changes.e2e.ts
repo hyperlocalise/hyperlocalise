@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorTranslationChangesMessages as messages } from "@/components/content-editor/changes/content-editor-translation-changes.messages";
+import { contentEditorTranslationChangesMessages as messages } from "@/packages/content-editor/comparing-versions/translation-changes.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {

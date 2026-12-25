@@ -30,8 +30,18 @@ import { Language } from "@/components/ui/language";
 
 import { contentEditorAddToDictionaryMessages as messages } from "./add-to-dictionary.messages";
 
-/** "Add to dictionary" for a flagged word: pick the dictionary and whether every locale gets it. */
-export function ContentEditorAddToDictionary({ word }: { word: string }) {
+/**
+ * "Add to dictionary" for a flagged word: pick the dictionary and whether every locale gets it. The
+ * word is no longer flagged after that and takes this button with it, so the list of checks says
+ * that it worked.
+ */
+export function ContentEditorAddToDictionary({
+  word,
+  onAdded,
+}: {
+  word: string;
+  onAdded?: (dictionaryName: string) => void;
+}) {
   const intl = useIntl();
   const dictionary = useSpellcheckDictionaryContext();
   const allLocalesId = useId();
@@ -47,6 +57,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
     try {
       await dictionary.addWord(word, { dictionaryId: selectedId ?? undefined, allLocales });
       setOpen(false);
+      onAdded?.(dictionary.dictionaries.find((entry) => entry.id === selectedId)?.name ?? "");
     } catch (error) {
       failure.show(intl.formatMessage(messages.failed), error);
     }

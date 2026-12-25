@@ -701,7 +701,9 @@ export function ContentEditorTargetEditor({
           "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
-          disabled && "opacity-60",
+          // A locked translation is grey, never faded: people still read it, placeholders included.
+          disabled && "[&_.tiptap]:text-muted-foreground",
+          disabled && !bare && "bg-muted-faint",
         )}
         aria-invalid={parityIssues.length > 0 || isOverMaxLength}
       >

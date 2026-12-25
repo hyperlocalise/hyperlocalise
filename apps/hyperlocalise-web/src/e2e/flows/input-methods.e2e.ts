@@ -18,14 +18,12 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
-import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorKeyContextEditorMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 
 import { e2eBrowserName } from "../fixtures/browser-type";
@@ -304,7 +302,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       expect(await hasFocus(comment)).toBe(true);
       await page
         .getByRole("button", {
-          name: uiText(contentEditorEditorPanelMessages.addComment),
+          name: uiText(commentsMessages.addComment),
           exact: true,
         })
         .click();

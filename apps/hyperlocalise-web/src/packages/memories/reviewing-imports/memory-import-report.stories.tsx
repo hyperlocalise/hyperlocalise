@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, userEvent } from "storybook/test";
+
+import { MemoryImportReport } from "./memory-import-report";
+import {
+  emptyImport,
+  failedImport,
+  finishedImport,
+  previewedImport,
+} from "./memory-import.fixture";
+
+const meta = {
+  title: "Packages/Memories/Reviewing imports/Report",
+  component: MemoryImportReport,
+  args: {
+    memoryImport: previewedImport(),
+    diagnostics: [],
+    memory: { name: "Marketing site", localeCoverage: ["en-US", "fr-FR"] },
+    canImport: true,
+    canConfirm: true,
+    links: {
+      memory: <a href="#memory" />,
+      entries: <a href="#entries" />,
+      history: <a href="#history" />,
+    },
+    onPreview: fn(async () => undefined),
+    onConfirm: fn(async () => undefined),
+    onCancel: fn(async () => undefined),
+    onImportCorrected: fn(async () => undefined),
+    onDownloadJson: fn(async () => undefined),
+    onDownloadFile: fn(async () => undefined),
+    onDownloadSkipped: fn(async () => undefined),
+  },
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof MemoryImportReport>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const MapLanguages: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Preview import" }));
+    await expect(args.onPreview).toHaveBeenCalledWith({
+      reviewStatus: "pending",
+      conflictMode: "add",
+      localeMapping: { en: "en-US", "fr-FR": "fr-FR", ja: "ja-JP" },
+    });
+  },
+};
+
+export const ReviewChanges: Story = {
+  args: {
+    memoryImport: previewedImport({
+      options: { localeMapping: { en: "en-US", "fr-FR": "fr-FR", ja: null } },
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Import entries" })).toBeEnabled();
+  },
+};
+
+export const BackToLanguages: Story = {
+  ...ReviewChanges,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Back to languages" }));
+    await expect(await canvas.findByText("Skip this language")).toBeVisible();
+  },
+};
+
+export const ImportNotStarted: Story = {
+  args: {
+    ...ReviewChanges.args,
+    onConfirm: fn(async () => {
+      throw new Error("Another import into this memory is still running.");
+    }),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Import entries" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't queue the import");
+  },
+};
+
+export const ReadingFile: Story = {
+  args: { memoryImport: previewedImport({ status: "running", counts: null }) },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel import" }));
+    await expect(args.onCancel).toHaveBeenCalled();
+  },
+};
+
+export const PartlyImported: Story = {
+  args: { memoryImport: finishedImport() },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByRole("table", { name: "What to fix" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Download skipped rows" }));
+    await expect(args.onDownloadSkipped).toHaveBeenCalled();
+  },
+};
+
+export const NothingImported: Story = {
+  args: { memoryImport: emptyImport() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Import corrected file" })).toBeEnabled();
+  },
+};
+
+export const FileNotReadable: Story = {
+  args: {
+    memoryImport: failedImport(),
+    diagnostics: [
+      {
+        severity: "error",
+        code: "missing_columns",
+        message:
+          "The first row must name the columns source_locale, target_locale, source_text, target_text, or hold two locale codes.",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Required columns are missing")).toBeVisible();
+  },
+};
+
+/** An export has a file to download instead. */
+export const Exported: Story = {
+  args: {
+    memoryImport: finishedImport({
+      operation: "export",
+      sourceFilename: null,
+      resultFilename: "marketing-site.csv",
+      resultReady: true,
+      counts: { entries: 2340 },
+    }),
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Download export" }));
+    await expect(args.onDownloadFile).toHaveBeenCalled();
+  },
+};

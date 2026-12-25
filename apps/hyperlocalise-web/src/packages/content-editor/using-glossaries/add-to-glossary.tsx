@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useMemo, useRef, useState } from "react";
-import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TeamsIcon } from "@/components/ui/app-icons";
+import { GlossariesIcon, TeamsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   GlossaryTermMetadataFields,
@@ -29,24 +29,17 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import { useAction } from "@/hooks/use-action";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
+import { Language } from "@/components/ui/language";
+import { localeDirection } from "@/lib/i18n/locales";
 import { Text, Title } from "@/components/ui/typography";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Textarea } from "@/components/ui/textarea";
 
 import { addToGlossaryMessages } from "./add-to-glossary.messages";
@@ -93,7 +86,10 @@ export type ContentEditorAddToGlossaryProps = {
   targetTerm: string;
   teamGlossaries: ContentEditorTeamGlossaryOption[];
   canContribute: boolean;
+  /** Left out where a heading above the form already says it. A dialog always has its title. */
   showTitle?: boolean;
+  /** Shows the form as a dialog, for a page without a panel to put it in. */
+  onClose?: () => void;
   onAdded?: () => void;
   onTeamGlossaryCreated?: (glossary: ContentEditorTeamGlossaryOption) => void;
 };
@@ -108,6 +104,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   teamGlossaries,
   canContribute,
   showTitle = true,
+  onClose,
   onAdded,
   onTeamGlossaryCreated,
   requests,
@@ -119,9 +116,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   store?: ContentEditorAddToGlossaryStore;
 }) {
   const intl = useIntl();
-  const primaryTermId = useId();
   const definitionId = useId();
-  const targetTermId = useId();
   const canCreate = Boolean(canContribute && requests && sourceLocale && teamId);
   const scopedTeamGlossaries = useMemo(
     () => teamGlossaries.filter((glossary) => glossary.teamId === teamId),
@@ -150,8 +145,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       ...store.created.filter((glossary) => !seen.has(glossary.id) && glossary.teamId === teamId),
     ];
   }, [store.created, scopedTeamGlossaries, teamId]);
-  const pickerListId = useId();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const selectedGlossaryId = store.selectedId;
   const isCreateDialogOpen = store.createDialogOpen;
   const newGlossaryName = store.newName;
@@ -234,17 +227,141 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   }
 
   const isBusy = addConcept.isPending || createGlossary.isPending;
-  const glossaryName =
-    selectedGlossary?.name ??
-    intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerPlaceholder);
   const sharedWithTeamNote = formatCatSharedWithTeamGlossaryName(intl, teamName);
 
-  const openCreateDialog = () => {
-    setPickerOpen(false);
-    store.setCreateDialogOpen(true, defaultGlossaryName);
+  const start = () => {
+    if (!requests || !selectedGlossary) return;
+    addConcept.start({ requests, glossaryId: selectedGlossary.id });
   };
 
-  return (
+  const definitionField = (
+    <Field density="compact">
+      <FieldLabel htmlFor={definitionId}>
+        <FormattedMessage {...addToGlossaryMessages.addToGlossaryDefinitionLabel} />
+      </FieldLabel>
+      <Textarea
+        id={definitionId}
+        value={definition}
+        onChange={(event) => store.setDefinition(event.target.value)}
+        disabled={isBusy}
+        rows={2}
+      />
+    </Field>
+  );
+
+  const terms = (
+    <>
+      <ConceptTermFields
+        label={<FormattedMessage {...addToGlossaryMessages.addToGlossaryPrimaryLabel} />}
+        locale={sourceLocale}
+        term={primaryTerm}
+        onTermChange={(term) => store.setPrimaryTerm(term)}
+        metadata={sourceMetadata}
+        onMetadataChange={(draft) => store.setSourceMetadata(draft)}
+        disabled={isBusy}
+      />
+      {translatable ? (
+        <ConceptTermFields
+          label={<FormattedMessage {...addToGlossaryMessages.addToGlossaryTargetLabel} />}
+          locale={targetLocale}
+          term={targetDraft}
+          onTermChange={(term) => store.setTargetDraft(term)}
+          metadata={targetMetadata}
+          onMetadataChange={(draft) => store.setTargetMetadata(draft)}
+          disabled={isBusy}
+        />
+      ) : null}
+    </>
+  );
+
+  const translatableField = (
+    <label className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+      <Checkbox
+        checked={translatable}
+        onCheckedChange={(checked) => store.setTranslatable(checked === true)}
+        disabled={isBusy}
+      />
+      <FormattedMessage {...addToGlossaryMessages.addToGlossaryTranslatableLabel} />
+    </label>
+  );
+
+  const glossaryPicker = (
+    <PropertyMenu
+      name={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerLabel)}
+      value={
+        selectedGlossary?.name ?? (
+          <FormattedMessage {...addToGlossaryMessages.addToGlossaryPickerPlaceholder} />
+        )
+      }
+      empty={!selectedGlossary}
+      icon={<GlossariesIcon />}
+      showCaret
+      disabled={isBusy}
+      searchPlaceholder={intl.formatMessage(
+        addToGlossaryMessages.addToGlossaryPickerSearchPlaceholder,
+      )}
+      groups={[
+        {
+          id: "glossaries",
+          options: glossaries.map(({ id, name }) => ({
+            value: id,
+            label: name,
+            icon: <GlossariesIcon />,
+            checked: selectedGlossary?.id === id,
+            onSelect: () => store.setSelectedId(id),
+          })),
+        },
+        {
+          id: "create",
+          options: canCreate
+            ? [
+                {
+                  value: CREATE_TEAM_GLOSSARY_VALUE,
+                  label: intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateOption),
+                  icon: <PlusIcon />,
+                  onSelect: () => store.setCreateDialogOpen(true, defaultGlossaryName),
+                },
+              ]
+            : [],
+        },
+      ]}
+      emptyMessage={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerEmpty)}
+    />
+  );
+
+  const form = onClose ? (
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !isBusy) onClose();
+      }}
+      size="2xl"
+      title={<FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />}
+      description={sharedWithTeamNote}
+      failure={addFailure.notice}
+      properties={glossaryPicker}
+      note={
+        <Row spacing="1u" alignY="center" width="auto" wrap="wrap">
+          <TeamsIcon aria-hidden className="size-4 shrink-0" />
+          <Text size="small" breakBehavior="anywhere">
+            {sharedWithTeamNote}
+          </Text>
+          {created.markAt()}
+        </Row>
+      }
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...addToGlossaryMessages.addToGlossaryAction} />}
+      submitDisabled={!canSubmit || createGlossary.isPending}
+      pending={addConcept.isPending}
+      onSubmit={start}
+    >
+      <Grid columns={{ small: translatable ? 2 : 1, base: 1 }} spacing="2u">
+        {terms}
+      </Grid>
+      {definitionField}
+      {translatableField}
+    </FormDialog>
+  ) : (
     <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
         <Title tagName="h3" typographyRole="group-title" tone="content">
@@ -255,148 +372,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         <Text size="small" tone="subtle">
           {sharedWithTeamNote}
         </Text>
-        <Box display="grid" minWidth="0" spacing="1u">
-          <Field density="compact">
-            <FieldLabel htmlFor={primaryTermId}>
-              <FormattedMessage {...addToGlossaryMessages.addToGlossaryPrimaryLabel} />
-            </FieldLabel>
-            <Input
-              id={primaryTermId}
-              value={primaryTerm}
-              onChange={(event) => store.setPrimaryTerm(event.target.value)}
-              disabled={isBusy}
-            />
-          </Field>
-          <GlossaryTermMetadataFields
-            value={sourceMetadata}
-            onChange={(draft) => store.setSourceMetadata(draft)}
-            disabled={isBusy}
-          />
-        </Box>
-        {translatable ? (
-          <Box display="grid" minWidth="0" spacing="1u">
-            <Field density="compact">
-              <FieldLabel htmlFor={targetTermId}>
-                <FormattedMessage {...addToGlossaryMessages.addToGlossaryTargetLabel} />
-              </FieldLabel>
-              <Input
-                id={targetTermId}
-                value={targetDraft}
-                onChange={(event) => store.setTargetDraft(event.target.value)}
-                disabled={isBusy}
-              />
-            </Field>
-            <GlossaryTermMetadataFields
-              value={targetMetadata}
-              onChange={(draft) => store.setTargetMetadata(draft)}
-              disabled={isBusy}
-            />
-          </Box>
-        ) : null}
-        <Field density="compact">
-          <FieldLabel htmlFor={definitionId}>
-            <FormattedMessage {...addToGlossaryMessages.addToGlossaryDefinitionLabel} />
-          </FieldLabel>
-          <Textarea
-            id={definitionId}
-            value={definition}
-            onChange={(event) => store.setDefinition(event.target.value)}
-            disabled={isBusy}
-            rows={2}
-          />
-        </Field>
-        <label className="flex min-w-0 items-center gap-2 text-sm text-foreground">
-          <Checkbox
-            checked={translatable}
-            onCheckedChange={(checked) => store.setTranslatable(checked === true)}
-            disabled={isBusy}
-          />
-          <FormattedMessage {...addToGlossaryMessages.addToGlossaryTranslatableLabel} />
-        </label>
+        {terms}
+        {definitionField}
+        {translatableField}
         <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="field"
-                  size="xs"
-                  shape="pill"
-                  width="shrink"
-                  disabled={isBusy}
-                  role="combobox"
-                  aria-expanded={pickerOpen}
-                  aria-controls={pickerOpen ? pickerListId : undefined}
-                  aria-haspopup="listbox"
-                  aria-label={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerLabel)}
-                />
-              }
-            >
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                {glossaryName}
-              </Text>
-              <CaretDownIcon className="size-3" />
-            </PopoverTrigger>
-            <PopoverContent align="start" side="top" padding="0" spacing="0">
-              <Command>
-                <CommandInput
-                  placeholder={intl.formatMessage(
-                    addToGlossaryMessages.addToGlossaryPickerSearchPlaceholder,
-                  )}
-                />
-                <CommandList
-                  id={pickerListId}
-                  aria-label={intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerLabel)}
-                >
-                  {glossaries.length > 0 ? (
-                    <CommandGroup>
-                      <CommandItems
-                        items={glossaries}
-                        search={(glossary) => ({ label: glossary.name })}
-                      >
-                        {(glossary) => (
-                          <CommandItem
-                            key={glossary.id}
-                            value={glossary.id}
-                            checked={selectedGlossary?.id === glossary.id}
-                            onSelect={() => {
-                              store.setSelectedId(glossary.id);
-                              setPickerOpen(false);
-                            }}
-                          >
-                            {glossary.name}
-                          </CommandItem>
-                        )}
-                      </CommandItems>
-                    </CommandGroup>
-                  ) : null}
-                  {canCreate ? (
-                    <>
-                      {glossaries.length > 0 ? <CommandSeparator /> : null}
-                      <CommandGroup>
-                        <CommandItem value={CREATE_TEAM_GLOSSARY_VALUE} onSelect={openCreateDialog}>
-                          <PlusIcon className="size-4" />
-                          <FormattedMessage {...addToGlossaryMessages.addToGlossaryCreateOption} />
-                        </CommandItem>
-                      </CommandGroup>
-                    </>
-                  ) : null}
-                </CommandList>
-                <CommandEmpty>
-                  {intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerEmpty)}
-                </CommandEmpty>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!canSubmit || isBusy}
-            onClick={() => {
-              if (!requests || !selectedGlossary) return;
-              addConcept.start({ requests, glossaryId: selectedGlossary.id });
-            }}
-          >
+          {glossaryPicker}
+          <Button type="button" size="sm" disabled={!canSubmit || isBusy} onClick={start}>
             <FormattedMessage {...addToGlossaryMessages.addToGlossaryAction} />
           </Button>
         </Row>
@@ -404,6 +385,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         {created.markAt()}
         {addFailure.notice}
       </Box>
+    </Box>
+  );
+
+  return (
+    <>
+      {form}
       <FormDialog
         open={isCreateDialogOpen}
         onOpenChange={(open) => {
@@ -437,6 +424,51 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           onValueChange={(name) => store.setNewName(name)}
         />
       </FormDialog>
-    </Box>
+    </>
   );
 });
+
+function ConceptTermFields({
+  label,
+  locale,
+  term,
+  onTermChange,
+  metadata,
+  onMetadataChange,
+  disabled,
+}: {
+  label: ReactNode;
+  locale: string;
+  term: string;
+  onTermChange: (term: string) => void;
+  metadata: GlossaryTermMetadataDraft;
+  onMetadataChange: (draft: GlossaryTermMetadataDraft) => void;
+  disabled: boolean;
+}) {
+  const id = useId();
+  return (
+    <Box display="grid" minWidth="0" spacing="1u" alignY="start">
+      <Field density="compact">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center">
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <Text tagName="span" size="small" tone="subtle">
+            <Language locale={locale} show="name" />
+          </Text>
+        </Row>
+        <Input
+          id={id}
+          lang={locale}
+          dir={localeDirection(locale)}
+          value={term}
+          onChange={(event) => onTermChange(event.target.value)}
+          disabled={disabled}
+        />
+      </Field>
+      <GlossaryTermMetadataFields
+        value={metadata}
+        onChange={onMetadataChange}
+        disabled={disabled}
+      />
+    </Box>
+  );
+}

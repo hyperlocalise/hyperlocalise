@@ -40,7 +40,7 @@ describe("ContentEditorPageHeader", () => {
       </ContentEditorWorkspaceContext.Provider>,
     );
 
-    const pickerButton = screen.getByRole("button", { name: "Source file" });
+    const pickerButton = screen.getByRole("button", { name: /^Source file/ });
     expect(pickerButton.parentElement).toHaveClass("lg:hidden");
   });
 

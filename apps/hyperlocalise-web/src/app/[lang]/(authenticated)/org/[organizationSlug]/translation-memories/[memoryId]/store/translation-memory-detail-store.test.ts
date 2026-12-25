@@ -29,14 +29,12 @@ describe("TranslationMemoryDetailStore", () => {
     store.patchEntryForm({ sourceText: "Hello", targetText: "Bonjour", sourceLocale: "en-US" });
     expect(store.dialog).toBe("add-entry");
     // No target language is chosen for the user.
-    expect(store.canSubmitEntry).toBe(false);
+    expect(store.entryForm.targetLocale).toBe("");
     store.patchEntryForm({ targetLocale: "fr-FR" });
-    expect(store.canSubmitEntry).toBe(true);
 
     store.closeDialog("add-entry");
     expect(store.dialog).toBeNull();
     expect(store.entryForm).toEqual(emptyTmEntryForm());
-    expect(store.canSubmitEntry).toBe(false);
   });
 
   it("has one dialog open at a time, and closes only the one that asks", () => {
