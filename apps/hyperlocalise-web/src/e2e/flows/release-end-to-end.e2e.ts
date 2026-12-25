@@ -36,7 +36,7 @@ import { contentEditorQueuePanelMessages } from "@/components/content-editor/sha
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import {

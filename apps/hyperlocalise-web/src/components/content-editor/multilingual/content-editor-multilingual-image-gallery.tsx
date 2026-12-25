@@ -45,18 +45,18 @@ import { ContentEditorPresenceField } from "@/packages/content-editor/working-to
 import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
-import { ContentEditorImageEditActions } from "./image-edit/content-editor-image-edit-actions";
-import { prepareImageEdit } from "./image-edit/content-editor-image-edit-canvas";
-import { ContentEditorImageEditOverlay } from "./image-edit/content-editor-image-edit-overlay";
-import { ContentEditorImageEditStore } from "./image-edit/content-editor-image-edit-store";
-import { imageEditMessages } from "./image-edit/content-editor-image-edit.messages";
+import { ContentEditorImageEditActions } from "@/packages/content-editor/editing-images/image-edit-actions";
+import { prepareImageEdit } from "@/packages/content-editor/editing-images/image-edit-canvas";
+import { ContentEditorImageEditOverlay } from "@/packages/content-editor/editing-images/image-edit-overlay";
+import { ContentEditorImageEditStore } from "@/packages/content-editor/editing-images/image-edit-store";
+import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { multilingualImageGalleryMessages as messages } from "./content-editor-multilingual-image-gallery.messages";
-import type { ImageEditDrawing } from "./store/content-editor-image-edit-drawing";
+import type { ImageEditDrawing } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
 import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";

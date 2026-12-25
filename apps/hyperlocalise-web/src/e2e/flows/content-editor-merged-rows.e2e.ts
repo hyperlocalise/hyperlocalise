@@ -24,7 +24,7 @@ import { characterMeterMessages } from "../../packages/strings/describing-string
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";

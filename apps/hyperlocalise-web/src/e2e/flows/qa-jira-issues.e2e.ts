@@ -19,7 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { jiraProjectMenuMessages } from "@/components/jira/jira-project-menu.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { qaSendToJiraMenuMessages } from "@/components/qa/qa-send-to-jira-menu.messages";
 
 import { e2eUrl } from "../constants";

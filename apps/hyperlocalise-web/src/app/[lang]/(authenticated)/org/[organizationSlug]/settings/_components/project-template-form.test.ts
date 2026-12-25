@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { createIntl } from "@formatjs/intl";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

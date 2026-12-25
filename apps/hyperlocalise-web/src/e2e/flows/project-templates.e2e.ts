@@ -24,8 +24,8 @@ import { projectTemplateDialogMessages as templateMessages } from "@/app/[lang]/
 import { projectTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";

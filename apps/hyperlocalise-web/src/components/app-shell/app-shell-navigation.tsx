@@ -55,7 +55,8 @@ import { formatNavigationCount } from "./navigation-count-badge";
 
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 
 import {
   buildDomainNavigationItems,

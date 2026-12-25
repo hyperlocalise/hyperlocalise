@@ -20,18 +20,20 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaWorkspaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/qa/qa-workspace.messages";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import {
   qaMqmDimensionMessages,
-  qaMqmMessages,
   qaMqmSeverityMessages,
-} from "@/components/qa/qa-mqm.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+} from "@/packages/qa/setting-checks/mqm-label.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser } from "../fixtures/browser";
@@ -137,9 +139,9 @@ describe("QA review", () => {
         await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         return dialog;
       };
-      const spelling = uiText(qaMessages.spelling);
-      const glossary = uiText(qaMessages.glossary_violation);
-      const numbers = uiText(qaMessages.numbers_mismatch);
+      const spelling = uiText(qaCheckMessages.spelling);
+      const glossary = uiText(qaCheckMessages.glossary_violation);
+      const numbers = uiText(qaCheckMessages.numbers_mismatch);
       const { levelOff, levelWarning, levelBlocking, levelMustFix } = qaSettingsDialogMessages;
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
@@ -209,18 +211,18 @@ describe("QA review", () => {
       // A real scan may end before the click, so this one is only saved as running.
       const runId = await seedStuckScan(project, { lastProgressAt: new Date() });
       await openProjectQa(page, project);
-      const stop = { name: uiText(qaMessages.stopScan), exact: true };
-      const confirm = page.getByRole("alertdialog", { name: uiText(qaMessages.stopScanTitle) });
+      const stop = { name: uiText(qaScanMessages.stopScan), exact: true };
+      const confirm = page.getByRole("alertdialog", { name: uiText(qaScanMessages.stopScanTitle) });
 
       await page.getByRole("button", stop).click({ timeout: UI_TIMEOUT_MS });
-      await confirm.getByRole("button", { name: uiText(qaMessages.keepRunning) }).click();
+      await confirm.getByRole("button", { name: uiText(qaScanMessages.keepRunning) }).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readRuns(project.projectId)).toMatchObject([{ id: runId, status: "running" }]);
 
       await page.getByRole("button", stop).click();
       await confirm.getByRole("button", stop).click();
       await page
-        .getByText(uiText(qaMessages.scanStopped), { exact: true })
+        .getByText(uiText(qaScanMessages.scanStopped), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await readRuns(project.projectId)).toMatchObject([
         { id: runId, status: "failed", errorCode: "qa_scan_cancelled", findingCount: 0 },

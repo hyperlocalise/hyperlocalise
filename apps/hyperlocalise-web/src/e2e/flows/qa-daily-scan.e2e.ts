@@ -13,10 +13,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaWorkspaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/qa/qa-workspace.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -172,10 +173,10 @@ describe("scheduled QA scans", () => {
       await openProjectQa(page, project);
       const alert = page
         .getByRole("alert")
-        .filter({ has: page.getByRole("heading", { name: uiText(qaMessages.scanFailed) }) });
+        .filter({ has: page.getByRole("heading", { name: uiText(qaScanMessages.scanFailed) }) });
       await alert.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await alert.getByText(uiText(qaMessages.failureStale), { exact: true }).waitFor();
-      await alert.getByText(uiText(qaMessages.failedNoResults), { exact: true }).waitFor();
+      await alert.getByText(uiText(qaScanMessages.failureStale), { exact: true }).waitFor();
+      await alert.getByText(uiText(qaScanMessages.failedNoResults), { exact: true }).waitFor();
       await waitForSettledPage(page);
       expect(await page.getByText(uiText(qaMessages.clean), { exact: true }).count()).toBe(0);
 

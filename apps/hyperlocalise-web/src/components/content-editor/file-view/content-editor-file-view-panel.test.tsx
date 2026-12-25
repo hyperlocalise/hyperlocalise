@@ -31,7 +31,7 @@ import {
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
-import { writeCatFileViewSourcePaneVisible } from "./content-editor-file-view-source-pane";
+import { writeCatFileViewSourcePaneVisible } from "@/packages/content-editor/showing-files/file-view-source-pane";
 
 // Presence animation is checked in the browser; these tests verify panel state.
 vi.mock("motion/react", async (importOriginal) => ({
@@ -40,7 +40,7 @@ vi.mock("motion/react", async (importOriginal) => ({
 }));
 
 // The real Office viewer loads Univer; these tests only cover the panel chrome around it.
-vi.mock("./content-editor-office-file-viewer", () => ({
+vi.mock("@/packages/content-editor/editing-office-files/office-file-viewer", () => ({
   ContentEditorOfficeFileViewerPane: () => null,
 }));
 

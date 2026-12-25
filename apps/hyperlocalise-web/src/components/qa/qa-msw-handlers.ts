@@ -10,11 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import { delay, http, HttpResponse } from "msw";
 
-import { MQM_SEVERITY_WEIGHTS, type MqmSeverity } from "@/lib/qa/mqm";
-import type { ProjectQaReport, WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
+import { MQM_SEVERITY_WEIGHTS, type MqmSeverity } from "@/packages/qa/setting-checks/mqm";
+import type { ProjectQaReport } from "@/packages/qa/following-scans/qa-report";
+import type { WorkspaceQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
 
 import {
   qaDemoFindings,
@@ -26,23 +27,27 @@ import {
   qaWorstCaseWorkspaceReports,
 } from "./qa-worst-case.fixture";
 import {
-  createQaProjectSettings,
   createQaReport,
   qaCleanReport,
-  qaMqmFindings,
   qaMqmReport,
   qaOlderReport,
   qaPartialReport,
-  qaProjectFindings,
-  qaProjectSettings,
   qaRunningReport,
-  qaWebsiteProjectId,
   qaWebsiteReport,
+  qaWorkspaceReports,
+} from "@/packages/qa/following-scans/qa-reports.fixture";
+import {
+  createQaProjectSettings,
+  qaProjectSettings,
+} from "@/packages/qa/setting-checks/qa-settings.fixture";
+import {
+  qaMqmFindings,
+  qaProjectFindings,
+  qaWebsiteProjectId,
   qaNbspFindings,
   qaWhitespaceFinding,
   qaWorkspaceFindings,
-  qaWorkspaceReports,
-} from "./qa.fixture";
+} from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 
 type QaSettings = ReturnType<typeof createQaProjectSettings>;
 

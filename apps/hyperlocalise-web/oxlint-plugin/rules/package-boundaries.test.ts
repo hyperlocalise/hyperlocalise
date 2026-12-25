@@ -39,7 +39,10 @@ describe("hyperlocalise/package-boundaries", () => {
          import { h } from "@/hooks/use-range-selection";
          import { i } from "@/lib/i18n/locale-display-names.messages";
          import { j } from "@/lib/time-zone/format-timestamp";
-         import { k } from "@/lib/time-zone/calendar-day";`,
+         import { k } from "@/lib/time-zone/calendar-day";
+         import { l } from "@/hooks/use-action";
+         import { m } from "@/components/issue-tracker/issue-tracker-icon";
+         import { n } from "@/components/locale-menu/locales-menu";`,
         inPackage,
       ),
     ).toEqual([]);

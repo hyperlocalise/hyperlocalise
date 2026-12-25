@@ -16,7 +16,7 @@ vi.mock("@/lib/agent-runtime/loops/model", () => ({
   getHyperlocaliseAgentModel: () => "test-model",
 }));
 
-import { effectiveEstimationThreshold } from "./quality-domains";
+import { effectiveEstimationThreshold } from "@/packages/qa/setting-checks/quality-domains";
 import {
   annotatedErrors,
   QE_MAX_ERRORS_PER_SEGMENT,
