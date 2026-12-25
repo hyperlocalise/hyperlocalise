@@ -24,7 +24,7 @@ import { humanApprovalPanelMessages as approvalMessages } from "@/app/[lang]/(au
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";

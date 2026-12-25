@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import type {
   CreateProjectBody,
   GoSvcRecord,

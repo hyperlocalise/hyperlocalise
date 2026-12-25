@@ -12,7 +12,13 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  GlossaryCreateErrors,
+  GlossaryCreateForm,
+  GlossaryFilterField,
+  GlossaryFilterValues,
+  GlossarySort,
+} from "@/packages/glossaries/browsing-glossaries/glossary-list";
 
 export const CROWDIN_GLOSSARIES_DEFAULT_ORDER = "createdAt desc,name";
 
@@ -22,24 +28,6 @@ export function crowdinGlossariesOrder(sort: GlossarySort) {
   if (sort === "name_desc") return "name desc";
   return CROWDIN_GLOSSARIES_DEFAULT_ORDER;
 }
-
-export type GlossaryFilterValues = {
-  projectId: string | null;
-  locale: string | null;
-  source: "native" | "external_tms" | null;
-};
-export type GlossaryFilterField = keyof GlossaryFilterValues;
-
-export type GlossaryCreateForm = {
-  name: string;
-  description: string;
-  sourceLocale: string;
-  projectIds: string[];
-};
-
-export type GlossaryCreateErrors = {
-  name?: string;
-};
 
 export type GlossaryListFilters = GlossaryFilterValues & {
   searchQuery: string;

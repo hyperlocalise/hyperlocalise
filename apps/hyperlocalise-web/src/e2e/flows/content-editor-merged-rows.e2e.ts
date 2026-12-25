@@ -20,11 +20,11 @@ import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
@@ -168,7 +168,7 @@ function wordingButton(wording: Locator, label: "saveDraft" | "applyToAll") {
 function characterMeter(row: Locator, count: number, maxLength: number) {
   // The count and its bar have the same label.
   return row
-    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .getByLabel(uiText(characterMeterMessages.characterCountAria, { count, maxLength }))
     .first();
 }
 

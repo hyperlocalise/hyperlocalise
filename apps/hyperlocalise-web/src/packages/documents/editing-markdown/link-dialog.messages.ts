@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const linkDialogMessages = defineMessages({
+  linkDialogDescription: {
+    defaultMessage: "Links the selected text to an address.",
+    id: "y7pJaroMeh",
+    description: "Read out to screen readers when the text editor's link dialog opens",
+  },
   linkDialogTitle: {
     defaultMessage: "Add link",
     id: "zs3alXb+lv",
@@ -29,10 +34,5 @@ export const linkDialogMessages = defineMessages({
     defaultMessage: "Save link",
     id: "WlEjuvaIJI",
     description: "Button that adds the link in the text editor's link dialog",
-  },
-  linkDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "5l84j5JJq6",
-    description: "Button that closes the text editor's link dialog without adding a link",
   },
 });

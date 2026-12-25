@@ -19,7 +19,7 @@ import type {
   TranslationQaSummary,
 } from "@/lib/database/schema/translation-qa";
 
-import type { QaCheckPolicy } from "./qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 /** Keys whose segments could not be checked, kept so publish leaves their older findings open. */
 export const MAX_TRACKED_UNCHECKED_KEYS = 1_000;

@@ -31,7 +31,7 @@ import {
   useState,
 } from "react";
 
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorRowSelectGesture } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
 import { cn } from "@/lib/primitives/cn";
@@ -52,7 +52,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorRowContextMenu,

@@ -3,7 +3,7 @@ package main
 import "unicode/utf16"
 
 // The MQM 2.0 core error typology. go-svc owns scoring; the web app mirrors this catalogue in
-// apps/hyperlocalise-web/src/lib/qa/mqm.ts to validate AI output and label findings.
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/mqm.ts to validate AI output and label findings.
 
 // qaMqmWeights are the MQM 2.0 default severity multipliers. Neutral records an issue that
 // costs no points. A project can replace them with its own severity points.

@@ -23,7 +23,7 @@ import {
   qaPolicyForAnyLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import { notifyQaScanSucceeded } from "./qa-scan-notifications";
 import {
   commitTranslationQaScanStep,
@@ -39,16 +39,19 @@ import {
   scopedKeyFilter,
   scopedLocales,
 } from "./qa-scan-shared";
-import { countSourceWords } from "./qa-scoring";
-import { effectiveEstimationThreshold, type QaDomain } from "./quality-domains";
+import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
+import {
+  effectiveEstimationThreshold,
+  type QaDomain,
+} from "@/packages/qa/setting-checks/quality-domains";
 import { QUALITY_ESTIMATOR_VERSION } from "./quality-estimation";
 import { QA_CHECK_VERSION } from "./scan-segment-validation";
+import type { TranslationQaScanScope } from "./types";
 import type {
   TranslationQaCheckType,
-  TranslationQaEstimationSummary,
-  TranslationQaScanScope,
   TranslationQaSeverity,
-} from "./types";
+} from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 
 const logger = createLogger("translation-qa-scan-finalize");
 

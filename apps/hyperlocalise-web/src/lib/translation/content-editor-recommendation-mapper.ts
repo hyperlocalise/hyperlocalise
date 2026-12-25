@@ -13,7 +13,7 @@
 import type {
   ContentEditorGlossaryTerm,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorConcordanceForAiRecommendation = {
   glossaryTerms: ContentEditorGlossaryTerm[];

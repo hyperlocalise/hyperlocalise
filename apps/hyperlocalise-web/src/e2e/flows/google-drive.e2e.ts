@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { googleDriveConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-connection-panel.messages";
 import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
 import { contentEditorGoogleDrivePushButtonMessages as pushMessages } from "@/components/content-editor/page/content-editor-google-drive-push-button.messages";
@@ -573,8 +573,8 @@ async function createFromTemplate(
   await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
   await chooseFormMenuItem(
     page,
-    uiText(triggerMessages.scheduled),
-    uiText(triggerMessages.googleDrive),
+    uiText(choosingTriggersMessages.scheduled),
+    uiText(choosingTriggersMessages.googleDrive),
   );
   await page.getByRole("checkbox", { name: folder, exact: true }).click(UI_WAIT);
   await formButton(page, uiText(newPageMessages.createAutomation)).click();

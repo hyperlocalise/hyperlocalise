@@ -12,33 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PlusIcon } from "@phosphor-icons/react";
+import { FlaskIcon, PlusIcon, ToggleRightIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 
 import { useHyperlabWorkspace } from "../store/hyperlab-workspace-context";
 
@@ -51,7 +35,7 @@ import {
 } from "./hyperlab-api";
 import { hyperlabLibraryMessages as libraryMessages } from "./hyperlab-library.messages";
 import { libraryPaths } from "./hyperlab-usage";
-import { RequestErrorText } from "./hyperlab-usage-ui";
+import { requestErrorReason } from "./hyperlab-usage-ui";
 
 /** The keys the API accepts. It checks again. */
 const FLAG_KEY_PATTERN = /^[a-z0-9._-]+$/;
@@ -71,10 +55,7 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
   const open = ui.createFlagOpen;
   const { key, kind, description } = ui.createFlagDraft;
   const isKeyValid = FLAG_KEY_PATTERN.test(key);
-  const kindItems = [
-    { value: "experiment", label: intl.formatMessage(libraryMessages.kindExperiment) },
-    { value: "config", label: intl.formatMessage(libraryMessages.kindConfig) },
-  ];
+  const [attempted, setAttempted] = useState(false);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -95,119 +76,87 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
     },
   });
 
+  const kindLabel = intl.formatMessage(libraryMessages.filterKind);
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        createMutation.reset();
-        ui.setCreateFlagOpen(next);
-      }}
-    >
-      <DialogTrigger render={<Button type="button" size="sm" />}>
+    <>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => {
+          createMutation.reset();
+          setAttempted(false);
+          ui.setCreateFlagOpen(true);
+        }}
+      >
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.createFlag} />
-      </DialogTrigger>
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            createMutation.mutate();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.createFlagTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...libraryMessages.createFlagIntro} />
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="hyperlab-new-flag-key">
-                <FormattedMessage {...libraryMessages.columnFlag} />
-              </FieldLabel>
-              <Input
-                id="hyperlab-new-flag-key"
-                value={key}
-                onChange={(event) => ui.patchCreateFlagDraft({ key: event.target.value })}
-                placeholder="japan-checkout-cta"
-                aria-invalid={key !== "" && !isKeyValid}
-                required
-              />
-              {key === "" || isKeyValid ? (
-                <FieldDescription>
-                  <FormattedMessage {...libraryMessages.createFlagKeyHint} />
-                </FieldDescription>
-              ) : (
-                <FieldError>
-                  <FormattedMessage {...libraryMessages.flagKeyProblem} />
-                </FieldError>
-              )}
-            </Field>
-            <Field>
-              <FieldLabel>
-                <FormattedMessage {...libraryMessages.filterKind} />
-              </FieldLabel>
-              <Select
-                value={kind}
-                items={kindItems}
-                onValueChange={(next) => {
-                  if (next === "experiment" || next === "config") {
-                    ui.patchCreateFlagDraft({ kind: next });
-                  }
-                }}
-              >
-                <SelectTrigger width="full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {kindItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value} label={item.label}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <FieldDescription>
-                <FormattedMessage {...messages.flagKindHint} />
-              </FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="hyperlab-new-flag-note">
-                <FormattedMessage {...libraryMessages.description} />
-              </FieldLabel>
-              <Input
-                id="hyperlab-new-flag-note"
-                value={description}
-                onChange={(event) => ui.patchCreateFlagDraft({ description: event.target.value })}
-              />
-            </Field>
-          </FieldGroup>
-          {createMutation.error ? (
-            <TypographyP size="small" tone="critical" role="alert">
-              <RequestErrorText
-                error={createMutation.error}
-                fallback={<FormattedMessage {...libraryMessages.createFlagFailed} />}
-              />
-            </TypographyP>
-          ) : null}
-          <DialogFooter>
-            <Button
-              type="submit"
-              pending={createMutation.isPending}
-              pendingLabel={<FormattedMessage {...messages.creating} />}
-              disabled={!isKeyValid}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.createFlag} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={(next) => {
+          createMutation.reset();
+          ui.setCreateFlagOpen(next);
+        }}
+        title={<FormattedMessage {...messages.createFlagTitle} />}
+        description={<FormattedMessage {...libraryMessages.createFlagIntro} />}
+        failure={
+          createMutation.error ? (
+            <FailureNotice
+              title={intl.formatMessage(libraryMessages.createFlagFailed)}
+              reason={requestErrorReason(createMutation.error)}
+            />
+          ) : null
+        }
+        note={<FormattedMessage {...libraryMessages.createFlagKeyHint} />}
+        submitIcon={<PlusIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...messages.createFlag} />}
+        pending={createMutation.isPending}
+        onSubmit={() => {
+          setAttempted(true);
+          if (isKeyValid) createMutation.mutate();
+        }}
+      >
+        <FormDialogName
+          label={intl.formatMessage(libraryMessages.columnFlag)}
+          placeholder={intl.formatMessage(messages.flagKeyPlaceholder)}
+          value={key}
+          disabled={createMutation.isPending}
+          error={
+            !isKeyValid && (key !== "" || attempted)
+              ? intl.formatMessage(libraryMessages.flagKeyProblem)
+              : undefined
+          }
+          onValueChange={(next) => ui.patchCreateFlagDraft({ key: next })}
+        />
+        <FormDialogText
+          label={intl.formatMessage(libraryMessages.description)}
+          placeholder={intl.formatMessage(messages.flagNotePlaceholder)}
+          value={description}
+          disabled={createMutation.isPending}
+          onValueChange={(next) => ui.patchCreateFlagDraft({ description: next })}
+        />
+        <OptionRow label={kindLabel} help={<FormattedMessage {...messages.flagKindHint} />}>
+          <OptionSelect
+            label={kindLabel}
+            value={kind}
+            disabled={createMutation.isPending}
+            onValueChange={(next) => ui.patchCreateFlagDraft({ kind: next })}
+            options={[
+              {
+                value: "experiment",
+                label: intl.formatMessage(libraryMessages.kindExperiment),
+                icon: <FlaskIcon aria-hidden className="size-3.5" />,
+              },
+              {
+                value: "config",
+                label: intl.formatMessage(libraryMessages.kindConfig),
+                icon: <ToggleRightIcon aria-hidden className="size-3.5" />,
+              },
+            ]}
+          />
+        </OptionRow>
+      </FormDialog>
+    </>
   );
 });

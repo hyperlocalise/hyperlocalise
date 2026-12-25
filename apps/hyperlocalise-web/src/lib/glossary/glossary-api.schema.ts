@@ -20,7 +20,7 @@ import {
   glossaryTermStatusValues,
   glossaryTermTypeValues,
   glossaryTermUsageStatusValues,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 
 const queryBooleanSchema = z
   .union([z.boolean(), z.enum(["true", "false"])])

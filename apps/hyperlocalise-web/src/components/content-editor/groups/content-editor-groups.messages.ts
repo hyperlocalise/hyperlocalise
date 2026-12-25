@@ -35,16 +35,6 @@ export const groupMessages = defineMessages({
     defaultMessage: "Use project default",
     description: "Reset personal grouping preference",
   },
-  occurrences: {
-    id: "tty9Qguyd5",
-    defaultMessage: "{count, plural, one {# occurrence} other {# occurrences}}",
-    description: "Number of identical source occurrences",
-  },
-  occurrenceBadge: {
-    id: "UjdToCr2vA",
-    defaultMessage: "×{count}",
-    description: "Compact badge for how many identical strings a grouped queue row saves to",
-  },
   variantsHeading: {
     id: "Lr7AuUbkuo",
     defaultMessage: "{count, plural, one {# translation} other {# different translations}}",
@@ -135,12 +125,6 @@ export const groupMessages = defineMessages({
     id: "GRO2ZA5iZP",
     defaultMessage: "Different translations",
     description: "Badge on a grouped row whose identical strings have different translations",
-  },
-  occurrencesDivergent: {
-    id: "VP21W4YIkX",
-    defaultMessage:
-      "{count, plural, one {# occurrence} other {# occurrences}} with different translations",
-    description: "Tooltip on the occurrence badge of a grouped row whose copies disagree",
   },
   divergentSaveBlocked: {
     id: "A+0t4PwPV3",

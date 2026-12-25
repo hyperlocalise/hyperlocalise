@@ -34,7 +34,7 @@ import { Text } from "@/components/ui/typography";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 export function GenerateAiSuggestionButton({
   isLoading,

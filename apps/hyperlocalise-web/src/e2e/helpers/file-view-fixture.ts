@@ -14,7 +14,7 @@
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { provisionWorkspaceMember } from "../fixtures/browser";
@@ -108,7 +108,7 @@ export async function saveAsColleague(
 
 /** The translated document, which can be typed in. */
 export function documentOn(page: Page, extension: DocumentExtension) {
-  const label = uiText(contentEditorFileViewMessages.targetHeading, { locale: FRENCH });
+  const label = uiText(showingFilesMessages.targetHeading, { locale: FRENCH });
   return extension === ".html"
     ? page.frameLocator(`iframe[title="${label}"]`).locator("body")
     : page.getByRole("region", { name: label, exact: true }).locator('[contenteditable="true"]');

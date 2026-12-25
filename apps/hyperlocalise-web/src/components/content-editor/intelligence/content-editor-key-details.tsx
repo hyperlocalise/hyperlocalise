@@ -49,7 +49,7 @@ import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-adv
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { contentEditorKeyDetailsMessages as messages } from "./content-editor-key-details.messages";
-import { useUndoToast } from "./use-undo-toast";
+import { useUndoToast } from "@/packages/content-editor/changing-strings/use-undo-toast";
 
 export type ContentEditorKeyDetailsEditing = {
   isSaving: boolean;

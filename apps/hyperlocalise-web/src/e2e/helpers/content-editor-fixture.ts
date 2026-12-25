@@ -18,7 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import {
   contentEditorBulkBarMessages,
@@ -26,11 +26,11 @@ import {
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
-  contentEditorSourceReviewMessages,
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
@@ -777,7 +777,9 @@ export async function chooseDisplayOption(page: Page, label: MessageDescriptor, 
 /** The rows that show `×count`: one merged row, or in the individual view each of its copies. */
 function repeatedRows(page: Page, count: number) {
   return page.locator("[data-segment-row]").filter({
-    has: page.getByText(uiText(groupMessages.occurrenceBadge, { count }), { exact: true }),
+    has: page.getByText(uiText(occurrenceBadgeMessages.occurrenceBadge, { count }), {
+      exact: true,
+    }),
   });
 }
 

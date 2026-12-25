@@ -13,24 +13,20 @@
 // @vitest-environment happy-dom
 
 import { screen, waitFor } from "@testing-library/react";
+import { createIntl } from "react-intl";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { promptMarkdownEditorLink } from "./link-dialog";
 
-const labels = {
-  title: "Add link",
-  urlLabel: "Link address",
-  save: "Save link",
-  cancel: "Cancel",
-};
+const intl = createIntl({ locale: "en" });
 
 describe("promptMarkdownEditorLink", () => {
   it("resolves the trimmed address on Enter", async () => {
     const user = userEvent.setup();
-    const result = promptMarkdownEditorLink(labels);
+    const result = promptMarkdownEditorLink(intl);
 
-    const input = await screen.findByLabelText("Link address");
+    const input = await screen.findByRole("textbox", { name: "Link address" });
     expect(input).toHaveValue("https://");
     await user.clear(input);
     await user.type(input, " https://example.com {Enter}");
@@ -41,9 +37,11 @@ describe("promptMarkdownEditorLink", () => {
 
   it("starts from the address it is given and resolves null on cancel", async () => {
     const user = userEvent.setup();
-    const result = promptMarkdownEditorLink(labels, "https://old.example");
+    const result = promptMarkdownEditorLink(intl, "https://old.example");
 
-    expect(await screen.findByLabelText("Link address")).toHaveValue("https://old.example");
+    expect(await screen.findByRole("textbox", { name: "Link address" })).toHaveValue(
+      "https://old.example",
+    );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     await expect(result).resolves.toBeNull();

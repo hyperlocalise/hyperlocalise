@@ -24,11 +24,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import type { QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
-import type { QaDomain } from "@/lib/qa/quality-domains";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { readTranslations, seedSourceFile } from "../helpers/content-editor-fixture";

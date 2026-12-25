@@ -23,7 +23,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { findAdjacentSegmentIdMatching } from "./controllers/content-editor-navigation-controller";

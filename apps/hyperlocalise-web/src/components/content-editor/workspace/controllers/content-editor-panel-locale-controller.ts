@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { saveMultilingualDraft } from "@/components/content-editor/multilingual/store/save-multilingual-draft";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";

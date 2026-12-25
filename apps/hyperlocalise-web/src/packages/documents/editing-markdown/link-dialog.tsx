@@ -10,101 +10,55 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IntlShape } from "react-intl";
+import { LinkIcon } from "@phosphor-icons/react";
+import { FormattedMessage, RawIntlProvider, useIntl, type IntlShape } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Rows } from "@/components/ui/layout/rows";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
 
-import { linkDialogMessages } from "./link-dialog.messages";
-
-export type MarkdownEditorLinkLabels = {
-  title: string;
-  urlLabel: string;
-  save: string;
-  cancel: string;
-};
-
-export function getMarkdownEditorLinkLabels(intl: IntlShape): MarkdownEditorLinkLabels {
-  return {
-    title: intl.formatMessage(linkDialogMessages.linkDialogTitle),
-    urlLabel: intl.formatMessage(linkDialogMessages.linkDialogUrlLabel),
-    save: intl.formatMessage(linkDialogMessages.linkDialogSave),
-    cancel: intl.formatMessage(linkDialogMessages.linkDialogCancel),
-  };
-}
+import { linkDialogMessages as messages } from "./link-dialog.messages";
 
 function LinkDialog({
   open,
   initialUrl,
-  labels,
   onResolve,
 }: {
   open: boolean;
   initialUrl: string;
-  labels: MarkdownEditorLinkLabels;
   onResolve: (url: string | null) => void;
 }) {
+  const intl = useIntl();
   const [url, setUrl] = useState(initialUrl);
-  const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const label = intl.formatMessage(messages.linkDialogUrlLabel);
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onResolve(null);
       }}
+      title={<FormattedMessage {...messages.linkDialogTitle} />}
+      description={<FormattedMessage {...messages.linkDialogDescription} />}
+      size="lg"
+      submitIcon={<LinkIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.linkDialogSave} />}
+      onSubmit={() => onResolve(url.trim())}
     >
-      <DialogContent
-        showCloseButton={false}
-        size="sm"
-        spacing="2u"
-        initialFocus={() => inputRef.current}
-      >
-        <DialogHeader>
-          <DialogTitle>{labels.title}</DialogTitle>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onResolve(url.trim());
-          }}
-        >
-          <Rows spacing="1u">
-            <Label htmlFor={inputId}>{labels.urlLabel}</Label>
-            <Input
-              ref={inputRef}
-              id={inputId}
-              type="text"
-              inputMode="url"
-              value={url}
-              autoComplete="off"
-              spellCheck={false}
-              onFocus={(event) => event.currentTarget.select()}
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          </Rows>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onResolve(null)}>
-              {labels.cancel}
-            </Button>
-            <Button type="submit">{labels.save}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <OptionRow label={label}>
+        <OptionInput
+          label={label}
+          width="full"
+          icon={<LinkIcon />}
+          inputMode="url"
+          spellCheck={false}
+          autoCapitalize="off"
+          value={url}
+          onValueChange={setUrl}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }
 
@@ -113,7 +67,7 @@ function LinkDialog({
  * person cancels.
  */
 export function promptMarkdownEditorLink(
-  labels: MarkdownEditorLinkLabels,
+  intl: IntlShape,
   initialUrl = "https://",
 ): Promise<string | null> {
   return new Promise((resolve) => {
@@ -124,7 +78,10 @@ export function promptMarkdownEditorLink(
 
     const render = (open: boolean) =>
       root.render(
-        <LinkDialog open={open} initialUrl={initialUrl} labels={labels} onResolve={finish} />,
+        // The dialog has a page root of its own, outside the providers of the editor.
+        <RawIntlProvider value={intl}>
+          <LinkDialog open={open} initialUrl={initialUrl} onResolve={finish} />
+        </RawIntlProvider>,
       );
     const finish = (url: string | null) => {
       if (settled) return;

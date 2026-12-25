@@ -17,7 +17,7 @@ import {
   translationOrigins,
 } from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
 export const crowdinUnresolvedIssueQualifiers = [

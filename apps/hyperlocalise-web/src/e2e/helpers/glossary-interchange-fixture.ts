@@ -11,6 +11,9 @@
  * Version 2.0 or later.
  */
 
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
@@ -464,8 +467,8 @@ export async function openImportPage(page: Page) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.importGlossary),
+    page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+    uiText(glossaryHeaderMessages.importGlossary),
   );
   const importPage = page.getByTestId("page-glossary-import-new");
   await importPage.waitFor({ state: "visible", ...UI_WAIT });
@@ -498,10 +501,12 @@ export async function openExportDialog(page: Page) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.exportGlossary),
+    page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+    uiText(glossaryHeaderMessages.exportGlossary),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(detailMessages.exportGlossaryTitle) });
+  const dialog = page.getByRole("dialog", {
+    name: uiText(exportGlossaryDialogMessages.exportGlossaryTitle),
+  });
   await dialog.waitFor({ state: "visible" });
   return dialog;
 }
@@ -509,9 +514,14 @@ export async function openExportDialog(page: Page) {
 export function exportScopeButton(dialog: Locator, scope: "complete" | "filtered") {
   // "Current filters" carries the number of active filters after it.
   return scope === "complete"
-    ? dialog.getByRole("button", { name: uiText(detailMessages.exportScopeComplete), exact: true })
+    ? dialog.getByRole("button", {
+        name: uiText(exportGlossaryDialogMessages.exportScopeComplete),
+        exact: true,
+      })
     : dialog.getByRole("button", {
-        name: new RegExp(`^${escapeRegExp(uiText(detailMessages.exportScopeFiltered))}`),
+        name: new RegExp(
+          `^${escapeRegExp(uiText(exportGlossaryDialogMessages.exportScopeFiltered))}`,
+        ),
       });
 }
 
@@ -526,7 +536,10 @@ export async function chooseExport(
 }
 
 export function exportStartButton(dialog: Locator) {
-  return dialog.getByRole("button", { name: uiText(detailMessages.exportStart), exact: true });
+  return dialog.getByRole("button", {
+    name: uiText(exportGlossaryDialogMessages.exportStart),
+    exact: true,
+  });
 }
 
 /**
@@ -597,7 +610,7 @@ export function countDownloads(page: Page) {
  * click that lands before then does nothing, so it clicks until the search box opens.
  */
 export async function searchConcepts(page: Page, text: string) {
-  const label = uiText(detailMessages.searchConceptsLabel);
+  const label = uiText(glossaryConceptListMessages.searchConceptsLabel);
   const box = page.getByRole("searchbox", { name: label });
   for (let attempt = 0; attempt < 3 && !(await box.isVisible()); attempt += 1) {
     await page.getByRole("button", { name: label, exact: true }).click();
