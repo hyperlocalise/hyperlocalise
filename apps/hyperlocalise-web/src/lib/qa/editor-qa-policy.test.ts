@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_QA_POLICY, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 import { applyEditorQaPolicy } from "./editor-qa-policy";

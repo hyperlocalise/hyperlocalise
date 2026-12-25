@@ -19,11 +19,12 @@ import { Button } from "@/components/ui/button";
 import { StatusPanelControl, StatusPanelItem, StatusPanelRow } from "@/components/ui/status-panel";
 
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
-import { buildIssueDetailHref, isClosedIssueStatus } from "./issue-detail-utils";
+import { buildIssueDetailHref } from "./issue-detail-utils";
+import { isClosedIssueStatus } from "@/packages/queries/tracking-queries/issue-labels";
 import { IssueRelationshipKindIcon, relationshipKindLabel } from "./issue-relationship-kind";
 import { IssueRelationshipPicker } from "./issue-relationship-picker";
 import { issueRelationshipRowsMessages as messages } from "./issue-relationship-rows.messages";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { useIssueRelationshipMutations } from "./use-issue-relationship-mutations";
 import type {
   IssueRelationship,

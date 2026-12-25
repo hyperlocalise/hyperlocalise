@@ -24,7 +24,7 @@ import { useSpellcheckDictionaryContext } from "@/components/content-editor/proj
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";

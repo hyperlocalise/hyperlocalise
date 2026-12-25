@@ -15,7 +15,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export type ContentEditorEditorPanelProps = {

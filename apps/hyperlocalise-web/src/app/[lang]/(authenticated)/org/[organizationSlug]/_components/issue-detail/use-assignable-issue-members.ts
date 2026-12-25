@@ -16,17 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-export type AssignableIssueMember = {
-  userId: string;
-  workosUserId: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  displayName: string;
-  avatarUrl: string | null;
-  isCurrentUser: boolean;
-};
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 
 export function assignableMembersQueryKey(organizationSlug: string, projectId: string) {
   return ["issue-assignable-members", organizationSlug, projectId] as const;

@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorMultilingualImageGallery } from "./content-editor-multilingual-image-gallery";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";

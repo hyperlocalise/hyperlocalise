@@ -18,7 +18,7 @@ import {
   glossaryFormatChecksForSegment,
   glossarySourceTermsToHighlight,
 } from "./content-editor-glossary-checks";
-import type { ContentEditorGlossaryTerm } from "@/components/content-editor/shared/types";
+import type { ContentEditorGlossaryTerm } from "@/packages/strings/describing-strings/string-types";
 
 const testIntl = getIntlShape("en");
 

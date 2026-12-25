@@ -17,10 +17,8 @@ import type { BrowserContext, Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import {
-  contentEditorSegmentStatusMessages,
-  contentEditorSourceChangedMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
+import { contentEditorSegmentStatusMessages } from "../../packages/strings/describing-strings/string-status.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { persistFileJobTranslations } from "@/lib/projects/translations/project-translation-service";

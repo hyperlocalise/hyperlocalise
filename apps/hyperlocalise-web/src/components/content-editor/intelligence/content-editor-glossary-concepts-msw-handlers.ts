@@ -12,7 +12,7 @@
  */
 import { http, HttpResponse } from "msw";
 
-import type { ContentEditorGlossaryConcept } from "@/components/content-editor/shared/types";
+import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export const STORY_TEAM_ID = "team-product";
 export const STORY_TEAM_GLOSSARY = {

@@ -14,7 +14,7 @@
  */
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { useIntl, type IntlShape } from "react-intl";
+import { useIntl } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
 import { Box } from "@/components/ui/layout/box";

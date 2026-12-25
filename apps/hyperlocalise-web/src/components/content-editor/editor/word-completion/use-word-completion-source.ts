@@ -19,7 +19,7 @@ import {
 } from "@/components/content-editor/project-file/content-editor-segment-target-key";
 import { hasInternalMarkup } from "@/packages/strings/showing-messages/internal-markup";
 import type { ContentEditorMessageToken } from "@/packages/strings/showing-messages/message-format";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { resolveSegmentIntelligenceForDisplay } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 

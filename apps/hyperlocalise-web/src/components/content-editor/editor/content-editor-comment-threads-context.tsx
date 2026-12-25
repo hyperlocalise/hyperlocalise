@@ -15,7 +15,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import type { ContentEditorSegmentComment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
 /**
  * Native projects support string comment threads: replies, mentions, and resolving or reopening

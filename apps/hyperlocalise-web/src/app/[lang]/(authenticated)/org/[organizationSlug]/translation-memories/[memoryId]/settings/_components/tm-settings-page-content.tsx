@@ -50,7 +50,7 @@ import {
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
 
-import { IssueLocalePicker } from "../../../../_components/issue-detail/issue-locale-picker";
+import { IssueLocalePicker } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
 import { buildTmEntryLocaleOptions } from "../../store/tm-entry-list-state";
 import {

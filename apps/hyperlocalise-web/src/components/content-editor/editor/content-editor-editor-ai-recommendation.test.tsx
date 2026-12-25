@@ -16,7 +16,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-recommendation";
 

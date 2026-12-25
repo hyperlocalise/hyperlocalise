@@ -34,11 +34,11 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import {
   ContentEditorStaleFileError,
   storedFileIdFromAssetSrc,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
 import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {

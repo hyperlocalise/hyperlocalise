@@ -18,25 +18,25 @@ import * as schema from "@/lib/database/schema";
 import { QA_FINDING_ISSUE_METADATA_KEY } from "@/lib/qa/qa-finding-issue-bridge";
 import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
-import {
-  type IssueListSortDirection,
-  type IssueListSortField,
-  type IssueListView,
-  type IssuePriority,
-} from "./issue-list-constants";
+import type {
+  IssueListSortDirection,
+  IssueListSortField,
+  IssueListView,
+  IssuePriority,
+} from "@/packages/queries/tracking-queries/issue-list-state";
 
 export type {
   IssueListSortDirection,
   IssueListSortField,
   IssueListView,
   IssuePriority,
-} from "./issue-list-constants";
+} from "@/packages/queries/tracking-queries/issue-list-state";
 export {
   ISSUE_LIST_SORT_DIRECTIONS,
   ISSUE_LIST_SORT_FIELDS,
   ISSUE_LIST_VIEWS,
   ISSUE_PRIORITIES,
-} from "./issue-list-constants";
+} from "@/packages/queries/tracking-queries/issue-list-state";
 
 export type IssueListFilterQuery = {
   view?: IssueListView;

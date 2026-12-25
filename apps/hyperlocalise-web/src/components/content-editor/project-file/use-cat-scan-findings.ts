@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {

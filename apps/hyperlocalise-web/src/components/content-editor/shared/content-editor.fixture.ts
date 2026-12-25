@@ -17,7 +17,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "./types";
+} from "@/packages/strings/describing-strings/string-types";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
 import {
