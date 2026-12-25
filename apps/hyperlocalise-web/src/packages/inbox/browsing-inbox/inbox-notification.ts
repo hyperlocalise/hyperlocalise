@@ -69,12 +69,22 @@ export type InboxNotificationType =
    * A guideline's linked document can't be read any more (subject: the guideline). Sent once to the
    * people who manage guidelines, until a check works again.
    */
-  | "guideline_source_failed";
+  | "guideline_source_failed"
+  /** A project with open jobs is due within three days, or late; for who runs the projects. */
+  | "project_due_soon"
+  | "project_overdue"
+  /** Little AI credit is left for the billing period, or none; for the admins. */
+  | "ai_credit_low"
+  | "ai_credit_used_up"
+  /** A webhook was switched off, because too many deliveries in a row failed (subject: the webhook). */
+  | "webhook_stopped"
+  /** A project's content sync fails. Sent once until a sync works again (subject: the sync). */
+  | "content_sync_failed";
 
 export type InboxIssueNotification = {
   id: string;
   organizationId: string;
-  /** Empty for a glossary notification and an approval request, which belong to no project. */
+  /** Empty for what belongs to no project, such as a glossary, an approval request or AI credit. */
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
@@ -98,6 +108,11 @@ export type InboxIssueNotification = {
     automationId?: string;
     runId?: string;
     errorMessage?: string;
+    /** `content_sync_failed`: the sync, and the service it reads from. */
+    contentSyncId?: string;
+    syncProvider?: string;
+    /** `project_due_soon` and `project_overdue`: jobs that are not done yet. */
+    openJobCount?: number;
     commentId?: string;
     commentExcerpt?: string;
     previousStatus?: string;

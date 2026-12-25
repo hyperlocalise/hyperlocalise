@@ -436,6 +436,41 @@ describe("IssueNotificationEmailService", () => {
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
+  it("emails about AI credit and webhooks to admins only", async () => {
+    const { organization, assigneeUserId } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    const deliverAs = async (role: "admin" | "localization_manager") => {
+      await db
+        .update(schema.organizationMemberships)
+        .set({ role })
+        .where(
+          and(
+            eq(schema.organizationMemberships.userId, assigneeUserId),
+            eq(schema.organizationMemberships.organizationId, organization.id),
+          ),
+        );
+      const [row] = await db
+        .insert(schema.issueNotifications)
+        .values({
+          organizationId: organization.id,
+          recipientUserId: assigneeUserId,
+          type: "ai_credit_low",
+          dedupeKey: `ai_credit_low:${randomUUID()}`,
+          payload: { issueTitle: "Acme" },
+        })
+        .returning();
+      enqueueMock.mockClear();
+      await emailService.deliverImmediate([row!.id]);
+      return enqueueMock.mock.calls.length;
+    };
+
+    expect(await deliverAs("admin")).toBe(1);
+    expect(await deliverAs("localization_manager")).toBe(0);
+  });
+
   it("clears emailed_at when a notification is re-opened via dedupe upsert", async () => {
     const { notification, assigneeUserId, organization, project, actor, issue } =
       await createAssignedNotification();

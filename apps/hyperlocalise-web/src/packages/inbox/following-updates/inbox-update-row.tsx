@@ -18,12 +18,14 @@ import {
   BriefcaseIcon,
   CalendarBlankIcon,
   ChatTextIcon,
+  CoinsIcon,
   FlagIcon,
   PlayIcon,
   UserCheckIcon,
   UserIcon,
   UsersIcon,
   WarningIcon,
+  WebhooksLogoIcon,
   XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -34,6 +36,7 @@ import {
   NeedsReviewIcon,
   OverdueIcon,
   QueriesIcon,
+  SyncIcon,
   UrgentIcon,
 } from "@/components/ui/app-icons";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
@@ -51,6 +54,7 @@ import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
+import { isService, serviceName } from "@/packages/projects/tracking-syncs/content-source";
 
 import {
   isStringComment,
@@ -82,6 +86,12 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
     icon: FailedIcon,
     tone: "destructive",
   },
+  projectDueSoon: { label: messages.projectDueSoon, icon: CalendarBlankIcon, tone: "warning" },
+  projectOverdue: { label: messages.projectOverdue, icon: OverdueIcon, tone: "destructive" },
+  aiCreditLow: { label: messages.aiCreditLow, icon: CoinsIcon, tone: "warning" },
+  aiCreditUsedUp: { label: messages.aiCreditUsedUp, icon: CoinsIcon, tone: "destructive" },
+  webhookStopped: { label: messages.webhookStopped, icon: WebhooksLogoIcon, tone: "destructive" },
+  contentSyncFailed: { label: messages.contentSyncFailed, icon: SyncIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -145,7 +155,27 @@ const BY_SOMEONE: Partial<
   sourceMistake: { label: messages.sourceMistakeBy, intent: "warning" },
 };
 
+/** What the button says, where it does not open a task or a string. */
+const ACTIONS: Partial<Record<InboxUpdateKind, MessageDescriptor>> = {
+  sentBack: messages.fix,
+  runFailed: messages.openRun,
+  guidelineSourceFailed: messages.openGuideline,
+  termsWaiting: messages.reviewTerms,
+  projectDueSoon: messages.openProject,
+  projectOverdue: messages.openProject,
+  aiCreditLow: messages.openBilling,
+  aiCreditUsedUp: messages.openBilling,
+  webhookStopped: messages.openWebhooks,
+  contentSyncFailed: messages.openSync,
+};
+
 const DUE_KINDS: ReadonlySet<InboxUpdateKind> = new Set(["overdue", "dueSoon", "dueLater"]);
+/** Updates that say how much time is left, or how late something is. */
+const COUNTS_DOWN: ReadonlySet<InboxUpdateKind> = new Set([
+  ...DUE_KINDS,
+  "projectDueSoon",
+  "projectOverdue",
+]);
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -207,6 +237,16 @@ export function formatUrgent(
         count: urgentFiles.length,
         file: urgentFiles[0]!.path,
       });
+}
+
+/** "The latest Contentful sync failed". A service without a known name goes unnamed. */
+export function formatSyncFailed(
+  { syncProvider }: Pick<InboxNotification["payload"], "syncProvider">,
+  intl: IntlShape,
+) {
+  return syncProvider && isService(syncProvider)
+    ? intl.formatMessage(messages.serviceSyncFailed, { service: serviceName(syncProvider) })
+    : intl.formatMessage(messages.contentSyncFailed);
 }
 
 /** Whoever acted, when they have a name. go-svc names a person without one by their id. */
@@ -273,22 +313,25 @@ function UpdateStatus({
       ? formatNewDueDate(dueAt, payload.previousDueAt, intl)
       : kind === "urgent"
         ? formatUrgent(payload, intl)
-        : DUE_KINDS.has(kind) && dueAt
-          ? formatDue(dueAt, now, intl)
-          : bySomeone && actor
-            ? intl.formatMessage(bySomeone.label, {
-                name: actor.displayName,
-                duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-              })
-            : intl.formatMessage(kindLook(kind, audience).label, {
-                duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-                count:
-                  payload.errorsChange ??
-                  payload.stringCount ??
-                  payload.proposalCount ??
-                  (kind === "qaErrors" ? 0 : 1),
-              });
-  const isLate = kind === "overdue" || kind === "late";
+        : kind === "contentSyncFailed"
+          ? formatSyncFailed(payload, intl)
+          : DUE_KINDS.has(kind) && dueAt
+            ? formatDue(dueAt, now, intl)
+            : bySomeone && actor
+              ? intl.formatMessage(bySomeone.label, {
+                  name: actor.displayName,
+                  duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                })
+              : intl.formatMessage(kindLook(kind, audience).label, {
+                  duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                  count:
+                    payload.errorsChange ??
+                    payload.stringCount ??
+                    payload.proposalCount ??
+                    payload.openJobCount ??
+                    (kind === "qaErrors" ? 0 : 1),
+                });
+  const isLate = kind === "overdue" || kind === "late" || kind === "projectOverdue";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)
     ? notification.task?.title
@@ -345,17 +388,8 @@ export function InboxUpdateRow({
   // On its own in a `bdi`: a query can be in a language that reads the other way.
   const title = name ? <bdi>{name}</bdi> : <FormattedMessage {...messages.untitled} />;
   const action =
-    kind === "sentBack"
-      ? messages.fix
-      : kind === "runFailed"
-        ? messages.openRun
-        : kind === "guidelineSourceFailed"
-          ? messages.openGuideline
-          : kind === "termsWaiting"
-            ? messages.reviewTerms
-            : aboutString || kind === "sourceChanged"
-              ? messages.openString
-              : messages.openTask;
+    ACTIONS[kind] ??
+    (aboutString || kind === "sourceChanged" ? messages.openString : messages.openTask);
 
   return (
     <ListItem>
@@ -415,7 +449,7 @@ export function InboxUpdateRow({
             </Button>
           ) : null}
           {/* Next to "Due in 3 hours" the age of the update would read as the time left. */}
-          {DUE_KINDS.has(kind) ? null : (
+          {COUNTS_DOWN.has(kind) ? null : (
             <Text size="xsmall" tone="subtle">
               <RelativeTime value={notification.createdAt} format="compact" showTooltip={false} />
             </Text>

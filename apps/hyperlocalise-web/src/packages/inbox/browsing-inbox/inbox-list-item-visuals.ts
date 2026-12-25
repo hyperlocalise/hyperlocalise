@@ -18,6 +18,7 @@ import {
   CalendarBlankIcon,
   ChatTextIcon,
   CodeIcon,
+  CoinsIcon,
   EnvelopeIcon,
   FlagIcon,
   PlayIcon,
@@ -26,6 +27,7 @@ import {
   UserIcon,
   UsersIcon,
   WarningIcon,
+  WebhooksLogoIcon,
   XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -37,6 +39,7 @@ import {
   NeedsReviewIcon,
   OverdueIcon,
   QueriesIcon,
+  SyncIcon,
   UrgentIcon,
 } from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
@@ -369,6 +372,48 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: FailedIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.guidelineSourceFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "project_due_soon":
+      return {
+        typeIcon: CalendarBlankIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.projectDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
+    case "project_overdue":
+      return {
+        typeIcon: OverdueIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.projectOverdueType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "ai_credit_low":
+      return {
+        typeIcon: CoinsIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.aiCreditLowType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
+    case "ai_credit_used_up":
+      return {
+        typeIcon: CoinsIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.aiCreditUsedUpType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "webhook_stopped":
+      return {
+        typeIcon: WebhooksLogoIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.webhookStoppedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "content_sync_failed":
+      return {
+        typeIcon: SyncIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.contentSyncFailedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };

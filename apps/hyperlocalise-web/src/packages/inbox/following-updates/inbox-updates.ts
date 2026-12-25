@@ -41,6 +41,11 @@ export type InboxNotification = {
     stringCount?: number;
     sourcePaths?: string[];
     branch?: string;
+    /** `content_sync_failed`: the sync, and the service it reads from. */
+    contentSyncId?: string;
+    syncProvider?: string;
+    /** `project_due_soon` and `project_overdue`: jobs that are not done yet. */
+    openJobCount?: number;
     /** A failed run, and the workflow or automation it is of. */
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
@@ -117,7 +122,13 @@ export type InboxUpdateKind =
   | "approvalExpired"
   | "approvalCancelled"
   | "runFailed"
-  | "guidelineSourceFailed";
+  | "guidelineSourceFailed"
+  | "projectDueSoon"
+  | "projectOverdue"
+  | "aiCreditLow"
+  | "aiCreditUsedUp"
+  | "webhookStopped"
+  | "contentSyncFailed";
 
 export type InboxUpdate = {
   id: string;
@@ -167,6 +178,12 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   approval_due_soon: "approvalWaiting",
   run_failed: "runFailed",
   guideline_source_failed: "guidelineSourceFailed",
+  project_due_soon: "projectDueSoon",
+  project_overdue: "projectOverdue",
+  ai_credit_low: "aiCreditLow",
+  ai_credit_used_up: "aiCreditUsedUp",
+  webhook_stopped: "webhookStopped",
+  content_sync_failed: "contentSyncFailed",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
@@ -221,6 +238,10 @@ export function currentUpdateKind(
   const kind = KIND_BY_TYPE[type];
   if (kind === "approvalWaiting") return KIND_BY_APPROVAL[approvalStatus(notification, now)];
   if (ABOUT_WORDS.has(type)) return kind;
+  if (kind === "projectDueSoon") {
+    const { dueAt } = notification.payload;
+    return dueAt && Date.parse(dueAt) <= now ? "projectOverdue" : kind;
+  }
   if (type === "sent_back") {
     return needsFix === false || (task && ENDED.has(task.status)) ? "changedSince" : kind;
   }
@@ -244,6 +265,8 @@ export function currentUpdateKind(
 /** Late first, then what a manager marked as urgent, what someone handed back or a workflow waits for, then what is about to be late. */
 const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
+  "projectOverdue",
+  "aiCreditUsedUp",
   "urgent",
   "sentBack",
   "sourceChanged",
@@ -252,9 +275,13 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "failed",
   "runFailed",
   "guidelineSourceFailed",
+  "contentSyncFailed",
+  "webhookStopped",
   "declined",
   "unclaimed",
   "dueSoon",
+  "projectDueSoon",
+  "aiCreditLow",
   "mentioned",
   "termsWaiting",
 ];
@@ -270,6 +297,12 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "sourceChanged",
   "urgent",
   "termsWaiting",
+  "projectDueSoon",
+  "projectOverdue",
+  "aiCreditLow",
+  "aiCreditUsedUp",
+  "webhookStopped",
+  "contentSyncFailed",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
 
@@ -335,7 +368,10 @@ export function arrangeInboxUpdates(
   }
 
   const byDueDate = ({ notification: { type }, kind }: InboxUpdate) =>
-    isDueType(type) || kind === "approvalWaiting";
+    isDueType(type) ||
+    kind === "approvalWaiting" ||
+    kind === "projectDueSoon" ||
+    kind === "projectOverdue";
   const dueTime = (update: InboxUpdate) => (update.dueAt ? Date.parse(update.dueAt) : 0);
   sections.needsYou.sort((a, b) => {
     const byKind = NEEDS_YOU.indexOf(a.kind) - NEEDS_YOU.indexOf(b.kind);

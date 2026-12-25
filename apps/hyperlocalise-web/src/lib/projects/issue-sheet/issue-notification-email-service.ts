@@ -62,7 +62,7 @@ type NotificationEmailRow = {
   id: string;
   organizationId: string;
   organizationSlug: string | null;
-  /** Null for glossary notifications, approval requests and failed runs, which have no project. */
+  /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks and AI credit. */
   projectId: string | null;
   glossaryId: string | null;
   approvalRequestId: string | null;
@@ -83,6 +83,7 @@ type NotificationEmailRow = {
     errorsChange?: number;
     stringCount?: number;
     proposalCount?: number;
+    openJobCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
     visualWorkflowId?: string;
@@ -176,6 +177,10 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.type === "source_changed") return "strings";
   if (row.type === "run_failed") return "run";
   if (row.type === "guideline_source_failed") return "guideline";
+  if (row.type === "project_due_soon" || row.type === "project_overdue") return "project";
+  if (row.type === "ai_credit_low" || row.type === "ai_credit_used_up") return "aiCredit";
+  if (row.type === "webhook_stopped") return "webhook";
+  if (row.type === "content_sync_failed") return "contentSync";
   return "qa";
 }
 
@@ -200,6 +205,14 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return row.payload.visualWorkflowId ? "Workflow" : "Automation";
     case "guideline":
       return "Guideline";
+    case "project":
+      return "Project";
+    case "aiCredit":
+      return "AI credit";
+    case "webhook":
+      return "Webhook";
+    case "contentSync":
+      return "Content sync";
   }
 }
 
@@ -224,6 +237,11 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `run:${row.id}`;
     case "guideline":
       return `guideline:${row.id}`;
+    case "project":
+    case "aiCredit":
+    case "webhook":
+    case "contentSync":
+      return `${kind}:${row.id}`;
   }
 }
 
@@ -248,6 +266,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     errorsChange: row.payload.errorsChange ?? null,
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
+    openJobCount: row.payload.openJobCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
     urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),
@@ -508,6 +527,10 @@ export class IssueNotificationEmailService {
           row.type === "glossary_proposals_waiting" ||
           row.type === "guideline_source_failed") &&
           (await recipientIsOperator(row, database))) ||
+        ((row.type === "ai_credit_low" ||
+          row.type === "ai_credit_used_up" ||
+          row.type === "webhook_stopped") &&
+          (await recipientIsOperator(row, database, { adminOnly: true }))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({
             organizationId: row.organizationId,

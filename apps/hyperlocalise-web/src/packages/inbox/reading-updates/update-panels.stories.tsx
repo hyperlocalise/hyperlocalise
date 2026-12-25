@@ -22,6 +22,7 @@ import {
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
+  workspaceUpdateFixtures,
 } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 
 import { GlossaryProposalPanel } from "./glossary-proposal-panel";
@@ -33,6 +34,7 @@ import { QaUpdatePanel } from "./qa-update-panel";
 import { RunFailedPanel } from "./run-failed-panel";
 import { SourceChangedPanel } from "./source-changed-panel";
 import { StringCommentPanel } from "./string-comment-panel";
+import { isWorkspaceUpdate, WorkspaceUpdatePanel } from "./workspace-update-panel";
 
 const meta = {
   title: "Packages/Inbox/Reading updates/Update panels",
@@ -138,6 +140,40 @@ export const MoreQaErrors: Story = {
       link={<a href="/qa" />}
     />
   ),
+};
+
+function workspacePanel(kind: keyof typeof workspaceUpdateFixtures, reason?: string) {
+  const notification = workspaceUpdateFixtures[kind];
+  if (!isWorkspaceUpdate(notification)) throw new Error("Not an update of this panel");
+  return (
+    <WorkspaceUpdatePanel notification={notification} reason={reason} link={<a href="/fix" />} />
+  );
+}
+
+/** A project with open jobs is due within three days. */
+export const ProjectDueSoon: Story = {
+  render: () => workspacePanel("projectDueSoon"),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("12 jobs are still open.")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open project" })).toBeVisible();
+  },
+};
+
+export const ProjectOverdue: Story = {
+  render: () => workspacePanel("projectOverdue"),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/^Overdue, /)).toBeVisible();
+  },
+};
+
+export const AiCreditLow: Story = { render: () => workspacePanel("aiCreditLow") };
+
+export const AiCreditUsedUp: Story = { render: () => workspacePanel("aiCreditUsedUp") };
+
+export const WebhookStopped: Story = { render: () => workspacePanel("webhookStopped") };
+
+export const ContentSyncFailed: Story = {
+  render: () => workspacePanel("contentSyncFailed", "Bitbucket needs to be reconnected."),
 };
 
 /** It is gone, or its reader can no longer open what it is about. */
