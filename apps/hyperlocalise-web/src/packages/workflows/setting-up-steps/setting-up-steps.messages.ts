@@ -591,6 +591,36 @@ export const settingUpStepsMessages = defineMessages({
     id: "nefEZhjUv2",
     description: "Project picker label on the content sync action",
   },
+  issueTracker: {
+    defaultMessage: "Create in",
+    id: "QNcO0IVV+f",
+    description:
+      "Label of the choice between Linear and Jira on a workflow step that creates a Linear or Jira issue",
+  },
+  issueDestination: {
+    defaultMessage: "Team or project",
+    id: "wyE4OodHO8",
+    description:
+      "Name of the setting for the Linear team or Jira project on a workflow step that creates a Linear or Jira issue, used in problems",
+  },
+  issueTitle: {
+    defaultMessage: "Title",
+    id: "5Y2+iVRdcO",
+    description:
+      "Label of the issue's title on a workflow step that creates a Linear or Jira issue",
+  },
+  issueDescription: {
+    defaultMessage: "Description (optional)",
+    id: "G7RyzZBcAI",
+    description:
+      "Label of the issue's description on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriority: {
+    defaultMessage: "Priority",
+    id: "ueV+DVZwVr",
+    description:
+      "Label of the issue's priority on a workflow step that creates a Linear or Jira issue",
+  },
   contentSyncProvider: {
     defaultMessage: "Source",
     id: "Lti2GaN1c6",

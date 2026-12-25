@@ -36,6 +36,7 @@ import {
   SlackLogoIcon,
   StackIcon,
   TextTIcon,
+  KanbanIcon,
   TranslateIcon,
   UploadSimpleIcon,
   UserCheckIcon,
@@ -141,6 +142,12 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "action",
     enabled: true,
     icon: EnvelopeIcon,
+  },
+  {
+    type: "action.create_issue",
+    category: "action",
+    enabled: true,
+    icon: KanbanIcon,
   },
   {
     type: "action.machine_translate",
@@ -522,6 +529,16 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         recipients: "",
         subject: "",
         message: "",
+        onError: "stop",
+      };
+    case "action.create_issue":
+      return {
+        kind: "action.create_issue",
+        tracker: "",
+        destination: "",
+        title: "",
+        description: "",
+        priority: "",
         onError: "stop",
       };
     case "action.machine_translate":
@@ -1010,6 +1027,12 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.channelId ? "Slack" : "Slack channel";
     case "action.notify_email":
       return config.from ? config.provider : "Email";
+    case "action.create_issue":
+      return config.tracker === "linear"
+        ? "Linear"
+        : config.tracker === "jira"
+          ? "Jira"
+          : "No tracker";
     case "action.machine_translate":
       return config.targetLocales.trim() || "All target locales";
     case "action.create_translation_job":

@@ -15,10 +15,10 @@
 import type { ReactElement } from "react";
 import { useIntl } from "react-intl";
 
+import { type IssueTrackerFailure } from "@/components/issue-tracker/use-issue-destinations";
 import {
   useIssueTrackerMenu,
   type IssueTrackerMenuCopy,
-  type IssueTrackerMenuFailure,
 } from "@/components/issue-tracker/use-issue-tracker-menu";
 import {
   DropdownMenu,
@@ -53,7 +53,7 @@ export function LinearTeamMenu({
   notice?: string;
   trigger: (state: { sending: boolean }) => ReactElement;
   /** The `useFailureNotice` of the place the menu is in, which shows its `notice`. */
-  failure: IssueTrackerMenuFailure;
+  failure: IssueTrackerFailure;
   onSend: (team: LinearTeamOption) => Promise<void>;
 }) {
   const intl = useIntl();

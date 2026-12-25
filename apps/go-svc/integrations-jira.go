@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,6 +47,7 @@ var jiraPriorityNames = map[issuePriority]string{
 	issuePriorityUrgent: "Highest",
 	issuePriorityHigh:   "High",
 	issuePriorityMedium: "Medium",
+	issuePriorityLow:    "Low",
 }
 
 // jiraSite is a Jira Cloud site the person let us use. An Atlassian account can have several.
@@ -161,7 +163,7 @@ func (api *pipesAPI) jiraRequest(ctx context.Context, token, method, path string
 	}
 	status, _, body, err := api.sendIntegration(req)
 	if err != nil {
-		return jiraFailure(jiraRequestFailedCode, "Jira could not be reached.")
+		return &trackerUnreachableError{jiraFailure(jiraRequestFailedCode, "Jira could not be reached.")}
 	}
 	if status < 200 || status >= 300 {
 		return jiraStatusFailure(status, body)
@@ -195,14 +197,21 @@ func (api *pipesAPI) jiraSites(ctx context.Context, token string) ([]jiraSite, e
 
 // listJiraProjects lists the projects in which the person may create issues, in all their sites.
 func (api *pipesAPI) listJiraProjects(r *http.Request, actor pipesActor) (any, int, error) {
-	ctx := r.Context()
-	token, err := api.jiraToken(ctx, actor)
+	token, err := api.jiraToken(r.Context(), actor)
 	if err != nil {
 		return nil, 0, err
 	}
-	sites, err := api.jiraSites(ctx, token)
+	projects, err := api.jiraProjects(r.Context(), token, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
+	}
+	return map[string]any{"projects": projects}, http.StatusOK, nil
+}
+
+func (api *pipesAPI) jiraProjects(ctx context.Context, token, organizationID string) ([]jiraProject, error) {
+	sites, err := api.jiraSites(ctx, token)
+	if err != nil {
+		return nil, err
 	}
 	bySite := make([][]jiraProject, len(sites))
 	failures := make([]error, len(sites))
@@ -220,14 +229,14 @@ func (api *pipesAPI) listJiraProjects(r *http.Request, actor pipesActor) (any, i
 	// One site that is suspended or slow does not hide the others.
 	if failure := cmp.Or(failures...); failure != nil {
 		if len(projects) == 0 {
-			return nil, 0, failure
+			return nil, failure
 		}
-		slog.WarnContext(ctx, "jira projects of a site not listed", "organization_id", actor.organizationID, "error", failure)
+		slog.WarnContext(ctx, "jira projects of a site not listed", "organization_id", organizationID, "error", failure)
 	}
 	if projects == nil {
 		projects = []jiraProject{}
 	}
-	return map[string]any{"projects": projects}, http.StatusOK, nil
+	return projects, nil
 }
 
 func (api *pipesAPI) jiraSiteProjects(ctx context.Context, token string, site jiraSite) ([]jiraProject, error) {
@@ -451,7 +460,9 @@ func (d issueDraft) atlassianDocument() map[string]any {
 			fields = append(fields, adfText(code, "code"))
 		}
 	}
-	content = append(content, adfParagraph(fields...))
+	if len(fields) > 0 {
+		content = append(content, adfParagraph(fields...))
+	}
 	for _, quote := range d.quotes {
 		block := map[string]any{"type": "codeBlock"}
 		// Jira refuses an empty text.
@@ -461,9 +472,7 @@ func (d issueDraft) atlassianDocument() map[string]any {
 		content = append(content, adfParagraph(adfText(quote.label, "strong")), block)
 	}
 	if d.linkURL != "" {
-		link := adfText(d.linkText)
-		link["marks"] = []map[string]any{{"type": "link", "attrs": map[string]any{"href": d.linkURL}}}
-		content = append(content, adfParagraph(link))
+		content = append(content, adfParagraph(adfLink(d.linkText, d.linkURL)))
 	}
 	return map[string]any{"type": "doc", "version": 1, "content": content}
 }
@@ -491,8 +500,34 @@ func adfLines(text string) []map[string]any {
 			nodes = append(nodes, map[string]any{"type": "hardBreak"})
 		}
 		if line != "" {
-			nodes = append(nodes, adfText(line))
+			nodes = append(nodes, adfLinkedText(line)...)
 		}
+	}
+	return nodes
+}
+
+func adfLink(text, address string) map[string]any {
+	node := adfText(text)
+	node["marks"] = []map[string]any{{"type": "link", "attrs": map[string]any{"href": address}}}
+	return node
+}
+
+// jiraWebAddress leaves out the punctuation that ends a sentence or closes a bracket.
+var jiraWebAddress = regexp.MustCompile(`https?://[^\s<>"]*[^\s<>".,:;!?)\]}\x27]`)
+
+// adfLinkedText makes links of web addresses, which Jira shows as plain text otherwise.
+func adfLinkedText(line string) []map[string]any {
+	nodes := []map[string]any{}
+	end := 0
+	for _, match := range jiraWebAddress.FindAllStringIndex(line, -1) {
+		if match[0] > end {
+			nodes = append(nodes, adfText(line[end:match[0]]))
+		}
+		nodes = append(nodes, adfLink(line[match[0]:match[1]], line[match[0]:match[1]]))
+		end = match[1]
+	}
+	if end < len(line) {
+		nodes = append(nodes, adfText(line[end:]))
 	}
 	return nodes
 }

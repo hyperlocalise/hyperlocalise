@@ -135,6 +135,16 @@
           "who": "System"
         },
         {
+          "id": "flow.issue.linear",
+          "title": "Add the ready-made step, pick a Linear team, and get an issue there",
+          "who": "Manager"
+        },
+        {
+          "id": "flow.issue.jira",
+          "title": "Create a Jira issue, and take the error path when access to Jira has ended",
+          "who": "System"
+        },
+        {
           "id": "flow.decide",
           "title": "Let AI decide which path to take",
           "who": "System"

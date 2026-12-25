@@ -58,6 +58,7 @@ import {
 } from "./localization-actions";
 import { runApplyJobTemplateAction } from "./job-template-actions";
 import { executeTmsNode } from "./tms/execute-tms-node";
+import { runCreateIssueAction } from "./create-issue-action";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
 import { runPromoteToMasterTmAction } from "./promote-to-master-tm-node";
@@ -744,6 +745,17 @@ export async function executeVisualWorkflowNode(input: {
         subject: humanText(node.config.subject).trim(),
         message: humanText(node.config.message).trim(),
         send: node.config.send,
+      });
+    case "action.create_issue":
+      return runCreateIssueAction({
+        organizationId: input.organizationId,
+        workosUserId: node.config.workosUserId?.trim(),
+        signal: input.signal,
+        tracker: node.config.tracker,
+        destination: text(node.config.destination).trim(),
+        title: humanText(node.config.title).trim(),
+        description: humanText(node.config.description).trim(),
+        priority: node.config.priority,
       });
     case "ai.agent": {
       const prompt = text(node.config.prompt).trim();

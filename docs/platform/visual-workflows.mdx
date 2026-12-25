@@ -52,7 +52,7 @@ Later steps can read the file's `sourcePath`, `fileName`, `fileExtension`, `bran
 ## Build and connect data
 
 1. Choose a manual, scheduled, GitHub, source-upload, **Webhook**, or [**Job changed**](/platform/developers/webhooks#start-automations-on-job-changes) trigger.
-2. Add HTTP, **AI Agent**, **Decide**, Slack, email, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
+2. Add HTTP, **AI Agent**, **Decide**, Slack, email, **Create Linear or Jira issue**, condition, switch, Set, object and JSON steps, For each, Array transform, Sequence, Retry, or **Call workflow** nodes.
 3. Connect execution order on the canvas.
 4. Select a node. Its settings open on the **Configuration** tab. A setting that can take its value from an earlier step shows a port mark beside its name: type a value, insert fields from earlier steps by typing `{{` or with the braces button beside the box, or wire the port on the canvas. An inserted field shows as a pill naming its step and field; a red pill names a step that does not run before this one. Backspace removes a pill whole. On the canvas, each pill draws a thin dashed line from the field it reads to the setting's port; it cannot be selected or moved. Data wires are thin solid lines, and the connections that decide the order steps run in are thicker. A wired setting shows which step feeds it.
 5. Review the **Outputs** tab for expected fields. Test results show actual redacted values.
@@ -71,7 +71,7 @@ HTTP JSON responses have an unknown shape until you declare output fields such a
 
 **Retry** wraps steps that may fail with transient errors. Connect **Attempt** to the steps to retry; the steps wired from **Attempt** form the body, as with **For each**. Connect **Succeeded** to the step that runs when the body finishes without a retryable failure, and **Exhausted** to the one that runs when all attempts are used. Carry on from **Succeeded**, not from the last body step. Defaults are 3 attempts, a 1 second initial delay, 2× backoff, and jitter; the cap is 10 attempts. Only configured error codes retry (defaults include HTTP and node execution failures). Delays between attempts use durable backoff so runs survive restarts.
 
-Retry bodies cannot nest another **Retry** or **For each**. When the body calls Slack, email, AI, or non-idempotent HTTP actions, enable **Acknowledge duplicate risk** in the Retry configuration, or make HTTP calls idempotent (GET, or a custom `Idempotency-Key` header on POST). Publish validation blocks non-idempotent retry bodies without that acknowledgement. Retry outputs include `attemptNumber`, `exhausted`, and optional `lastErrorCode` / `lastErrorMessage`.
+Retry bodies cannot nest another **Retry** or **For each**. When the body calls Slack, email, AI, or non-idempotent HTTP actions, or creates Linear or Jira issues, enable **Acknowledge duplicate risk** in the Retry configuration, or make HTTP calls idempotent (GET, or a custom `Idempotency-Key` header on POST). Publish validation blocks non-idempotent retry bodies without that acknowledgement. Retry outputs include `attemptNumber`, `exhausted`, and optional `lastErrorCode` / `lastErrorMessage`.
 
 Conditions use true/false connections. Switches use case/default connections. Action failures can stop, continue with a visible handled error, or select an error branch. A merge waits for all incoming connections to settle and runs if any is selected.
 
@@ -238,6 +238,23 @@ Language codes do not have to be the same on both sides: `fr_fr` in Phrase and `
 
 For Crowdin, use **Crowdin pre-translate**, **Crowdin task** and **Crowdin progress**.
 
+## Create Linear or Jira issues
+
+**Create Linear or Jira issue** adds an issue to a Linear team or a Jira project, for example when **Run QA** finds errors or a job is late.
+
+1. Add the step and choose **Linear** or **Jira** under **Create in**.
+2. Pick the **Team** or **Project**. If your account isn't connected yet, choose **Connect Linear** or **Connect Jira** there first. To use a value from an earlier step, choose the link under the list and give the key, such as `LOC`.
+3. Write a **Title** and, if you like, a **Description**. Both can hold fields from earlier steps, such as `{{ nodes.run_qa.errorCount }}`.
+4. Choose a **Priority**, or leave **No priority set**. Jira projects that don't use these priority names give the issue their default.
+
+The step creates issues with the account of the person who last changed it. When someone else saves other parts of the workflow, that stays the same. That person needs a role that can [approve translations](/platform/workspace/roles). If they leave the workspace or their access to Linear or Jira ends, the step fails until they connect again or someone else adds it again.
+
+Later steps can use the issue's `identifier`, such as `LOC-42`, and its `url`, for example in **Notify Slack**.
+
+The step is tried once, because a second try could create the same issue twice. When Linear or Jira refuses, the step's message holds the reason, and **If this step fails** decides what happens next. On **Error branch**, a later step can read it as `{{ nodes.create_issue.error.message }}`. When no answer arrives, the run stops and needs attention, because the issue may exist: look in Linear or Jira before you run the workflow again. Each run that reaches the step creates a new issue.
+
+For how each service treats issues, see [Linear](/platform/connections/linear) and [Jira](/platform/connections/jira#issue-types-and-required-fields).
+
 ## Find context for new strings
 
 **Find string context** searches your code repository on GitHub, GitLab (including self-hosted) or Bitbucket for where each string of a source file is used, and saves what the string is, where it shows and how to translate it. Translators see the context in the editor, and translation jobs started afterwards use it.
@@ -365,11 +382,11 @@ Select **Configure with assistant** in the editor header to describe what the wo
 
 The assistant writes values the way you would on the **Configuration** tab, including fields of earlier steps such as `{{ nodes.notify_slack.sent }}`. It tells you about any reference that cannot be read when the step runs.
 
-It leaves some things to you: picking a Slack channel, credential, connection, project, repository, or the workflow a **Call workflow** step runs; filling each step's **Test** tab; and saving, testing, and publishing. Its conversation for a workflow is yours alone and stays with that workflow.
+It leaves some things to you: picking a Slack channel, a Linear team or Jira project, credential, connection, project, repository, or the workflow a **Call workflow** step runs; filling each step's **Test** tab; and saving, testing, and publishing. Its conversation for a workflow is yours alone and stays with that workflow.
 
 ## Test, save, and publish
 
-Tests use test data unless you choose otherwise. A test follows the same bindings, branches, and loops as a real run. Set the values a test uses on the **Test** tab of the trigger and of each step that calls out: HTTP, AI, Slack, email, content sync, and Call workflow. The trigger's values are its sample event. A step's values are what it returns in place of doing its work. Other steps, such as If, Set fields, Wait, and Merge, work out their own results from their inputs.
+Tests use test data unless you choose otherwise. A test follows the same bindings, branches, and loops as a real run. Set the values a test uses on the **Test** tab of the trigger and of each step that calls out: HTTP, AI, Slack, email, Linear or Jira issues, content sync, and Call workflow. The trigger's values are its sample event. A step's values are what it returns in place of doing its work. Other steps, such as If, Set fields, Wait, and Merge, work out their own results from their inputs.
 
 Nothing is made up. A test does not start while a value it needs is empty, and it names the first one and opens its **Test** tab. **Fill with examples** writes example values that you can see and change, and **Use last run** copies the step's output from the last test. In the run history, **Use as test data** copies a past run's values into every step. After a test, hover over a pin to see the value that passed through it.
 

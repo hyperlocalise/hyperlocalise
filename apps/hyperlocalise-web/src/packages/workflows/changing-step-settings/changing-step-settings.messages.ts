@@ -1875,6 +1875,54 @@ export const changingStepSettingsMessages = defineMessages({
     id: "Cvv3s1tAjU",
     description: "Placeholder of the field for a commit or a prepared change",
   },
+  issueTrackerPlaceholder: {
+    defaultMessage: "Select Linear or Jira",
+    id: "m5jo62eU0f",
+    description:
+      "Placeholder when neither Linear nor Jira is picked on a workflow step that creates a Linear or Jira issue",
+  },
+  issueTrackerHint: {
+    defaultMessage: "Creates issues with your account once you save the workflow.",
+    id: "0mpqTBabYr",
+    description:
+      "Help text on a workflow step that creates a Linear or Jira issue, explaining whose account it uses",
+  },
+  issueTrackerLinear: {
+    defaultMessage: "Linear",
+    id: "g5g189XgYG",
+    description: "Linear option on a workflow step that creates a Linear or Jira issue",
+  },
+  issueTrackerJira: {
+    defaultMessage: "Jira",
+    id: "IT2qo6M9NF",
+    description: "Jira option on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriorityDefault: {
+    defaultMessage: "No priority set",
+    id: "flmeoCjFB0",
+    description:
+      "Priority option on a workflow step that creates a Linear or Jira issue that leaves the priority to Linear or Jira",
+  },
+  issuePriorityUrgent: {
+    defaultMessage: "Urgent",
+    id: "RnsAdIAGc9",
+    description: "Priority option on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriorityHigh: {
+    defaultMessage: "High",
+    id: "tizXsDTtfu",
+    description: "Priority option on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriorityMedium: {
+    defaultMessage: "Medium",
+    id: "/dS4akkXuw",
+    description: "Priority option on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriorityLow: {
+    defaultMessage: "Low",
+    id: "Uvu0hFC8NQ",
+    description: "Priority option on a workflow step that creates a Linear or Jira issue",
+  },
   contractNoFields: {
     defaultMessage: "None",
     id: "uddyG7sUNw",

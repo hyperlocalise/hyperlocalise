@@ -90,6 +90,17 @@ describe("summarizeStep", () => {
     expect(wired.rows[0]).toEqual({ label: "Channel", value: "From Pick assignee" });
   });
 
+  it("names the tracker and the title of a step that creates an issue", () => {
+    const issue = config("action.create_issue");
+    expect(summarizeStep(intl, issue, lookups())).toEqual({
+      subtitle: "No tracker picked",
+      rows: [],
+    });
+    expect(
+      summarizeStep(intl, { ...issue, tracker: "jira", title: "Late files" }, lookups()),
+    ).toEqual({ subtitle: "Jira", rows: [{ label: "Title", value: "Late files" }] });
+  });
+
   it("sums up Pick assignee rules and marks one that gives work to nobody", () => {
     const summary = summarizeStep(
       intl,

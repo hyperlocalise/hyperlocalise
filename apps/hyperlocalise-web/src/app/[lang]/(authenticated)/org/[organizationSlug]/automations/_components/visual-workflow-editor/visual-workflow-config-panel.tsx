@@ -31,6 +31,7 @@ import { useVisualWorkflowResourceOptions } from "./visual-workflow-resource-opt
 import { WorkspaceCredentialField } from "./workspace-credential-field";
 import { WorkspaceSourceUploadFields } from "./workspace-source-upload-fields";
 import { WorkspaceStepChannelField } from "./workspace-step-channel-field";
+import { WorkspaceStepIssueDestinationField } from "./workspace-step-issue-destination-field";
 import { WorkspaceTaskSplitField } from "./workspace-task-split-field";
 import { WorkspaceTestDataPanel } from "./workspace-test-data-panel";
 import { WorkspaceWorkWhatLine } from "./workspace-work-what-line";
@@ -84,6 +85,9 @@ export function VisualWorkflowConfigPanel({
       : undefined,
     channelField: (field) => (
       <WorkspaceStepChannelField organizationSlug={organizationSlug} {...field} />
+    ),
+    issueDestinationField: (field) => (
+      <WorkspaceStepIssueDestinationField organizationSlug={organizationSlug} {...field} />
     ),
     workWhatLine: (line) => <WorkspaceWorkWhatLine organizationSlug={organizationSlug} {...line} />,
     taskSplitField: (field) => (
