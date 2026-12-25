@@ -14,14 +14,14 @@ import { render } from "@react-email/render";
 import { Resend } from "resend";
 
 import { brandLogomarkDarkModePngSrc } from "@/lib/brand/brand-assets";
+import { reportEmailQuery } from "@/components/reports/report-email-query";
 import {
   isReportEmailReport,
   REPORT_EMAILS_HASH,
-  reportEmailQuery,
   reportEmailState,
   type ReportEmailReport,
-} from "@/components/reports/report-email-view";
-import { buildReportsHref } from "@/components/reports/reports-url-state";
+} from "@/packages/reports/emailing-reports/report-email-view";
+import { buildReportsHref } from "@/packages/reports/filtering-reports/reports-url-state";
 import { ReportEmail, reportEmailPlainText, reportEmailSubject } from "@/emails/report-email";
 import { env } from "@/lib/env";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";

@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryFindTermsMessages = defineMessages({
-  tab: {
-    defaultMessage: "Find terms",
-    id: "dVDZK9oXTp",
-    description: "Glossary detail tab that searches the linked projects for new terms",
-  },
   heading: {
     defaultMessage: "Terms found in your projects",
     id: "TrUJYrORiv",

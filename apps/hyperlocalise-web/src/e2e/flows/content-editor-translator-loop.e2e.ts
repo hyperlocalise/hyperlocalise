@@ -17,18 +17,18 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import {
   CONTENT_EDITOR_SHORTCUT_GROUPS,
   getCatShortcutDialogRows,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
-  contentEditorShortcutsDialogMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,

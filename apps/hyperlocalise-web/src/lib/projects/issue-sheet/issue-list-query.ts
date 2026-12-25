@@ -16,7 +16,7 @@ import { alias } from "drizzle-orm/pg-core";
 import * as schema from "@/lib/database/schema";
 
 import { QA_FINDING_ISSUE_METADATA_KEY } from "@/lib/qa/qa-finding-issue-bridge";
-import type { TranslationQaCheckType } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 import type {
   IssueListSortDirection,

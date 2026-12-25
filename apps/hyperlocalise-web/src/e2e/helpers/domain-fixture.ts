@@ -16,8 +16,8 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainsPageContentMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domains-page-content.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainListMessages as listMessages } from "@/packages/domains/tracking-domains/domain-list.messages";
 import { db, schema } from "@/lib/database/client";
 import type { DomainResearchSurface } from "@/lib/domains/research-prototype";
 import type {

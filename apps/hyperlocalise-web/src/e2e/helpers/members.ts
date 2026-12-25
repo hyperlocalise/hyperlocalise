@@ -243,9 +243,7 @@ export async function removeMember(page: Page, email: string) {
   await menu
     .getByRole("menuitem", { name: uiText(membersPageContentMessages.removeMemberMenu) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(membersPageContentMessages.removeMember),
-  });
+  const dialog = page.getByRole("alertdialog");
   await dialog.waitFor({ state: "visible" });
   await dialog
     .getByRole("button", { name: uiText(membersPageContentMessages.removeMember), exact: true })
@@ -261,9 +259,7 @@ export async function revokeInvitation(page: Page, email: string) {
   await menu
     .getByRole("menuitem", { name: uiText(membersPageContentMessages.revokeInvitationMenu) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(membersPageContentMessages.revokeInvitation),
-  });
+  const dialog = page.getByRole("alertdialog");
   await dialog.waitFor({ state: "visible" });
   await dialog
     .getByRole("button", { name: uiText(membersPageContentMessages.revokeInvitation), exact: true })

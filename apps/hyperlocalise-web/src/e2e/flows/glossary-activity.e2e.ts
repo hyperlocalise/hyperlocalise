@@ -20,7 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
-import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
@@ -210,9 +210,7 @@ async function waitForEventCount(page: Page, count: number) {
 /** Opens a glossary's Activity tab by its link. */
 async function openFromActivityTab(page: Page, identity: EmulatorIdentity, glossaryId: string) {
   await openPage(page, glossaryPath(identity, glossaryId), "page-glossary");
-  await page
-    .getByRole("link", { name: uiText(glossaryConceptStatusTableMessages.activityTab) })
-    .click();
+  await page.getByRole("link", { name: uiText(glossaryHeaderMessages.activityTab) }).click();
   await page.waitForURL((url) => url.searchParams.get("tab") === "activity", {
     timeout: UI_TIMEOUT_MS,
   });

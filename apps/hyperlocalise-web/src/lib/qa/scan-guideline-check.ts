@@ -16,8 +16,9 @@ import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createLogger } from "@/lib/log";
 
-import type { QaCheckPolicy } from "./qa-policy";
-import type { TranslationQaCheck, TranslationQaSeverity } from "./types";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaCheck } from "./types";
+import type { TranslationQaSeverity } from "@/packages/qa/setting-checks/qa-check";
 
 export const GUIDELINE_CHECK_MAX_SEGMENTS = 50;
 export const GUIDELINE_CHECK_MAX_RUNES = 16_000;

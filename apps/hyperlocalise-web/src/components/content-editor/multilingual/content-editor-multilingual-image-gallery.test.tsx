@@ -28,8 +28,10 @@ const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
   prepareImageEdit: vi.fn(),
 }));
-vi.mock("./image-edit/content-editor-image-edit-canvas", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./image-edit/content-editor-image-edit-canvas")>()),
+vi.mock("@/packages/content-editor/editing-images/image-edit-canvas", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/packages/content-editor/editing-images/image-edit-canvas")
+  >()),
   prepareImageEdit,
 }));
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
@@ -260,7 +262,7 @@ describe("multilingual image gallery", () => {
 
     expect(screen.queryByRole("button", { name: /Localise image for/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Markup" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Edit the copy in the German image" }));
+    await user.click(screen.getByRole("button", { name: "Edit copy in the German image" }));
     expect(onOpenTranslation).toHaveBeenCalledWith(segment, "de");
   });
 

@@ -29,7 +29,7 @@ import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strin
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorVideoPreview } from "./content-editor-video-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
 
 function isVideoMode(segment: ContentEditorSegment) {
   return segment.contentKind === "video_file" || segment.contentKind === "video_url";

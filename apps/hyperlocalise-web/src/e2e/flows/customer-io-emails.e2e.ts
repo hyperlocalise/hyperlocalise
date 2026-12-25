@@ -21,7 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { connectorSettingsMessages as treeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { customerIoConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/customer-io-connection-panel.messages";
 import { CUSTOMER_IO_PIPES_SLUG, customerIoRegionOptionLabel } from "@/lib/customer-io/constants";
@@ -181,14 +181,14 @@ describe("Customer.io messages", () => {
         uiText(formMessages.syncCustomerIoTitle),
       );
       const expand = (name: string) =>
-        formButton(page, uiText(treeMessages.expandItem, { name })).click({
+        formButton(page, uiText(choosingContentMessages.expandItem, { name })).click({
           timeout: UI_TIMEOUT_MS,
         });
       const box = (name: string) =>
-        page.getByRole("checkbox", { name: uiText(treeMessages.selectItem, { name }) });
-      await expand(uiText(treeMessages.groupNewsletters));
+        page.getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) });
+      await expand(uiText(choosingContentMessages.groupNewsletters));
       await box("News 6").waitFor({ timeout: UI_TIMEOUT_MS });
-      await expand(uiText(treeMessages.groupCampaigns));
+      await expand(uiText(choosingContentMessages.groupCampaigns));
       await box("Ferry welcome").click({ timeout: UI_TIMEOUT_MS });
       const automationId = await createAutomation(page);
       await formButton(page, uiText(detailMessages.runNow)).click();

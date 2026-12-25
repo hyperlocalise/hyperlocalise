@@ -18,8 +18,11 @@ import { HighlighterIcon } from "@phosphor-icons/react";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
-import { QaMqmErrorForm, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
-import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import {
+  QaMqmErrorForm,
+  type QaMqmFormValues,
+} from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";

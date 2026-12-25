@@ -60,7 +60,7 @@ import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { useContentEditorTagSearch } from "./content-editor-tag-search";
 import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
 import {
   contentEditorBulkBarMessages,

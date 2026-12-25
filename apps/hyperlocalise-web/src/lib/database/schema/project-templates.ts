@@ -115,12 +115,17 @@ export const projectTemplates = pgTable(
       .default(false),
     /**
      * QA checks copied to each new project (HL-1167). Null keeps the project default policy.
-     * See `lib/qa/qa-policy.ts`.
+     * See `packages/qa/setting-checks/qa-policy.ts`.
      */
-    qaCheckPolicy: jsonb("qa_check_policy").$type<import("@/lib/qa/qa-policy").QaCheckPolicy>(),
+    qaCheckPolicy:
+      jsonb("qa_check_policy").$type<
+        import("@/packages/qa/setting-checks/qa-policy").QaCheckPolicy
+      >(),
     /** QA scoring copied to each new project. Null keeps the project default. */
     qaScoringPolicy:
-      jsonb("qa_scoring_policy").$type<import("@/lib/qa/qa-scoring").QaScoringPolicy>(),
+      jsonb("qa_scoring_policy").$type<
+        import("@/packages/qa/setting-checks/qa-scoring").QaScoringPolicy
+      >(),
     /** Custom placeholder patterns copied to each new project, as on `projects.placeholder_patterns`. */
     placeholderPatterns: jsonb("placeholder_patterns")
       .$type<string[]>()

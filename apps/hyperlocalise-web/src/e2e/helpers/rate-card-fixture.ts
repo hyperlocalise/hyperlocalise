@@ -13,12 +13,15 @@
 import type { Locator, Page } from "playwright";
 
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
-import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
-import { manageRatesSheetMessages as sheetMessages } from "@/components/reports/manage-rates-sheet.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
-import type { ReportStep } from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+import { budgetsTabMessages } from "@/packages/reports/reading-reports/budgets-tab.messages";
+import { setBudgetDialogMessages } from "@/packages/reports/pricing-work/set-budget-dialog.messages";
+import { manageRatesSheetMessages as sheetMessages } from "@/packages/reports/pricing-work/manage-rates-sheet.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
+import { taskPricingDialogMessages } from "@/packages/reports/pricing-work/task-pricing-dialog.messages";
+import type { ReportStep } from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 import { waitForDone } from "./done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -43,14 +46,16 @@ export type RateCard = {
 
 /** What Reports calls a step. Post-edit and proofread tasks are priced as one step. */
 const stepName = (step: ReportStep = "review") =>
-  uiText(step === "review" ? reportsPageMessages.stepReview : reportsPageMessages.stepTranslation);
+  uiText(
+    step === "review" ? reportFormatMessages.stepReview : reportFormatMessages.stepTranslation,
+  );
 
 /** Opens Manage rates in Reports as an admin. */
 async function openManageRates(page: Page, organizationSlug: string) {
   await openReport(page, organizationSlug, "estimate");
   return openDialog(
     page,
-    page.getByRole("button", { name: uiText(reportsPageMessages.manageRates), exact: true }),
+    page.getByRole("button", { name: uiText(reportsFiltersMessages.manageRates), exact: true }),
     uiText(sheetMessages.manageTitle),
   );
 }
@@ -102,7 +107,7 @@ export async function addRateCards(
       .getByRole("textbox", { name: uiText(sheetMessages.cardName), exact: true })
       .fill(card.name);
     for (const [band, percent] of Object.entries(input.paidPercent)) {
-      const label = uiText(reportsPageMessages[`band_${band as MatchBucket}`]);
+      const label = uiText(reportFormatMessages[`band_${band as MatchBucket}`]);
       await sheet
         .getByLabel(uiText(sheetMessages.percentLabel, { band: label }), { exact: true })
         .fill(String(percent));
@@ -170,24 +175,27 @@ export async function setTaskPricing(
       name: uiText(taskReportMessages.setPricingLabel, { step }),
       exact: true,
     }),
-    uiText(taskReportMessages.pricingTitle, { step }),
+    uiText(taskPricingDialogMessages.pricingTitle, { step }),
   );
   if (pricing.cardName) {
     await chooseOption(
       page,
-      dialog.getByRole("combobox", { name: uiText(taskReportMessages.rateCardField), exact: true }),
+      dialog.getByRole("combobox", {
+        name: uiText(taskPricingDialogMessages.rateCardField),
+        exact: true,
+      }),
       pricing.cardName,
     );
   }
   for (const [label, value] of [
-    [taskReportMessages.estimateField, pricing.minutes],
-    [taskReportMessages.feeField, pricing.fee],
+    [taskPricingDialogMessages.estimateField, pricing.minutes],
+    [taskPricingDialogMessages.feeField, pricing.fee],
   ] as const) {
     if (value === undefined) continue;
     await dialog.getByRole("textbox", { name: uiText(label), exact: true }).fill(String(value));
   }
   await dialog
-    .getByRole("button", { name: uiText(taskReportMessages.savePricing), exact: true })
+    .getByRole("button", { name: uiText(taskPricingDialogMessages.savePricing), exact: true })
     .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await waitForDone(page, doneMarkMessages.saved);
@@ -227,20 +235,22 @@ export async function setBudget(
   const dialog = await openDialog(
     page,
     page.getByRole("button", { name: uiText(budgetsTabMessages.setBudget), exact: true }),
-    uiText(budgetsTabMessages.dialogTitle),
+    uiText(setBudgetDialogMessages.dialogTitle),
   );
   // The dialog fills in the project's budget once it has read it, and only then can be typed in.
   await dialog
-    .getByRole("textbox", { name: uiText(budgetsTabMessages.amount), exact: true })
+    .getByRole("textbox", { name: uiText(setBudgetDialogMessages.amount), exact: true })
     .fill(String(amount));
   if (cardName) {
     await chooseOption(
       page,
-      dialog.getByRole("combobox", { name: uiText(budgetsTabMessages.rateCard), exact: true }),
+      dialog.getByRole("combobox", { name: uiText(setBudgetDialogMessages.rateCard), exact: true }),
       cardName,
     );
   }
-  await dialog.getByRole("button", { name: uiText(budgetsTabMessages.save), exact: true }).click();
+  await dialog
+    .getByRole("button", { name: uiText(setBudgetDialogMessages.save), exact: true })
+    .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await waitForDone(page, doneMarkMessages.saved);
 }

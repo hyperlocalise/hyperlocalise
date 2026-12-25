@@ -44,12 +44,15 @@ import {
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
-import { ProjectFilesTable } from "./project-files-table";
-import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
-import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
-import { ProjectFilesEmpty } from "./project-files-empty";
+import { ProjectFilesTable } from "@/packages/files/browsing-files/project-files-table";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
+import type {
+  ProjectFilesTreeFileReceipts,
+  ProjectFilesTreeFileSends,
+} from "@/packages/files/browsing-files/project-files-tree";
+import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
-import { dedupeProjectFilesBySourcePath } from "./project-files-shared";
+import { keepOneFilePerPath } from "@/packages/files/browsing-files/files-by-path";
 import {
   fetchTranslationAsSourceReceipts,
   fetchTranslationAsSourceSends,
@@ -163,8 +166,11 @@ export function projectFileProgressQueryKey(
   return ["project-file-progress", organizationSlug, projectId, locale, branch] as const;
 }
 
+/** Stands for all target languages added up, where a locale is expected. */
+export const ALL_LANGUAGES = "all";
+
 /**
- * Per-file progress for one locale. Native projects read go-svc for one branch (the default branch
+ * Per-file progress for one locale, or in a native project for `ALL_LANGUAGES`. Native projects read go-svc for one branch (the default branch
  * when `branch` is null); TMS projects read Hono.
  */
 export async function fetchProjectFileProgress(
@@ -188,9 +194,12 @@ export async function fetchProjectFileProgress(
     return "files" in body ? body.files : [];
   }
 
-  const body = await goSvcClient.project.fileProgress(organizationSlug, projectId, locale, {
-    branch,
-  });
+  const body = await goSvcClient.project.fileProgress(
+    organizationSlug,
+    projectId,
+    locale === ALL_LANGUAGES ? null : locale,
+    { branch },
+  );
   return body.files;
 }
 
@@ -236,7 +245,7 @@ function apiPath(organizationSlug: string, projectId: string) {
 }
 
 export function sortFilesByPath(files: ProjectFileRecord[]) {
-  return dedupeProjectFilesBySourcePath(files).toSorted((a, b) =>
+  return keepOneFilePerPath(files).toSorted((a, b) =>
     a.sourcePath.localeCompare(b.sourcePath, undefined, { sensitivity: "base" }),
   );
 }
@@ -261,7 +270,7 @@ function ProjectFilesTreeBody({
   onSelectSourcePath: (sourcePath: string | null) => void;
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
   fileProgress?: readonly ProjectFileProgressRecord[];
@@ -339,7 +348,7 @@ function ProjectFilesTreeQueryResult({
   onSelectSourcePath: (sourcePath: string | null) => void;
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
   fileProgress?: readonly ProjectFileProgressRecord[];
@@ -393,9 +402,9 @@ export function ProjectFilesTreePanel({
   onActivateFile?: (sourcePath: string) => void;
   contentEditorOpenHint?: string | null;
   headerActions?: ReactNode;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<ProjectFileRecord>;
   branch?: string | null;
-  /** The target language whose work the files show. */
+  /** The target language whose work the files show, or `ALL_LANGUAGES`. */
   locale?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;

@@ -29,8 +29,8 @@ import {
   DEFAULT_PRETRANSLATION_POLICY,
   type PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
-import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import type { QaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { projectTemplateFormMessages as messages } from "./project-template-form.messages";
 

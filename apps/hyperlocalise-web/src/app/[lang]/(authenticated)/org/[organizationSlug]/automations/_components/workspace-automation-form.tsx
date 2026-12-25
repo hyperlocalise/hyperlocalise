@@ -120,6 +120,12 @@ import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
 import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { GOOGLE_DRIVE_PIPES_SLUG } from "@/lib/google-drive/constants";
+import type { ContentfulConnectionOption } from "@/packages/automations/choosing-triggers/contentful-content-types";
+import {
+  formatRepositoryOptionLabel,
+  selectedRepositoryLabel,
+  type GithubRepositoryOption,
+} from "@/packages/automations/choosing-triggers/github-repository";
 import { WorkspaceAutomationGoogleDriveSettings } from "./workspace-automation-google-drive-settings";
 import type { WorkspaceAutomationEditorTab } from "@/lib/navigation/workspace-automation-editor-tab";
 import { GITLAB_PIPES_SLUG } from "@/lib/gitlab/constants";
@@ -135,6 +141,7 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-crowdin";
 import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import {
   WORKSPACE_AUTOMATION_MODELS,
   type WorkspaceAutomationRunRecord,
@@ -174,7 +181,6 @@ import { cn } from "@/lib/primitives/cn";
 import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 
 import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
-import type { ContentfulConnectionOption } from "./workspace-automation-contentful-trigger";
 import {
   AutomationAssistantLayout,
   AutomationAssistantOpenButton,
@@ -189,12 +195,7 @@ import {
 } from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
-import {
-  formatRepositoryOptionLabel,
-  selectedRepositoryLabel,
-  TriggerSettings,
-  type GithubRepositoryOption,
-} from "./workspace-automation-trigger-settings";
+import { TriggerSettings } from "./workspace-automation-trigger-settings";
 import { WorkspaceAutomationBrazeCampaignsSettings } from "./workspace-automation-braze-campaigns-settings";
 import { WorkspaceAutomationCustomerIoSettings } from "./workspace-automation-customer-io-settings";
 import { WorkspaceAutomationBrazeSettings } from "./workspace-automation-braze-settings";
@@ -793,7 +794,7 @@ function GithubRepositorySelect({
   return (
     <Box display="grid" spacing="1u">
       <Label htmlFor={triggerId} size="xsmall" tone="subtle">
-        <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
+        <FormattedMessage {...choosingTriggersMessages.repositoryLabel} />
       </Label>
       <Select
         value={form.githubInstallationRepositoryId || null}
@@ -1324,7 +1325,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1364,7 +1365,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1399,7 +1400,7 @@ function AddToolMenu({
                     </DropdownMenuHint>
                   ) : !githubConnected ? (
                     <DropdownMenuHint>
-                      <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                      <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                     </DropdownMenuHint>
                   ) : null}
                 </DropdownMenuItem>
@@ -1430,7 +1431,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !gitlabConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1462,7 +1463,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !bitbucketConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1478,7 +1479,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !slackConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1518,7 +1519,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !contentfulConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1534,7 +1535,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !intercomConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1550,7 +1551,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !sanityConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1566,7 +1567,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !webflowConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1582,7 +1583,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !storyblokConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1598,7 +1599,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !zendeskConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1614,7 +1615,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !notionConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -1646,7 +1647,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !brazeConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeCampaignsEnabled ? (
                 <DropdownMenuHint>
@@ -1682,7 +1683,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !brazeConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ? (
                 <DropdownMenuHint>
@@ -1720,7 +1721,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !customerIoConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1761,7 +1762,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !iterableConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1802,7 +1803,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !loopsConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1843,7 +1844,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !hubspotConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ||
                 form.brazeCampaignsEnabled ||
@@ -1887,7 +1888,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !mailchimpConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.hubspotEnabled ||
                 form.brazeEnabled ||
@@ -1918,7 +1919,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !crowdinConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2021,7 +2022,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !mcpConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2037,7 +2038,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !semrushConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2053,7 +2054,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !zernioConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2069,7 +2070,7 @@ function AddToolMenu({
                 </DropdownMenuHint>
               ) : !ahrefsConnected ? (
                 <DropdownMenuHint>
-                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
@@ -2515,7 +2516,7 @@ function SuggestionChip({
           ? null
           : suggestion.kind === "skill"
             ? formatSkillConnectFirstHint(intl, suggestion.missingIntegrations)
-            : intl.formatMessage(workspaceAutomationFormMessages.connectFirstShortcut);
+            : intl.formatMessage(choosingTriggersMessages.connectFirstShortcut);
 
   return (
     <span

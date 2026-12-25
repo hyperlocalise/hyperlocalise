@@ -13,11 +13,11 @@
 import { QA_MODES } from "@/lib/qa/check-catalogue";
 import {
   activeQaCustomChecks,
-  applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { z } from "zod";
 

@@ -23,15 +23,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ProjectsIcon, ReleasesIcon } from "@/components/ui/app-icons";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
@@ -80,7 +73,7 @@ function UsageList({
   const headingText = intl.formatMessage(heading);
   return (
     <Box tagName="section" display="grid" spacing="1u" aria-label={headingText}>
-      <Title tagName="h3" typographyRole="group-title">
+      <Title tagName="h3" typographyRole="row-title">
         {headingText}
       </Title>
       {help ? (
@@ -94,17 +87,26 @@ function UsageList({
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
               <Box display="grid" minWidth="0" spacing="0.25u">
                 <Link
-                  className="truncate text-sm font-medium underline-offset-4 hover:underline"
+                  className="flex min-w-0 items-start gap-2 text-sm font-medium underline-offset-4 hover:underline"
                   aria-label={intl.formatMessage(messages.openDistribution, {
                     name: distribution.name,
                   })}
                   href={distributionHref(organizationSlug, distribution)}
                 >
-                  {distribution.name}
+                  <ReleasesIcon
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-subtle-foreground"
+                  />
+                  <Text tagName="span" size="inherit" breakBehavior="anywhere">
+                    {distribution.name}
+                  </Text>
                 </Link>
-                <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-                  {distribution.projectName}
-                </Text>
+                <Row spacing="1u" alignY="start">
+                  <ProjectsIcon aria-hidden className="size-4 shrink-0" />
+                  <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+                    {distribution.projectName}
+                  </Text>
+                </Row>
               </Box>
               <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                 {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
@@ -214,35 +216,26 @@ export function RemoveCdnDestinationDialog({
 
   if (isBlocked) {
     return (
-      <Dialog open onOpenChange={(open) => !open && onClose()}>
-        <DialogContent scroll="content">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage
-                {...messages.removeBlockedTitle}
-                values={{ name: destination.name }}
-              />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.activeHelp} />
-            </DialogDescription>
-          </DialogHeader>
-          <UsageState query={usageQuery}>
-            {() => (
-              <UsageList
-                organizationSlug={organizationSlug}
-                heading={messages.activeHeading}
-                distributions={active}
-              />
-            )}
-          </UsageState>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              <FormattedMessage {...messages.close} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open
+        onOpenChange={(open) => !open && onClose()}
+        title={
+          <FormattedMessage {...messages.removeBlockedTitle} values={{ name: destination.name }} />
+        }
+        description={<FormattedMessage {...messages.activeHelp} />}
+        showDescription
+        closeOnly={<FormattedMessage {...messages.close} />}
+      >
+        <UsageState query={usageQuery}>
+          {() => (
+            <UsageList
+              organizationSlug={organizationSlug}
+              heading={messages.activeHeading}
+              distributions={active}
+            />
+          )}
+        </UsageState>
+      </FormDialog>
     );
   }
 

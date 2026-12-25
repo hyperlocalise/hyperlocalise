@@ -392,7 +392,7 @@ describe("members", () => {
       await menu
         .getByRole("menuitem", { name: uiText(membersPageContentMessages.leaveWorkspaceMenu) })
         .click();
-      const leaveDialog = page.getByRole("dialog", {
+      const leaveDialog = page.getByRole("alertdialog", {
         name: uiText(leaveWorkspaceDialogMessages.title, { name: admin.organizationName }),
       });
       await leaveDialog

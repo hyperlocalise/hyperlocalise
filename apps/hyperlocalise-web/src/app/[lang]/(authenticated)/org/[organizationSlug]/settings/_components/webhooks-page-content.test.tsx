@@ -34,7 +34,6 @@ const mocks = vi.hoisted(() => ({
   redeliver: vi.fn(),
   sendTest: vi.fn(),
   projects: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -64,8 +63,6 @@ vi.mock("@/lib/api-client-instance", () => ({
     },
   },
 }));
-
-vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 
 const [endpoint] = webhookEndpointsFixture;
 const endpointId = endpoint!.id;
@@ -144,7 +141,10 @@ describe("WebhooksSettingsPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "Add endpoint" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook endpoint" }));
     await user.type(dialog.getByLabelText("Endpoint URL"), "https://hooks.example.com/new");
-    await user.click(dialog.getByRole("checkbox", { name: "Status changed" }));
+    await user.click(dialog.getByRole("button", { name: "Job changes: All job changes" }));
+    await user.click(await screen.findByRole("option", { name: /^Clear/ }));
+    await user.click(screen.getByRole("option", { name: "Status changed" }));
+    await user.keyboard("{Escape}");
     await user.click(dialog.getByRole("button", { name: "Add endpoint" }));
 
     await waitFor(() =>
@@ -155,7 +155,7 @@ describe("WebhooksSettingsPageContent", () => {
         projectId: null,
       }),
     );
-    expect(await screen.findByDisplayValue("new-secret")).toBeInTheDocument();
+    expect(await screen.findByText("new-secret")).toBeInTheDocument();
   });
 
   it("shows go-svc's message and keeps the dialog open when creating fails", async () => {
@@ -171,8 +171,8 @@ describe("WebhooksSettingsPageContent", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook endpoint" }));
     await user.type(dialog.getByLabelText("Endpoint URL"), "https://127.0.0.1/in");
     await user.click(dialog.getByRole("button", { name: "Add endpoint" }));
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Use an HTTPS URL on a public host."),
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Use an HTTPS URL on a public host.",
     );
     expect(screen.getByRole("dialog", { name: "Add webhook endpoint" })).toBeInTheDocument();
   });
@@ -203,7 +203,7 @@ describe("WebhooksSettingsPageContent", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Rotate signing secret" }));
-    expect(await screen.findByDisplayValue("rotated-secret")).toBeInTheDocument();
+    expect(await screen.findByText("rotated-secret")).toBeInTheDocument();
     expect(screen.getByText(/also signed with the old secret/)).toBeInTheDocument();
     expect(mocks.rotate).toHaveBeenCalledWith("acme", endpointId);
   });

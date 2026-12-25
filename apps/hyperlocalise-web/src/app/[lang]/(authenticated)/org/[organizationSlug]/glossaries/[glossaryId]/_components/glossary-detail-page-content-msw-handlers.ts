@@ -27,7 +27,10 @@ import type {
   GlossaryUpdateBody,
   ReviewGlossaryProposalsBody,
 } from "@/lib/go-svc/go-svc-client.types";
-import { glossaryTermUsageStatus, glossaryTermUsageStatusValues } from "@/lib/glossary/glossary";
+import {
+  glossaryTermUsageStatus,
+  glossaryTermUsageStatusValues,
+} from "@/lib/glossary/glossary-term-properties";
 
 function usageStatusCounts(concepts: GlossaryConceptRecord[]) {
   const counts = { preferred: 0, admitted: 0, deprecated: 0, forbidden: 0 };

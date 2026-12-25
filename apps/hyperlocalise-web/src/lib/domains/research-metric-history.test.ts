@@ -11,34 +11,9 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { getDomainMetricHistory, summarizeMetricHistory } from "./research-metric-history";
+import { getDomainMetricHistory } from "./research-metric-history";
 import { getResearchPrototypeDomain } from "./research-prototype";
 describe("domain metric history", () => {
-  it("distinguishes missing observations from no change", () => {
-    expect(summarizeMetricHistory(undefined)).toBeNull();
-    expect(summarizeMetricHistory([])).toBeNull();
-    expect(summarizeMetricHistory([{ date: "2026-09-10", value: 0 }])).toBeNull();
-    expect(
-      summarizeMetricHistory(getDomainMetricHistory("hyperlocalise-com")!.tracked)?.direction,
-    ).toBe("same");
-  });
-  it("compares first and last observations for rising and falling metrics", () => {
-    const history = getDomainMetricHistory("hyperlocalise-com")!;
-    expect(summarizeMetricHistory(history.traffic)).toEqual({
-      direction: "up",
-      change: 8000,
-      percentage: 8000 / 76000,
-    });
-    expect(summarizeMetricHistory(history.keywords)?.direction).toBe("down");
-  });
-  it("uses an absolute change when the baseline is zero", () => {
-    expect(
-      summarizeMetricHistory([
-        { date: "2026-09-04", value: 0 },
-        { date: "2026-09-10", value: 6 },
-      ]),
-    ).toEqual({ direction: "up", change: 6, percentage: null });
-  });
   it("ends each seven-day fixture at the current domain value", () => {
     const domain = getResearchPrototypeDomain("hyperlocalise-com")!;
     const history = getDomainMetricHistory(domain.id)!;

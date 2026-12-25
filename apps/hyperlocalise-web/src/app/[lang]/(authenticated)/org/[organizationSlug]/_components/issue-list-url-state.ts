@@ -28,7 +28,10 @@ import {
   savedViewSearchParams,
   type SavedViewFormat,
 } from "@/packages/workspace/saving-views/saved-view";
-import { translationQaScanCheckTypes, type TranslationQaCheckType } from "@/lib/qa/types";
+import {
+  translationQaScanCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 /** The state of a list as its address keeps it, with a kind of check that only a link can set. */
 export type IssueListUrlState = IssueListState & { qaCheckType?: TranslationQaCheckType };

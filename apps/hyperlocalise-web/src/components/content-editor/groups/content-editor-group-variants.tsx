@@ -61,7 +61,7 @@ import type {
   ContentEditorSegmentIntelligence,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";

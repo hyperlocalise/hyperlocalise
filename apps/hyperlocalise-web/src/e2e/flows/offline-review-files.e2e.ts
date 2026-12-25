@@ -27,7 +27,7 @@ import { contentEditorImportDialogMessages } from "@/components/content-editor/s
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { maxCatFilteredExportSegments } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import { exportBilingualFile, importBilingualFile, toast } from "../helpers/bilingual-files";

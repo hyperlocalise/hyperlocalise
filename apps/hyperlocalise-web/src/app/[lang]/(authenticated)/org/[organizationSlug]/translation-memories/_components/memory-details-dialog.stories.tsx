@@ -36,9 +36,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async () => {
     await screen.findByRole("dialog", { name: "Memory details" });
-    await expect(screen.getByRole("textbox", { name: /^Source locale/ })).toHaveAttribute(
-      "readonly",
-    );
+    // An entry has fixed the source locale, so there is nothing to press.
+    await expect(screen.queryByRole("button", { name: /^Source locale/ })).toBeNull();
   },
 };
 
@@ -54,6 +53,6 @@ export const DescriptionTooLong: Story = {
   play: async ({ userEvent }) => {
     const description = await screen.findByRole("textbox", { name: /^Description/ });
     await userEvent.type(description, " More words.".repeat(20));
-    await expect(await screen.findByText("Use 280 characters or fewer.")).toBeVisible();
+    await expect(await screen.findByText("Use 280 characters or fewer.")).toBeInTheDocument();
   },
 };

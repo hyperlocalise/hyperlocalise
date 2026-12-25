@@ -75,16 +75,3 @@ export function catTranslationMemorySegmentAccess(
 
   return { canEdit: false, canDelete: false };
 }
-
-export type ContentEditorTmSegmentRecord = {
-  id: string;
-  locale: string;
-  text: string;
-  isSource: boolean;
-  version?: number;
-};
-
-export type ContentEditorTmSegment = {
-  source: ContentEditorTmSegmentRecord;
-  records: ContentEditorTmSegmentRecord[];
-};

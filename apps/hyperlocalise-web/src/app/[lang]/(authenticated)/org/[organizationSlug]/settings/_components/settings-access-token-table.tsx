@@ -43,7 +43,6 @@ export function SettingsAccessTokenTable({
   revokedLabel,
   revokeLabel,
   onRevoke,
-  revokePending,
   onEdit,
   editLabel,
 }: {
@@ -57,7 +56,6 @@ export function SettingsAccessTokenTable({
   revokedLabel: string;
   revokeLabel: string;
   onRevoke: (token: AccessTokenSummary) => void;
-  revokePending: boolean;
   onEdit?: (token: AccessTokenSummary) => void;
   editLabel?: string;
 }) {
@@ -138,7 +136,6 @@ export function SettingsAccessTokenTable({
                       size="sm"
                       tone="critical"
                       onClick={() => onRevoke(token)}
-                      disabled={revokePending}
                     >
                       {revokeLabel}
                     </Button>

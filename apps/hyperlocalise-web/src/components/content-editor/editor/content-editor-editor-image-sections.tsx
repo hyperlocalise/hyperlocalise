@@ -27,12 +27,12 @@ import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loa
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
-import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorImagePreview } from "./content-editor-image-preview";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 
 function isImageMode(segment: ContentEditorSegment) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";

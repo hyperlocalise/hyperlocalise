@@ -38,14 +38,14 @@ import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-
 import type {
   ProjectCaptureVideo,
   ProjectCaptureVideoCue,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 import {
-  formatVideoTime,
   listVideoCaptures,
   videoCaptionLines,
   videoCuesAt,
   type VideoCaptionMode,
 } from "@/lib/visual-context/video-captions";
+import { formatVideoTime } from "@/packages/screenshots/describing-screenshots/video-time";
 
 import { contentEditorVideoPreviewMessages as messages } from "./content-editor-video-preview.messages";
 

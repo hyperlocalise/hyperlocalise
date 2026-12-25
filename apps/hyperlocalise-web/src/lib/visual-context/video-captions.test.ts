@@ -13,16 +13,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
-import type { ProjectCaptureVideoCue } from "@/lib/visual-context/project-captures.types";
+import type { ProjectCaptureVideoCue } from "@/packages/screenshots/describing-screenshots/capture";
 
+import { listVideoCaptures, plainCueText, videoCaptionLines, videoCuesAt } from "./video-captions";
 import {
   formatVideoTime,
-  listVideoCaptures,
   parseVideoTime,
-  plainCueText,
-  videoCaptionLines,
-  videoCuesAt,
-} from "./video-captions";
+} from "@/packages/screenshots/describing-screenshots/video-time";
 
 function cue(
   key: string,

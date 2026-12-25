@@ -58,8 +58,9 @@ vi.mock("./translation-as-source-sent-mark", async (importOriginal) => {
   };
 });
 
-vi.mock("./project-files-tree", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./project-files-tree")>();
+vi.mock("@/packages/files/browsing-files/project-files-tree", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/packages/files/browsing-files/project-files-tree")>();
   return {
     ...actual,
     ProjectFilesTree: ({

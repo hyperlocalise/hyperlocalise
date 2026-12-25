@@ -70,26 +70,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "fBOGoQ4jb4",
     description: "Header summary for a source upload trigger when no project is selected",
   },
-  selectRepository: {
-    defaultMessage: "Select repository",
-    id: "Tmw2QL/c7u",
-    description: "Placeholder when no GitHub repository is selected",
-  },
-  unknownRepository: {
-    defaultMessage: "Unknown repository",
-    id: "5Yf/LdtZRn",
-    description: "Label when a selected repository id is not in the loaded list",
-  },
-  repositoryDisabledSuffix: {
-    defaultMessage: "{name} (disabled)",
-    id: "LJSVMM6T2P",
-    description: "Repository option label when the repository is disabled",
-  },
-  repositoryLabel: {
-    defaultMessage: "Repository",
-    id: "Omhk26keD1",
-    description: "Label for the GitHub repository select",
-  },
   connectGithubForRepository: {
     defaultMessage: "Connect GitHub to choose a repository",
     id: "StXIOq7nWw",
@@ -140,65 +120,20 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "JUfajjODRg",
     description: "Shortcut hint for the currently selected project",
   },
-  branchesPlaceholder: {
-    defaultMessage: "Branches",
-    id: "xx4TyhA9Af",
-    description: "Branch pattern selector label when no branches are added",
-  },
-  branchPatternsMenu: {
-    defaultMessage: "Branch patterns",
-    id: "iL0uh6nGuj",
-    description: "Dropdown label for branch pattern management",
-  },
-  noBranchesAdded: {
-    defaultMessage: "No branches added",
-    id: "Tm/8Q9uIIU",
-    description: "Empty state when no branch patterns are configured",
-  },
-  removeShortcut: {
-    defaultMessage: "Remove",
-    id: "LDFu1kaYeg",
-    description: "Shortcut hint to remove a branch pattern",
-  },
-  branchPatternAriaLabel: {
-    defaultMessage: "Branch pattern",
-    id: "Mo34UnIccj",
-    description: "Accessible label for the branch pattern input",
-  },
-  addBranch: {
-    defaultMessage: "Add",
-    id: "uqGZNAVfVF",
-    description: "Button to add a branch pattern",
-  },
   addedShortcut: {
     defaultMessage: "Added",
     id: "UQM29Qy4Ux",
     description: "Shortcut hint when a trigger or tool is already added",
-  },
-  connectFirstShortcut: {
-    defaultMessage: "Connect first",
-    id: "dYlXc1BTpY",
-    description: "Shortcut hint when an integration must be connected first",
   },
   enableFirstShortcut: {
     defaultMessage: "Connect first",
     id: "G7es7H7NT8",
     description: "Shortcut hint when an email provider must be connected first",
   },
-  triggerSection: {
-    defaultMessage: "Trigger",
-    id: "WuN0lCA6yk",
-    description: "Section heading for automation trigger settings",
-  },
   scheduleTimezoneAriaLabel: {
     defaultMessage: "Schedule timezone",
     id: "VFS/q4p0GR",
     description: "Accessible label for the schedule timezone input",
-  },
-  contentfulWebhookDisconnectedDescription: {
-    defaultMessage: "Connect Contentful in Integrations before this trigger can run.",
-    id: "PsCe6RXT6P",
-    description: "Description for Contentful webhook trigger when Contentful is not connected",
   },
   addTool: {
     defaultMessage: "Add Tool",
@@ -843,53 +778,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "r8GjXoDLd7",
     description: "Accessible label to remove Slack notifications",
   },
-  channelLabel: {
-    defaultMessage: "Channel ID",
-    id: "FxNFbqpNBI",
-    description: "Label for the Slack channel ID input",
-  },
-  channelIdPlaceholder: {
-    defaultMessage: "C0123456789",
-    id: "/69jKTmJ4I",
-    description: "Placeholder for the Slack channel ID input",
-  },
-  channelIdHelp: {
-    defaultMessage:
-      "Paste the channel ID from Slack. Open the channel, click the channel name, then copy the ID at the bottom of the About tab. The app must be invited to private channels.",
-    id: "7w0EIy2MLW",
-    description: "Help text for entering a Slack channel ID",
-  },
-  verifyingChannel: {
-    defaultMessage: "Verifying channel...",
-    id: "0AwFQKS1li",
-    description: "Status while a Slack channel ID is being verified",
-  },
-  invalidChannelId: {
-    defaultMessage: "Enter a valid Slack channel ID, such as C0123456789.",
-    id: "Jsu6BbXJ5w",
-    description: "Error when the Slack channel ID format is invalid",
-  },
-  channelNotFound: {
-    defaultMessage:
-      "Channel not found or the app is not a member. For private channels, invite the Hyperlocalise app first.",
-    id: "WAbDlyKYQP",
-    description: "Error when conversations.info does not resolve the channel ID",
-  },
-  slackChannelVerifyFailed: {
-    defaultMessage: "Couldn't verify this channel. Try again.",
-    id: "tK+W4vt8wF",
-    description: "Error when Slack channel verification fails unexpectedly",
-  },
-  privateChannelSuffix: {
-    defaultMessage: "#{name} (private)",
-    id: "PYB6jMwARG",
-    description: "Slack channel option label for a private channel",
-  },
-  publicChannelLabel: {
-    defaultMessage: "#{name}",
-    id: "ZH8KR1tpOB",
-    description: "Slack channel option label for a public channel",
-  },
   emailConnectedDescription: {
     defaultMessage: "Send terminal run summaries through your connected email provider.",
     id: "cs9xdfnPbE",
@@ -1243,11 +1131,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "mg4r+1o1Aq",
     description: "Header summary for a web chat trigger",
   },
-  webChatUrlPending: {
-    defaultMessage: "Save this automation to get a public chat URL.",
-    id: "AuCHneqNSE",
-    description: "Hint shown before a web chat automation has been saved",
-  },
   chatUrl: {
     defaultMessage: "Public chat URL",
     id: "T+paKHNF/O",
@@ -1262,11 +1145,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Chat URL copied",
     id: "lERlTBAMnZ",
     description: "Toast after copying the public web chat URL",
-  },
-  openChat: {
-    defaultMessage: "Open chat",
-    id: "44pqWnLnX7",
-    description: "Button to open the public web chat page",
   },
   knowledgeFiles: {
     defaultMessage: "Knowledge files",
@@ -1283,71 +1161,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Remove knowledge files",
     id: "HxAfB/1E4w",
     description: "Accessible label to remove the knowledge files tool",
-  },
-  knowledgeFilesSaveFirst: {
-    defaultMessage: "Save this automation to upload knowledge files.",
-    id: "DTZnyqDXIb",
-    description: "Hint shown before knowledge files can be uploaded",
-  },
-  knowledgeFilesCount: {
-    defaultMessage: "{count, number} of {max, number} files",
-    id: "+4aC40FyTC",
-    description: "Count of uploaded knowledge files versus the maximum",
-  },
-  uploadKnowledgeFile: {
-    defaultMessage: "Upload file",
-    id: "UN02t1d3TY",
-    description: "Button to upload a knowledge file for an automation",
-  },
-  knowledgeFilesEmpty: {
-    defaultMessage: "No files yet. PDF, Word, markdown, CSV, JSON, and text are supported.",
-    id: "KkhTTpy6pl",
-    description: "Empty state for automation knowledge files",
-  },
-  knowledgeFilesLoadError: {
-    defaultMessage: "Couldn't load knowledge files.",
-    id: "lScaFQPgBG",
-    description: "Error when knowledge files fail to load",
-  },
-  knowledgeFileUploadError: {
-    defaultMessage: "Couldn't upload that file.",
-    id: "Y2Vb5VhngB",
-    description: "Toast when knowledge file upload fails",
-  },
-  knowledgeFileTooLarge: {
-    defaultMessage: "Knowledge files must be 25 MB or smaller.",
-    id: "Hl4y/YDhod",
-    description: "Toast when a knowledge file exceeds the size limit",
-  },
-  knowledgeFileUnsupported: {
-    defaultMessage: "Upload a PDF, Word, markdown, CSV, JSON, or text file.",
-    id: "PCzjD32TSl",
-    description: "Toast when a knowledge file type is not supported",
-  },
-  knowledgeFileLimitReached: {
-    defaultMessage: "This automation already has the maximum number of knowledge files.",
-    id: "M0cRkUTb0F",
-    description: "Toast when the knowledge file count limit is reached",
-  },
-  knowledgeFileDeleteError: {
-    defaultMessage: "Couldn't remove that file.",
-    id: "9LHuZzcjZw",
-    description: "Toast when deleting a knowledge file fails",
-  },
-  removeKnowledgeFile: {
-    defaultMessage: "Remove {filename}",
-    id: "E+sPOppKGh",
-    description: "Accessible label to delete one knowledge file",
-  },
-  knowledgeFileExtracted: {
-    defaultMessage: "{count, plural, one {# character extracted} other {# characters extracted}}",
-    id: "V19VqiDxE3",
-    description: "Extracted text size for a knowledge file",
-  },
-  knowledgeFileNoText: {
-    defaultMessage: "No searchable text extracted",
-    id: "WeepzsmrE/",
-    description: "Shown when a knowledge file has no extracted text",
   },
   skillCategoryReview: {
     defaultMessage: "Review",

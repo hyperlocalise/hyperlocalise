@@ -42,7 +42,7 @@ import {
   useContentEditorCommentThreads,
   type ContentEditorCommentThreads,
 } from "@/components/content-editor/editor/content-editor-comment-threads-context";
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {

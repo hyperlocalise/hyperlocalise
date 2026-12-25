@@ -24,10 +24,10 @@ import type {
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
   ProjectVisualContextCoverageResponse,
-  ProjectScreenshotMarker,
   ProjectScreenshotReplacementFinalizeResponse,
   ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type {
   ProjectCaptureBindingsResponse,
   ProjectCaptureFinalizeResponse,
@@ -36,15 +36,17 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
-  ProjectCaptureAcceptedSuggestion,
   ProjectCaptureScanFrame,
   ProjectCaptureVideoDecisionResponse,
-  ProjectCaptureVideoRange,
   ProjectCaptureVideoResponse,
-  ProjectCaptureVideoScan,
   ProjectCaptureVideoScanCreateResponse,
-  ProjectCaptureVideoSuggestionsResponse,
 } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -952,7 +954,7 @@ export class GoSvcCatApi {
     revisionId: string,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<ProjectCaptureVideoSuggestionsResponse>(
+    return this.request.json<ProjectCaptureVideoSearch>(
       catPath(
         organizationSlug,
         projectId,
