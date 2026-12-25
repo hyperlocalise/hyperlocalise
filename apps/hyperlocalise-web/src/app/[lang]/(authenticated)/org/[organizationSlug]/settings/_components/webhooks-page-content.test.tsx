@@ -64,7 +64,6 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-
 const [endpoint] = webhookEndpointsFixture;
 const endpointId = endpoint!.id;
 
