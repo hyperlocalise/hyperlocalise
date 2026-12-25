@@ -534,6 +534,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       await queryClient.invalidateQueries({
         queryKey: ["spellcheck-dictionaries", organizationSlug],
       });
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.dictionaryDeleted));
       store.closeDialog();
       router.push(dictionariesHref);

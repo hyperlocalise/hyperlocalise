@@ -344,6 +344,7 @@ export function GuidelineList({
     if (added.some((id) => items.some((guideline) => guideline.id === id))) {
       done.show(intl.formatMessage(doneMarkMessages.added), added);
     } else {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A search or a filter hides the new guideline.
       toast.success(intl.formatMessage(messages.addedOutOfView));
     }
   }, [done, intl, isFresh, items, takeAdded]);

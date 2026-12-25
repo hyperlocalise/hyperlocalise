@@ -14,17 +14,18 @@
  * Zendesk: connect a help center, import its articles, sections and categories as files, and push approved
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { zendeskConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/zendesk-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { zendeskConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/zendesk-connection-panel.messages";
 import { zendeskPushUiMessages as pushMessages } from "@/lib/zendesk/zendesk-push-ui.messages";
 
 import { organizationPath } from "../constants";

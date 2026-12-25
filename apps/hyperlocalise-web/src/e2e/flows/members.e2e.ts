@@ -14,11 +14,11 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { inviteMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/invite-member-dialog.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { leaveWorkspaceDialogMessages } from "@/packages/workspace/managing-members/leave-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { inviteMemberDialogMessages } from "@/packages/workspace/managing-members/invite-member-dialog.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";

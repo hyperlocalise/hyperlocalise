@@ -44,15 +44,16 @@ import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job"
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
 
-import { CreateJobDialog } from "./create-job-dialog";
-import { createJobDialogMessages } from "./create-job-dialog.messages";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import {
   type JobRow,
   type JobsErrorRenderer,
   type JobsScope,
   type JobsStatusFilter,
 } from "./job-row";
-import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
+import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
+import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
@@ -66,6 +67,7 @@ import {
   toNativeJobRows,
   type JobListResponse,
 } from "./workspace-jobs-query";
+import { WorkspaceMyAvailability } from "./workspace-my-availability";
 
 function renderProductionJobLink({
   href,
@@ -152,7 +154,7 @@ const renderProductionJobsError: JobsErrorRenderer = ({ error, organizationSlug 
     );
   }
 
-  return <JobsPageErrorMessage error={error} />;
+  return <JobsLoadError error={error} />;
 };
 
 function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): JobRow[] {
@@ -339,7 +341,11 @@ export const JobsPageContent = observer(function JobsPageContent({
                 Boolean(tmsJobsQuery.error))
         }
         headerActions={
-          !canCreateJob ? null : isProviderProjectScope ? (
+          !canCreateJob ? (
+            scope === "personal" ? (
+              <WorkspaceMyAvailability />
+            ) : null
+          ) : isProviderProjectScope ? (
             <>
               {created.markAt()}
               <Button type="button" size="sm" onClick={() => pageStore.setCreateJobOpen(true)}>
@@ -393,7 +399,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         tmsJobs={tmsJobs}
       />
       {projectId ? (
-        <CreateJobDialog
+        <WorkspaceNewJobDialog
           open={pageStore.createJobOpen}
           onOpenChange={(open) => pageStore.setCreateJobOpen(open)}
           organizationSlug={organizationSlug}

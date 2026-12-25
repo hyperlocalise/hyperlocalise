@@ -1,0 +1,253 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { ClockIcon, GitCommitIcon, GitPullRequestIcon, HandTapIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
+import { Section } from "@/components/ui/section";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
+
+import { SYNC_MESSAGE_VALUES, type SyncProvider, type SyncRun } from "../content-sync";
+import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
+
+/** Messages for the error codes a finished run records; others show the stored text. */
+const runErrorMessages: Record<string, MessageDescriptor> = {
+  content_sync_path_template_required: messages.errorPathTemplateRequired,
+  content_sync_folder_invalid: messages.runFolderMissing,
+  content_sync_stale: messages.runStale,
+  content_sync_failed: messages.runUnexpected,
+  content_sync_enqueue_failed: messages.runUnexpected,
+};
+
+/** GitLab runs store their own reason for a connection problem, so only GitHub's is replaced. */
+const githubRunErrorMessages: Record<string, MessageDescriptor> = {
+  content_sync_connection_required: messages.errorRepositoryNotEnabled,
+  // A GitLab run names the file and what to do; GitHub's message is generic.
+  content_sync_pull_failed: messages.runPullFailed,
+};
+
+const runStatusMessages = {
+  running: messages.runRunning,
+  succeeded: messages.runSucceeded,
+  failed: messages.runFailed,
+} as const;
+
+const runStatusKinds = {
+  running: "running",
+  succeeded: "done",
+  failed: "failed",
+} as const;
+
+const TRIGGERS = {
+  manual: { icon: HandTapIcon, tone: "subtle", message: messages.runManual },
+  scheduled: { icon: ClockIcon, tone: "info", message: messages.runScheduled },
+  push: { icon: GitCommitIcon, tone: "positive", message: messages.runOnPush },
+} as const satisfies Record<SyncRun["trigger"], unknown>;
+
+/** How a run went. It is a problem when files came in but translations couldn't go back. */
+export function RunStatus({ run }: { run: Pick<SyncRun, "status" | "pushError"> }) {
+  return (
+    <StatusBadge status={run.pushError ? "problem" : runStatusKinds[run.status]}>
+      <FormattedMessage {...runStatusMessages[run.status]} />
+    </StatusBadge>
+  );
+}
+
+/** What a run that succeeded did, one line for each thing that happened. */
+function RunResults({ run }: { run: SyncRun }) {
+  const { pulled, pushError } = run;
+  const lines = [
+    pulled
+      ? {
+          message: messages.runPulled,
+          values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
+        }
+      : null,
+    pulled?.unmatched
+      ? { message: messages.runUnmatched, values: { unmatched: pulled.unmatched } }
+      : null,
+    run.sourceWritten && !pushError
+      ? { message: messages.runSourceWritten, values: { count: run.sourceWritten } }
+      : null,
+    run.written !== null && !pushError
+      ? { message: messages.runWritten, values: { written: run.written } }
+      : null,
+    run.heldBack ? { message: messages.runHeldBack, values: { held: run.heldBack } } : null,
+    run.listsHeldBack
+      ? { message: messages.runListsHeldBack, values: { count: run.listsHeldBack } }
+      : null,
+    run.conflicts ? { message: messages.runConflicts, values: { count: run.conflicts } } : null,
+    run.notSent ? { message: messages.runNotSent, values: { count: run.notSent } } : null,
+  ].filter((line) => line !== null);
+
+  return (
+    <>
+      {lines.map(({ message, values }) => (
+        <TypographyP key={message.id} size="small">
+          <FormattedMessage {...message} values={values} />
+        </TypographyP>
+      ))}
+      {run.hiddenKeys.length > 0 ? (
+        <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
+      ) : null}
+      {run.clashes.length > 0 ? (
+        <RunKeyList files={run.clashes} summary={messages.runClashes} />
+      ) : null}
+      {pushError ? (
+        <TypographyP tone="critical" size="small">
+          <FormattedMessage {...messages.runPushError} values={{ reason: pushError.message }} />
+        </TypographyP>
+      ) : null}
+    </>
+  );
+}
+
+/** The latest runs of a sync, with what each one pulled and sent. */
+export function ContentSyncRuns({ runs }: { runs: SyncRun[] }) {
+  const intl = useIntl();
+
+  return (
+    <Section title={<FormattedMessage {...messages.runsTitle} />}>
+      {runs.length === 0 ? (
+        <TypographyP size="small">
+          <FormattedMessage {...messages.noRuns} />
+        </TypographyP>
+      ) : (
+        <List variant="divided">
+          {runs.map((run) => {
+            const pullRequestUrl = sanitizeExternalUrl(run.pullRequestUrl);
+            const { icon: TriggerIcon, tone, message: trigger } = TRIGGERS[run.trigger];
+            return (
+              <ListItem key={run.id}>
+                <Row
+                  spacing="1.5u"
+                  alignX="spaceBetween"
+                  alignY="start"
+                  wrap="wrap"
+                  constrainChildren={false}
+                >
+                  <Rows spacing="0.5u" minWidth="0">
+                    <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                      <RunStatus run={run} />
+                      <Text tagName="span" size="small">
+                        {intl.formatDate(run.startedAt, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </Text>
+                      <Row spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
+                        <Text tagName="span" size="small" tone={tone} aria-hidden>
+                          <TriggerIcon className="size-4" />
+                        </Text>
+                        <Text tagName="span" size="small">
+                          <FormattedMessage {...trigger} />
+                        </Text>
+                      </Row>
+                    </Row>
+                    {run.status === "succeeded" ? <RunResults run={run} /> : null}
+                    {run.status === "failed" ? (
+                      <TypographyP tone="critical" size="small">
+                        <RunError run={run} provider={run.provider} />
+                      </TypographyP>
+                    ) : null}
+                  </Rows>
+                  {pullRequestUrl ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      render={<a href={pullRequestUrl} target="_blank" rel="noopener noreferrer" />}
+                    >
+                      <GitPullRequestIcon data-icon="inline-start" />
+                      <FormattedMessage
+                        {...(run.provider === "gitlab"
+                          ? messages.openMergeRequest
+                          : messages.openPullRequest)}
+                      />
+                    </Button>
+                  ) : null}
+                </Row>
+              </ListItem>
+            );
+          })}
+        </List>
+      )}
+    </Section>
+  );
+}
+
+/** Keys per file a run reports, under a summary line that counts them. */
+function RunKeyList({
+  files,
+  summary,
+}: {
+  files: SyncRun["hiddenKeys"];
+  summary: MessageDescriptor;
+}) {
+  const count = files.reduce((total, file) => total + file.keyCount, 0);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer">
+        <FormattedMessage {...summary} values={{ count }} />
+      </summary>
+      <Box paddingTop="0.5u">
+        <List spacing="0.5u">
+          {files.map((file) => (
+            <ListItem key={file.path}>
+              <Text tagName="span" font="mono" size="inherit">
+                {file.path}
+              </Text>
+              :{" "}
+              <Text tagName="span" font="mono" size="inherit">
+                {file.keys.join(", ")}
+              </Text>
+              {file.keyCount > file.keys.length ? (
+                <>
+                  {" "}
+                  <FormattedMessage
+                    {...messages.runHiddenKeysMore}
+                    values={{ more: file.keyCount - file.keys.length }}
+                  />
+                </>
+              ) : null}
+            </ListItem>
+          ))}
+        </List>
+      </Box>
+    </details>
+  );
+}
+
+function RunError({
+  run,
+  provider,
+}: {
+  run: Pick<SyncRun, "errorCode" | "errorMessage">;
+  provider: SyncProvider;
+}) {
+  const known = run.errorCode
+    ? ((provider === "github" ? githubRunErrorMessages[run.errorCode] : undefined) ??
+      runErrorMessages[run.errorCode])
+    : undefined;
+  if (known) {
+    return <FormattedMessage {...known} values={SYNC_MESSAGE_VALUES} />;
+  }
+  return run.errorMessage ?? <FormattedMessage {...messages.runUnexpected} />;
+}

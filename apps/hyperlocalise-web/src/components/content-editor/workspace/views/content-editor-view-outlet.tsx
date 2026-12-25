@@ -20,14 +20,15 @@ import { ContentEditorIntelligencePanel } from "@/components/content-editor/inte
 import { useContentEditorLiveSync } from "../../project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorPanelErrorBoundary } from "../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
-import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
-import { isContentEditorDetailsViewId } from "./content-editor-view-layouts";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
+import { isContentEditorDetailsViewId } from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import {
   CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewId,
-} from "./content-editor-view-registry";
-import { ContentEditorViewUnavailable } from "./content-editor-view-unavailable";
+} from "@/packages/content-editor/arranging-panels/panels";
+import { ContentEditorViewUnavailable } from "@/packages/content-editor/arranging-panels/panel-unavailable";
+import { CONTENT_EDITOR_VIEW_MODULES } from "./content-editor-view-modules";
 import { useViewAvailabilityContext } from "./use-content-editor-view-availability";
 import { readViewInputs, selectDetailsPanelProps } from "./content-editor-workspace-view-model";
 import ContentEditorFilePreviewView from "./surfaces/content-editor-file-preview-view";
@@ -55,7 +56,7 @@ const lazyViews = new Map<ContentEditorViewId, ComponentType>();
 function lazyView(id: ContentEditorViewId): ComponentType {
   let view = lazyViews.get(id);
   if (!view) {
-    const { load } = getContentEditorView(id);
+    const load = CONTENT_EDITOR_VIEW_MODULES[id];
     view = lazy(() =>
       load().catch((error: unknown) => {
         // React keeps the failure of a lazy component. Forget it, so that Try again loads it anew.
@@ -72,7 +73,7 @@ function lazyView(id: ContentEditorViewId): ComponentType {
 async function preloadViews() {
   const views = CONTENT_EDITOR_VIEWS.filter(({ id }) => !(id in CONTENT_EDITOR_BUNDLED_VIEWS));
   // One that fails is loaded when it is opened.
-  await Promise.allSettled(views.map((view) => view.load()));
+  await Promise.allSettled(views.map(({ id }) => CONTENT_EDITOR_VIEW_MODULES[id]()));
 }
 
 /** A view of its own bundle. When it can't be loaded, the rest of the editor stays. */

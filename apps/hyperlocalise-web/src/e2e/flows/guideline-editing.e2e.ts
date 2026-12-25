@@ -15,6 +15,7 @@
  * worker indexes its text in docker/turbopuffer-mock-e2e in place of the old text, and a translation
  * records in `jobs.generation_provenance` which version it used.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -123,7 +124,10 @@ function textBox(dialog: Locator) {
 }
 
 function dialogButton(dialog: Locator, message: "save" | "cancel") {
-  return dialog.getByRole("button", { name: uiText(dialogMessages[message]), exact: true });
+  return dialog.getByRole("button", {
+    name: uiText(message === "save" ? dialogMessages.save : formDialogMessages.cancel),
+    exact: true,
+  });
 }
 
 /** Opens the guideline for editing, and checks that it shows the saved title and text. */

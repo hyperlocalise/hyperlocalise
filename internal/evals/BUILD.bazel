@@ -1,0 +1,54 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "evals",
+    srcs = [
+        "create.go",
+        "evals.go",
+        "examples.go",
+        "judge.go",
+        "store.go",
+        "summary.go",
+        "worker.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/evals",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/autumn",
+        "//internal/filetranslation/chunktranslate",
+        "//internal/filetranslation/joblifecycle",
+        "//internal/filetranslation/projecttm",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/memoryinterchange",
+        "//internal/i18n/translator",
+        "//internal/memorymatch",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_integration_test(
+    name = "evals_test",
+    srcs = [
+        "evals_test.go",
+        "integration_test.go",
+    ],
+    embed = [":evals"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/filetranslation/chunktranslate",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/translator",
+        "//internal/memorymatch",
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

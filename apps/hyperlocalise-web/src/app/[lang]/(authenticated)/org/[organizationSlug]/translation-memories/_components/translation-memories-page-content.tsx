@@ -38,20 +38,27 @@ import {
   MEMORY_IMPORT_MAX_MEGABYTES,
 } from "@/lib/memory/interchange-formats";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import {
+  providerLabel,
+  type MemoryCreateForm,
+  type MemoryListLinks,
+} from "@/packages/memories/browsing-memories/memory-list";
+import { TranslationMemoriesPageView } from "@/packages/memories/browsing-memories/translation-memories-page-view";
+
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 
-import { CreateMemoryDialog } from "./create-memory-dialog";
-import { DeleteMemoryDialog } from "./delete-memory-dialog";
-import { MemoryDetailsDialog } from "./memory-details-dialog";
-import { providerLabel } from "./memory-list";
+import { buildMemoryDialogHref } from "./memory-page-dialog-url";
+import { WorkspaceCreateMemoryDialog } from "./workspace-create-memory-dialog";
+import { WorkspaceDeleteMemoryDialog } from "./workspace-delete-memory-dialog";
+import { WorkspaceMemoryDetailsDialog } from "./workspace-memory-details-dialog";
 import { readMemoryAddressFilters } from "./memory-list-url-state";
-import type { MemoryCreateForm } from "../store/translation-memories-page-store";
 import {
   TranslationMemoriesPageStoreProvider,
   useTranslationMemoriesPageStore,
 } from "../store/translation-memories-store-context";
-import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 import { translationMemoriesPageContentMessages } from "./translation-memories-page-content.messages";
 import { useMemoryLibrary } from "./use-memory-library";
 
@@ -413,10 +420,38 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     createMemory.mutate(createForm);
   }
 
+  const memoryHref = (memoryId: string) =>
+    `/org/${organizationSlug}/translation-memories/${memoryId}`;
+  const links: MemoryListLinks = {
+    memory: ({ memoryId, children }) =>
+      children ? (
+        <OrgNavLink href={memoryHref(memoryId)} prefetch>
+          {children}
+        </OrgNavLink>
+      ) : (
+        <OrgNavLink href={memoryHref(memoryId)} />
+      ),
+    exportMemory: (memoryId) => (
+      <OrgNavLink href={buildMemoryDialogHref(organizationSlug, memoryId, "export")} />
+    ),
+    importHistory: (memoryId) => (
+      <OrgNavLink href={buildMemoryDialogHref(organizationSlug, memoryId, "import-history")} />
+    ),
+    project: ({ projectId, className }) => (
+      <OrgNavLink
+        href={`/org/${organizationSlug}/projects/${projectId}`}
+        prefetch
+        className={className}
+      />
+    ),
+    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
+  };
+
   return (
     <>
       <TranslationMemoriesPageView
-        organizationSlug={organizationSlug}
+        links={links}
+        renderProviderIcon={(providerKind) => <TmsProviderGroupIcon providerKind={providerKind} />}
         memories={deletedRow.rows}
         markAt={(memoryId) => deletedRow.markAt(memoryId) ?? savedMark.markAt(memoryId)}
         isDeleted={(memoryId) => deletedRow.markAt(memoryId) !== null}
@@ -469,7 +504,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           })
         }
       />
-      <CreateMemoryDialog
+      <WorkspaceCreateMemoryDialog
         organizationSlug={organizationSlug}
         open={pageStore.createDialogOpen}
         onClose={() => pageStore.closeDialog("create")}
@@ -478,13 +513,13 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         }
         onImportFile={() => pageStore.openImportDialog()}
       />
-      <MemoryDetailsDialog
+      <WorkspaceMemoryDetailsDialog
         organizationSlug={organizationSlug}
         memory={pageStore.editingMemory}
         onSaved={(memoryId) => savedMark.show(intl.formatMessage(doneMarkMessages.saved), memoryId)}
         onClose={() => pageStore.closeDialog("edit")}
       />
-      <DeleteMemoryDialog
+      <WorkspaceDeleteMemoryDialog
         organizationSlug={organizationSlug}
         memory={pageStore.deletingMemory}
         onDeleted={(memoryId) => {

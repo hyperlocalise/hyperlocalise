@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
@@ -87,7 +86,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
 import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";
@@ -672,15 +671,12 @@ function ProjectFileContentEditorPageContentInner({
       });
     } catch (error) {
       hideFailure.show(intl.formatMessage(messages.setFileHiddenFailed), error);
-      return;
+      return false;
     }
     await queryClient.invalidateQueries({
       queryKey: projectFilesQueryKey(organizationSlug, projectId),
     });
-    const filename = fileSourcePath.split("/").pop() || fileSourcePath;
-    toast.success(
-      intl.formatMessage(hidden ? messages.fileHidden : messages.fileUnhidden, { filename }),
-    );
+    return true;
   };
   // Provider files are hidden in their TMS, not here.
   const canHideNativeFiles = canHideFiles && !parseProviderProjectId(projectId);

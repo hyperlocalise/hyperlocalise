@@ -16,6 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Row } from "@/components/ui/layout/row";
 
+import { ContentEditorEditorShortcutHintBar } from "./shortcut-hint-bar";
 import { ContentEditorShortcutHint } from "./shortcut-hints";
 import { ContentEditorEditorShortcutKbd } from "./shortcut-kbd";
 
@@ -40,4 +41,9 @@ export const Hint: Story = {
       <ContentEditorShortcutHint shortcut={shortcut} />
     </Row>
   ),
+};
+
+/** Under the editor, unless someone turns it off in the shortcuts dialog. */
+export const HintBar: Story = {
+  render: ({ isMac }) => <ContentEditorEditorShortcutHintBar isMac={isMac} />,
 };

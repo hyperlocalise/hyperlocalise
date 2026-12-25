@@ -3,37 +3,51 @@ title: "Sync content with a repository"
 description: "Move source files into Platform from a GitHub, GitLab or Bitbucket repository and return translations."
 ---
 
-Content sync moves files between a connected repository and a native project. A project's **Sync** settings sync with GitLab or Bitbucket. To sync a GitHub repository, use its **Automation** settings under **Integrations → GitHub**, or a visual workflow **Content sync** step.
+Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch. A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
 
 Connecting GitHub, GitLab or Bitbucket gives Platform access to repositories. It does not start a file sync or generate translations.
 
+## See everything that feeds a project
+
+A project's **Sync** page, under **Files** in the project sidebar, lists each place that content comes from or goes back to: the project's repository syncs, GitHub repositories set up in **Integrations**, automations, **Content sync** steps of active visual workflows, and files that people, plugins, the CLI and the API added. Each row shows the project folder, what goes back, when it runs, what happens to new content and how the last run went. The **CLI and API** row names the API keys that sent files. Select a row's name to change it where it was set up, **Sync now** to run a repository sync, or **Add content** to add another place.
+
+Everyone with access to the project can open the page. Only admins and localization managers see repositories set up in **Integrations**, automations, workflows and API key names on it. The page is for native projects.
+
 ## Configure content sync
 
-1. [Connect GitLab](/platform/integrations#connect-gitlab-for-the-workspace) under **Integrations**.
-2. Open the project’s **Settings** and select **Sync**.
+1. Connect [GitHub](/platform/connections/github), [GitLab](/platform/integrations#connect-gitlab-for-the-workspace) or [Bitbucket](/platform/connections/bitbucket) under **Integrations**.
+2. Open the project’s **Sync** page and select **Add content** → **GitHub, GitLab or Bitbucket repository**.
 3. Choose the repository, the repository folder that holds the source files, the project folder they should appear in, and the language file paths described [below](#pull-from-gitlab).
-4. Choose a schedule: only when you select **Sync now**, every hour, or every day. Then select **Save**.
+4. Choose a schedule: only when you select **Sync now**, every hour, or every day. For GitHub and Bitbucket, you can also turn on **Sync on push**. Then select **Save**.
 5. Select **Sync now** for the first run.
 6. Check the run under **Recent syncs** and confirm the source paths in **Files**.
 
-Only one sync of a project runs at a time. **GitHub** shows in the Sync settings' service picker but can't be chosen there for now.
+To change or remove a sync later, select its name on the **Sync** page. Removing a sync keeps the files it brought in.
+
+### Use several syncs in one project
+
+Add a sync for each repository, folder or branch that belongs to the project, for example a website and a mobile app that share translators. Each sync has its own schedule, runs and pull request, and different syncs can run at the same time.
+
+- Give every sync a project folder of its own. Two syncs can't use the same project folder, or one inside the other, because each run hides the files in its folder that its repository no longer has.
+- Two syncs can't read the same repository folder and branch.
+- A GitHub repository whose **Automation** settings in **Integrations** already sync into the project can't be added as well. Turn that off first.
 
 Admins, localization managers, and developers can change the sync and start it. Other members with access to the project can see its settings and runs. Sync is available on every plan.
 
-Content sync automations created on the project's **Automations** page before the Sync panel keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. Each step keeps one pull request of its own and updates it on every run. Content sync runs only with GitHub, GitLab and Bitbucket; Contentful and Intercom have their own connectors under **Integrations**.
+Content sync automations created on the project's **Automations** page before project syncs keep running. A visual workflow can also run a **Content sync** step, for GitHub, GitLab or Bitbucket, when you need more steps around it. Each step keeps one pull request of its own and updates it on every run. Content sync runs only with GitHub, GitLab and Bitbucket; Contentful and Intercom have their own connectors under **Integrations**.
 
 ## Pull from GitLab
 
-A workspace connected to GitLab, GitLab.com or its own server, can pull a repository's source files into a project from the project's **Sync** settings or with the visual workflow **Content sync** step, and send approved translations back as one merge request per sync.
+A workspace connected to GitLab, GitLab.com or its own server, can pull a repository's source files into a project from the project's **Sync** page or with the visual workflow **Content sync** step, and send approved translations back as one merge request per sync.
 
-1. Connect GitLab under **Integrations**, with an access token whose user or group has the Developer role on the repository (Reporter pulls only; a project marked *pull only* in the repository list can't receive merge requests). Runs use one of the workspace's connections, not a member's GitLab.com sign-in: with several connections, the Sync panel shows a **GitLab connection** field, and the sync keeps the connection it was saved with even if the default changes later.
-2. Open the project's **Settings**, select **Sync** and choose **GitLab** as the repository service; or, in a visual workflow, add a **Content sync** step and choose **GitLab** as the source. Then pick the repository.
+1. Connect GitLab under **Integrations**, with an access token whose user or group has the Developer role on the repository (Reporter pulls only; a project marked *pull only* in the repository list can't receive merge requests). Runs use one of the workspace's connections, not a member's GitLab.com sign-in: with several connections, the sync shows a **GitLab connection** field, and the sync keeps the connection it was saved with even if the default changes later.
+2. On the project's **Sync** page, add a repository and choose **GitLab** as the repository service; or, in a visual workflow, add a **Content sync** step and choose **GitLab** as the source. Then pick the repository.
 3. Set the repository folder, the project folder, and **Language file paths**: where each language's files sit under the repository folder, with `{{locale}}` standing for the language code, for example `{{locale}}.json` or `{{locale}}/pages/*.html`. Only the source language's files are imported. A code in the repository names a project language the same way as in other integrations: the same tag whatever its case (`pt-br` is `pt-BR`), or the one project language of that family (`fr` for `fr-FR`); where the project has two, such as `en-US` and `en-GB`, a plain `en` file is skipped.
 4. Leave **Branch** empty to read the repository's default branch.
 
 Each run reads the branch's latest commit. A file whose content hasn't changed since the last run isn't imported again, though its strings are still checked against the text already known. Keys the repository no longer has, and whole files it dropped, are hidden in the project, not deleted, so their translations stay and translation jobs skip them; a key that comes back is shown again.
 
-By default the repository's source text replaces the project's whenever the file changed. With the project setting **Allow source text editing** on, a run keeps source text edited in the project, takes changes made in the repository, and reports a string as a clash when both sides changed it differently, keeping the project's text; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise). **Recent syncs** in the Sync settings, or the step's output in a visual workflow, lists the hidden keys and the clashes per file and counts the files that were not imported: a path that matched no language, a format the sync can't read, or a second copy of a source file under another language code.
+By default the repository's source text replaces the project's whenever the file changed. With the project setting **Allow source text editing** on, a run keeps source text edited in the project, takes changes made in the repository, and reports a string as a clash when both sides changed it differently, keeping the project's text; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise). **Recent syncs** on the sync's page, or the step's output in a visual workflow, lists the hidden keys and the clashes per file and counts the files that were not imported: a path that matched no language, a format the sync can't read, or a second copy of a source file under another language code.
 
 ### What goes back to GitLab
 
@@ -47,17 +61,19 @@ Turn on **Import existing translations** to bring in the language files the repo
 
 ## Pull from GitHub
 
-A GitHub sync works the same way as a [GitLab sync](#pull-from-gitlab): it reads the repository through the Hyperlocalise GitHub app, imports only the source language's files named by **Language file paths**, hides keys the repository dropped, and sends approved translations back as one pull request per sync, updated in place on each run. Leave **Branch** empty to read the repository's default branch. A push starts a sync only when it is to the branch the sync reads. Without push access the sync pulls only.
+A GitHub sync works the same way as a [GitLab sync](#pull-from-gitlab): it reads the repository through the Hyperlocalise GitHub app, imports only the source language's files named by **Language file paths**, hides keys the repository dropped, and sends approved translations back as one pull request per sync, updated in place on each run. Leave **Branch** empty to read the repository's default branch. Without push access the sync pulls only.
+
+In a project sync, choose **GitHub** as the repository service and pick one of the repositories enabled under **Integrations → GitHub**. Turn on **Sync on push** to run the sync each time someone pushes to the branch it reads, as well as on its schedule or with **Sync now**. A push that arrives during a sync starts one more sync when that one ends.
 
 A GitHub sync saved before it had language file paths fails until you add them, so that it never imports its own language files as source files again.
 
 
 ## Pull from Bitbucket
 
-A workspace connected to Bitbucket Cloud can pull a repository's source files into a project from the project's **Sync** settings, and send approved translations back as one pull request per sync.
+A workspace connected to Bitbucket Cloud can pull a repository's source files into a project from the project's **Sync** page, and send approved translations back as one pull request per sync.
 
 1. An admin [connects Bitbucket](/platform/connections/bitbucket) once for the workspace under **Integrations**, with an account that can write to the repository and open pull requests (an account that can only read pulls files only). Every project sync uses that connection.
-2. Open the project's **Settings**, select **Sync**, choose **Bitbucket** as the repository service and pick the repository; or, in a visual workflow, add a **Content sync** step and choose **Bitbucket** as the source.
+2. On the project's **Sync** page, add a repository, choose **Bitbucket** as the repository service and pick the repository; or, in a visual workflow, add a **Content sync** step and choose **Bitbucket** as the source.
 3. Fill in the repository folder, the branch (empty reads the repository's main branch), the language file paths and the project folder the same way as [for GitLab](#pull-from-gitlab).
 4. Optionally turn on **Sync on push** to run the sync each time someone pushes to that branch, as well as on its schedule or with **Sync now**. Hyperlocalise adds a webhook to the repository for this, so the connected Bitbucket account needs admin access to the repository; turning the option off, choosing another repository or removing the sync removes the webhook. Runs started this way show **On push** under **Recent syncs**. A push that arrives during a sync starts one more sync when that one ends.
 

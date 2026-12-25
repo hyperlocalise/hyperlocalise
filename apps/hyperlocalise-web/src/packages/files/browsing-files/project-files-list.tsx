@@ -38,6 +38,7 @@ export function ProjectFilesLoading() {
 export function ProjectFilesList<File extends BrowsedFile>({
   isProviderProject,
   canUpload,
+  syncLink,
   openHint,
   progressFailure,
   more,
@@ -46,6 +47,8 @@ export function ProjectFilesList<File extends BrowsedFile>({
   isProviderProject: boolean;
   /** Whether the person may upload files, so an empty list says how. */
   canUpload: boolean;
+  /** An empty link to the project's Sync page, shown while there are no files. */
+  syncLink?: ComponentProps<typeof ProjectFilesEmpty>["syncLink"];
   /** How to open the selected file, and in which language. */
   openHint?: ReactNode;
   /** The files are here, but not how much of each is translated. */
@@ -75,7 +78,11 @@ export function ProjectFilesList<File extends BrowsedFile>({
         </Box>
       ) : null}
       {table.files.length === 0 ? (
-        <ProjectFilesEmpty isProviderProject={isProviderProject} canUpload={canUpload} />
+        <ProjectFilesEmpty
+          isProviderProject={isProviderProject}
+          canUpload={canUpload}
+          syncLink={syncLink}
+        />
       ) : (
         <Box
           display="flex"

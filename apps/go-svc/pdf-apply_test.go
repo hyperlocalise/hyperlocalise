@@ -276,15 +276,17 @@ func newPdfApplyMultipartBody(
 	t *testing.T,
 	template []byte,
 	values map[string]string,
+	scanText ...map[string]string,
 ) pdfApplyMultipartBody {
 	t.Helper()
-	return newPdfApplyMultipartBodyParts(t, template, values)
+	return newPdfApplyMultipartBodyParts(t, template, values, scanText...)
 }
 
 func newPdfApplyMultipartBodyParts(
 	t *testing.T,
 	template []byte,
 	values map[string]string,
+	scanText ...map[string]string,
 ) pdfApplyMultipartBody {
 	t.Helper()
 	var buffer bytes.Buffer
@@ -297,6 +299,12 @@ func newPdfApplyMultipartBodyParts(
 		require.NoError(t, err)
 		_, err = valuesPart.Write(encoded)
 		require.NoError(t, err)
+	}
+
+	for _, texts := range scanText {
+		part, err := writer.CreateFormField(pdfApplyScanTextFormName)
+		require.NoError(t, err)
+		require.NoError(t, json.NewEncoder(part).Encode(texts))
 	}
 
 	if template != nil {

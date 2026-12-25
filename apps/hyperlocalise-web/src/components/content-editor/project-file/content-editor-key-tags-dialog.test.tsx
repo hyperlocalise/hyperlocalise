@@ -37,8 +37,8 @@ describe("ContentEditorKeyTagsDialog", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Tags for 3 strings" })).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Add tags"), "release-7, checkout");
-    await user.type(screen.getByLabelText("Remove tags"), "old");
+    await user.type(screen.getByRole("textbox", { name: "Add tags" }), "release-7, checkout");
+    await user.type(screen.getByRole("textbox", { name: "Remove tags" }), "old");
     await user.click(screen.getByRole("button", { name: "Save tags" }));
 
     await waitFor(() =>
@@ -68,7 +68,7 @@ describe("ContentEditorKeyTagsDialog", () => {
       </ContentEditorTestProviders>,
     );
 
-    await user.type(screen.getByLabelText("Add tags"), "checkout");
+    await user.type(screen.getByRole("textbox", { name: "Add tags" }), "checkout");
     await user.click(screen.getByRole("button", { name: "Save tags" }));
     expect(await screen.findByText(/200.*450/)).toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -86,7 +86,7 @@ describe("ContentEditorKeyTagsDialog", () => {
       </ContentEditorTestProviders>,
     );
 
-    await user.type(screen.getByLabelText("Add tags"), "bad!tag");
+    await user.type(screen.getByRole("textbox", { name: "Add tags" }), "bad!tag");
     await user.click(screen.getByRole("button", { name: "Save tags" }));
     expect(screen.getByRole("alert")).toHaveTextContent("A tag is up to 64 letters");
     expect(onSave).not.toHaveBeenCalled();

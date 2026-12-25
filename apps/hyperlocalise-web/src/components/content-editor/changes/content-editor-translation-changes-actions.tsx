@@ -10,20 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GitDiffIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage } from "react-intl";
 
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { Button } from "@/components/ui/button";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
+import {
+  ShowChangesButton,
+  type ContentEditorChangesToggle,
+} from "@/packages/content-editor/comparing-versions/show-changes";
 import { useContentEditorSavedVersions } from "./content-editor-saved-versions-context";
 import { showsChangesInPanel } from "./content-editor-changes-place";
-import { contentEditorTranslationChangesMessages as messages } from "./content-editor-translation-changes.messages";
-
-export type ContentEditorChangesToggle = { shown: boolean; toggle: () => void };
 
 /**
  * Shows and hides changes, or null where the string has no saved versions. Compact rows have no
@@ -55,25 +52,5 @@ export const ContentEditorShowChangesButton = observer(function ContentEditorSho
   segment: ContentEditorSegment;
 }) {
   const changes = useContentEditorChangesToggle(segment);
-  if (!changes) return null;
-  return (
-    <Button type="button" variant="ghost" size="xs" onClick={changes.toggle}>
-      <GitDiffIcon className="size-3" aria-hidden />
-      <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
-    </Button>
-  );
+  return changes ? <ShowChangesButton changes={changes} /> : null;
 });
-
-/** The same choice in the string menu. */
-export function ContentEditorShowChangesMenuItem({
-  changes,
-}: {
-  changes: ContentEditorChangesToggle;
-}) {
-  return (
-    <DropdownMenuItem onClick={changes.toggle}>
-      <GitDiffIcon className="size-4" aria-hidden />
-      <FormattedMessage {...(changes.shown ? messages.hideChanges : messages.showChanges)} />
-    </DropdownMenuItem>
-  );
-}

@@ -16,7 +16,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

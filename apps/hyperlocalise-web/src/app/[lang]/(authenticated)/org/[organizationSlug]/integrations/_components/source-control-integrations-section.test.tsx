@@ -34,14 +34,14 @@ vi.mock("@/lib/api-client", () => ({
 }));
 
 // The rows themselves have their own tests; here only which rows appear matters.
-vi.mock("./github-integration-row", () => ({
-  GitHubIntegrationRow: () => <div>GitHub row</div>,
+vi.mock("./workspace-github-integration-row", () => ({
+  WorkspaceGitHubIntegrationRow: () => <div>GitHub row</div>,
 }));
-vi.mock("./bitbucket-connection-panel", () => ({
-  BitbucketConnectionPanel: () => <div>Bitbucket row</div>,
+vi.mock("./workspace-bitbucket-connection-panel", () => ({
+  WorkspaceBitbucketConnectionPanel: () => <div>Bitbucket row</div>,
 }));
-vi.mock("./gitlab-server-connection-panel", () => ({
-  GitLabServerConnectionPanel: () => <div>GitLab row</div>,
+vi.mock("./workspace-gitlab-server-connection-panel", () => ({
+  WorkspaceGitLabServerConnectionPanel: () => <div>GitLab row</div>,
 }));
 vi.mock("./pipes-connection-panel", () => ({
   PipesConnectionPanel: ({ name, description }: { name?: string; description?: string }) => (

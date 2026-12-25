@@ -33,7 +33,7 @@ import {
   branchRow,
   confirmMerge,
   createBranch,
-  hideRemovedSwitch,
+  hideRemovedCheckbox,
   holdImport,
   openBranchesPage,
   openMergeDialog,
@@ -285,7 +285,7 @@ describe("syncing a version branch from its parent", () => {
         changed: 1,
         removed: 2,
       });
-      await hideRemovedSwitch(dialog).click();
+      await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual({ ...onMain, pay });
       expect(await readHiddenKeys(projectId, "main")).toEqual(["help", "promo"]);

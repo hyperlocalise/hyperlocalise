@@ -21,6 +21,7 @@
 
 /** Features, as the left menu shows them. */
 export {
+  ArrowsClockwiseIcon as SyncIcon,
   BellIcon as InboxIcon,
   BookBookmarkIcon as DictionariesIcon,
   BookOpenTextIcon as GlossariesIcon,
@@ -43,7 +44,9 @@ export {
 
 /** Features and things without a place in the left menu. */
 export {
+  AirplaneTiltIcon as AwayIcon,
   BuildingOfficeIcon as WorkspaceIcon,
+  CalendarCheckIcon as HasTimeIcon,
   ChatCircleIcon as ChatIcon,
   ChatTextIcon as CommentIcon,
   ClockCounterClockwiseIcon as ActivityIcon,

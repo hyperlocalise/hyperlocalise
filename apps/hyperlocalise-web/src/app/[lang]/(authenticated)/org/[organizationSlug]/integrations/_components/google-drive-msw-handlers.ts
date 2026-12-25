@@ -74,19 +74,3 @@ export function createGoogleDriveMswHandlers({
     }),
   ];
 }
-
-/** The Pipes status the connection panel reads before it shows the folders. */
-export function createGoogleDrivePipeMswHandler(
-  input: { connected?: boolean; needsReauthorization?: boolean } = {},
-) {
-  return http.get(BASE, () =>
-    HttpResponse.json({
-      pipe: {
-        provider: "google-drive",
-        connected: input.connected ?? false,
-        needsReauthorization: input.needsReauthorization ?? false,
-        apiKeyLast4: null,
-      },
-    }),
-  );
-}

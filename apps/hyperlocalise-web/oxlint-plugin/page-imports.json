@@ -6,8 +6,7 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
   ],
   "src/components/app-shell/app-shell-command-menu-actions.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config"
   ],
   "src/components/app-shell/app-shell-command-menu-content.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
@@ -45,23 +44,6 @@
   "src/components/app-shell/vendor-shell-client.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog"
   ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-api.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-list.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-model.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/files/content-editor-files-sidebar.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages"
-  ],
   "src/components/content-editor/guideline/use-content-editor-guidance.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
   ],
@@ -72,14 +54,6 @@
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
-  ],
-  "src/components/content-editor/page/content-editor-page-header.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers"
-  ],
-  "src/components/marketing/content-ops/content-ops-flow-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages"
   ],
   "src/components/marketing/product/visual-workflow-playground.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"

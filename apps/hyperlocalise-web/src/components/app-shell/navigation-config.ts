@@ -30,6 +30,7 @@ import {
   ReportsIcon,
   ScreenshotsIcon,
   SettingsIcon,
+  SyncIcon,
   TranslationMemoriesIcon,
 } from "@/components/ui/app-icons";
 import type { Icon } from "@phosphor-icons/react";
@@ -378,6 +379,15 @@ export function buildProjectNavigationGroups(
     href: project("files"),
     icon: ProjectFilesIcon,
   };
+  const sync: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Sync",
+      id: "g4eddfffTt",
+      description: "Project sidebar navigation item for what feeds the project",
+    }),
+    href: project("sync"),
+    icon: SyncIcon,
+  };
   const contentEditor: NavigationItem = {
     label: intl.formatMessage({
       defaultMessage: "Content Editor",
@@ -500,7 +510,7 @@ export function buildProjectNavigationGroups(
         id: "GCOyt/P/VO",
         description: "Sidebar group label for content studio navigation items",
       }),
-      items: [files, ...(showContentEditor ? [contentEditor] : [])],
+      items: [files, ...native(sync), ...(showContentEditor ? [contentEditor] : [])],
     },
     {
       label: intl.formatMessage({

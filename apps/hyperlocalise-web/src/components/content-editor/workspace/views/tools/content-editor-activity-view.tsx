@@ -24,7 +24,7 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
-import { contentEditorViewToolMessages as messages } from "../content-editor-view-registry.messages";
+import { contentEditorViewToolMessages as messages } from "./content-editor-activity-view.messages";
 import { readViewInputs, selectDetailsSegment } from "../content-editor-workspace-view-model";
 
 /** The history of the string the Details tools follow, from the file's activity log. */

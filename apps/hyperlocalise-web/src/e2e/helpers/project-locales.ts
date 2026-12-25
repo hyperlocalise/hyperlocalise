@@ -16,7 +16,7 @@ import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 

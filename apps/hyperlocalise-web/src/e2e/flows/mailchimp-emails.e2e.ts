@@ -15,12 +15,13 @@
  * people push the approved translations back from the editor as draft copies. Mailchimp is
  * docker/mailchimp-mock-e2e, at its real addresses.
  */
+
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { mailchimpConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mailchimp-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { mailchimpConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/mailchimp-connection-panel.messages";
 import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
 import { mailchimpPushUiMessages as pushMessages } from "@/lib/mailchimp/mailchimp-push-ui.messages";
 

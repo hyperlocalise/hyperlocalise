@@ -14,12 +14,12 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, fn, within } from "storybook/test";
 
-import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
-} from "@/components/content-editor/editor/content-editor-editor-comments-section.fixture";
-import { ContentEditorFormatChecks } from "@/components/content-editor/editor/content-editor-format-checks";
+} from "@/packages/content-editor/commenting-on-strings/comments.fixture";
+import { ContentEditorFormatChecks } from "@/packages/content-editor/showing-checks/format-checks";
 import {
   matchedGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
@@ -35,7 +35,7 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import { ContentEditorSideBySideInlineQa } from "@/components/content-editor/side-by-side/content-editor-side-by-side-inline-qa";
+import { ContentEditorSideBySideInlineQa } from "@/packages/content-editor/showing-checks/row-checks";
 
 type PanelData = {
   checks: ContentEditorFormatCheck[];

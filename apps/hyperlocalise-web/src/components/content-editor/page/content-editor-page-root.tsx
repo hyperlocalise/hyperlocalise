@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
 

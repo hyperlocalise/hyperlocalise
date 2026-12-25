@@ -305,8 +305,8 @@ describe("AutomationDetailPageContent write locking", () => {
 
     await user.click(await screen.findByRole("button", { name: "Run now" }));
     const dialog = await screen.findByRole("dialog", { name: "Select source files" });
-    await user.click(await within(dialog).findByRole("checkbox", { name: "locales/en.json" }));
-    await user.click(within(dialog).getByRole("checkbox", { name: "messages.po" }));
+    await user.click(await within(dialog).findByRole("checkbox", { name: /\ben\.json/ }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /messages\.po/ }));
     await user.click(within(dialog).getByRole("button", { name: "Run 2 files" }));
 
     await vi.waitFor(() => expect(apiMocks.runSourceFiles).toHaveBeenCalledOnce());
@@ -358,9 +358,9 @@ describe("AutomationDetailPageContent write locking", () => {
 
     await user.click(await screen.findByRole("button", { name: "Run now" }));
     const dialog = await screen.findByRole("dialog", { name: "Select source files" });
-    await within(dialog).findByRole("checkbox", { name: "locales/en.json" });
+    await within(dialog).findByRole("checkbox", { name: /\ben\.json/ });
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Search source files" }),
+      within(dialog).getByRole("searchbox", { name: "Search source files" }),
       "z-late-file",
     );
 
@@ -377,11 +377,9 @@ describe("AutomationDetailPageContent write locking", () => {
       ),
     );
     expect(
-      await within(dialog).findByRole("checkbox", { name: "locales/z-late-file.json" }),
+      await within(dialog).findByRole("checkbox", { name: /z-late-file\.json/ }),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("checkbox", { name: "locales/en.json" }),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox", { name: /\ben\.json/ })).not.toBeInTheDocument();
   });
 
   it("loads later source-file pages with an offset instead of a one-time cap", async () => {
@@ -432,7 +430,7 @@ describe("AutomationDetailPageContent write locking", () => {
       ),
     );
     expect(
-      await within(dialog).findByRole("checkbox", { name: "locales/z-late-file.json" }),
+      await within(dialog).findByRole("checkbox", { name: /z-late-file\.json/ }),
     ).toBeInTheDocument();
   });
 });
@@ -1317,11 +1315,12 @@ describe("AutomationDetailPageContent undo", () => {
     await user.click(screen.getByRole("button", { name: "Run now" }));
     const dialog = await screen.findByRole("dialog", { name: "Select source files" });
     await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
-    await user.type(within(dialog).getByRole("textbox", { name: "Search source files" }), "x");
+    await user.type(within(dialog).getByRole("searchbox", { name: "Search source files" }), "x");
     await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
 
     expect(name).toHaveValue(sourceUploadAutomation.name);
-    await user.keyboard("{Escape}");
+    // The first one clears the search.
+    await user.keyboard("{Escape}{Escape}");
     await openMoreActions(user);
     expectMenuItemEnabled("Redo");
   });

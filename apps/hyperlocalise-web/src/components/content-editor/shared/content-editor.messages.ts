@@ -15,26 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorWorkspaceMessages = defineMessages({
-  emptyQueue: {
-    defaultMessage: "No segments in queue.",
-    id: "WrdM0sMy06",
-    description: "Empty state when the CAT translation queue has no segments",
-  },
-  extractingSegments: {
-    defaultMessage: "Extracting segments…",
-    id: "LSOvRPa3l7",
-    description: "Empty CAT queue while source-file ingest is still extracting keys",
-  },
-  ingestFailed: {
-    defaultMessage: "Segment extraction failed.",
-    id: "UmTWkWzuia",
-    description: "Empty CAT queue when source-file ingest failed without a stored error",
-  },
-  ingestFailedWithReason: {
-    defaultMessage: "Segment extraction failed: {error}",
-    id: "mmKO3H+Z1c",
-    description: "Empty CAT queue when source-file ingest failed with a stored error",
-  },
   tabEdit: {
     defaultMessage: "Edit",
     id: "HrB9mIwARt",
@@ -53,36 +33,10 @@ export const contentEditorWorkspaceMessages = defineMessages({
 });
 
 export const contentEditorQueuePanelMessages = defineMessages({
-  queueTitle: {
-    defaultMessage: "Queue",
-    id: "EUZbcVhX5v",
-    description: "Heading for the CAT segment queue panel",
-  },
-  loadingSegmentsAria: {
-    defaultMessage: "Loading segments",
-    id: "XUGFGcmuvI",
-    description: "Accessible label while the CAT segment queue skeleton is shown",
-  },
-
-  filterQueueAria: {
-    defaultMessage: "Filter queue",
-    id: "qSH0vWKsTL",
-    description: "Accessible label for the queue filter button",
-  },
   queueActionsAria: {
     defaultMessage: "Queue actions",
     id: "fDknk0nTC0",
     description: "Accessible label for the queue overflow actions button",
-  },
-  searchPlaceholder: {
-    defaultMessage: "Search key, source, or translation…",
-    id: "extNy23p4p",
-    description: "Placeholder for CAT queue search input",
-  },
-  searchAria: {
-    defaultMessage: "Search segments by key, source text, or translation",
-    id: "Kjim0yzISM",
-    description: "Accessible label for CAT queue search input",
   },
   downloadFiltered: {
     defaultMessage: "Download",
@@ -99,281 +53,10 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "D/arw4JcTP",
     description: "Label above download format options in the CAT queue",
   },
-  emptySearchResults: {
-    defaultMessage: "No segments match your search.",
-    id: "ypyJIGOXrt",
-    description: "Empty state when CAT queue search returns no segments",
-  },
-  paginationSummary: {
-    defaultMessage: "{count, plural, one {# loaded} other {# loaded}}{more}",
-    id: "s+9kMIBKb0",
-    description: "Infinite-scroll summary for loaded CAT queue segments",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "4mrug10+v6",
-    description: "Button label to load more CAT queue segments",
-  },
-  loadingMoreStrings: {
-    defaultMessage: "Loading more strings",
-    id: "2xWGGVcxgd",
-    description:
-      "Accessible status for the placeholder row at the end of the editor list while more strings can load",
-  },
-  unsavedChangesAria: {
-    defaultMessage: "Unsaved changes",
-    id: "CHs2ugz7iN",
-    description: "Accessible label for queue row indicator when a segment has unsaved edits",
-  },
-  filterAll: {
-    defaultMessage: "Show all",
-    id: "aggh0s0fXQ",
-    description: "CAT queue filter option showing every segment in file order",
-  },
-  filterUntranslated: {
-    defaultMessage: "Untranslated",
-    id: "Kdyh8ZKnlc",
-    description: "CAT queue filter option for segments without a target translation",
-  },
-  filterNeedsReview: {
-    defaultMessage: "Not approved",
-    id: "rH4ldF4MqE",
-    description: "CAT queue filter option for translated segments awaiting review",
-  },
-  filterReviewed: {
-    defaultMessage: "Approved",
-    id: "F6X8Sh27Q0",
-    description: "CAT queue filter option for approved segments",
-  },
-  filterHasIssues: {
-    defaultMessage: "With unresolved issues",
-    id: "beHJ/K7bHj",
-    description: "CAT queue filter option for segments with open issue comments",
-  },
-  filterSkipped: {
-    defaultMessage: "Skipped",
-    id: "75tLVTlfqV",
-    description: "CAT queue filter option for skipped segments",
-  },
-  filterHidden: {
-    defaultMessage: "Hidden",
-    id: "FEprezMr/U",
-    description: "CAT queue filter option for hidden source strings",
-  },
-  filterNotHidden: {
-    defaultMessage: "Not hidden",
-    id: "lhCQmBN6w4",
-    description: "CAT queue filter option that excludes hidden source strings",
-  },
-  filterUnsaved: {
-    defaultMessage: "Unsaved translations",
-    id: "HxWBdm4nhz",
-    description: "CAT queue filter option for segments with unsaved drafts in this session",
-  },
-  filterQaIssues: {
-    defaultMessage: "QA issues",
-    id: "a8SQvqjTx9",
-    description: "CAT queue filter option for Crowdin strings with QA issues",
-  },
-  filterMachineTranslated: {
-    defaultMessage: "Pre-translated",
-    id: "IVW+tJJfb8",
-    description: "CAT queue filter option for Crowdin pre-translated strings",
-  },
-  filterOrigin: {
-    defaultMessage: "Text from",
-    id: "8KajkZaGcf",
-    description:
-      "CAT queue filter: narrows strings by who wrote the translation's text. The value follows it, such as AI, Translation memory or Person",
-  },
-  filterTranslatedBy: {
-    defaultMessage: "Translated by",
-    id: "BlfMJIRMLW",
-    description:
-      "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote",
-  },
-  filterSourceChanged: {
-    defaultMessage: "Source changed",
-    id: "KMpfocoJBP",
-    description:
-      "CAT queue filter option for translations whose source text changed after they were written or approved",
-  },
-  filterSourceReview: {
-    defaultMessage: "Source to review",
-    id: "JpDBvIi5Nz",
-    description:
-      "Content Editor queue filter option for strings whose source text waits for approval before translation",
-  },
-  filterChangedSinceSync: {
-    defaultMessage: "New or changed since last sync",
-    id: "4JkCpcKYhX",
-    description:
-      "CAT queue filter option for source strings that the last repository sync, or the last file upload, added or changed",
-  },
-  filterWithComments: {
-    defaultMessage: "With comments",
-    id: "DU3T9+E0+x",
-    description: "CAT queue filter option for Crowdin strings that have comments",
-  },
-  sortQueueAria: {
-    defaultMessage: "Sort queue",
-    id: "F9y826AvJs",
-    description: "Accessible label for the CAT queue sort menu",
-  },
-  sortFileOrder: {
-    defaultMessage: "File order",
-    id: "O3nJ0XBCbB",
-    description: "CAT queue sort option that keeps file or key order",
-  },
-  sortFileOrderDesc: {
-    defaultMessage: "Reverse file order",
-    id: "D+vGmRxuAS",
-    description: "CAT queue sort option that reverses file or key order",
-  },
-  sortUntranslatedFirst: {
-    defaultMessage: "Untranslated first",
-    id: "UWZ1G1FSvB",
-    description: "CAT queue sort option that shows untranslated segments first",
-  },
-  sortKeyAsc: {
-    defaultMessage: "Key (A–Z)",
-    id: "o+QO1B+mRZ",
-    description: "CAT queue sort option that sorts segments alphabetically by key A to Z",
-  },
-  sortKeyDesc: {
-    defaultMessage: "Key (Z–A)",
-    id: "7Hk6eE87HQ",
-    description: "CAT queue sort option that sorts segments reverse-alphabetically by key Z to A",
-  },
-  sortSourceLengthAsc: {
-    defaultMessage: "Shortest source first",
-    id: "VyJLrxojwW",
-    description: "CAT queue sort option that sorts segments by shortest source text first",
-  },
-  sortSourceLengthDesc: {
-    defaultMessage: "Longest source first",
-    id: "t4TOC8ol6C",
-    description: "CAT queue sort option that sorts segments by longest source text first",
-  },
-  sortUpdatedDesc: {
-    defaultMessage: "Recently updated",
-    id: "xhbua3jYsa",
-    description: "CAT queue sort option that sorts segments by most recently updated first",
-  },
-  sortUpdatedAsc: {
-    defaultMessage: "Oldest updated",
-    id: "ZtF4h9/ZA5",
-    description: "CAT queue sort option that sorts segments by least recently updated first",
-  },
-  sortCreatedDesc: {
-    defaultMessage: "Newest added",
-    id: "juzRruFWDX",
-    description: "CAT queue sort option that sorts segments by most recently created first",
-  },
-  sortCreatedAsc: {
-    defaultMessage: "Oldest added",
-    id: "vvkHMGcoso",
-    description: "CAT queue sort option that sorts segments by earliest created first",
-  },
-  sortQaIssuesDesc: {
-    defaultMessage: "Most QA issues",
-    id: "flSad6ZP2u",
-    description: "CAT queue sort option that sorts segments by open QA issue count descending",
-  },
-  emptyFilterResults: {
-    defaultMessage: "No segments match this filter.",
-    id: "oY/dfpDvR7",
-    description: "Empty state when CAT queue status filter returns no segments",
-  },
-  bulkApprove: {
-    defaultMessage: "Approve selected",
-    id: "sPeeyibl9Y",
-    description: "Bulk action to approve all selected CAT segments",
-  },
-  bulkSkip: {
-    defaultMessage: "Skip selected",
-    id: "zCn3UqvqWI",
-    description: "Bulk action to skip all selected CAT segments",
-  },
-  bulkHide: {
-    defaultMessage: "Hide selected",
-    id: "wz/8hP0meZ",
-    description: "Bulk action to hide selected native CAT source strings from translation jobs",
-  },
-  bulkUnhide: {
-    defaultMessage: "Unhide selected",
-    id: "/CNawd2WG2",
-    description:
-      "Bulk action to make selected native CAT source strings visible to translation jobs",
-  },
-  bulkLock: {
-    defaultMessage: "Lock selected",
-    id: "HazwWhJHjo",
-    description: "Bulk action to lock selected CAT segments against accidental edits",
-  },
-  bulkUnlock: {
-    defaultMessage: "Unlock selected",
-    id: "RdS22zCv6k",
-    description: "Bulk action to unlock selected CAT segments so they can be edited",
-  },
-  bulkApproveInLanguage: {
-    defaultMessage: "Approve in {language}",
-    id: "NM+znbA1FV",
-    description:
-      "Bulk action in the multilingual table: approve the selected strings' translations in one language, named by the toolbar's language picker",
-  },
-  bulkLockInLanguage: {
-    defaultMessage: "Lock in {language}",
-    id: "K+XUbo+2o8",
-    description:
-      "Bulk action in the multilingual table: lock the selected strings' translations in one language against edits",
-  },
-  bulkUnlockInLanguage: {
-    defaultMessage: "Unlock in {language}",
-    id: "MpFVCAtnHS",
-    description:
-      "Bulk action in the multilingual table: unlock the selected strings' translations in one language",
-  },
-  keyJobScope: {
-    defaultMessage: "Showing the strings of one task",
-    id: "ieniHtb4tT",
-    description: "Notice above the queue when it is limited to a key job's strings",
-  },
-  newTaskHint: {
-    defaultMessage: "Tick the strings for the new task, then choose More → Add to a task…",
-    id: "cGEOyVkohh",
-    description:
-      "Notice above the queue when the editor was opened from the jobs page to make a task from strings",
-  },
-  newTaskHintDismiss: {
-    defaultMessage: "Dismiss",
-    id: "3Yr0O98xb/",
-    description: "Hides the notice that explains how to make a task from strings",
-  },
-  keyJobShowAll: {
-    defaultMessage: "Show all strings",
-    id: "3utulgy/hh",
-    description: "Leaves the key job view and shows every string of the project",
-  },
-  bulkEditTags: {
-    defaultMessage: "Edit tags…",
-    id: "RSwnlVqhIH",
-    description: "Bulk action that adds or removes tags on the selected strings",
-  },
-  bulkCreateTask: {
-    defaultMessage: "Add to a task…",
-    id: "8DTgncaRKl",
-    description: "Bulk action that puts the selected strings into a new or open task for people",
-  },
   bulkSelectAll: {
     defaultMessage: "Select all visible",
     id: "1v2hbAXp/Y",
     description: "Bulk action to select every segment in the current queue view",
-  },
-  bulkClearSelection: {
-    defaultMessage: "Clear selection",
-    id: "whr/nciIbp",
-    description: "Bulk action to clear the current segment selection",
   },
   bulkSelectionSummary: {
     defaultMessage: "{count} selected",
@@ -389,29 +72,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     defaultMessage: "Show bulk selection checkboxes",
     id: "oCFslUs6eA",
     description: "Accessible label for the CAT queue bulk selection mode toggle",
-  },
-});
-
-export const contentEditorFormatChecksMessages = defineMessages({
-  emptyChecks: {
-    defaultMessage: "No format or QA checks for this segment yet.",
-    id: "UAby6HY7Nw",
-    description: "Empty state when a CAT segment has no format or QA checks",
-  },
-  statusPass: {
-    defaultMessage: "Passed",
-    id: "pV6OSYt6fC",
-    description: "Label for a CAT format check that passed",
-  },
-  statusWarn: {
-    defaultMessage: "Check",
-    id: "92YYrAXEnO",
-    description: "Label for a CAT format check that needs attention",
-  },
-  statusFail: {
-    defaultMessage: "Issue",
-    id: "deD7TAf/DJ",
-    description: "Label for a CAT format check that failed",
   },
 });
 
@@ -478,34 +138,6 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
   },
 });
 
-export const contentEditorTargetEditorMessages = defineMessages({
-  icuStructure: {
-    defaultMessage: "ICU structure",
-    id: "J6dfku2qcD",
-    description: "Heading for ICU plural/select structure summary below the CAT target editor",
-  },
-  targetTranslationAria: {
-    defaultMessage: "Target translation",
-    id: "7qpCwZIaq2",
-    description: "Accessible label for the CAT target translation editor",
-  },
-  targetPlaceholder: {
-    defaultMessage: "Enter translation...",
-    id: "3vrwpYmV2v",
-    description: "Placeholder for the CAT target translation editor",
-  },
-  requiredTokens: {
-    defaultMessage: "Required tokens",
-    id: "zVk2EFJa3O",
-    description: "Label for required ICU and placeholder tokens below the CAT target editor",
-  },
-  icuBlockSummary: {
-    defaultMessage: "{arg} · {type}",
-    id: "iXddAxYfyx",
-    description: "ICU plural/select block argument and type summary in the CAT target editor",
-  },
-});
-
 export const contentEditorIntelligencePanelMessages = defineMessages({
   panelTitle: {
     defaultMessage: "Translation Intelligence",
@@ -531,21 +163,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "No context is attached to this string in the source file.",
     id: "H3PhSgBYwu",
     description: "Empty state when no developer context is attached in the source file",
-  },
-  agentContextTitle: {
-    defaultMessage: "Context found by AI",
-    id: "ubUnIApAec",
-    description: "Section heading for repository context discovered by an agent",
-  },
-  agentContextAria: {
-    defaultMessage: "Agent context",
-    id: "4lhHg5n2pX",
-    description: "Accessible label for agent-discovered context markdown content",
-  },
-  translationIntentAria: {
-    defaultMessage: "Translation intent",
-    id: "cQwXYuUd6c",
-    description: "Accessible label for translation intent markdown content",
   },
   noRepositoryContext: {
     defaultMessage: "No repository context was found for this string.",
@@ -577,12 +194,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
   },
-  bestTmMatchLabel: {
-    defaultMessage: "Translation memory",
-    id: "t+oFsbXP9M",
-    description:
-      "Accessible label of the best translation memory match shown inline in a side-by-side row",
-  },
   matchKindExact: {
     defaultMessage: "100% match",
     id: "hhrYYWvHkj",
@@ -596,163 +207,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
 });
 
 export const contentEditorEditorPanelMessages = defineMessages({
-  previousSegmentAria: {
-    defaultMessage: "Previous segment",
-    id: "fXIJvHCrL6",
-    description: "Accessible label for the previous segment navigation button",
-  },
-  nextSegmentAria: {
-    defaultMessage: "Next segment",
-    id: "7+I/+6Aeqq",
-    description: "Accessible label for the next segment navigation button",
-  },
-  previousSegmentTitle: {
-    defaultMessage: "Previous segment ({shortcut})",
-    id: "VGayu+ZFkL",
-    description: "Tooltip for the previous segment navigation button",
-  },
-  nextSegmentTitle: {
-    defaultMessage: "Next segment ({shortcut})",
-    id: "kHLqanH9yi",
-    description: "Tooltip for the next segment navigation button",
-  },
-  sourceHeading: {
-    defaultMessage: "Source ({locale})",
-    id: "wnYoaQhT6i",
-    description: "Section heading for the source string with locale code",
-  },
-  treatAsImage: {
-    defaultMessage: "Treat as image",
-    id: "ZkAl1q2it8",
-    description: "Button to treat a URL source string as a localizable image",
-  },
-  treatAsText: {
-    defaultMessage: "Treat as text",
-    id: "ismdmCNJ+n",
-    description: "Button to stop treating a URL source string as an image",
-  },
-  treatAsImageTitle: {
-    defaultMessage: "Preview and localize this URL as an image",
-    id: "vdOK0pRPUg",
-    description: "Tooltip for the treat-as-image toggle in CAT",
-  },
-  treatAsVideo: {
-    defaultMessage: "Treat as video",
-    id: "yxHGupHq+k",
-    description: "Button to treat a URL source string as a localizable video",
-  },
-  treatAsVideoTitle: {
-    defaultMessage: "Preview and localize this URL as a video",
-    id: "z0uvvDTD9z",
-    description: "Tooltip for the treat-as-video toggle in CAT",
-  },
-  regenerateImage: {
-    defaultMessage: "Regenerate image",
-    id: "zA2ZC7UBbt",
-    description: "Button to regenerate a localized image with the agent",
-  },
-  uploadImage: {
-    defaultMessage: "Upload image",
-    id: "SUoQN+pj+e",
-    description: "Button to upload a replacement localized image",
-  },
-  imageSourceAlt: {
-    defaultMessage: "Source image",
-    id: "cHvtlHrefQ",
-    description: "Alt text for the CAT source image preview",
-  },
-  imageTargetAlt: {
-    defaultMessage: "Target image",
-    id: "dv6HEp4mGP",
-    description: "Alt text for the CAT target image preview",
-  },
-  imageSourceEmpty: {
-    defaultMessage: "Source image unavailable",
-    id: "gInelMBn+I",
-    description: "Empty state when the CAT source image cannot be shown",
-  },
-  imageTargetEmpty: {
-    defaultMessage: "No localized image yet",
-    id: "V04dsqCSZQ",
-    description: "Empty state when the CAT target image has not been created",
-  },
-  regenerateVideo: {
-    defaultMessage: "Regenerate video",
-    id: "PgliwXORHi",
-    description: "Button to regenerate a localized video with the agent",
-  },
-  uploadVideo: {
-    defaultMessage: "Upload video",
-    id: "fCirHpiRXz",
-    description: "Button to upload a replacement localized video",
-  },
-  videoSourceEmpty: {
-    defaultMessage: "Source video unavailable",
-    id: "k6wO1BhuBw",
-    description: "Empty state when the CAT source video cannot be shown",
-  },
-  videoTargetEmpty: {
-    defaultMessage: "No localized video yet",
-    id: "24tcVtmHO9",
-    description: "Empty state when the CAT target video has not been created",
-  },
-  segmentPosition: {
-    defaultMessage: "{position} / {total}",
-    id: "uadZLjPGYZ",
-    description: "Current segment index and total count in the CAT editor header",
-  },
-  targetHeading: {
-    defaultMessage: "Target ({locale})",
-    id: "1PcszZ/Z93",
-    description: "Section heading for the target translation with locale code",
-  },
-  approve: {
-    defaultMessage: "Approve",
-    id: "0+GXVlndL6",
-    description: "Primary action to approve the current CAT translation",
-  },
-  saveAsDraft: {
-    defaultMessage: "Save draft",
-    id: "/entAaFkYZ",
-    description: "Secondary action to save the current translation without approving it",
-  },
-  findContextTitle: {
-    defaultMessage: "Look up where this string appears in the connected repository",
-    id: "BnZ3uPwDP7",
-    description: "Tooltip for the find repository context button when available",
-  },
-  findContextUnavailableTitle: {
-    defaultMessage: "Repository context lookup is not available",
-    id: "jSRe68HWab",
-    description: "Tooltip for the find repository context button when unavailable",
-  },
-  findContextNoRepositoryTitle: {
-    defaultMessage:
-      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
-    id: "8tHdSQcZWB",
-    description:
-      "Tooltip for the disabled find repository context button when the project has no connected repository",
-  },
-  findingContext: {
-    defaultMessage: "Finding context…",
-    id: "rjJJmHDMJh",
-    description: "Loading label while repository context is being looked up",
-  },
-  findContext: {
-    defaultMessage: "Find context",
-    id: "/MBsvL6JVH",
-    description: "Button to look up repository context for the current string",
-  },
-  addToIssueSheet: {
-    defaultMessage: "Manage queries",
-    id: "8RLL1pvpVI",
-    description: "Button to open Queries for the current CAT segment",
-  },
-  refreshContextTitle: {
-    defaultMessage: "Re-run repository context lookup for this string",
-    id: "746kT0UVrs",
-    description: "Tooltip for refreshing repository context for the current string",
-  },
   previous: {
     defaultMessage: "Previous",
     id: "tTTsndxkMz",
@@ -763,86 +217,10 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "4R0gB8zCuT",
     description: "Desktop navigation button to the next segment",
   },
-  aiRecommendation: {
-    defaultMessage: "AI recommendation",
-    id: "nkxYJYYDTw",
-    description: "Heading for the AI translation recommendation panel",
-  },
-  use: {
-    defaultMessage: "Use",
-    id: "fp+BAxQben",
-    description: "Button to apply the AI recommendation to the target translation",
-  },
-  regenerate: {
-    defaultMessage: "Regenerate",
-    id: "oghE756t99",
-    description: "Button to regenerate an existing AI translation recommendation",
-  },
-  getRecommendation: {
-    defaultMessage: "Get recommendation",
-    id: "MN2GW5Szxo",
-    description: "Button to request an AI translation recommendation",
-  },
-  generateAiSuggestion: {
-    defaultMessage: "Generate AI suggestion",
-    id: "uvpc5HKX9c",
-    description: "Compact action to request an AI translation suggestion in side-by-side review",
-  },
-  useAiSuggestion: {
-    defaultMessage: "Use AI suggestion",
-    id: "CGYIg0J4PD",
-    description:
-      "Menu item on a content editor string that puts the generated AI suggestion into the translation",
-  },
-  generatingAiSuggestion: {
-    defaultMessage: "Generating…",
-    id: "8DoP8wQIRZ",
-    description: "Loading label while an AI translation suggestion is generated",
-  },
-  draftAction: {
-    defaultMessage: "Save draft",
-    id: "4FiXJbyF1T",
-    description: "Secondary action to save the current translation as a draft",
-  },
   queryAction: {
     defaultMessage: "Manage queries",
     id: "Pn9lHJsKF0",
     description: "Secondary action to manage queries for the current CAT segment",
-  },
-  aiReasoning: {
-    defaultMessage: "<b>Reasoning:</b> {reasoning}",
-    id: "TE3bLZyBSZ",
-    description: "AI recommendation reasoning with bold label prefix; b wraps the label",
-  },
-  aiSuggestionEmpty: {
-    defaultMessage: "Generate a translation suggestion for this string.",
-    id: "8yJ9TkhoZy",
-    description: "Empty state when no AI recommendation has been generated yet",
-  },
-  formatQaChecks: {
-    defaultMessage: "Format & QA checks",
-    id: "ubk8Jr6n+B",
-    description: "Section heading for format and quality assurance checks",
-  },
-  comments: {
-    defaultMessage: "Comments",
-    id: "3bgw2z94hj",
-    description: "Section heading for reviewer comments on the current segment",
-  },
-  noComments: {
-    defaultMessage: "No comments yet. Add a note for reviewers or translators.",
-    id: "EQ94/v/KcI",
-    description: "Empty state for the segment comments section",
-  },
-  commentPlaceholder: {
-    defaultMessage: "Add a comment...",
-    id: "9bSARO1BLR",
-    description: "Placeholder for the segment comment input",
-  },
-  addComment: {
-    defaultMessage: "Add comment",
-    id: "Iv9Zw2Kz/I",
-    description: "Button to submit a new segment comment",
   },
   commentAuthorReviewer: {
     defaultMessage: "Reviewer",
@@ -854,11 +232,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "LOKE6DdX5z",
     description: "Timestamp label for a comment added moments ago",
   },
-  commentIssueLabel: {
-    defaultMessage: "Issue",
-    id: "rfurrkqR11",
-    description: "Badge label for an unresolved TMS issue on a segment",
-  },
   commentPostFailed: {
     defaultMessage: "Couldn't post the comment. Try again.",
     id: "w7AwnxQzCY",
@@ -868,56 +241,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Couldn't resolve the issue. Try again.",
     id: "9cgm8s1Wvy",
     description: "Error message when resolving a Crowdin issue comment fails",
-  },
-  postingComment: {
-    defaultMessage: "Posting…",
-    id: "j+ggKPYEzH",
-    description: "Button label while a segment comment is being posted to the TMS",
-  },
-  commentTypeComment: {
-    defaultMessage: "Comment",
-    id: "yn7Eufu4t+",
-    description: "Toggle option to post a plain comment to Crowdin",
-  },
-  commentTypeIssue: {
-    defaultMessage: "Issue",
-    id: "qHwoyBJJm0",
-    description: "Toggle option to raise a Crowdin issue on the current segment",
-  },
-  addIssue: {
-    defaultMessage: "Raise issue",
-    id: "cIUvYdnnCL",
-    description: "Button to submit a new Crowdin issue on the current segment",
-  },
-  resolveIssue: {
-    defaultMessage: "Resolve",
-    id: "gOG3lApYkM",
-    description: "Button to mark a Crowdin issue comment as resolved",
-  },
-  resolvingIssue: {
-    defaultMessage: "Resolving…",
-    id: "E8rEmEqTpX",
-    description: "Button label while a Crowdin issue is being resolved",
-  },
-  issueTypeLabel: {
-    defaultMessage: "Issue type",
-    id: "t/OSX7F5nd",
-    description: "Label for the Crowdin issue type selector",
-  },
-  unsavedChanges: {
-    defaultMessage: "Unsaved",
-    id: "RSN+J7hbqE",
-    description: "Badge shown when the current segment has unsaved target edits",
-  },
-  copySource: {
-    defaultMessage: "Copy source",
-    id: "JERGbk68rN",
-    description: "Button to copy the source string into the target translation field",
-  },
-  clearTarget: {
-    defaultMessage: "Clear target",
-    id: "5/hlw6iDag",
-    description: "Button to clear the target translation field",
   },
   shareSegment: {
     defaultMessage: "Copy link",
@@ -938,121 +261,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Copy link to this segment",
     id: "CqDUHu+YvU",
     description: "Accessible label for the CAT segment share link button",
-  },
-});
-
-export const contentEditorLottieContextPanelMessages = defineMessages({
-  title: {
-    defaultMessage: "Animation preview",
-    id: "RxnCQxP9ZO",
-    description: "Section heading for Lottie animation preview in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage:
-      "Live preview of the source file with your current translations applied to text layers.",
-    id: "R3s4z9CFzm",
-    description: "Supporting copy for Lottie animation preview in the CAT intelligence panel",
-  },
-  sourcePreview: {
-    defaultMessage: "Source ({locale})",
-    id: "TEuqfRTlCy",
-    description: "Label for the source-locale Lottie preview",
-  },
-  targetPreview: {
-    defaultMessage: "Draft ({locale})",
-    id: "YcN/e0CkeC",
-    description: "Label for the target-locale Lottie preview with draft translations",
-  },
-  previewUnavailable: {
-    defaultMessage: "Couldn't load the preview.",
-    id: "LrdvDkin4+",
-    description: "Empty state when the Lottie animation preview fails to load",
-  },
-});
-
-export const contentEditorVisualContextPanelMessages = defineMessages({
-  editTags: {
-    defaultMessage: "Edit tags",
-    id: "r42OQTPe4I",
-    description:
-      "Link on a screenshot in the Content Editor that opens it in edit mode on the project Screenshots page, shown to people who may upload screenshots",
-  },
-  addScreenshot: {
-    defaultMessage: "Add screenshot",
-    id: "q4ulAi2t5t",
-    description:
-      "One-line button in the Content Editor Details tab, shown when a string has no screenshot, that opens a file picker or takes a dropped image",
-  },
-  emptyShort: {
-    defaultMessage: "No screenshot",
-    id: "5CYdTODMW5",
-    description:
-      "One-line note in the Content Editor Details tab when a string has no screenshot and the viewer cannot add one",
-  },
-  title: {
-    defaultMessage: "Visual Context",
-    id: "yg5wvpMvk6",
-    description: "Section heading for screenshot context in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage: "Screenshots that show where this string appears.",
-    id: "oHvAH+qWap",
-    description: "Supporting copy for screenshot context in the CAT intelligence panel",
-  },
-  empty: {
-    defaultMessage: "No screenshots are attached to this string.",
-    id: "YSEvWFKZ+S",
-    description: "Empty state when a string has no screenshot context",
-  },
-  screenshotAltFallback: {
-    defaultMessage: "Screenshot context for this string",
-    id: "2/f6DOJ16h",
-    description: "Accessible fallback label for a screenshot preview image",
-  },
-  openInFigma: {
-    defaultMessage: "Open in Figma",
-    id: "KNtGEEzfY/",
-    description: "Link from a visual context screenshot to the Figma frame it was synced from",
-  },
-  upload: {
-    defaultMessage: "Upload screenshot",
-    id: "kWMaY8JWYA",
-    description: "Button label for uploading a visual context screenshot",
-  },
-  uploading: {
-    defaultMessage: "Uploading screenshot…",
-    id: "7pcrbzwv6o",
-    description: "Status shown while a visual context screenshot is uploading",
-  },
-  uploadFailed: {
-    defaultMessage: "Couldn't upload the screenshot.",
-    id: "xPGrnuHp0d",
-    description: "Error when a visual context screenshot upload fails",
-  },
-  invalidFile: {
-    defaultMessage: "Screenshots must be PNG, JPEG, or WebP.",
-    id: "HmiZVn+TeY",
-    description: "Error when an unsupported visual context screenshot type is selected",
-  },
-  fileTooLarge: {
-    defaultMessage: "Screenshots must be 10 MB or smaller.",
-    id: "QRPmcpjd59",
-    description: "Error when a visual context screenshot exceeds the upload size limit",
-  },
-  dropIdle: {
-    defaultMessage: "Drag a screenshot here",
-    id: "3OmQiHHUCs",
-    description: "Idle label for the visual context screenshot dropzone",
-  },
-  dropOver: {
-    defaultMessage: "Drop to upload",
-    id: "9ho74TKeF3",
-    description: "Hover label when a screenshot is held over the visual context dropzone",
-  },
-  dropHint: {
-    defaultMessage: "PNG, JPEG, or WebP · up to 10 MB",
-    id: "JgOQxBC9to",
-    description: "Accepted types and size limit under the visual context dropzone",
   },
 });
 
@@ -1100,76 +308,11 @@ export const contentEditorPanelErrorBoundaryMessages = defineMessages({
   },
 });
 
-export const contentEditorWorkspaceViewModeMessages = defineMessages({
-  multilingualView: {
-    defaultMessage: "Multilingual",
-    id: "vB15JCGjFn",
-    description: "CAT view with a column for each language",
-  },
-  viewModeAria: {
-    defaultMessage: "Content Editor view mode",
-    id: "TEw3QR5zHs",
-    description: "Accessible label for the Content Editor view mode switcher",
-  },
-  sideBySideView: {
-    defaultMessage: "Side by side",
-    id: "EkIRMNMq59",
-    description: "CAT workspace view mode with source and translation columns",
-  },
-  fileView: {
-    defaultMessage: "File view",
-    id: "aHtGik8gUy",
-    description: "CAT workspace view mode that previews source and translated files side by side",
-  },
-});
-
 export const contentEditorSideBySidePanelMessages = defineMessages({
-  noTranslation: {
-    defaultMessage: "No translation yet",
-    id: "2JTdlEzKQS",
-    description: "Placeholder shown in a locked side-by-side row that has no translation",
-  },
-  segmentNumberColumn: {
-    defaultMessage: "Segment number",
-    id: "LuhXF4FQ5O",
-    description:
-      "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
-  },
-  statusColumn: {
-    defaultMessage: "Status",
-    id: "02MXJJxV6e",
-    description: "Column heading for segment status in side-by-side CAT view",
-  },
-  matchColumn: {
-    defaultMessage: "Match",
-    id: "mNyCPVMVmd",
-    description:
-      "Column heading for each string's best translation memory match percentage in side-by-side CAT view",
-  },
   keyColumn: {
     defaultMessage: "Key & context",
     id: "o2DtmdIldt",
     description: "Column heading for string keys and file paths in side-by-side CAT view",
-  },
-  sourceColumn: {
-    defaultMessage: "Source",
-    id: "fD0M5CBs5I",
-    description: "Column heading for source strings in side-by-side CAT view",
-  },
-  stringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "mV5y3xzAdJ",
-    description: "Number of strings in the current file, shown next to the file name",
-  },
-  previousString: {
-    defaultMessage: "Previous string",
-    id: "kXSIqlVgAT",
-    description: "Pager button that focuses the previous string in side-by-side CAT view",
-  },
-  nextString: {
-    defaultMessage: "Next string",
-    id: "c7wP+cCtlF",
-    description: "Pager button that focuses the next string in side-by-side CAT view",
   },
   keyField: {
     defaultMessage: "Key",
@@ -1224,59 +367,9 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "qN0wGv1fCg",
     description: "Empty state for the QA checks tab in the CAT details panel",
   },
-  translationColumn: {
-    defaultMessage: "Translation",
-    id: "uuXWiAkNhO",
-    description: "Column heading for translations in side-by-side CAT view",
-  },
   intelligencePanelTitle: {
     defaultMessage: "Translation intelligence",
     id: "8Tp9Y/Dgx2",
     description: "Heading for the bottom intelligence panel in side-by-side CAT view",
-  },
-  segmentPosition: {
-    defaultMessage: "{position} / {total}",
-    id: "gLK1qAKU2c",
-    description: "Current segment position in side-by-side CAT view footer",
-  },
-  clickToLocalizeImage: {
-    defaultMessage: "Click to localize image",
-    id: "Ga0sjgCRoD",
-    description: "Placeholder when a side-by-side image row has no localized image yet",
-  },
-  clickToLocalizeVideo: {
-    defaultMessage: "Click to localize video",
-    id: "mz+/0gx1Ho",
-    description: "Placeholder when a side-by-side video row has no localized video yet",
-  },
-  formatCheckFail: {
-    defaultMessage: "Format & QA failed: {count, plural, one {# issue} other {# issues}}",
-    id: "UuLGfkwp2R",
-    description: "Accessible label for side-by-side format check failure icon",
-  },
-  formatCheckWarn: {
-    defaultMessage: "Format & QA warning: {count, plural, one {# issue} other {# issues}}",
-    id: "cdDl4Pymz/",
-    description: "Accessible label for side-by-side format check warning icon",
-  },
-  formatCheckLoading: {
-    defaultMessage: "Checking format & QA",
-    id: "StSqQpNlpj",
-    description: "Accessible label while side-by-side format checks are loading",
-  },
-  qaStatusClear: {
-    defaultMessage: "No QA issues",
-    id: "l5Sl5JTMnt",
-    description: "Accessible label when a side-by-side row has no QA issues",
-  },
-  qaIssueSuggested: {
-    defaultMessage: "Suggested: “{suggestion}”",
-    id: "opC1K5h0/W",
-    description: "Inline suggested replacement for the first QA issue",
-  },
-  qaIssueFix: {
-    defaultMessage: "Fix",
-    id: "uuh4ULLgCz",
-    description: "Button to apply the suggested QA replacement",
   },
 });

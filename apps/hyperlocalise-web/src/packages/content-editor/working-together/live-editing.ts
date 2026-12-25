@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
@@ -65,9 +65,21 @@ export interface ContentEditorLiveEditing {
   keepMine(notice: ContentEditorCellNotice): Promise<boolean>;
   /** Drops the person's text for the one someone else saved. */
   takeTheirs(notice: ContentEditorCellNotice): void;
+  /** Follows other languages live too, while they are on screen. */
+  showLocales(targetLocales: readonly string[]): void;
 }
 
 export const ContentEditorLiveEditingContext = createContext<ContentEditorLiveEditing | null>(null);
 
 /** Null where the editor isn't connected live. */
 export const useContentEditorLiveEditing = () => useContext(ContentEditorLiveEditingContext);
+
+/** Keeps these languages of the open list live while the component that shows them is mounted. */
+export function useContentEditorLiveLocales(targetLocales: readonly string[]) {
+  const liveEditing = useContentEditorLiveEditing();
+  const key = targetLocales.join("\0");
+  useEffect(() => {
+    liveEditing?.showLocales(key ? key.split("\0") : []);
+  }, [liveEditing, key]);
+  useEffect(() => () => liveEditing?.showLocales([]), [liveEditing]);
+}

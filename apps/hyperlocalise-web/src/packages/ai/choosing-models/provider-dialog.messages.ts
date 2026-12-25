@@ -76,11 +76,6 @@ export const providerDialogMessages = defineMessages({
     id: "Am23/r3cMB",
     description: "AI engine and job model selection · validate",
   },
-  validating: {
-    defaultMessage: "Validating…",
-    id: "usSTnl+/9q",
-    description: "AI engine and job model selection · validating",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "ejvMTCGYY7",
@@ -90,6 +85,21 @@ export const providerDialogMessages = defineMessages({
     defaultMessage: "Replace key",
     id: "xurAbR8jI0",
     description: "AI engine and job model selection · replace",
+  },
+  replaceTitle: {
+    defaultMessage: "Replace {provider} key",
+    id: "Pogn1x4ZEx",
+    description: "Title of the dialog that takes a new API key for a connected provider",
+  },
+  connected: {
+    defaultMessage: "Connected",
+    id: "rx7VS/D6FI",
+    description: "Says that a provider in the list already has an API key",
+  },
+  keyRequired: {
+    defaultMessage: "Enter an API key.",
+    id: "a3KeyqsmTS",
+    description: "Error under the API key field of a provider when it is empty",
   },
   remove: {
     defaultMessage: "Disconnect",

@@ -19,16 +19,8 @@ import {
   inferSupportedVideoTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 
+import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
 import type { ContentEditorContentKind } from "@/packages/strings/describing-strings/string-types";
-
-export type ContentEditorFileViewFamily =
-  | "image"
-  | "video"
-  | "text"
-  | "office"
-  | "document"
-  | "office-segments"
-  | "pdf-segments";
 
 export type ContentEditorFileViewCapabilities = {
   family: ContentEditorFileViewFamily;

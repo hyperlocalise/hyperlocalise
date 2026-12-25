@@ -25,8 +25,8 @@ import { guidelineViewMessages } from "@/packages/guidelines/editing-guidelines/
 import { guidelineListMessages as listMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
 import { guidelineTextDialogMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
 import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { featureTeaserMessages } from "@/components/feature-teaser/feature-teaser-registry";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";

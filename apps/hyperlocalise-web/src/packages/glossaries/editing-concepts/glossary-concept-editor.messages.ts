@@ -35,6 +35,21 @@ export const glossaryConceptEditorMessages = defineMessages({
     id: "inRpXeF/YP",
     description: "Button to add a new glossary term",
   },
+  searchTermLanguage: {
+    defaultMessage: "Search languages…",
+    id: "hxwhfTpK2W",
+    description: "Name and placeholder of the search in the list of languages for a new term",
+  },
+  noTermLanguage: {
+    defaultMessage: "No language of this glossary matches.",
+    id: "SbJg33e5k2",
+    description: "Shown when the search in the list of languages for a new term finds nothing",
+  },
+  cancelTermLanguage: {
+    defaultMessage: "Cancel",
+    id: "cTa4cuCthf",
+    description: "Button that closes the list of languages for a new term",
+  },
   chooseTermLanguage: {
     defaultMessage: "Choose a language",
     id: "ihy++kxglc",

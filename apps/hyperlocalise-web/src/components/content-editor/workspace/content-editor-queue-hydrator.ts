@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import { findSegmentIdByKeyOrIdInQueue } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { findSegmentIdByKeyOrIdInQueue } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,

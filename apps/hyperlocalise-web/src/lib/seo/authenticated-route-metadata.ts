@@ -82,6 +82,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectReports",
   "projectSettings",
   "projectStrings",
+  "projectSync",
   "projects",
   "qa",
   "reports",
@@ -764,6 +765,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Create, sync, and merge version branches in this project.",
       id: "sT9wBranch3",
       description: "Document description for the native project version branches page",
+    },
+  },
+  projectSync: {
+    title: {
+      defaultMessage: "Sync",
+      id: "1SkFia4H67",
+      description: "Document title for the project Sync page",
+    },
+    description: {
+      defaultMessage: "See what feeds this project, and where translations go back.",
+      id: "arEGseRPhC",
+      description: "Document description for the project Sync page",
     },
   },
   projectScreenshots: {

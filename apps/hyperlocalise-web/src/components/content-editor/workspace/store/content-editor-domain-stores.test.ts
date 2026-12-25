@@ -14,7 +14,7 @@ import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
-import { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./content-editor-segment-store";
@@ -23,7 +23,7 @@ import { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-
 import {
   CAT_FILES_PANEL_COLLAPSED_STORAGE_KEY,
   CAT_SHORTCUT_HINTS_HIDDEN_STORAGE_KEY,
-} from "../content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 
 const queueSegments = [
   { id: "seg-01", index: 1, key: "first", sourceText: "First" },

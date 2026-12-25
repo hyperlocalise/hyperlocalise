@@ -18,13 +18,6 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { createDistributionDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/create-distribution-dialog.messages";
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-settings-dialog.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
-
 import {
   getE2ePage,
   loginAsAdmin,
@@ -49,8 +42,15 @@ import {
   seedDestination,
   SOURCE_PATH,
 } from "../helpers/releases-fixture";
-import { toggleProperties } from "../helpers/property-menu";
+import { chooseProperty, toggleProperties } from "../helpers/property-menu";
 import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { createDistributionDialogMessages as createMessages } from "@/packages/releases/setting-up-distributions/create-distribution-dialog.messages";
+import { distributionFieldsMessages } from "@/packages/releases/setting-up-distributions/distribution-fields.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 120_000;
 
@@ -73,19 +73,23 @@ describe("Releases: publishing", () => {
       await openReleases(page, project);
       const create = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.addButton) }),
-        uiText(tabMessages.dialogTitle),
+        page.getByRole("button", { name: uiText(distributionsMessages.addButton) }),
+        uiText(createMessages.dialogTitle),
       );
-      await create.getByRole("textbox", { name: uiText(tabMessages.nameLabel) }).fill("Mobile app");
-      await toggleProperties(create, uiText(tabMessages.filesLabel), [SOURCE_PATH]);
-      await toggleProperties(create, uiText(tabMessages.localesLabel), ["fr-FR"]);
+      await create
+        .getByRole("textbox", { name: uiText(distributionFieldsMessages.nameLabel) })
+        .fill("Mobile app");
+      await toggleProperties(create, uiText(distributionsMessages.filesLabel), [SOURCE_PATH]);
+      await toggleProperties(create, uiText(distributionsMessages.localesLabel), ["fr-FR"]);
       await create.getByRole("button", { name: uiText(createMessages.create) }).click();
       await create.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
       await page.getByText(uiText(detailMessages.unreleasedTitle)).waitFor();
 
       const first = await openReview(page, "Mobile app", { isFirst: true });
       await first.getByText(uiText(reviewMessages.firstRelease)).waitFor();
-      await first.getByText(uiText(reviewMessages.summaryAdded, { count: 2 })).waitFor();
+      await first
+        .getByRole("button", { name: `${uiText(reviewMessages.filterAdded)} 2` })
+        .waitFor();
       await first
         .getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) })
         .click();
@@ -114,10 +118,9 @@ describe("Releases: publishing", () => {
       await changeTranslation(project, "farewell", { status: "needs_review" });
       const second = await openReview(page, "Mobile app");
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();
-      await second.getByText(uiText(reviewMessages.summaryRemoved, { count: 1 })).waitFor();
-      await second.getByText(uiText(reviewMessages.summaryLostApproval, { count: 1 })).waitFor();
+      await second.getByText(uiText(reviewMessages.lostApprovalWarning, { count: 1 })).waitFor();
       await second
-        .getByRole("button", { name: uiText(reviewMessages.filterRemoved), exact: true })
+        .getByRole("button", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
         .click();
       const removed = second.getByRole("listitem").filter({ hasText: "farewell" });
       await removed.getByText("Au revoir").waitFor();
@@ -232,11 +235,11 @@ describe("Releases: publishing", () => {
       const settings = await openDialog(
         page,
         page.getByRole("button", {
-          name: uiText(settingsMessages.openSettingsLabel, { name: "Edited" }),
+          name: uiText(distributionsMessages.openSettingsLabel, { name: "Edited" }),
         }),
         uiText(settingsMessages.title),
       );
-      await toggleProperties(settings, uiText(tabMessages.localesLabel), ["de-DE"]);
+      await toggleProperties(settings, uiText(distributionsMessages.localesLabel), ["de-DE"]);
       await settings
         .getByText(uiText(settingsMessages.removedLocales, { locales: languageNameText("de-DE") }))
         .waitFor();
@@ -245,7 +248,7 @@ describe("Releases: publishing", () => {
       await page
         .getByRole("row")
         .filter({ hasText: "Edited" })
-        .getByText(uiText(settingsMessages.unreleasedBadge))
+        .getByText(uiText(distributionsMessages.unreleasedBadge))
         .waitFor();
 
       expect(await readPublicJson(manifestUrl)).toEqual(before);
@@ -282,7 +285,7 @@ describe("Releases: moving a distribution", () => {
         page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
         uiText(changeMessages.moveTitle, { name: "Stays" }),
       );
-      await move.getByRole("radio", { name: "Private bucket" }).click();
+      await chooseProperty(move, uiText(changeMessages.moveTo), "Private bucket");
       await move.getByRole("button", { name: uiText(changeMessages.moveConfirm) }).click();
       const failure = errorAlerts(page).filter({ hasText: uiText(changeMessages.failedTitle) });
       await failure.waitFor({ timeout: RELEASE_TIMEOUT_MS });
@@ -314,19 +317,22 @@ describe("Releases: moving a distribution", () => {
         page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
         uiText(changeMessages.moveTitle, { name: "Moves" }),
       );
-      await move.getByRole("radio", { name: uiText(tabMessages.hostedCdn) }).click();
+      await chooseProperty(
+        move,
+        uiText(changeMessages.moveTo),
+        uiText(distributionsMessages.hostedCdn),
+      );
       await move.getByRole("button", { name: uiText(changeMessages.moveConfirm) }).click();
-      await move
-        .getByText(uiText(changeMessages.movedTitle))
-        .waitFor({ timeout: RELEASE_TIMEOUT_MS });
-      const urls = await move.getByText(/\/manifest\.json$/).allTextContents();
+      const moved = page.getByRole("dialog", { name: uiText(changeMessages.movedTitle) });
+      await moved.waitFor({ timeout: RELEASE_TIMEOUT_MS });
+      const urls = await moved.getByText(/\/manifest\.json$/).allTextContents();
       const newUrl = urls.find((url) => url !== oldUrl)!;
       expect(urls).toContain(oldUrl);
-      await move
+      await moved
         .getByRole("button", { name: uiText(changeMessages.close), exact: true })
         .last()
         .click();
-      await move.waitFor({ state: "hidden" });
+      await moved.waitFor({ state: "hidden" });
 
       const live = { greeting: "Bonjour", farewell: "Au revoir" };
       expect(await readLiveStrings(newUrl)).toEqual(live);

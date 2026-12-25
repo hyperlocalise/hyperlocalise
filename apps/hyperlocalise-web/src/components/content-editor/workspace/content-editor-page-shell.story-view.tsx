@@ -28,7 +28,7 @@ import {
 import {
   ContentEditorKeyDetailsEditingContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 import {
   ContentEditorTmSearchContext,
@@ -39,6 +39,7 @@ import {
   contentEditorSegmentsFixture,
 } from "@/components/content-editor/shared/content-editor.fixture";
 
+import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
 
@@ -58,6 +59,7 @@ type ContentEditorPageShellStoryViewProps = {
   headerTrailing?: ReactNode;
   /** Opens the files as part of a project, for panels that read the project (Activity). */
   inProject?: boolean;
+  onSetFileHidden?: ContentEditorPageActions["onSetFileHidden"];
 } & Omit<ComponentProps<typeof ContentEditorWorkspaceContainer>, "initialState">;
 
 export function ContentEditorPageShellStoryView({
@@ -69,6 +71,7 @@ export function ContentEditorPageShellStoryView({
   className,
   simulateLoad = false,
   inProject = false,
+  onSetFileHidden,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
   const [selectedSourcePath, setSelectedSourcePath] = useState(initialSelectedSourcePath);
@@ -138,6 +141,7 @@ export function ContentEditorPageShellStoryView({
       actions={{
         onSelectFile: setSelectedSourcePath,
         onLocaleChange: setTargetLocale,
+        onSetFileHidden,
       }}
       headerTrailing={headerTrailing}
       className="mx-0 my-0 h-svh sm:mx-0 lg:mx-0"

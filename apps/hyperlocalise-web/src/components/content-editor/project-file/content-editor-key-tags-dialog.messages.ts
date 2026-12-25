@@ -61,9 +61,4 @@ export const contentEditorKeyTagsDialogMessages = defineMessages({
     id: "VO24g3+0FZ",
     description: "Saves the tag changes on the ticked strings",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Y4dn5J3q9d",
-    description: "Closes the bulk tag dialog without saving",
-  },
 });

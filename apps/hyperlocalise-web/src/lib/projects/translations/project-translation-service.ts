@@ -13,11 +13,11 @@
 import { and, count, eq, inArray, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
+import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-  ProjectSourceStringEntry,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   changedSinceSyncSql,

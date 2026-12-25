@@ -3,6 +3,8 @@
 Where each job stands: a list by day, a board by status, the reader's own jobs, and how a job's status
 and urgency look.
 
+- `jobs-section.tsx`: `JobsSection`, the jobs of one source as a list or a board, or why there are none. `JobsLoadError` says that they didn't load
+- `jobs-view-switch.tsx`: `JobsViewSwitch`, the switch between the list and the board
 - `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`

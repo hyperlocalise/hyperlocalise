@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 
+import { isValidLabelId, labelIdSchema } from "@/lib/projects/content-editor/label-id";
 import {
   isTranslationOrigin,
   translationOrigins,
@@ -128,18 +129,6 @@ const isoDateOrPeriodSchema = z
   .optional();
 
 export const contentEditorAdvancedQueueFilterLabelLimit = 50;
-
-const labelIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9_-]+$/);
-
-/** A label id, which on native projects is a key tag: the rule internal/keymeta enforces. */
-export function isValidLabelId(value: string) {
-  return labelIdSchema.safeParse(value).success && value.trim() === value;
-}
 
 function capLabelIds(ids: readonly string[]) {
   return [...new Set(ids)].slice(0, contentEditorAdvancedQueueFilterLabelLimit);

@@ -19,7 +19,7 @@ import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { branchFilterMessages } from "@/packages/projects/managing-branches/branch-filter.messages";
@@ -269,7 +269,7 @@ export async function openTranslateDialog(
   await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.translateWithAgent);
   const dialog = page.getByRole("dialog", {
-    name: uiText(createTranslationJobDialogMessages.title),
+    name: uiText(translateFileDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible", timeout: 30_000 });
   return dialog;
@@ -277,9 +277,7 @@ export async function openTranslateDialog(
 
 /** Starts the job of an open translate dialog. Returns before the job, which runs in the background. */
 export async function submitTranslateDialog(dialog: Locator) {
-  await dialog
-    .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
-    .click();
+  await dialog.getByRole("button", { name: uiText(translateFileDialogMessages.submit) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 

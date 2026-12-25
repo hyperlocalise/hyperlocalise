@@ -17,8 +17,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ContentEditorRowMenuProvider,
   type ContentEditorRowMenuSelectionActions,
-} from "@/components/content-editor/side-by-side/content-editor-row-context-menu";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
@@ -26,8 +26,8 @@ import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileContentEditorQueueFile } from "@/api/routes/project/project.schema";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { ContentEditorFindReplaceHandlers } from "@/components/content-editor/queue/content-editor-find-replace";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import type {
@@ -38,7 +38,7 @@ import type {
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -66,7 +66,7 @@ import {
   useContentEditorWorkspaceRuntime,
   type UseCatWorkspaceRuntimeInput,
 } from "./use-content-editor-workspace-runtime";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 export interface ContentEditorWorkspaceContainerProps {

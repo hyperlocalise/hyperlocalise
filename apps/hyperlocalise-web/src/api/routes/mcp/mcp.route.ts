@@ -119,10 +119,10 @@ import {
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
 import {
-  projectFileCatQueueSortSchema,
   projectFileCatTranslationBodySchema,
   type ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { projectFileCatQueueSortSchema } from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   filterProjectFiles,
   listProjectFilesForProject,

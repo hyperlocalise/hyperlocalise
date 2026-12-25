@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,489 +10,99 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowsLeftRightIcon,
-  CaretRightIcon,
-  FlaskIcon,
-  GearIcon,
-  KeyIcon,
-  PlusIcon,
-  ProhibitIcon,
-  WarningIcon,
-  type Icon,
-} from "@phosphor-icons/react";
-import { ReleasesIcon } from "@/components/ui/app-icons";
-import { IconTile } from "@/components/ui/icon-tile";
-import { useState, type ReactNode } from "react";
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
-import {
-  ViewToolbar,
-  ViewToolbarActiveFilters,
-  ViewToolbarControls,
-  ViewToolbarFilterMenu,
-  type ViewToolbarActiveFilter,
-} from "@/components/ui/view-toolbar";
-import type { OtaDistributionEventKind, OtaDistributionField } from "@/lib/database/schema/ota";
-import type { OtaActivityEntry } from "@/lib/ota/release-history";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { calendarDay, displayTimeZone } from "@/lib/time-zone/calendar-day";
-
-import { DateRangeFilter, formatDateRange } from "./date-range-filter";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import {
-  isReleasesAccessDenied,
-  useOtaDistributionsQuery,
-  type DistributionsScope,
-} from "./distributions-api";
-import { releaseDistributionsTabMessages as tabMessages } from "./release-distributions-tab.messages";
-import { useReleaseActivityQuery, type ReleaseActivityFilters } from "./release-history-api";
-import { releaseHistoryMessages as messages } from "./release-history.messages";
-import { personName, ReleasePerson } from "./release-person";
-import { releasesOverviewMessages as overviewMessages } from "./releases-overview.messages";
+  EMPTY_ACTIVITY_FILTERS,
+  type ReleaseActivityEntry,
+  type ReleaseActivityFilters,
+} from "@/packages/releases/tracking-activity/release-activity";
+import { ReleaseActivity } from "@/packages/releases/tracking-activity/release-activity-feed";
+
+import { useOtaDistributionsQuery, type DistributionsScope } from "./distributions-api";
+import { useReleaseActivityQuery } from "./release-history-api";
+import { ReleasesLoadState } from "./releases-load-state";
 import {
   ACTIVITY_DISTRIBUTION_SEARCH_PARAM,
   distributionLocationSearch,
-  EMPTY_DATE_RANGE,
-  groupByDay,
 } from "./releases-overview-model";
-import {
-  ReleasesAccessDenied,
-  ReleasesFirstUse,
-  ReleasesLoadError,
-  ReleasesLoadingRows,
-  ReleasesNoMatches,
-} from "./releases-states";
 
-const EMPTY_FILTERS: ReleaseActivityFilters = {
-  category: "all",
-  distributionId: null,
-  actorId: null,
-  dates: EMPTY_DATE_RANGE,
-};
-
-const CATEGORY_MESSAGES = {
-  all: messages.categoryAll,
-  publishing: messages.categoryPublishing,
-  distributions: messages.categoryDistributions,
-  experiments: messages.categoryExperiments,
-} as const satisfies Record<ReleaseActivityFilters["category"], MessageDescriptor>;
-
-const DISTRIBUTION_EVENTS = {
-  created: { message: overviewMessages.activityCreated, icon: PlusIcon },
-  updated: { message: messages.activityUpdated, icon: GearIcon },
-  moved: { message: overviewMessages.activityMoved, icon: ArrowsLeftRightIcon },
-  rotated: { message: overviewMessages.activityRotated, icon: KeyIcon },
-  revoked: { message: overviewMessages.activityRevoked, icon: ProhibitIcon },
-} as const satisfies Record<OtaDistributionEventKind, { message: MessageDescriptor; icon: Icon }>;
-
-const FIELD_MESSAGES = {
-  name: messages.fieldName,
-  format: messages.fieldFormat,
-  files: messages.fieldFiles,
-  locales: messages.fieldLocales,
-  destination: messages.fieldDestination,
-  availability: messages.fieldAvailability,
-  displayNames: messages.fieldDisplayNames,
-  languageMapping: messages.fieldLanguageMapping,
-} as const satisfies Record<OtaDistributionField, MessageDescriptor>;
-
-const EXPERIMENT_PART_MESSAGES: Partial<Record<string, MessageDescriptor>> = {
-  packs: messages.partPacks,
-  variants: messages.partVariants,
-  traffic: messages.partTraffic,
-  flags: messages.partFlags,
-};
-
-const EXPERIMENT_STATUS_MESSAGES: Partial<Record<string, MessageDescriptor>> = {
-  active: messages.experimentActivated,
-  archived: messages.experimentArchived,
-  draft: messages.experimentDrafted,
-};
-
-type FilterField = "distributionId" | "actorId" | "dates";
+function entryHref(
+  { organizationSlug, projectId }: DistributionsScope,
+  entry: ReleaseActivityEntry,
+) {
+  const releasesPath = buildProjectPath(organizationSlug, projectId, "releases");
+  switch (entry.category) {
+    case "publishing":
+      return `${releasesPath}${distributionLocationSearch({
+        distributionId: entry.distribution.id,
+        view: "history",
+        releaseId: entry.release.id,
+      })}`;
+    case "distributions":
+      return `${releasesPath}${distributionLocationSearch({
+        distributionId: entry.distribution.id,
+        view: "overview",
+        releaseId: null,
+      })}`;
+    case "experiments":
+      return buildHyperlabPath(organizationSlug, `experiments/${entry.experiment.id}`);
+    default:
+      return assertNever(entry);
+  }
+}
 
 /** What happened to this project's releases, newest first, with links to each thing. */
 export function ReleasesActivityTab({ organizationSlug, projectId }: DistributionsScope) {
   const intl = useIntl();
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<ReleaseActivityFilters>(() => ({
-    ...EMPTY_FILTERS,
+    ...EMPTY_ACTIVITY_FILTERS,
     distributionId: searchParams.get(ACTIVITY_DISTRIBUTION_SEARCH_PARAM) || null,
   }));
   const scope = { organizationSlug, projectId };
   const query = useReleaseActivityQuery(scope, filters);
   // Only for the filter's choices: the feed works without them.
   const distributions = useOtaDistributionsQuery(organizationSlug, projectId).data?.distributions;
-  const timeZone = displayTimeZone(intl);
 
-  if (query.isPending) {
-    return <ReleasesLoadingRows />;
-  }
   // A failed older page keeps the entries already on screen.
-  if (query.isError && !query.isFetchNextPageError) {
-    return isReleasesAccessDenied(query.error) ? (
-      <ReleasesAccessDenied />
-    ) : (
-      <ReleasesLoadError onRetry={() => void query.refetch()} />
-    );
+  if (!query.data || (query.isError && !query.isFetchNextPageError)) {
+    return <ReleasesLoadState query={query} />;
   }
 
-  const pages = query.data?.pages ?? [];
-  const entries = pages.flatMap((page) => page.activity);
-  const people = pages[0]?.people ?? [];
-  const categories = (
-    Object.keys(CATEGORY_MESSAGES) as ReleaseActivityFilters["category"][]
-  ).filter((category) => category !== "experiments" || pages[0]?.experimentsIncluded);
-
-  const updateFilters = (next: Partial<ReleaseActivityFilters>) =>
-    setFilters((current) => ({ ...current, ...next }));
-
-  const dateLabel = formatDateRange(intl, filters.dates);
-  const distributionLabel = intl.formatMessage(messages.distributionFilter);
-  const personLabel = intl.formatMessage(messages.personFilter);
-  const personOptions = people.map((person) =>
-    personFilterOption({ userId: person.id, name: personName(intl, person) }),
-  );
-  const activeFilters: ViewToolbarActiveFilter<FilterField>[] = [
-    ...(filters.distributionId
-      ? [
-          {
-            id: "distributionId",
-            field: "distributionId" as const,
-            fieldLabel: distributionLabel,
-            valueLabel:
-              distributions?.find((item) => item.id === filters.distributionId)?.name ??
-              intl.formatMessage(messages.unknownDistribution),
-          },
-        ]
-      : []),
-    ...(filters.actorId
-      ? [
-          {
-            id: "actorId",
-            field: "actorId" as const,
-            fieldLabel: personLabel,
-            valueLabel: personName(
-              intl,
-              people.find((person) => person.id === filters.actorId) ?? null,
-            ),
-            valueIcon: personOptions.find(({ value }) => value === filters.actorId)?.icon,
-          },
-        ]
-      : []),
-    ...(dateLabel
-      ? [
-          {
-            id: "dates",
-            field: "dates" as const,
-            fieldLabel: intl.formatMessage(messages.dateFilter),
-            valueLabel: dateLabel,
-          },
-        ]
-      : []),
-  ];
-  const isFiltered = filters.category !== "all" || activeFilters.length > 0;
-
-  if (entries.length === 0 && !isFiltered) {
-    return (
-      <ReleasesFirstUse
-        title={<FormattedMessage {...overviewMessages.activityEmptyTitle} />}
-        description={<FormattedMessage {...overviewMessages.activityEmptyDescription} />}
-      />
-    );
-  }
-
+  const { pages } = query.data;
   return (
-    <Rows spacing="2u">
-      <Box>
-        <ViewToolbar variant="page">
-          <ToggleGroup<ReleaseActivityFilters["category"]>
-            size="sm"
-            value={[filters.category]}
-            aria-label={intl.formatMessage(messages.categoryLabel)}
-            onValueChange={([category]) => {
-              if (category) {
-                updateFilters({ category });
-              }
-            }}
-          >
-            {categories.map((category) => (
-              <ToggleGroupItem<ReleaseActivityFilters["category"]> key={category} value={category}>
-                <FormattedMessage {...CATEGORY_MESSAGES[category]} />
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <ViewToolbarControls>
-            <DateRangeFilter value={filters.dates} onChange={(dates) => updateFilters({ dates })} />
-            <ViewToolbarFilterMenu<"distributionId" | "actorId">
-              categories={[
-                {
-                  id: "distributionId",
-                  label: distributionLabel,
-                  options: (distributions ?? []).map((item) => ({
-                    value: item.id,
-                    label: item.name,
-                  })),
-                },
-                {
-                  id: "actorId",
-                  label: personLabel,
-                  options: personOptions,
-                },
-              ]}
-              selectedValues={{
-                ...(filters.distributionId ? { distributionId: [filters.distributionId] } : {}),
-                ...(filters.actorId ? { actorId: [filters.actorId] } : {}),
-              }}
-              onToggleValue={(field, value) =>
-                updateFilters({ [field]: filters[field] === value ? null : value })
-              }
-              activeCount={(filters.distributionId ? 1 : 0) + (filters.actorId ? 1 : 0)}
-              ariaLabel={intl.formatMessage(messages.filterLabel)}
-            />
-          </ViewToolbarControls>
-        </ViewToolbar>
-        <ViewToolbarActiveFilters
-          variant="page"
-          filters={activeFilters}
-          onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
-          onClearAll={() => updateFilters({ ...EMPTY_FILTERS, category: filters.category })}
-        />
-      </Box>
-
-      {entries.length === 0 ? (
-        <ReleasesNoMatches onClear={() => setFilters(EMPTY_FILTERS)} />
-      ) : (
-        <Box display="flex" flexDirection="column" spacing="2u" pending={query.isPlaceholderData}>
-          {groupByDay(entries, timeZone).map((group, index) => (
-            <Box tagName="section" key={group.day} display="grid" spacing="1u">
-              <Row
-                spacing="1u"
-                alignX="spaceBetween"
-                alignY="baseline"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-              >
-                <Title tagName="h2" typographyRole="group-title">
-                  <DayHeading day={group.day} timeZone={timeZone} />
-                </Title>
-                {index === 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.timeZone} values={{ timeZone }} />
-                  </TypographyP>
-                ) : null}
-              </Row>
-              <Box border="standard" borderRadius="panel" overflow="hidden">
-                <Rows tagName="ol" role="list" spacing="0" dividers>
-                  {group.entries.map((entry) => (
-                    <ActivityRow
-                      key={`${entry.category}:${entry.id}`}
-                      entry={entry}
-                      scope={scope}
-                      timeZone={timeZone}
-                    />
-                  ))}
-                </Rows>
-              </Box>
-            </Box>
-          ))}
-          {query.isFetchNextPageError ? (
-            <TypographyP size="small" tone="subtle" role="alert">
-              <FormattedMessage {...messages.loadOlderFailed} />
-            </TypographyP>
-          ) : null}
-          {query.hasNextPage ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              selfAlign="center"
-              pending={query.isFetchingNextPage}
-              disabled={query.isPlaceholderData}
-              onClick={() => void query.fetchNextPage()}
-            >
-              <FormattedMessage {...messages.loadOlder} />
-            </Button>
-          ) : (
-            <TypographyP alignment="center" size="small" tone="subtle">
-              <FormattedMessage {...messages.endOfActivity} />
-            </TypographyP>
-          )}
-        </Box>
+    <ReleaseActivity
+      entries={pages.flatMap((page) => page.activity)}
+      people={pages[0]?.people ?? []}
+      distributions={distributions}
+      showsExperiments={pages[0]?.experimentsIncluded ?? false}
+      filters={filters}
+      timeZone={displayTimeZone(intl)}
+      isRefreshing={query.isPlaceholderData}
+      older={
+        query.hasNextPage
+          ? {
+              isLoading: query.isFetchingNextPage,
+              hasFailed: query.isFetchNextPageError,
+              onLoad: () => void query.fetchNextPage(),
+            }
+          : null
+      }
+      renderEntryLink={({ entry, className, children }) => (
+        <Link href={entryHref(scope, entry)} className={className}>
+          {children}
+        </Link>
       )}
-    </Rows>
-  );
-}
-
-function DayHeading({ day, timeZone }: { day: string; timeZone: string }) {
-  const intl = useIntl();
-  const now = new Date();
-  const today = calendarDay(now, timeZone);
-  // Calendar arithmetic in UTC, so a day with a clock change is still one day.
-  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  const date = intl.formatDate(`${day}T00:00:00Z`, {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-  if (day === today) {
-    return <FormattedMessage {...messages.today} values={{ date }} />;
-  }
-  return day === yesterday ? <FormattedMessage {...messages.yesterday} values={{ date }} /> : date;
-}
-
-type ActivityView = { icon: Icon; title: ReactNode; detail: string | null; href: string };
-
-function describeEntry(
-  intl: IntlShape,
-  entry: OtaActivityEntry,
-  scope: DistributionsScope,
-): ActivityView {
-  const strong = (name: string) => (
-    <Text tagName="span" weight="medium" size="inherit">
-      {name}
-    </Text>
-  );
-  const releasesPath = buildProjectPath(scope.organizationSlug, scope.projectId, "releases");
-  switch (entry.category) {
-    case "publishing": {
-      const { release, distribution } = entry;
-      const { changes } = release;
-      const published = release.status === "success";
-      return {
-        icon: published ? ReleasesIcon : WarningIcon,
-        title: (
-          <FormattedMessage
-            {...(published ? messages.activityReleased : messages.activityReleaseFailed)}
-            values={{ sequence: release.sequence, name: strong(distribution.name) }}
-          />
-        ),
-        detail:
-          published && changes
-            ? [
-                intl.formatMessage(messages.translationCount, {
-                  count: changes.added + changes.updated + changes.removed,
-                }),
-                intl.formatMessage(messages.localeCount, { count: changes.localesChanged }),
-              ].join(" · ")
-            : null,
-        href: `${releasesPath}${distributionLocationSearch({
-          distributionId: distribution.id,
-          view: "history",
-          releaseId: release.id,
-        })}`,
-      };
-    }
-    case "distributions": {
-      const { message, icon } = DISTRIBUTION_EVENTS[entry.kind];
-      return {
-        icon,
-        title: <FormattedMessage {...message} values={{ name: strong(entry.distribution.name) }} />,
-        detail: distributionEventDetail(intl, entry.details),
-        href: `${releasesPath}${distributionLocationSearch({
-          distributionId: entry.distribution.id,
-          view: "overview",
-          releaseId: null,
-        })}`,
-      };
-    }
-    case "experiments": {
-      const message =
-        entry.eventType === "hyperlab_experiment_created"
-          ? messages.experimentCreated
-          : ((entry.eventType === "hyperlab_experiment_status_changed"
-              ? EXPERIMENT_STATUS_MESSAGES[entry.status ?? ""]
-              : undefined) ?? messages.experimentUpdated);
-      const part = EXPERIMENT_PART_MESSAGES[entry.part ?? ""];
-      return {
-        icon: FlaskIcon,
-        title: <FormattedMessage {...message} values={{ name: strong(entry.experiment.name) }} />,
-        detail: part ? intl.formatMessage(part) : null,
-        href: buildHyperlabPath(scope.organizationSlug, `experiments/${entry.experiment.id}`),
-      };
-    }
-    default:
-      return assertNever(entry);
-  }
-}
-
-function distributionEventDetail(
-  intl: IntlShape,
-  details: Extract<OtaActivityEntry, { category: "distributions" }>["details"],
-): string | null {
-  if (details.changedFields && details.changedFields.length > 0) {
-    return intl.formatMessage(messages.activityChangedFields, {
-      fields: intl.formatList(
-        details.changedFields.map((field) => intl.formatMessage(FIELD_MESSAGES[field])),
-      ),
-    });
-  }
-  // Null is the hosted CDN. Only a move has destinations.
-  const destination = (name: string | null) => name ?? intl.formatMessage(tabMessages.hostedCdn);
-  if (details.fromDestination === undefined || details.toDestination === undefined) {
-    return null;
-  }
-  return intl.formatMessage(messages.activityMovedFromTo, {
-    from: destination(details.fromDestination),
-    to: destination(details.toDestination),
-  });
-}
-
-function ActivityRow({
-  entry,
-  scope,
-  timeZone,
-}: {
-  entry: OtaActivityEntry;
-  scope: DistributionsScope;
-  timeZone: string;
-}) {
-  const intl = useIntl();
-  const { icon: IconComponent, title, detail, href } = describeEntry(intl, entry, scope);
-  return (
-    <Box tagName="li">
-      <Link
-        href={href}
-        className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        <IconTile shape="circle">
-          <IconComponent aria-hidden className="size-4" />
-        </IconTile>
-        <Row tagName="span" spacing="2u" spacingY="0.5u" alignY="center" collapseBelow="small">
-          <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
-            <Text tagName="span" breakBehavior="word" size="inherit">
-              {title}
-            </Text>
-            {detail ? (
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {detail}
-              </Text>
-            ) : null}
-          </Box>
-          <Text tagName="span" size="xsmall">
-            <ReleasePerson person={entry.actor} />
-          </Text>
-          <time dateTime={entry.at} className="text-xs text-muted-foreground tabular-nums">
-            {intl.formatTime(entry.at, { timeStyle: "short", timeZone })}
-          </time>
-        </Row>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
-      </Link>
-    </Box>
+      onFiltersChange={setFilters}
+    />
   );
 }

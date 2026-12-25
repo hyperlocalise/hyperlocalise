@@ -22,8 +22,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
 import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
-import { contentEditorLinkedIssuesDialogMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorLinkedIssuesDialogMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
@@ -285,7 +285,7 @@ describe("queries, live", () => {
       await openContentEditor(page, project, file.sourcePath);
       const row = editorRow(page, sourceText);
       await openRow(row);
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+      await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
       const linked = page.getByRole("dialog", {
         name: uiText(contentEditorLinkedIssuesDialogMessages.title),
         exact: true,

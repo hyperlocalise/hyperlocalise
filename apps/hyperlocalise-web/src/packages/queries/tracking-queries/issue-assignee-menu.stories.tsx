@@ -59,3 +59,39 @@ export const WithAgentAndTeams: Story = {
     onSelectTeam: fn(),
   },
 };
+
+/** Lists for giving out jobs show who is away or has time, and still let you choose them. */
+export const WhoIsAway: Story = {
+  args: {
+    members: assignableMembersFixture.map((member, index) => ({
+      ...member,
+      availability:
+        index === 1
+          ? [
+              {
+                id: "period_1",
+                kind: "away" as const,
+                startsOn: "2026-12-24",
+                endsOn: "2027-01-02",
+                isNow: true,
+              },
+            ]
+          : index === 2
+            ? [
+                {
+                  id: "period_2",
+                  kind: "has_time" as const,
+                  startsOn: "2026-12-20",
+                  endsOn: "2027-01-08",
+                  isNow: true,
+                },
+              ]
+            : [],
+    })),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button"));
+    await expect(await screen.findByText(/^Away until/)).toBeInTheDocument();
+    await expect(screen.getByText(/^Has time until/)).toBeInTheDocument();
+  },
+};

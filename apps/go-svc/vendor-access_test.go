@@ -378,6 +378,38 @@ func (f teamTaskFixture) join(t *testing.T, teamID, userID, role string) {
 	require.NoError(t, err)
 }
 
+// Whoever hands out work sees who is away before they choose.
+func TestAvailabilityWhereWorkIsHandedOut(t *testing.T) {
+	f := newTeamTaskFixture(t)
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into user_availability_periods (user_id, kind, starts_on, ends_on, timezone)
+        values ($1, 'away', current_date + 2, current_date + 5, 'UTC'), ($1, 'away', current_date + 60, current_date + 61, 'UTC')`, f.teammate)
+	require.NoError(t, err)
+	kinds := func(suffix string) map[string][]string {
+		rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath(suffix))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Members []struct {
+				UserID       string               `json:"userId"`
+				Availability []availabilityPeriod `json:"availability"`
+			} `json:"members"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		byUser := map[string][]string{}
+		for _, member := range body.Members {
+			byUser[member.UserID] = []string{}
+			for _, period := range member.Availability {
+				byUser[member.UserID] = append(byUser[member.UserID], period.Kind)
+			}
+		}
+		return byUser
+	}
+	// Only the holiday within two weeks shows.
+	owners := kinds("/jobs/" + f.task + "/assignable-owners")
+	require.Equal(t, []string{"away"}, owners[f.teammate])
+	require.Empty(t, owners[f.scope.UserID])
+}
+
 // giveToTeam gives the task to the team, first to claim it, held by owner or by no one.
 func (f teamTaskFixture) giveToTeam(t *testing.T, jobID, teamID string, owner *string) {
 	t.Helper()

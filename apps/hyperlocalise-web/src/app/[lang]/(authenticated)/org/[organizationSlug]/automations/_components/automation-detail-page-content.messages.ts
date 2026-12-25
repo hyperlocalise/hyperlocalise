@@ -102,6 +102,11 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "oAaG6RQRA7",
     description: "Description for the existing source-file selection dialog",
   },
+  sourceFiles: {
+    defaultMessage: "Source files",
+    id: "q1jTCDZZ9n",
+    description: "Names the list of project files that an automation can run on",
+  },
   searchSourceFilesPlaceholder: {
     defaultMessage: "Search files…",
     id: "+2VYvugvF6",
@@ -136,11 +141,6 @@ export const automationDetailPageContentMessages = defineMessages({
     defaultMessage: "Loading more files…",
     id: "3M7qaHfyxJ",
     description: "Loading label while the next page of source files is fetched",
-  },
-  cancelSourceFileSelection: {
-    defaultMessage: "Cancel",
-    id: "VYElnDXHUS",
-    description: "Button to close the source-file selection dialog",
   },
   runSelectedSourceFiles: {
     defaultMessage: "Run {count, plural, one {# file} other {# files}}",

@@ -41,10 +41,10 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS,
-  isGuidelineFormatCheck,
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
-} from "@/components/content-editor/project-file/content-editor-guideline-checks";
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";

@@ -62,6 +62,34 @@ async function askToRemove(canvas: ReturnType<typeof within>) {
 
 export const Default: Story = {};
 
+/** People say when they are away or have time on their own My jobs page. */
+export const WhoIsAway: Story = {
+  args: {
+    team: {
+      ...storyTeam,
+      members: storyTeam.members.map((member, index) =>
+        index === 1
+          ? {
+              ...member,
+              availability: [
+                {
+                  id: "period_1",
+                  kind: "away" as const,
+                  startsOn: "2026-12-28",
+                  endsOn: "2027-01-02",
+                  isNow: false,
+                },
+              ],
+            }
+          : member,
+      ),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/^Away Dec 28/)).toBeVisible();
+  },
+};
+
 export const Loading: Story = { args: { team: undefined } };
 
 export const LoadFailed: Story = {

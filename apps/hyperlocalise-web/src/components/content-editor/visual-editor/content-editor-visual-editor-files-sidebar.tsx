@@ -15,7 +15,7 @@
 import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { ContentEditorFilesSidebar } from "@/packages/content-editor/opening-files/files-sidebar";
 import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";

@@ -13,26 +13,34 @@
 "use client";
 
 import { type ReactElement, type ReactNode, useState } from "react";
+import {
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  EnvelopeSimpleIcon,
+  FunnelSimpleIcon,
+  SunIcon,
+} from "@phosphor-icons/react";
 import { type IntlShape, useIntl } from "react-intl";
 import { useRemovedRow } from "@/hooks/use-removed-row";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field";
+  JobsIcon,
+  NeedsReviewIcon,
+  PersonIcon,
+  ProjectsIcon,
+  ReportsIcon,
+} from "@/components/ui/app-icons";
+import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
+import { OptionRow, OptionSection, OptionSelect } from "@/components/ui/option-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, Title } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import {
   REPORT_EMAIL_FREQUENCIES,
@@ -53,7 +61,6 @@ import {
 import { reportEmailsMessages as messages } from "./report-emails.messages";
 import { stepLabel } from "@/packages/reports/showing-figures/report-format";
 import { ReportLoadFailed } from "@/packages/reports/showing-figures/report-section";
-import { ReportSelect } from "@/packages/reports/showing-figures/report-select";
 import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { reportNamesMessages } from "@/packages/reports/filtering-reports/report-names.messages";
 import type { ReportRead } from "@/packages/reports/showing-figures/report-read";
@@ -106,19 +113,76 @@ function problem(intl: IntlShape, lastError: string) {
   return intl.formatMessage(messages.failed);
 }
 
+function IconText({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+      {icon}
+      <Text tagName="span" size="inherit" tone="inherit" breakBehavior="anywhere">
+        {children}
+      </Text>
+    </Row>
+  );
+}
+
 /** What a report email is narrowed to, as the page's filter chips say it. */
-function filtersOf(intl: IntlShape, state: ReportsUrlState, projects: ReportProject[]) {
+function EmailFilters({ state, projects }: { state: ReportsUrlState; projects: ReportProject[] }) {
+  const intl = useIntl();
   const project = projects.find(({ id }) => id === state.projectId);
-  return [
-    state.projectId
-      ? (project?.name ?? intl.formatMessage(messages.deletedProject))
-      : intl.formatMessage(messages.wholeWorkspace),
-    ...(state.jobId ? [intl.formatMessage(messages.oneTask)] : []),
-    ...(state.targetLocale ? [state.targetLocale] : []),
-    ...(state.step === "review" ? [stepLabel(intl, state.step)] : []),
-    ...(state.person ? [intl.formatMessage(reportsFiltersMessages.onePerson)] : []),
-    ...(Object.keys(state.aiFilters).length > 0 ? [intl.formatMessage(messages.moreFilters)] : []),
+  const filters = [
+    {
+      key: "project",
+      icon: <ProjectsIcon aria-hidden className="size-3.5 shrink-0" />,
+      name: state.projectId
+        ? (project?.name ?? intl.formatMessage(messages.deletedProject))
+        : intl.formatMessage(messages.wholeWorkspace),
+    },
+    ...(state.jobId
+      ? [
+          {
+            key: "task",
+            icon: <JobsIcon aria-hidden className="size-3.5 shrink-0" />,
+            name: intl.formatMessage(messages.oneTask),
+          },
+        ]
+      : []),
+    ...(state.step === "review"
+      ? [
+          {
+            key: "step",
+            icon: <NeedsReviewIcon aria-hidden className="size-3.5 shrink-0" />,
+            name: stepLabel(intl, state.step),
+          },
+        ]
+      : []),
+    ...(state.person
+      ? [
+          {
+            key: "person",
+            icon: <PersonIcon aria-hidden className="size-3.5 shrink-0" />,
+            name: intl.formatMessage(reportsFiltersMessages.onePerson),
+          },
+        ]
+      : []),
+    ...(Object.keys(state.aiFilters).length > 0
+      ? [
+          {
+            key: "more",
+            icon: <FunnelSimpleIcon aria-hidden className="size-3.5 shrink-0" />,
+            name: intl.formatMessage(messages.moreFilters),
+          },
+        ]
+      : []),
   ];
+  return (
+    <>
+      {filters.map(({ key, icon, name }) => (
+        <IconText key={key} icon={icon}>
+          {name}
+        </IconText>
+      ))}
+      {state.targetLocale ? <Language locale={state.targetLocale} /> : null}
+    </>
+  );
 }
 
 /** Schedules the open report by email, and lists every report the person gets that way. */
@@ -148,7 +212,7 @@ export function ReportEmailsDialog({
 }) {
   const intl = useIntl();
   const [chosen, setChosen] = useState<{ frequency?: ReportEmailFrequency; weekday?: number }>({});
-  const [error, setError] = useState<string | null>(null);
+  const failure = useFailureNotice();
 
   const view = reportEmailView(report, state);
   const existing = emails.data?.find((email) => email.report === report && email.view === view);
@@ -163,13 +227,13 @@ export function ReportEmailsDialog({
   } satisfies Record<ReportEmailFrequency, unknown>;
 
   const save = useAction({
-    onStart: () => setError(null),
+    onStart: failure.clear,
     run: onSave,
     onDone: (saved) => {
       onScheduled(saved);
       onClose();
     },
-    onFail: (_schedule, cause) => setError(cause instanceof Error ? cause.message : String(cause)),
+    onFail: (_schedule, cause) => failure.show(intl.formatMessage(messages.saveFailed), cause),
   });
 
   function submit() {
@@ -183,83 +247,87 @@ export function ReportEmailsDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.title)}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.description)}</DialogDescription>
-        </DialogHeader>
-        <Rows spacing="2u">
-          <Text size="small" weight="medium">
-            {[
-              intl.formatMessage(REPORT_NAMES[report]),
-              ...filtersOf(intl, reportEmailState(report, view), projects),
-            ].join(" · ")}
-          </Text>
-          {emails.isPending ? <Skeleton shape="control" height={9} width="full" /> : null}
-          {emails.isError ? (
-            <ReportLoadFailed error={emails.error} kept={kept} retry={emails.refetch} />
-          ) : null}
-          {emails.data ? (
-            <>
-              <Box display="grid" spacing="2u">
-                <ReportSelect
-                  width="full"
-                  label={intl.formatMessage(messages.frequency)}
-                  value={frequency}
-                  options={REPORT_EMAIL_FREQUENCIES.map((value) => ({
-                    value,
-                    label: intl.formatMessage(messages[value]),
-                  }))}
-                  onChange={(value) =>
-                    setChosen({ ...chosen, frequency: value as ReportEmailFrequency })
-                  }
-                />
-                {frequency === "weekly" ? (
-                  <ReportSelect
-                    width="full"
-                    label={intl.formatMessage(messages.weekday)}
-                    value={String(weekday)}
-                    options={WEEKDAYS.map((value) => ({
-                      value: String(value),
-                      label: weekdayName(intl, value),
-                    }))}
-                    onChange={(value) => setChosen({ ...chosen, weekday: Number(value) })}
-                  />
-                ) : null}
-              </Box>
-              <Text size="xsmall" tone="subtle">
-                {intl.formatMessage(
-                  report === "budgets" ? messages.budgetsCover : covers[frequency],
-                )}
-              </Text>
-              {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-              <ReportEmailsList
-                emails={emails.data}
-                projects={projects}
-                renderReportLink={renderReportLink}
-                onStop={onStop}
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || save.isPending ? null : onClose())}
+      title={intl.formatMessage(messages.title)}
+      description={intl.formatMessage(messages.description)}
+      showDescription
+      failure={failure.notice}
+      note={
+        emails.data
+          ? intl.formatMessage(report === "budgets" ? messages.budgetsCover : covers[frequency])
+          : null
+      }
+      submitIcon={<EnvelopeSimpleIcon data-icon="inline-start" />}
+      submitLabel={intl.formatMessage(existing ? messages.save : messages.schedule)}
+      submitDisabled={!emails.data}
+      pending={save.isPending}
+      onSubmit={submit}
+    >
+      <Box>
+        <OptionRow label={intl.formatMessage(messages.report)}>
+          <Box paddingStart="1u">
+            <Row spacing="1.5u" alignY="center" wrap="wrap" width="auto">
+              <IconText icon={<ReportsIcon aria-hidden className="size-3.5 shrink-0" />}>
+                {intl.formatMessage(REPORT_NAMES[report])}
+              </IconText>
+              <EmailFilters state={reportEmailState(report, view)} projects={projects} />
+            </Row>
+          </Box>
+        </OptionRow>
+        {emails.isPending ? <Skeleton shape="control" height={9} width="full" /> : null}
+        {emails.data ? (
+          <>
+            <OptionRow label={intl.formatMessage(messages.frequency)}>
+              <OptionSelect
+                label={intl.formatMessage(messages.frequency)}
+                value={frequency}
+                options={REPORT_EMAIL_FREQUENCIES.map((value) => ({
+                  value,
+                  label: intl.formatMessage(messages[value]),
+                  icon: FREQUENCY_ICONS[value],
+                }))}
+                onValueChange={(value) => setChosen({ ...chosen, frequency: value })}
               />
-            </>
-          ) : null}
-        </Rows>
-        <DialogFooter>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            {intl.formatMessage(messages.close)}
-          </Button>
-          <Button
-            pending={save.isPending}
-            pendingLabel={intl.formatMessage(messages.saving)}
-            disabled={!emails.data}
-            onClick={() => submit()}
-          >
-            {intl.formatMessage(existing ? messages.save : messages.schedule)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </OptionRow>
+            {frequency === "weekly" ? (
+              <OptionRow label={intl.formatMessage(messages.weekday)}>
+                <OptionSelect
+                  label={intl.formatMessage(messages.weekday)}
+                  value={String(weekday)}
+                  options={WEEKDAYS.map((value) => ({
+                    value: String(value),
+                    label: weekdayName(intl, value),
+                    icon: <CalendarBlankIcon aria-hidden className="size-4" />,
+                  }))}
+                  onValueChange={(value) => setChosen({ ...chosen, weekday: Number(value) })}
+                />
+              </OptionRow>
+            ) : null}
+          </>
+        ) : null}
+      </Box>
+      {emails.isError ? (
+        <ReportLoadFailed error={emails.error} kept={kept} retry={emails.refetch} />
+      ) : null}
+      {emails.data ? (
+        <ReportEmailsList
+          emails={emails.data}
+          projects={projects}
+          renderReportLink={renderReportLink}
+          onStop={onStop}
+        />
+      ) : null}
+    </FormDialog>
   );
 }
+
+const FREQUENCY_ICONS: Record<ReportEmailFrequency, ReactNode> = {
+  daily: <SunIcon aria-hidden className="size-4" />,
+  weekly: <CalendarDotsIcon aria-hidden className="size-4" />,
+  monthly: <CalendarBlankIcon aria-hidden className="size-4" />,
+};
 
 const emailKey = (email: ReportEmail) => email.id;
 
@@ -276,20 +344,20 @@ function ReportEmailsList({
   onStop: StopEmail;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const stoppedRow = useRemovedRow(emails, emailKey);
   const stop = useAction({
     run: (email: ReportEmail) =>
       onStop(email.id, () => stoppedRow.remove(email, intl.formatMessage(messages.stopped))),
-    onFail: (_email, cause) => toast.error(cause instanceof Error ? cause.message : String(cause)),
+    onStart: failure.clear,
+    onFail: (_email, cause) => failure.show(intl.formatMessage(messages.stopFailed), cause),
   });
 
   if (stoppedRow.rows.length === 0) return null;
 
   return (
-    <Rows spacing="1u">
-      <Title tagName="h3" typographyRole="label-title">
-        {intl.formatMessage(messages.listTitle)}
-      </Title>
+    <OptionSection title={intl.formatMessage(messages.listTitle)}>
+      {failure.notice}
       <List variant="divided" density="compact">
         {stoppedRow.rows.map((email) => {
           const name = scheduleName(intl, email);
@@ -301,12 +369,21 @@ function ReportEmailsList({
               <Row spacing="2u" alignX="spaceBetween" alignY="center" constrainChildren={false}>
                 <Rows spacing="0.5u">
                   <Text size="small">{state ? renderReportLink(state, name) : name}</Text>
-                  <Text size="xsmall" tone="subtle">
-                    {[
-                      ...(state ? filtersOf(intl, state, projects) : []),
-                      intl.formatMessage(messages.next, { date: nextDate(intl, email) }),
-                    ].join(" · ")}
-                  </Text>
+                  <Row
+                    spacing="1.5u"
+                    alignY="center"
+                    wrap="wrap"
+                    width="auto"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
+                    {state ? <EmailFilters state={state} projects={projects} /> : null}
+                    <IconText
+                      icon={<CalendarBlankIcon aria-hidden className="size-3.5 shrink-0" />}
+                    >
+                      {intl.formatMessage(messages.next, { date: nextDate(intl, email) })}
+                    </IconText>
+                  </Row>
                   {email.lastError ? (
                     <Text size="xsmall" tone="critical">
                       {problem(intl, email.lastError)}
@@ -329,6 +406,6 @@ function ReportEmailsList({
           );
         })}
       </List>
-    </Rows>
+    </OptionSection>
   );
 }

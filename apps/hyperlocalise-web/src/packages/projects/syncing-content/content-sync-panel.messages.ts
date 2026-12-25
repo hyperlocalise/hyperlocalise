@@ -1,0 +1,819 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const projectContentSyncPanelMessages = defineMessages({
+  title: {
+    defaultMessage: "Repository sync",
+    id: "ThACx3S3gc",
+    description: "Heading of the project settings panel that syncs files with a repository",
+  },
+  newTitle: {
+    defaultMessage: "New repository sync",
+    id: "ciaeoiadAa",
+    description: "Title of the page that sets up a repository sync for a project",
+  },
+  backToSync: {
+    defaultMessage: "Sync",
+    id: "KYvthihx85",
+    description: "Link from a repository sync back to the project's Sync page",
+  },
+  errorGitHubAutomationOverlap: {
+    defaultMessage:
+      "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
+    id: "r83Jc3lPDi",
+    description: "Error when a new GitHub sync would repeat the repository's automation settings",
+  },
+  errorFolderTaken: {
+    defaultMessage:
+      "Another sync in this project uses this project folder, or a folder inside or around it. Choose a different project folder.",
+    id: "SL+5hFbcTB",
+    description: "Error when two syncs of a project would keep files in overlapping folders",
+  },
+  errorRepositoryTaken: {
+    defaultMessage:
+      "Another sync in this project already uses this repository folder and branch. Change that sync, or choose a different folder or branch.",
+    id: "TXYoZ1G3+g",
+    description: "Error when two syncs of a project would read the same repository files",
+  },
+  syncOnPushHelp: {
+    defaultMessage: "Run each time someone pushes to the branch",
+    id: "C1PqhCIQad",
+    description: "Checkbox that runs a repository sync on every push to its branch",
+  },
+  syncOnPushBitbucketHelp: {
+    defaultMessage: "The connected Bitbucket account needs admin access to the repository.",
+    id: "rIlMQQv+rw",
+    description: "Help under the checkbox that runs a Bitbucket sync on every push",
+  },
+  syncOnPushGitLabHelp: {
+    defaultMessage:
+      "The GitLab connection's token needs the api scope and at least the Maintainer role in the repository.",
+    id: "e+fUJS8rqe",
+    description: "Help under the checkbox that runs a GitLab sync on every push",
+  },
+  loadError: {
+    defaultMessage: "Couldn't load the sync settings.",
+    id: "R+xz3tZj99",
+    description: "Error shown when the project sync settings fail to load",
+  },
+  saveError: {
+    defaultMessage: "Couldn't save the sync settings.",
+    id: "bsd+lwFXBf",
+    description: "Error shown when saving the project sync settings fails",
+  },
+  repositoryLabel: {
+    defaultMessage: "Repository",
+    id: "6HbWUjcTj7",
+    description: "Label for the repository picker in the project Sync panel",
+  },
+  repositoryPlaceholder: {
+    defaultMessage: "Choose a repository",
+    id: "Mj8cMFDFRg",
+    description: "Placeholder for the repository picker in the project Sync panel",
+  },
+  openIntegrations: {
+    defaultMessage: "Open Integrations",
+    id: "gsrh5zQdZC",
+    description: "Link from the project Sync panel to the Integrations page",
+  },
+  providerFolderLabel: {
+    defaultMessage: "Repository folder",
+    id: "1U++3URWS4",
+    description: "Label for the repository folder field in the project Sync panel",
+  },
+  providerFolderHelp: {
+    defaultMessage: "The folder in the repository that holds the source files.",
+    id: "10rsNXcp9R",
+    description: "Help text for the repository folder field in the project Sync panel",
+  },
+  projectFolderLabel: {
+    defaultMessage: "Project folder",
+    id: "ai2FI9MiCn",
+    description: "Label for the project folder field in the project Sync panel",
+  },
+  projectFolderHelp: {
+    defaultMessage: "Each sync has a folder of its own, so two never overwrite each other.",
+    id: "N7fl2m54K2",
+    description: "Help text for the project folder field in the project Sync panel",
+  },
+  scheduleLabel: {
+    defaultMessage: "Schedule",
+    id: "qxAtQr1hgC",
+    description: "Label for the schedule picker in the project Sync panel",
+  },
+  scheduleManual: {
+    defaultMessage: "Only when I click Sync now",
+    id: "JRHfM8uH3R",
+    description: "Schedule option: the project syncs only when someone clicks Sync now",
+  },
+  scheduleHourly: {
+    defaultMessage: "Every hour",
+    id: "EIpgZS0MVO",
+    description: "Schedule option: the project syncs every hour",
+  },
+  scheduleDaily: {
+    defaultMessage: "Every day",
+    id: "lvk9CHFHpK",
+    description: "Schedule option: the project syncs once a day",
+  },
+  nextRun: {
+    defaultMessage: "Next scheduled sync: {time}",
+    id: "a1QYZOb8v/",
+    description: "Shows when the next scheduled project sync will start",
+  },
+  save: {
+    defaultMessage: "Save",
+    id: "OawVGF0jzY",
+    description: "Button that saves the project sync settings",
+  },
+  saving: {
+    defaultMessage: "Saving…",
+    id: "qtB7+3Uye/",
+    description: "Save button text while the project sync settings are saving",
+  },
+  syncNow: {
+    defaultMessage: "Sync now",
+    id: "HgPHDYcLMY",
+    description: "Button that starts a project sync at once",
+  },
+  syncStarted: {
+    defaultMessage: "Sync started.",
+    id: "hTJoIyVnsC",
+    description: "Read to screen readers after Sync now starts a project sync",
+  },
+  syncStartError: {
+    defaultMessage: "Couldn't start the sync.",
+    id: "E8ukDCqD67",
+    description: "Error shown when Sync now fails to start a project sync",
+  },
+  syncInProgress: {
+    defaultMessage: "A sync is already running.",
+    id: "AVXDmG66Yd",
+    description: "Error shown when Sync now is clicked while a project sync is running",
+  },
+  saveBeforeSync: {
+    defaultMessage: "Save your changes before syncing.",
+    id: "e54flb2PR8",
+    description:
+      "Hint shown when Sync now is disabled because the sync settings have unsaved edits",
+  },
+  remove: {
+    defaultMessage: "Remove sync",
+    id: "S3Dsv7C7Nh",
+    description: "Button that removes the project's sync settings",
+  },
+  removeTitle: {
+    defaultMessage: "Remove this sync?",
+    id: "aaZVrMV4FV",
+    description: "Title of the dialog confirming removal of the project sync settings",
+  },
+  removeDescription: {
+    defaultMessage: "Its settings and run history are deleted. Files already in the project stay.",
+    id: "GI1MHVd5oz",
+    description: "Description of the dialog confirming removal of the project sync settings",
+  },
+  removeConfirm: {
+    defaultMessage: "Remove sync",
+    id: "9mB6GQzTBy",
+    description: "Confirm button in the dialog confirming removal of the project sync settings",
+  },
+  removeError: {
+    defaultMessage: "Couldn't remove the sync.",
+    id: "dWlyJzszXO",
+    description: "Error shown when removing the project sync settings fails",
+  },
+  readOnly: {
+    defaultMessage: "You can see these settings but not change them.",
+    id: "2BDMq4KV+/",
+    description:
+      "Note shown in the project Sync panel to people who cannot change project settings",
+  },
+  runsTitle: {
+    defaultMessage: "Recent syncs",
+    id: "4oWir+lPBP",
+    description: "Heading of the list of recent project sync runs",
+  },
+  noRuns: {
+    defaultMessage: "No syncs yet.",
+    id: "vrbsvX/uWN",
+    description: "Shown when the project has no sync runs",
+  },
+  runRunning: {
+    defaultMessage: "Running",
+    id: "um3tvZk8RN",
+    description: "Status of a project sync run that has not finished",
+  },
+  runSucceeded: {
+    defaultMessage: "Succeeded",
+    id: "Ol/CLajqiN",
+    description: "Status of a project sync run that finished without errors",
+  },
+  runFailed: {
+    defaultMessage: "Failed",
+    id: "DCn9Wmv+Wt",
+    description: "Status of a project sync run that failed",
+  },
+  runManual: {
+    defaultMessage: "Started by hand",
+    id: "G1iUqTOOGV",
+    description: "Shows that a project sync run was started with Sync now",
+  },
+  runScheduled: {
+    defaultMessage: "Scheduled",
+    id: "RtFvRzHXme",
+    description: "Shows that a project sync run was started by its schedule",
+  },
+  runPulled: {
+    defaultMessage:
+      "{uploaded, plural, one {# file imported} other {# files imported}}, {skipped, number} unchanged",
+    id: "sBD3fLEfW2",
+    description: "Summary of the source files a project sync run imported",
+  },
+  runWritten: {
+    defaultMessage:
+      "{written, plural, =0 {No new translations to send} one {# translated file sent} other {# translated files sent}}",
+    id: "ObksDhMzPR",
+    description: "Summary of the translated files a project sync run sent back to the repository",
+  },
+  runHeldBack: {
+    defaultMessage:
+      "{held, plural, one {# language file waits} other {# language files wait}} until every translation in it is approved",
+    id: "e4UP1KeoEn",
+    description:
+      "Count of language files a GitLab sync run held back because a page is sent whole, once fully approved",
+  },
+  runNotSent: {
+    defaultMessage:
+      "{count, plural, one {# file wasn't sent back} other {# files weren't sent back}}: the format isn't supported yet, or the repository's copy couldn't be read",
+    id: "YvKNfbM9SW",
+    description: "Count of source files a GitLab sync run couldn't write a language file for",
+  },
+  runListsHeldBack: {
+    defaultMessage:
+      "{count, plural, one {# list was left as the repository has it} other {# lists were left as the repository has them}} until every item in it is approved",
+    id: "gLwbnoGaiP",
+    description:
+      "Count of JSON lists a GitLab sync run left unchanged because an item had no approved text",
+  },
+  runConflicts: {
+    defaultMessage:
+      "{count, plural, one {# language file wasn't sent because two source files would write it} other {# language files weren't sent because two source files would write them}}",
+    id: "zyZLiFVz+9",
+    description:
+      "Count of language files a GitLab sync run skipped because two source files map to the same file",
+  },
+  runPushError: {
+    defaultMessage: "Translations weren't sent: {reason}",
+    id: "UOMRfGQ0jp",
+    description:
+      "Shown on a GitLab sync run whose pull succeeded but whose write GitLab refused; the reason is GitLab's",
+  },
+  openPullRequest: {
+    defaultMessage: "Open pull request",
+    id: "3V79KDlgh2",
+    description: "Link to the pull request a project sync run opened",
+  },
+  openMergeRequest: {
+    defaultMessage: "Open merge request",
+    id: "NRQuibW48k",
+    description: "Link to the merge request a GitLab project sync run opened",
+  },
+  githubBehaviour: {
+    defaultMessage:
+      "Approved translations go back in a pull request. Keys removed there are hidden here.",
+    id: "9x+h6EugHX",
+    description: "Help under the service picker of a repository sync while GitHub is chosen",
+  },
+  gitlabBehaviour: {
+    defaultMessage:
+      "Approved translations go back in a merge request. Keys removed there are hidden here.",
+    id: "IyMvtE/3JW",
+    description: "Help under the service picker of a repository sync while GitLab is chosen",
+  },
+  notSetUp: {
+    defaultMessage: "No sync is set up for this project.",
+    id: "stTMDlHaoL",
+    description:
+      "Shown in the project Sync panel to people who cannot change it when no sync is set up",
+  },
+  syncRunning: {
+    defaultMessage: "A sync is running. You can start another when it finishes.",
+    id: "9/rHOO9Hcc",
+    description: "Shown in the project Sync panel while a sync run is going",
+  },
+  providerFolderPlaceholder: {
+    defaultMessage: "locales",
+    id: "YLY+U5/DGl",
+    description:
+      "Example repository folder shown in the empty repository folder field of the project Sync panel",
+  },
+  loadConnectionsError: {
+    defaultMessage: "Couldn't load the repositories. Reload the page to try again.",
+    id: "npX0TC/Ktj",
+    description:
+      "Error shown when the list of repositories for the project Sync panel fails to load",
+  },
+  errorFieldsRequired: {
+    defaultMessage: "Choose a repository and fill in both folders.",
+    id: "uyNK3DRlM0",
+    description:
+      "Error shown when the project sync settings are saved with a missing repository or folder",
+  },
+  errorFolderUnsafe: {
+    defaultMessage: "Use a folder path inside the repository, such as locales.",
+    id: "dSbL+8m8KU",
+    description:
+      "Error shown when a folder in the project sync settings is not a safe relative path",
+  },
+  errorRepositoryNotEnabled: {
+    defaultMessage:
+      "This repository is not enabled in Integrations. Enable it there or choose another one.",
+    id: "bTTUPk+i8t",
+    description:
+      "Shown when the repository chosen for the project sync is not enabled in Integrations",
+  },
+  errorAutomationOverlap: {
+    defaultMessage:
+      "A content sync automation already syncs this repository folder into the project. Pause it on the Automations page first.",
+    id: "nouZfHJYX6",
+    description:
+      "Error shown when saving the project sync while an active content sync automation covers the same repository folder",
+  },
+  runFolderMissing: {
+    defaultMessage: "Couldn't read the repository folder. Check that it exists.",
+    id: "FXpCVe4oNY",
+    description: "Error shown for a project sync run whose repository folder was missing",
+  },
+  runPullFailed: {
+    defaultMessage: "Couldn't import some source files.",
+    id: "PmrwMUjk/g",
+    description: "Error shown for a project sync run where some source files failed to import",
+  },
+  runStale: {
+    defaultMessage: "The sync did not finish in time.",
+    id: "0ulsI+XIyW",
+    description: "Error shown for a project sync run that stopped responding",
+  },
+  runUnexpected: {
+    defaultMessage: "The sync stopped unexpectedly.",
+    id: "RRTJeJffFC",
+    description: "Error shown for a project sync run that failed for an unexpected reason",
+  },
+  removeInProgress: {
+    defaultMessage: "A sync is running. Remove the sync once it finishes.",
+    id: "Yj1IVsPHUq",
+    description: "Error shown when removing the project sync while a sync run is going",
+  },
+  errorSyncRemoved: {
+    defaultMessage: "This sync was removed. You can add it again on the Sync page.",
+    id: "ya8ZHNzX6H",
+    description:
+      "Error shown when Sync now is clicked for a project sync that someone else removed",
+  },
+  providerLabel: {
+    defaultMessage: "Service",
+    id: "dGchNhssoe",
+    description: "Label of the picker of the service, such as GitHub, that a repository sync uses",
+  },
+  providerNotSetUp: {
+    defaultMessage: "Not set up",
+    id: "O9WSf08ndF",
+    description:
+      "Shown next to GitHub or GitLab in the project Sync panel's service picker when that service isn't set up in Integrations",
+  },
+  noGitHubRepositories: {
+    defaultMessage: "Enable a GitHub repository in Integrations to sync from GitHub.",
+    id: "sUzlcXbcY3",
+    description:
+      "Shown in the project Sync panel when GitHub is chosen and no repository is enabled",
+  },
+  noGitLabConnection: {
+    defaultMessage: "Connect GitLab in Integrations to sync from GitLab.",
+    id: "Diw4K6SV2n",
+    description:
+      "Shown in the project Sync panel when GitLab is chosen and the workspace has no GitLab connection",
+  },
+  noGitLabRepositories: {
+    defaultMessage:
+      "This connection's token can read no repositories. A project or group token sees only that project or group, and needs at least the Reporter role to read files and Developer to send merge requests.",
+    id: "t0XKEe4Dhs",
+    description: "Shown in the project Sync panel when the GitLab connection lists no repositories",
+  },
+  repositoryPullOnly: {
+    defaultMessage: "Pull only",
+    id: "z9epmSjFAF",
+    description:
+      "Badge of a GitLab repository that the connection can read but not send merge requests to",
+  },
+  repositoryNoAccess: {
+    defaultMessage: "No access to files",
+    id: "rxcKwgm0QP",
+    description: "Badge of a GitLab repository where the connection has a role below Reporter",
+  },
+  gitlabRoleCannotSend: {
+    defaultMessage:
+      "GitLab reports this connection's role on this repository as below Developer, so syncs pull but may not be able to send merge requests. Give its token's user or group the Developer role to send.",
+    id: "GOvSvuh32/",
+    description:
+      "Shown under the repository picker when the GitLab connection's role on the chosen project is below Developer",
+  },
+  gitlabTokenCannotSend: {
+    defaultMessage:
+      "This connection's token is read-only (no api scope), so syncs pull but can't send merge requests.",
+    id: "uhRyrKXNRS",
+    description:
+      "Shown under the repository picker when the GitLab connection's token lacks the api scope",
+  },
+  errorGitLabAccessTooLow: {
+    defaultMessage:
+      "The connection's token can't read this repository's files: its role there is below Reporter. Give it at least the Reporter role, and Developer to send merge requests.",
+    id: "6A1cbaLTLI",
+    description:
+      "Shown in the project Sync panel when the GitLab connection's role on the chosen project is too low to read it",
+  },
+  gitlabConnectionLabel: {
+    defaultMessage: "GitLab connection",
+    id: "m19bKnw7GV",
+    description: "Label for the picker of which workspace GitLab connection a project sync uses",
+  },
+  gitlabConnectionHelp: {
+    defaultMessage:
+      "Which of the workspace's GitLab connections this sync runs with. Chat and automations use the default one.",
+    id: "6N5DoenBFR",
+    description: "Help under the GitLab connection picker in the project Sync panel",
+  },
+  gitlabConnectionDefault: {
+    defaultMessage: "{name} (default)",
+    id: "qkzeYEZkME",
+    description:
+      "Picker entry for the GitLab connection chat and automations use; name is the connection's label",
+  },
+  errorGitLabConnectionRemovedNone: {
+    defaultMessage:
+      "The GitLab connection this sync used was removed in Integrations. Add a connection there, then choose it here.",
+    id: "uBwn2q4h2i",
+    description:
+      "Shown in the project Sync panel when the sync's GitLab connection no longer exists and the workspace has none left",
+  },
+  gitlabConnectionRemoved: {
+    defaultMessage: "Removed connection",
+    id: "/w3K1Pwx24",
+    description: "Picker entry for a GitLab connection a sync names that no longer exists",
+  },
+  errorGitLabConnectionRemoved: {
+    defaultMessage:
+      "The GitLab connection this sync used was removed in Integrations. Choose another connection.",
+    id: "rc9mIgg+S4",
+    description:
+      "Shown in the project Sync panel when the sync's GitLab connection no longer exists",
+  },
+  gitlabUnavailable: {
+    defaultMessage: "Couldn't list the GitLab repositories. Check the connection in Integrations.",
+    id: "4zw7xS534G",
+    description: "Shown in the project Sync panel when the GitLab repositories can't be read",
+  },
+  branchLabel: {
+    defaultMessage: "Branch",
+    id: "llq1zCo/D6",
+    description: "Label for the repository branch field in the project Sync panel",
+  },
+  branchPlaceholder: {
+    defaultMessage: "Default branch",
+    id: "gRXUWrsLcF",
+    description: "Placeholder of the branch field when the repository's default branch is used",
+  },
+  branchHelp: {
+    defaultMessage: "Leave empty to read the repository's default branch.",
+    id: "uPwlCtMJAb",
+    description: "Help text for the branch field in the project Sync panel",
+  },
+  pathTemplateLabel: {
+    defaultMessage: "Language files",
+    id: "y0Xf0E+oIa",
+    description: "Label of the field that says where each language has its files in the repository",
+  },
+  pathTemplatePlaceholder: {
+    defaultMessage: "Such as {example}",
+    id: "x4JDbN6CZw",
+    description: "Placeholder of the language file paths field, showing an example value",
+  },
+  pathTemplateHelp: {
+    defaultMessage:
+      "{placeholder} stands for the language: fr is your one French, fr-FR only French (France). * matches within a folder and ** across folders.",
+    id: "puNLaKGI9v",
+    description: "Help under the language files field of a repository sync",
+  },
+  errorPathTemplateRequired: {
+    defaultMessage: "Say where each language's files are, for example {example}.",
+    id: "t1rHIpUc1L",
+    description: "Error shown when GitLab sync settings are saved without language file paths",
+  },
+  errorPathTemplateInvalid: {
+    defaultMessage:
+      "Put {placeholder} where the language code goes. Use ** only as a whole folder, at most twice, and no more than two * or {placeholder} in one name or eight in all.",
+    id: "rIj4p1pD6H",
+    description: "Error shown when the language file paths of a project sync can't be used",
+  },
+  errorGitLabNotConnected: {
+    defaultMessage: "Connect GitLab in Integrations first.",
+    id: "gNGTIO7J5R",
+    description:
+      "Error shown when a GitLab project sync is saved while the workspace has no GitLab connection",
+  },
+  errorGitLabTokenUnreadable: {
+    defaultMessage:
+      "The workspace's saved GitLab token can't be read. Save the connection again in Integrations.",
+    id: "IRQWT9S62n",
+    description: "Error shown when the workspace's stored GitLab token can't be decrypted",
+  },
+  errorGitLabProjectNotFound: {
+    defaultMessage: "The workspace's GitLab token can't see this repository. Choose it again.",
+    id: "jItb0aNazj",
+    description: "Error shown when the GitLab repository chosen for the project sync is not found",
+  },
+  errorGitLabUnavailable: {
+    defaultMessage: "Couldn't reach GitLab. Try again or check the connection in Integrations.",
+    id: "fPLrzLUH/m",
+    description: "Error shown when GitLab can't be reached while saving the project sync",
+  },
+  runUnmatched: {
+    defaultMessage:
+      "{unmatched, plural, one {# file} other {# files}} in the folder didn't match the language file paths",
+    id: "dIAjQ/dX+w",
+    description:
+      "Summary of the repository files a project sync run left out because their path matched no language",
+  },
+  runHiddenKeys: {
+    defaultMessage:
+      "{count, plural, one {# key was} other {# keys were}} hidden because the repository no longer has them",
+    id: "Bs57lrRswl",
+    description:
+      "Summary of the keys a project sync run hid because they were removed from the repository files",
+  },
+  runClashes: {
+    defaultMessage:
+      "Kept Hyperlocalise's text for {count, plural, one {# string} other {# strings}} also changed in the repository",
+    id: "Hjw16RTWD7",
+    description:
+      "Summary of the keys whose source text both the repository and the project changed differently, in a project sync run",
+  },
+  runSourceWritten: {
+    defaultMessage:
+      "{count, plural, one {# source file sent} other {# source files sent}} with edits from Hyperlocalise",
+    id: "Tzay7EaZkI",
+    description:
+      "Count of source files a GitLab sync run sent back with source text edited in the project",
+  },
+  runHiddenKeysMore: {
+    defaultMessage: "and {more, number} more",
+    id: "RJLxYJk50b",
+    description: "Follows a shortened list of hidden keys in a project sync run",
+  },
+  bitbucketBehaviour: {
+    defaultMessage:
+      "Approved translations go back in a pull request. Keys removed there are hidden here.",
+    id: "131jdKS3jt",
+    description: "Help under the service picker of a repository sync while Bitbucket is chosen",
+  },
+
+  noBitbucketConnection: {
+    defaultMessage: "Connect Bitbucket in Integrations to sync from Bitbucket.",
+    id: "VDqO0OE3Hj",
+    description:
+      "Shown in the project Sync panel when Bitbucket is chosen and the workspace has no Bitbucket connection",
+  },
+
+  bitbucketUnavailable: {
+    defaultMessage:
+      "Couldn't list the Bitbucket repositories. Check the connection in Integrations.",
+    id: "bjYA56m1ee",
+    description: "Shown in the project Sync panel when the Bitbucket repositories can't be read",
+  },
+
+  noBitbucketRepositories: {
+    defaultMessage:
+      "The Bitbucket account connected for this workspace can read no repositories. Connect an account that can see the repositories to sync.",
+    id: "mVzj5NvU0Q",
+    description:
+      "Shown in the project Sync panel when the Bitbucket connection lists no repositories",
+  },
+
+  errorBitbucketNotConnected: {
+    defaultMessage: "Connect Bitbucket in Integrations first.",
+    id: "q0t9uRfu4z",
+    description:
+      "Error shown when a Bitbucket project sync is saved while the workspace has no Bitbucket connection",
+  },
+
+  errorBitbucketRepositoryNotFound: {
+    defaultMessage:
+      "The Bitbucket account connected for this workspace can't see this repository. Choose it again.",
+    id: "M0gpS5u6yZ",
+    description:
+      "Error shown when the Bitbucket repository chosen for the project sync is not found",
+  },
+
+  errorBitbucketUnavailable: {
+    defaultMessage: "Couldn't reach Bitbucket. Try again or check the connection in Integrations.",
+    id: "1dl5SlT/eI",
+    description: "Error shown when Bitbucket can't be reached while saving the project sync",
+  },
+
+  bitbucketNeedsReconnect: {
+    defaultMessage:
+      "Bitbucket needs to be connected again in Integrations before this project can sync.",
+    id: "fwR5UPPKjG",
+    description:
+      "Shown in the project Sync panel when the workspace's Bitbucket connection must be connected again",
+  },
+
+  syncOnPushLabel: {
+    defaultMessage: "Sync on push",
+    id: "bOvjgwiWC4",
+    description: "Label of the row with the checkbox that runs a repository sync on every push",
+  },
+
+  runOnPush: {
+    defaultMessage: "On push",
+    id: "de7OvnQtF+",
+    description: "Label for a sync run started by a push to the repository",
+  },
+
+  errorBitbucketWebhookFailed: {
+    defaultMessage:
+      "Bitbucket didn't let Hyperlocalise run this sync on push. The connected Bitbucket account needs admin access to the repository; turn off Sync on push to save without it.",
+    id: "E29VWroPvd",
+    description: "Error when Bitbucket refused to add the push webhook while saving a sync",
+  },
+  errorGitLabWebhookRefused: {
+    defaultMessage:
+      "GitLab didn't let Hyperlocalise run this sync on push. The connection's token needs the api scope and at least the Maintainer role in the repository; turn off Sync on push to save without it.",
+    id: "QF5JgX7/KA",
+    description: "Error when GitLab refused to add the push webhook while saving a sync",
+  },
+  errorGitLabWebhookFailed: {
+    defaultMessage:
+      "Couldn't add the webhook in GitLab that runs this sync on push. Try again, or turn off Sync on push to save without it.",
+    id: "509dzisk+v",
+    description: "Error when adding the push webhook in GitLab failed while saving a sync",
+  },
+  existingLabel: {
+    defaultMessage: "Existing translations",
+    id: "YtqqagmpKh",
+    description:
+      "Label of the row that says what happens to translations the repository already has",
+  },
+  existingSkip: {
+    defaultMessage: "Don't import",
+    id: "kPl7PFOlRo",
+    description: "Choice to leave out the translations that a repository already has",
+  },
+  existingSkipHelp: {
+    defaultMessage: "Only the source text comes in.",
+    id: "FEzR8UKGyC",
+    description: "Explains the choice to leave out existing translations",
+  },
+  existingReview: {
+    defaultMessage: "Import for review",
+    id: "S3RW6+nFmc",
+    description:
+      "Choice to import the translations that a repository already has as needing review",
+  },
+  existingReviewHelp: {
+    defaultMessage:
+      "Fills in translations the project does not have yet, and marks them as needing review.",
+    id: "hHJAJwa05C",
+    description: "Explains the choice to import existing translations for review",
+  },
+  existingApproved: {
+    defaultMessage: "Import as approved",
+    id: "pqi/orLin8",
+    description: "Choice to import the translations that a repository already has as approved",
+  },
+  existingApprovedHelp: {
+    defaultMessage: "Fills in translations the project does not have yet, and marks them approved.",
+    id: "G8rZHQQNOW",
+    description: "Explains the choice to import existing translations as approved",
+  },
+  filesSection: {
+    defaultMessage: "Files",
+    id: "MaU8Hra2Qh",
+    description: "Heading above the folder and file fields of a repository sync",
+  },
+  runsSection: {
+    defaultMessage: "When it runs",
+    id: "kommxbXCMT",
+    description: "Heading above the schedule of a repository sync",
+  },
+  settingsSection: {
+    defaultMessage: "Settings",
+    id: "cWHjp+qza3",
+    description: "Heading above the settings on the page of a saved repository sync",
+  },
+  newDescription: {
+    defaultMessage: "Choose a repository, which files to bring in, and when it runs.",
+    id: "DYISoO1L9A",
+    description: "Read to screen readers when the dialog of a new repository sync opens",
+  },
+  nothingConnected: {
+    defaultMessage:
+      "No service is connected yet. Connect GitHub, GitLab or Bitbucket in Integrations, then add a sync here.",
+    id: "XVAYN9WORf",
+    description:
+      "Shown in the dialog of a new repository sync when the workspace has no repository service",
+  },
+  setUpOthers: {
+    defaultMessage: "Set up {services} in Integrations",
+    id: "Q2/+NsTsqs",
+    description: "Link under the service picker; services is a list such as GitHub and Bitbucket",
+  },
+  searchRepositories: {
+    defaultMessage: "Search repositories…",
+    id: "BVA1Nn2ggR",
+    description: "Search field of the repository picker",
+  },
+  repositoryRequired: {
+    defaultMessage: "Choose a repository.",
+    id: "5vCXkCYzg1",
+    description: "Error under the repository picker of a new repository sync",
+  },
+  providerFolderRequired: {
+    defaultMessage: "Say which folder of the repository to read, such as locales.",
+    id: "l0s6OYsXNq",
+    description: "Error under the repository folder field of a new repository sync",
+  },
+  projectFolderRequired: {
+    defaultMessage: "Say which folder of this project to use.",
+    id: "SN4dH4r3ct",
+    description: "Error under the project folder field of a new repository sync",
+  },
+  addSync: {
+    defaultMessage: "Add sync",
+    id: "Ypy00PFtol",
+    description: "Button that creates a new repository sync",
+  },
+  addError: {
+    defaultMessage: "Couldn't add the sync.",
+    id: "lx9ilObId6",
+    description: "Failure when creating a repository sync",
+  },
+  noteManual: {
+    defaultMessage: "Nothing comes in until you click Sync now.",
+    id: "WeTCHDOkTo",
+    description: "Note beside the buttons of a new sync that has no schedule",
+  },
+  noteHourly: {
+    defaultMessage: "First sync within about an hour.",
+    id: "nw7CziVdOI",
+    description: "Note beside the buttons of a new sync that runs every hour",
+  },
+  noteDaily: {
+    defaultMessage: "First sync within about a day.",
+    id: "fVHOAauA0r",
+    description: "Note beside the buttons of a new sync that runs every day",
+  },
+  notePush: {
+    defaultMessage: "First sync at the next push to the branch.",
+    id: "w0jE8MrlJB",
+    description: "Note beside the buttons of a new sync that runs on a push",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "cWsR0nStCj",
+    description:
+      "Button that closes the dialog of a new repository sync when no service is connected",
+  },
+  discardTitle: {
+    defaultMessage: "Discard this sync?",
+    id: "b8tISts6WH",
+    description: "Title of the question before closing an unfinished new sync",
+  },
+  discardDescription: {
+    defaultMessage: "Your choices will be lost.",
+    id: "dzUozU8gsj",
+    description: "Explains that closing loses the choices made for a new sync",
+  },
+  discard: {
+    defaultMessage: "Discard",
+    id: "NthmB70zg1",
+    description: "Button that closes an unfinished new sync",
+  },
+  keepEditing: {
+    defaultMessage: "Keep editing",
+    id: "XHe4jOlaEb",
+    description: "Button that goes back to an unfinished new sync",
+  },
+});

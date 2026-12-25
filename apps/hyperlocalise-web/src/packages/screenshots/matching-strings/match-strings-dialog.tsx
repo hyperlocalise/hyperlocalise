@@ -14,32 +14,20 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useState, type ReactNode } from "react";
+import { CheckIcon, CheckSquareIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Row } from "@/components/ui/layout/row";
+import { ProjectFilesIcon, ProjectsIcon } from "@/components/ui/app-icons";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PickList, PickRow } from "@/components/ui/pick-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
 
 import { matchStringsDialogMessages as messages } from "./match-strings-dialog.messages";
@@ -119,6 +107,7 @@ export function MatchStringsDialog({
   const [picked, setPicked] = useState<ProjectScreenshotKeyOption[]>(
     initialScope.kind === "keys" ? initialScope.keys : [],
   );
+  const [showErrors, setShowErrors] = useState(false);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<ProjectScreenshotKeyOption[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -160,10 +149,24 @@ export function MatchStringsDialog({
         ? { kind, keys: picked }
         : { kind: "project" };
   const pickedIds = new Set(picked.map((key) => key.id));
+  const missing = showErrors && !isMatchScopeComplete(scope);
+  const atLimit = picked.length >= PROJECT_SCREENSHOT_MATCH_MAX_KEYS;
   const scopeOptions = [
-    { value: "project", label: intl.formatMessage(messages.scopeProject) },
-    { value: "file", label: intl.formatMessage(messages.scopeFile) },
-    { value: "keys", label: intl.formatMessage(messages.scopeKeys) },
+    {
+      value: "project",
+      label: intl.formatMessage(messages.scopeProject),
+      icon: <ProjectsIcon aria-hidden className="size-4" />,
+    },
+    {
+      value: "file",
+      label: intl.formatMessage(messages.scopeFile),
+      icon: <ProjectFilesIcon aria-hidden className="size-4" />,
+    },
+    {
+      value: "keys",
+      label: intl.formatMessage(messages.scopeKeys),
+      icon: <CheckSquareIcon aria-hidden className="size-4" />,
+    },
   ] as const;
 
   const togglePicked = (key: ProjectScreenshotKeyOption) => {
@@ -177,147 +180,141 @@ export function MatchStringsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg" scroll="content" spacing="2u">
-        <DialogHeader>
-          <DialogTitle>
-            {mode === "upload" ? (
-              <FormattedMessage {...messages.matchUploadDialogTitle} />
-            ) : (
-              <FormattedMessage
-                {...messages.matchDialogTitle}
-                values={{ count: screenshotCount }}
-              />
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.matchDialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Rows spacing="2u">
-          <RadioGroup
-            aria-label={intl.formatMessage(messages.scopeLabel)}
-            variant="card"
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={
+        mode === "upload" ? (
+          <FormattedMessage {...messages.matchUploadDialogTitle} />
+        ) : (
+          <FormattedMessage {...messages.matchDialogTitle} values={{ count: screenshotCount }} />
+        )
+      }
+      description={<FormattedMessage {...messages.matchDialogDescription} />}
+      showDescription
+      progress={progress}
+      failure={notice}
+      note={
+        kind === "keys" ? (
+          <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
+        ) : null
+      }
+      submitIcon={
+        mode === "upload" ? (
+          <CheckIcon data-icon="inline-start" />
+        ) : (
+          <MagnifyingGlassIcon data-icon="inline-start" />
+        )
+      }
+      submitLabel={
+        <FormattedMessage
+          {...(mode === "upload" ? messages.matchUploadConfirm : messages.matchConfirm)}
+        />
+      }
+      pending={isSubmitting}
+      onSubmit={() => {
+        if (isMatchScopeComplete(scope)) onConfirm(scope);
+        else setShowErrors(true);
+      }}
+    >
+      <Box>
+        <OptionRow
+          label={<FormattedMessage {...messages.scopeLabel} />}
+          error={
+            missing && kind === "keys" ? intl.formatMessage(messages.scopeKeysRequired) : undefined
+          }
+        >
+          <OptionSelect
+            label={intl.formatMessage(messages.scopeLabel)}
             value={kind}
-            onValueChange={setKind}
+            options={scopeOptions}
+            disabled={isSubmitting}
+            onValueChange={(value) => {
+              setKind(value);
+              setShowErrors(false);
+            }}
+          />
+        </OptionRow>
+        {kind === "file" ? (
+          <OptionRow
+            label={<FormattedMessage {...messages.scopeFileLabel} />}
+            error={missing ? intl.formatMessage(messages.scopeFileRequired) : undefined}
           >
-            {scopeOptions.map((option) => (
-              <RadioGroupItem key={option.value} value={option.value}>
-                {option.label}
-              </RadioGroupItem>
-            ))}
-          </RadioGroup>
+            <PropertyMenu
+              name={intl.formatMessage(messages.scopeFileLabel)}
+              value={
+                sourcePath ? (
+                  <MiddleCutText>{sourcePath}</MiddleCutText>
+                ) : (
+                  <FormattedMessage {...messages.scopeFilePlaceholder} />
+                )
+              }
+              icon={sourcePath ? <FileKindIcon path={sourcePath} size="small" /> : undefined}
+              empty={!sourcePath}
+              searchPlaceholder={intl.formatMessage(messages.scopeFileSearch)}
+              disabled={isSubmitting}
+              width="2xl"
+              showCaret
+              groups={[
+                {
+                  id: "files",
+                  options: files.map((file) => ({
+                    value: file,
+                    label: file,
+                    cutLabel: "middle",
+                    icon: <FileKindIcon path={file} size="small" />,
+                    checked: file === sourcePath,
+                    onSelect: () => setSourcePath(file),
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+        ) : null}
+      </Box>
 
-          {kind === "file" ? (
-            <Select
-              value={sourcePath || null}
-              items={files.map((file) => ({ value: file, label: file }))}
-              onValueChange={(value) => setSourcePath(typeof value === "string" ? value : "")}
-            >
-              <SelectTrigger aria-label={intl.formatMessage(messages.scopeFile)}>
-                <SelectValue placeholder={intl.formatMessage(messages.scopeFilePlaceholder)} />
-              </SelectTrigger>
-              <SelectContent>
-                {files.map((file) => (
-                  <SelectItem key={file} value={file} label={file}>
-                    {file}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
-
-          {kind === "keys" ? (
-            <Rows spacing="1u">
-              <SearchField
-                value={search}
-                onValueChange={setSearch}
-                placeholder={intl.formatMessage(messages.scopeKeysSearch)}
-                label={intl.formatMessage(messages.scopeKeysSearch)}
+      {kind === "keys" ? (
+        <Rows spacing="1u">
+          <SearchField
+            value={search}
+            onValueChange={setSearch}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
+            placeholder={intl.formatMessage(messages.scopeKeysSearch)}
+            label={intl.formatMessage(messages.scopeKeysSearch)}
+          />
+          {atLimit ? (
+            <Text size="xsmall" tone="subtle" role="status">
+              <FormattedMessage
+                {...messages.scopeKeysLimit}
+                values={{ max: PROJECT_SCREENSHOT_MATCH_MAX_KEYS }}
               />
-              <Row
-                spacing="0"
-                alignX="spaceBetween"
-                alignY="center"
-                textSize="xsmall"
-                textTone="subtle"
-              >
-                <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
-                {picked.length >= PROJECT_SCREENSHOT_MATCH_MAX_KEYS ? (
-                  <FormattedMessage
-                    {...messages.scopeKeysLimit}
-                    values={{ max: PROJECT_SCREENSHOT_MATCH_MAX_KEYS }}
-                  />
-                ) : null}
-              </Row>
-              <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
-                <Rows tagName="ul" role="list" spacing="0" dividers>
-                  {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                    <Box
-                      tagName="li"
-                      key={key.id}
-                      background={pickedIds.has(key.id) ? "primary" : undefined}
-                    >
-                      <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
-                        <Checkbox
-                          checked={pickedIds.has(key.id)}
-                          onCheckedChange={() => togglePicked(key)}
-                          aria-label={key.key}
-                        />
-                        <Rows tagName="span" spacing="0" minWidth="0">
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            <MessageText text={key.sourceText} />
-                          </Text>
-                          <Text
-                            tagName="span"
-                            lineClamp={1}
-                            font="mono"
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {key.key}
-                          </Text>
-                        </Rows>
-                      </label>
-                    </Box>
-                  ))}
-                  {isSearching ? (
-                    <Box tagName="li" display="flex" alignX="center" paddingY="1.5u">
-                      <Spinner />
-                    </Box>
-                  ) : results.length === 0 && picked.length === 0 ? (
-                    <Box tagName="li" paddingX="1.5u" paddingY="1.5u">
-                      <TypographyP size="small" tone="subtle">
-                        <FormattedMessage {...messages.scopeKeysNoResults} />
-                      </TypographyP>
-                    </Box>
-                  ) : null}
-                </Rows>
-              </ScrollArea>
-            </Rows>
+            </Text>
+          ) : null}
+          <PickList label={intl.formatMessage(messages.scopeKeys)}>
+            {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
+              <PickRow
+                key={key.id}
+                checked={pickedIds.has(key.id)}
+                disabled={isSubmitting || (atLimit && !pickedIds.has(key.id))}
+                onCheckedChange={() => togglePicked(key)}
+                title={<MessageText text={key.sourceText} />}
+                detail={<MiddleCutText>{key.key}</MiddleCutText>}
+              />
+            ))}
+          </PickList>
+          {isSearching ? (
+            <Box display="flex" alignX="center" paddingY="1u">
+              <Spinner />
+            </Box>
+          ) : results.length === 0 && picked.length === 0 ? (
+            <Text size="small" tone="subtle" role="status">
+              <FormattedMessage {...messages.scopeKeysNoResults} />
+            </Text>
           ) : null}
         </Rows>
-
-        {progress}
-        {notice}
-
-        <DialogFooter>
-          <Button variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            disabled={!isMatchScopeComplete(scope) || isSubmitting}
-            onClick={() => onConfirm(scope)}
-          >
-            {mode === "upload" ? (
-              <FormattedMessage {...messages.matchUploadConfirm} />
-            ) : (
-              <FormattedMessage {...messages.matchConfirm} />
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      ) : null}
+    </FormDialog>
   );
 }

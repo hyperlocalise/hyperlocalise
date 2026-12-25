@@ -44,9 +44,11 @@ const NEAR_TWINS: Record<string, string> = {
 
 /** Icons that stand for one feature or status, and its name in the shared list. */
 const SHARED_LIST: Record<string, string> = {
+  AirplaneTiltIcon: "AwayIcon",
   AlarmIcon: "OverdueIcon",
   BookBookmarkIcon: "DictionariesIcon",
   BookOpenTextIcon: "GlossariesIcon",
+  CalendarCheckIcon: "HasTimeIcon",
   CircleHalfIcon: "InProgressIcon",
   ExamIcon: "QaIcon",
   LightningIcon: "AutomationsIcon",

@@ -18,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import {
   CancelJobDialog,
   JobStatusChange,
+  MarkJobFailedDialog,
   MarkTaskDoneDialog,
+  ReopenTaskDialog,
   type UntranslatedLinkRenderer,
 } from "./job-status-dialogs";
 
@@ -41,6 +43,7 @@ const renderUntranslatedLink: UntranslatedLinkRenderer = ({ kind, children }) =>
 
 const markDone = fn();
 const cancelJob = fn();
+const confirm = fn();
 
 const cancelChange = { from: toDo, to: cancelled };
 
@@ -150,4 +153,34 @@ export const CancelWithLaterTasks: Story = {
     await userEvent.click(panel.getByRole("button", { name: "Cancel all" }));
     await expect(cancelJob).toHaveBeenLastCalledWith({ cascade: true });
   },
+};
+
+export const MarkFailed: Story = {
+  render: () => (
+    <MarkJobFailedDialog
+      {...dialog}
+      change={{
+        from: { status: "running", label: "Running" },
+        to: { status: "failed", label: "Failed" },
+      }}
+      onConfirm={confirm}
+    />
+  ),
+  play: async () => {
+    confirm.mockClear();
+    await userEvent.click(await screen.findByRole("button", { name: "Mark failed" }));
+    await expect(confirm).toHaveBeenCalledOnce();
+  },
+};
+
+export const Reopen: Story = {
+  render: () => (
+    <ReopenTaskDialog
+      {...dialog}
+      name={longName}
+      change={{ from: done, to: toDo }}
+      error="A step after this task is already finished or cancelled, so the task can't be reopened."
+      onConfirm={confirm}
+    />
+  ),
 };

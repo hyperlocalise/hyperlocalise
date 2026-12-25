@@ -145,6 +145,8 @@ export function FormDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // A dialog opened from another one must not send that one too.
+    event.stopPropagation();
     if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
@@ -254,7 +256,8 @@ export function FormDialog({
               </Button>
             ) : closeOnly ? (
               // It takes the place of the button that was just pressed, so it takes the focus too.
-              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+              // With a search or a choice in `top`, that comes first.
+              <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
                 {closeOnly}
               </Button>
             ) : (
@@ -358,8 +361,12 @@ export function FormDialogName({
   error,
   value,
   onValueChange,
+  selectText = false,
   ...props
-}: FormDialogTextProps) {
+}: FormDialogTextProps & {
+  /** Selects the name on focus, so that typing replaces it. Use it to rename something. */
+  selectText?: boolean;
+}) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -368,6 +375,7 @@ export function FormDialogName({
         variant="title"
         rows={1}
         autoFocus
+        onFocus={selectText ? (event) => event.currentTarget.select() : undefined}
         value={value}
         // A name is one line, also when it is pasted from a document.
         onChange={(event) => onValueChange(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
@@ -434,7 +442,7 @@ export function FormDialogTextFrame({
   return (
     <div className="flex h-full min-w-0 flex-col rounded-lg border border-border transition-colors focus-within:border-ring">
       {/* A value has 8px of its own, so its icon lines up with the text below. */}
-      <div className="flex min-w-0 px-1 pt-1.5">{heading}</div>
+      <div className="flex min-h-8.5 min-w-0 items-center px-1 pt-1.5">{heading}</div>
       {help ? <p className="px-3 text-xs text-pretty text-muted-foreground">{help}</p> : null}
       <Field density="compact">
         <FieldLabel visuallyHidden>{label}</FieldLabel>

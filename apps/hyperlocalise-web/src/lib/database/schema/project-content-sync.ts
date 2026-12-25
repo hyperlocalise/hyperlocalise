@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
@@ -20,8 +20,9 @@ export type ProjectContentSyncRunTrigger = "manual" | "scheduled" | "push";
 export type ProjectContentSyncRunStatus = "running" | "succeeded" | "failed";
 
 /**
- * A project's built-in content sync: one per project, in the settings shape
- * `executeContentSyncConfig` takes. Not a workspace automation.
+ * A project's built-in content syncs, each in the settings shape `executeContentSyncConfig` takes.
+ * A project can have several, and no two of them share a project folder: a run hides the files
+ * under its folder that its repository no longer has. Not workspace automations.
  */
 export const projectContentSyncs = pgTable(
   "project_content_syncs",
@@ -49,7 +50,7 @@ export const projectContentSyncs = pgTable(
       .$onUpdateFn(() => new Date()),
   },
   (table) => [
-    uniqueIndex("project_content_syncs_project_key").on(table.projectId),
+    index("idx_project_content_syncs_project").on(table.projectId),
     index("idx_project_content_syncs_next_run").on(table.nextRunAt),
   ],
 );

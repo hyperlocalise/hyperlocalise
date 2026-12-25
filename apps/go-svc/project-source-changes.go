@@ -52,7 +52,8 @@ type sourceChangesLocale struct {
 // A content sync writes to the default branch only. Its versions are those stored since the last
 // run that succeeded started, with the run's own and those of failed runs just before it: a retry
 // skips the files a failed run stored already. A run that has not succeeded is no upload, so its
-// versions join the ones before it.
+// versions join the ones before it. A project with several syncs counts the last run of each, so a
+// sync of one repository doesn't clear what another one brought in.
 //
 // The last upload is the newest version and the ones uploaded in the same batch. Versions without
 // a batch id (the CLI outside GitHub Actions sends each file on its own) are one upload while each
@@ -67,18 +68,19 @@ func sourceChangeVersionsSQL(orgN, projectN, branchN int) string {
 			join repository_source_files vf on vf.id = v.repository_source_file_id
 			where v.organization_id = ` + org + ` and v.project_id = ` + project + ` and vf.branch_name = ` + branch
 	return `with sync_runs as (
-			select r.id::text as id, r.status, r.started_at, r.completed_at
+			select r.id::text as id, r.sync_id, r.status, r.started_at, r.completed_at
 			from project_content_sync_runs r
 			where r.organization_id = ` + org + ` and r.project_id = ` + project + `
 				and ` + branch + ` = '` + nativeproject.DefaultBranchName + `'
 		), last_sync as (
-			select r.started_at, coalesce(r.completed_at, r.started_at) as completed_at,
+			select distinct on (r.sync_id) r.sync_id, r.started_at,
+				coalesce(r.completed_at, r.started_at) as completed_at,
 				(select max(p.started_at) from sync_runs p
-					where p.status = 'succeeded' and p.started_at < r.started_at) as previous_started_at
+					where p.sync_id = r.sync_id and p.status = 'succeeded'
+						and p.started_at < r.started_at) as previous_started_at
 			from sync_runs r
 			where r.status = 'succeeded'
-			order by r.started_at desc
-			limit 1
+			order by r.sync_id, r.started_at desc
 		), uploads as (
 			select v.id, v.workflow_run_id, v.created_at
 			` + versions + ` and not exists (
@@ -109,9 +111,9 @@ func sourceChangeVersionsSQL(orgN, projectN, branchN int) string {
 				)
 				or not exists (select 1 from last_upload) and exists (
 					select 1 from last_sync s
-					where v.created_at >= s.started_at or v.workflow_run_id in (
+					where v.created_at >= (select max(started_at) from last_sync) or v.workflow_run_id in (
 						select r.id from sync_runs r
-						where r.started_at <= s.started_at
+						where r.sync_id = s.sync_id
 							and (s.previous_started_at is null or r.started_at > s.previous_started_at)
 					)
 				)

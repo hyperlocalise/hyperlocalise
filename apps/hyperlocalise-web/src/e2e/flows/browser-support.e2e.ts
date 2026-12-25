@@ -18,8 +18,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -74,7 +74,7 @@ describe("browser support", () => {
       }, SAVED);
 
       await chooseStringAction(page, thanks, contentEditorSegmentActionsMessages.copyLink);
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       await search.click();
       await page.keyboard.press("ControlOrMeta+v");
       await expect.poll(() => search.inputValue(), SAVED).toContain("segment=thanks");

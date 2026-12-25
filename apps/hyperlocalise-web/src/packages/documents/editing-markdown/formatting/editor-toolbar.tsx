@@ -32,10 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { MarkdownEditorUploadImageFiles } from "../adding-images/image-upload";
-import {
-  getMarkdownEditorImageSourceLabels,
-  insertMarkdownEditorImageViaSourceDialog,
-} from "../adding-images/image-source-dialog";
+import { insertMarkdownEditorImageViaSourceDialog } from "../adding-images/image-source-dialog";
 import { formattingMessages } from "./formatting.messages";
 
 type MarkdownCommandChain = ReturnType<Editor["chain"]> & {
@@ -95,7 +92,7 @@ async function insertImageViaToolbar(
   uploadImageFiles: MarkdownEditorUploadImageFiles | null,
 ) {
   const allowUpload = Boolean(uploadImageFiles);
-  await insertMarkdownEditorImageViaSourceDialog(editor, getMarkdownEditorImageSourceLabels(intl), {
+  await insertMarkdownEditorImageViaSourceDialog(editor, intl, {
     allowUpload,
     uploadImageFiles,
     pos: editor.state.selection.from,

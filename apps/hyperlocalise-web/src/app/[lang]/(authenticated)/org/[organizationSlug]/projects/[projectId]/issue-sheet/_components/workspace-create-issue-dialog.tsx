@@ -44,7 +44,7 @@ export function WorkspaceCreateIssueDialog({
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const { open, projectId, projects, stringLink } = props;
+  const { open, projectId, projects } = props;
   const [selectedProjectId, setSelectedProjectId] = useState(projectId ?? "");
   const resolvedProjectId = projectId ?? selectedProjectId;
   const enabled = open && Boolean(resolvedProjectId);
@@ -78,8 +78,6 @@ export function WorkspaceCreateIssueDialog({
             cause: error,
           });
         });
-      // The lists of queries say it themselves. The Content Editor has no place for it yet.
-      if (stringLink) toast.success(intl.formatMessage(messages.issueAdded));
       await onCreated(created.issue);
     } catch (error) {
       toast.error(

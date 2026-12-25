@@ -15,12 +15,13 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
+import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT = 30_000;
@@ -56,19 +57,20 @@ export type SyncRun = {
 /** A project that syncs with a code host, and the page of someone who may change it. */
 export type SyncWorld = { page: Page; project: NativeProjectFixture };
 
-/** Opens the Sync section of a project's settings. */
+/** Opens the page of a project's first sync, or the Sync page with the dialog for a new one. */
 export async function openSyncSettings(page: Page, project: NativeProjectFixture) {
+  const { sync } = await readContentSync(page, project);
   await openPage(
     page,
     organizationPath(
       project.organizationSlug,
-      `/projects/${project.projectId}/settings?section=sync`,
+      `/projects/${project.projectId}/sync/${sync?.id ?? "new"}`,
     ),
-    "page-project-settings",
+    sync ? "page-project-repository-sync" : "page-project-sync",
   );
 }
 
-/** Sets up a project's sync with a repository in its settings, which stay open. */
+/** Sets up a project's sync with a repository, whose page stays open. */
 export async function setUpSync(
   page: Page,
   project: NativeProjectFixture,
@@ -79,26 +81,29 @@ export async function setUpSync(
     page.getByRole("combobox", { name: uiText(syncMessages.providerLabel), exact: true }),
     provider,
   );
-  await chooseOption(
-    page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
-    repository,
-  );
+  await chooseRepository(page, repository);
   await page
     .getByRole("textbox", { name: uiText(syncMessages.providerFolderLabel), exact: true })
     .fill(REPOSITORY_FOLDER);
   await page
     .getByRole("textbox", { name: uiText(syncMessages.pathTemplateLabel), exact: true })
     .fill(PATH_TEMPLATE);
-  await saveSyncSettings(page);
+  await saveSyncSettings(page, uiText(syncMessages.addSync));
 }
 
-/** Saves the open settings. Only a saved sync can be started. */
-export async function saveSyncSettings(page: Page) {
-  const save = page.getByRole("button", { name: uiText(syncMessages.save), exact: true });
+/** Picks a repository of the chosen service, in the settings of a sync or of a new one. */
+export async function chooseRepository(page: Page, repository: string) {
+  await chooseProperty(page.locator("body"), uiText(syncMessages.repositoryLabel), repository);
+}
+
+/** Saves the open settings, or adds the new sync. Only a saved sync can be started. */
+export async function saveSyncSettings(page: Page, button = uiText(syncMessages.save)) {
+  const save = page.getByRole("button", { name: button, exact: true });
   await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.request().method() === "PUT" && response.url().endsWith("/content-sync"),
+        ["POST", "PUT"].includes(response.request().method()) &&
+        new URL(response.url()).pathname.endsWith("/content-sync"),
       { timeout: UI_TIMEOUT },
     ),
     save.click(),
@@ -137,7 +142,7 @@ export async function readContentSync(page: Page, project: NativeProjectFixture)
   expect(response.status(), await response.text()).toBe(200);
   const { contentSync } = (await response.json()) as {
     contentSync: {
-      sync: { schedule: SyncSchedule; nextRunAt: string | null } | null;
+      sync: { id: string; schedule: SyncSchedule; nextRunAt: string | null } | null;
       runs: SyncRun[];
     };
   };

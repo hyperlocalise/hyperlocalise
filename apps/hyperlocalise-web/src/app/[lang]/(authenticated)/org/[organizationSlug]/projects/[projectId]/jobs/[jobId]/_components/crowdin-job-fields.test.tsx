@@ -29,7 +29,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
 
 function renderField(field: ReactNode) {
   render(

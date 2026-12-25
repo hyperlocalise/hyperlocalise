@@ -20,19 +20,28 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
+import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { taskAudienceFieldMessages } from "@/packages/jobs/completing-jobs/task-audience-field.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
 import { taskAudienceDialogMessages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
-import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { jobTemplateAssignmentFieldsMessages } from "@/packages/jobs/setting-up-job-templates/step-assignment-fields.messages";
 import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
-import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openDialog,
+  useE2eBrowser,
+} from "../fixtures/browser";
+import { sayAvailability } from "../helpers/availability";
 import { shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -263,6 +272,66 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.away
+  // @journey assign.away.shown
+  it(
+    "skips someone who said they are away, and shows it to the manager",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const slug = project.organizationSlug;
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      await switchTo(page, ana);
+      await sayAvailability(page, slug, ana, "away");
+
+      // Ana is first in the list, and gets neither.
+      const people = [ana, ben];
+      const tasks: PersonTask[] = [];
+      for (const strategy of ["first", "least_busy"] as const) {
+        const task = await seedOne(project, admin, {
+          title: `Proofread by ${strategy}`,
+          autoAssign: { strategy, people },
+        });
+        await announceChanges([task]);
+        await expectOwner(task, ben);
+        await expectNotices(project, task, [assigned(ben)]);
+        tasks.push(task);
+      }
+
+      // The manager sees it before giving the task to Ana anyway.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin.identity);
+      await openTask(page, project, tasks[0]!);
+      const option = await openAssigneeField(page);
+      await option(ana)
+        .getByText(/^Away until /)
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await option(ben).getByText(/^Away/).count()).toBe(0);
+      await option(ana).click();
+      await expectOwner(tasks[0]!, ana);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey assign.away.time
+  it(
+    "prefers someone who said they have time when two people are equally busy",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      await switchTo(page, ben);
+      await sayAvailability(page, project.organizationSlug, ben, "has_time");
+      const task = await seedOne(project, admin, {
+        title: "Proofread the invoice",
+        autoAssign: { strategy: "least_busy", people: [ana, ben] },
+      });
+      await announceChanges([task]);
+      await expectOwner(task, ben);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey assign.auto.turns
   it(
     "goes to each person in turn, whatever happens to the tasks given before",
@@ -368,7 +437,7 @@ describe("a task given out automatically", () => {
       await openTask(page, project, task);
       await jobButton(page, taskAnswerMessages.accept).click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, taskAnswerMessages.accepted);
-      await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
       await waitForDoneOrToast(page, jobMessages.taskReleased);
       await expectOwner(task, ben);
       await announceChanges([task]);
@@ -424,14 +493,14 @@ describe("who a task is offered to", () => {
       const dialog = await openCreateJobDialog(page, project, [FILE.name]);
       await chooseOption(page, templatePicker(dialog), TEMPLATE_NAME);
       const steps = [
-        [createJobHumanStepsSectionMessages.stepPostEdit, eve],
-        [createJobHumanStepsSectionMessages.stepProofread, ana],
+        [jobTemplateStepsMessages.stepPostEdit, eve],
+        [jobTemplateStepsMessages.stepProofread, ana],
       ] as const;
       for (const [index, [step, person]] of steps.entries()) {
         await chooseOption(
           page,
           dialog.getByRole("combobox", {
-            name: uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, {
+            name: uiText(jobTemplateStepsMessages.stepAssignmentLabel, {
               step: uiText(step),
             }),
             exact: true,
@@ -475,7 +544,7 @@ describe("who a task is offered to", () => {
       await openTask(page, project, task);
       const dialog = await openDialog(
         page,
-        jobButton(page, jobMessages.editTaskAudience),
+        jobButton(page, taskAudienceFieldMessages.editTaskAudience),
         uiText(taskAudienceDialogMessages.title),
       );
       await chooseOption(

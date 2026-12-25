@@ -22,14 +22,14 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
-import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
+import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
 import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorLottieContextPanelMessages as lottieMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { savedStatusMessages } from "../../packages/strings/describing-strings/saved-status.messages";
+import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";
 import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
 import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { db, schema } from "@/lib/database/client";
@@ -430,7 +430,7 @@ describe("translated images", () => {
 
       await openGallery(page, image);
       await galleryCard(page, FRENCH)
-        .getByText(uiText(multilingualMessages.approved), { exact: true })
+        .getByText(uiText(savedStatusMessages.approved), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dialog = page
         .getByRole("alertdialog")

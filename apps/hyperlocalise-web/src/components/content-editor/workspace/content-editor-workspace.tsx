@@ -24,7 +24,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorEditorIssuesSection } from "@/components/content-editor/issues/content-editor-editor-issues-section";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
-import { contentEditorWorkspaceSkeletonMessages } from "./content-editor-workspace-skeleton.messages";
+import { contentEditorWorkspaceSkeletonMessages } from "@/packages/content-editor/arranging-panels/panel-skeletons.messages";
 import type { ContentEditorWorkspaceViewProps } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -34,12 +34,12 @@ import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspa
 import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
-import { ContentEditorCompactWorkspaceSkeleton } from "./content-editor-workspace-skeleton";
-import type { ContentEditorCompactPanel } from "./store/content-editor-workspace-view-inputs-store";
+import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
+import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
 import {
   CONTENT_EDITOR_COMPACT_LAYOUT,
   CONTENT_EDITOR_FILE_LAYOUT,
-} from "./views/content-editor-view-layouts";
+} from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import { ContentEditorLayoutPane } from "./views/content-editor-view-outlet";
 import {
   selectDetailsSegment,

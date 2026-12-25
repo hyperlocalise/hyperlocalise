@@ -14,36 +14,16 @@
  */
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
-import { Row } from "@/components/ui/layout/row";
-import { List } from "@/components/ui/list";
-import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
-import { Text } from "@/components/ui/typography";
-import { LoadError } from "@/components/ui/load-error";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { ContentEditorLinkedQueriesDialog } from "@/packages/content-editor/linking-queries/linked-queries-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
@@ -51,7 +31,9 @@ import { queryChange, sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edi
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 
-import { contentEditorLinkedIssuesDialogMessages as messages } from "./content-editor-linked-issues-dialog.messages";
+import { contentEditorLinkedIssuesDialogMessages as messages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+
+const issueKey = (issue: { id: string }) => issue.id;
 
 export type ContentEditorLinkedIssueSegmentContext = {
   segmentId: string;
@@ -77,6 +59,7 @@ export function ContentEditorLinkedIssuesDialog({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const reads = useHarmoniaReads();
   const [createOpen, setCreateOpen] = useState(false);
@@ -168,6 +151,8 @@ export function ContentEditorLinkedIssuesDialog({
   };
   // Without this a change made offline would wait in the page, and be lost with it.
   const networkMode = reads ? "always" : "online";
+  const done = useDoneMark();
+  const unlinked = useRemovedRow(linkedIssues, issueKey, `${open}:${translationKeyId}`);
 
   const linkIssue = useMutation({
     networkMode,
@@ -187,28 +172,32 @@ export function ContentEditorLinkedIssuesDialog({
         intl.formatMessage(messages.linkFailed),
       );
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.linked));
+    onSuccess: async (_issue, issueId) => {
       setLinkPickerOpen(false);
       setLinkSearch("");
       await invalidateLinked();
+      unlinked.clear();
+      done.show(intl.formatMessage(messages.linked), issueId);
     },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.linkFailed)),
+    onMutate: failure.clear,
+    onError: (error) => {
+      // The list would cover the notice.
+      setLinkPickerOpen(false);
+      failure.show(intl.formatMessage(messages.linkFailed), error);
+    },
   });
 
   const unlinkIssue = useMutation({
     networkMode,
     mutationFn: (issueId: string) =>
       saveLink(issueId, { translationKeyId: null }, intl.formatMessage(messages.unlinkFailed)),
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.unlinked));
+    onSuccess: async (_issue, issueId) => {
+      const issue = linkedIssues.find(({ id }) => id === issueId);
+      if (issue) unlinked.remove(issue, intl.formatMessage(messages.unlinked), { canUndo: true });
       await invalidateLinked();
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.unlinkFailed),
-      ),
+    onMutate: failure.clear,
+    onError: (error) => failure.show(intl.formatMessage(messages.unlinkFailed), error),
   });
 
   const linkedIds = new Set(linkedIssues.map((issue) => issue.id));
@@ -241,141 +230,37 @@ export function ContentEditorLinkedIssuesDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" scroll="body" padding="0" spacing="0">
-          <DialogHeader inset="standard" divider>
-            <DialogTitle>
-              <FormattedMessage {...messages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.description} />
-            </DialogDescription>
-          </DialogHeader>
-
-          <Box
-            display="flex"
-            flexWrap="wrap"
-            spacing="1u"
-            border="bottom"
-            paddingX="3u"
-            paddingY="1.5u"
-          >
-            <Button type="button" size="sm" onClick={() => setCreateOpen(true)} disabled={!segment}>
-              <FormattedMessage {...messages.createIssue} />
-            </Button>
-            {canManageLinks ? (
-              <Popover open={linkPickerOpen} onOpenChange={setLinkPickerOpen}>
-                <PopoverTrigger
-                  render={<Button type="button" size="sm" variant="outline" disabled={!segment} />}
-                >
-                  <FormattedMessage {...messages.linkExisting} />
-                </PopoverTrigger>
-                <PopoverContent width="lg" padding="0" align="start">
-                  <Command filter={false} query={linkSearch} onQueryChange={setLinkSearch}>
-                    <CommandInput placeholder={intl.formatMessage(messages.searchIssues)} />
-                    <CommandList>
-                      {searchIssuesQuery.isLoading ? null : (
-                        <CommandGroup>
-                          {linkCandidates.map((issue) => (
-                            <CommandItem
-                              key={issue.id}
-                              value={issue.id}
-                              disabled={linkIssue.isPending}
-                              onSelect={() => linkIssue.mutate(issue.id)}
-                            >
-                              <Text tagName="span" lineClamp={1} size="inherit">
-                                {issue.title}
-                              </Text>
-                              <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
-                                {issue.status}
-                              </Box>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      )}
-                    </CommandList>
-                    <CommandEmpty>
-                      {searchIssuesQuery.isLoading ? (
-                        <Row spacing="0" alignX="center" width="auto">
-                          <Spinner />
-                        </Row>
-                      ) : (
-                        <FormattedMessage {...messages.noMatches} />
-                      )}
-                    </CommandEmpty>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            ) : null}
-          </Box>
-
-          <ScrollArea overscroll="contain" height="fill">
-            <Box paddingX="3u" paddingY="2u">
-              {!canManageLinks ? (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.linkingUnavailable} />
-                </Text>
-              ) : linkedIssuesQuery.isLoading ? (
-                <Box display="flex" alignX="center" paddingY="4u">
-                  <Spinner size="lg" />
-                </Box>
-              ) : linkedIssuesQuery.isError ? (
-                <LoadError
-                  size="compact"
-                  title={<FormattedMessage {...messages.loadError} />}
-                  onRetry={() => void linkedIssuesQuery.refetch()}
-                />
-              ) : linkedIssues.length === 0 ? (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.emptyLinked} />
-                </Text>
-              ) : (
-                <List spacing="1u">
-                  {linkedIssues.map((issue) => (
-                    <Box
-                      tagName="li"
-                      key={issue.id}
-                      display="flex"
-                      alignY="start"
-                      spacing="1u"
-                      borderRadius="standard"
-                      border="standard"
-                      paddingX="1.5u"
-                      paddingY="1u"
-                    >
-                      <Column alignY="start">
-                        <Text lineClamp={1} size="small" weight="medium">
-                          {issue.title}
-                        </Text>
-                        <Text size="xsmall" tone="subtle">
-                          {issue.status}
-                        </Text>
-                      </Column>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        render={<a href={issueDetailHref(issue.id)} />}
-                      >
-                        <FormattedMessage {...messages.openIssue} />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={unlinkIssue.isPending}
-                        onClick={() => unlinkIssue.mutate(issue.id)}
-                      >
-                        <FormattedMessage {...messages.unlink} />
-                      </Button>
-                    </Box>
-                  ))}
-                </List>
-              )}
-            </Box>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
+      <ContentEditorLinkedQueriesDialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) failure.clear();
+          onOpenChange(nextOpen);
+        }}
+        failure={failure.notice}
+        canLink={canManageLinks}
+        queries={unlinked.rows}
+        isLoading={linkedIssuesQuery.isLoading}
+        failed={linkedIssuesQuery.isError}
+        onRetry={() => void linkedIssuesQuery.refetch()}
+        queryHref={issueDetailHref}
+        isUnlinked={(issueId) => Boolean(unlinked.markAt(issueId))}
+        markOf={(issueId) => unlinked.markAt(issueId) ?? done.markAt(issueId)}
+        onCreate={segment ? () => setCreateOpen(true) : undefined}
+        onLink={(issueId) => linkIssue.mutate(issueId)}
+        isLinking={linkIssue.isPending}
+        onUnlink={(issueId) => unlinkIssue.mutate(issueId)}
+        unlinkingId={unlinkIssue.isPending ? unlinkIssue.variables : undefined}
+        picker={{
+          open: linkPickerOpen,
+          onOpenChange: setLinkPickerOpen,
+          search: linkSearch,
+          onSearchChange: setLinkSearch,
+          queries: linkCandidates,
+          isLoading: searchIssuesQuery.isLoading,
+          failed: searchIssuesQuery.isError,
+          onRetry: () => void searchIssuesQuery.refetch(),
+        }}
+      />
 
       {createStringLink ? (
         <WorkspaceCreateIssueDialog
@@ -387,8 +272,9 @@ export function ContentEditorLinkedIssuesDialog({
           // CAT's fixed default, independent of the project's configured default template. Still
           // swappable or removable in the dialog before creating.
           initialTemplateKey="tpl_context_request"
-          onCreated={async () => {
+          onCreated={async (issue) => {
             await invalidateLinked();
+            done.show(intl.formatMessage(doneMarkMessages.added), issue.id);
           }}
         />
       ) : null}

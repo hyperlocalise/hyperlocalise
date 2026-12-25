@@ -14,13 +14,13 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectTranslationMemoriesMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-translation-memories-panel.messages";
-import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
-import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
-import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
-import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { projectTranslationMemoriesMessages as panelMessages } from "@/packages/projects/using-translation-memories/project-memories-panel.messages";
+import { projectTemplateDialogMessages } from "@/packages/projects/setting-up-project-templates/project-template-dialog.messages";
+import { projectTemplatesPageContentMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
+import { memoryProjectsDialogMessages } from "@/packages/memories/assigning-memories/memory-projects-dialog.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -137,11 +137,11 @@ async function openMemoryProjectRow(page: Page, project: NativeProjectFixture, m
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(memoryPageMessages.moreActions) }),
-    uiText(memoryPageMessages.manageProjects),
+    page.getByRole("button", { name: uiText(memoryHeaderMessages.moreActions) }),
+    uiText(memoryHeaderMessages.manageProjects),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(tmProjectsDialogMessages.title, { memoryName: memory.name }),
+    name: uiText(memoryProjectsDialogMessages.title, { memoryName: memory.name }),
   });
   return { dialog, row: memoryProjectRow(dialog, project) };
 }

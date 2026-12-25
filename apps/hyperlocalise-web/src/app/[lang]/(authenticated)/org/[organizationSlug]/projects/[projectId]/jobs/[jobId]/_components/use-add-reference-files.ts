@@ -13,27 +13,14 @@
  * Version 2.0 or later.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { type IntlShape, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { BulkResult } from "@/lib/primitives/run-bulk/run-bulk";
 
-import { jobReferenceFilesMessages as messages } from "./job-reference-files.messages";
+import { jobReferenceFilesMessages as messages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { uploadJobReferenceFile } from "./job-reference-files-upload";
-
-/** What to say when some files were not added: why, for a single one, and otherwise how many. */
-export function addReferenceFilesProblem(intl: IntlShape, result: BulkResult<File>) {
-  const { succeeded, failed, skipped, firstError } = result;
-  if (succeeded.length > 0) {
-    const total = succeeded.length + failed.length + skipped.length;
-    return intl.formatMessage(messages.addedSome, { succeeded: succeeded.length, total });
-  }
-  return failed.length === 1 && firstError instanceof Error
-    ? firstError.message
-    : intl.formatMessage(messages.addedNone, { count: failed.length });
-}
 
 /**
  * Uploads files and puts each on the jobs, one at a time so they stay in the order they were

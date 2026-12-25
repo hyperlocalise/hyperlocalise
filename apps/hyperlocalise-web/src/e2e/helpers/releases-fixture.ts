@@ -10,13 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import { CreateBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { distributionDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { releaseReviewDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { db, schema } from "@/lib/database/client";
@@ -33,6 +32,8 @@ import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issu
 import { openMembersPage, orgRequest } from "./members";
 import { uiText } from "./ui-text";
 import { enableWorkspaceFlag } from "./workspace-flags";
+import { releaseReviewDialogMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { distributionDetailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 /** Time for the server to compare, upload or move a release. */
 export const RELEASE_TIMEOUT_MS = 30_000;
@@ -295,9 +296,7 @@ export async function openReview(page: Page, name: string, options: { isFirst?: 
     .getByTestId("distribution-detail")
     .getByRole("button", {
       name: uiText(
-        options.isFirst
-          ? distributionDetailMessages.reviewFirst
-          : releaseReviewDialogMessages.openReview,
+        options.isFirst ? distributionDetailMessages.reviewFirst : distributionsMessages.openReview,
       ),
       exact: true,
     })
@@ -308,7 +307,7 @@ export async function openReview(page: Page, name: string, options: { isFirst?: 
     name: uiText(releaseReviewDialogMessages.title, { name }),
   });
   await dialog
-    .getByRole("list", { name: uiText(releaseReviewDialogMessages.summaryLabel) })
+    .getByRole("group", { name: uiText(releaseReviewDialogMessages.changeFilterLabel) })
     .waitFor({ state: "visible", timeout: RELEASE_TIMEOUT_MS });
   return dialog;
 }

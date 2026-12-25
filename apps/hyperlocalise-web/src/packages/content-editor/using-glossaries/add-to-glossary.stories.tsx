@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   ContentEditorAddToGlossary,
@@ -68,7 +68,7 @@ export const Picker: Story = {
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
     await expect(canvas.getByRole("textbox", { name: "Definition" })).toHaveValue("");
     await expect(canvas.getByRole("checkbox", { name: "Translatable" })).toBeChecked();
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Product team terms",
     );
     await expect(canvas.getAllByRole("combobox").length).toBeGreaterThan(1);
@@ -77,7 +77,7 @@ export const Picker: Story = {
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
     await expect(await body.findByRole("option", { name: "Create new" })).toBeInTheDocument();
     await expect(
       body.queryByRole("option", { name: "Marketing team terms" }),
@@ -92,7 +92,7 @@ export const SingleTeamGlossary: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
     await expect(canvas.getByText("Shared with Product.")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Product team terms",
     );
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
@@ -101,7 +101,7 @@ export const SingleTeamGlossary: Story = {
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
     await expect(await body.findByRole("option", { name: "Create new" })).toBeInTheDocument();
   },
 };
@@ -124,7 +124,7 @@ export const Untranslatable: Story = {
 export const CreateNew: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
     await userEvent.click(await body.findByRole("option", { name: "Create new" }));
     const dialog = body.getByRole("dialog");
     await expect(dialog).toBeInTheDocument();
@@ -137,7 +137,7 @@ export const CreateNew: Story = {
       canvas.getByRole("button", { name: "Add concept", hidden: true }),
     ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeEnabled();
   },
 };
@@ -149,13 +149,13 @@ export const Empty: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Add concept" })).toBeInTheDocument();
     await expect(canvas.getByText("Shared with Product.")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Team glossary" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Team glossary/ })).toHaveTextContent(
       "Select team glossary",
     );
     await expect(canvas.getByRole("button", { name: "Add concept" })).toBeDisabled();
     await expect(canvas.queryByRole("textbox", { name: "Glossary name" })).not.toBeInTheDocument();
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("combobox", { name: "Team glossary" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
     await expect(await body.findByRole("option", { name: "Create new" })).toBeInTheDocument();
   },
 };
@@ -232,5 +232,39 @@ export const NotAdded: Story = {
       "Someone locked this glossary",
     );
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
+  },
+};
+
+/** The form chooses the new glossary, and says that it was created. */
+export const GlossaryCreated: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Team glossary/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Create new" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Create" }));
+    const mark = await canvas.findByText("Created", { selector: "[data-slot=done-mark]" });
+    await waitFor(() => expect(mark).toBeVisible());
+  },
+};
+
+const longGlossary = {
+  id: "glossary-team-3",
+  name: "Produktbegriffe für Zahlungsabwicklung und Rechnungsstellung (Deutschland, Österreich, Schweiz)",
+  teamId: teamProductId,
+};
+
+/** For a file open as a page, which has no panel to put the form in. */
+export const InDialog: Story = {
+  args: {
+    onClose: fn(),
+    teamName: "Zahlungsabwicklung und Rechnungsstellung",
+    sourceTerm: "Payment reconciliation statement",
+    targetTerm: "Bảng đối chiếu thanh toán",
+    teamGlossaries: [longGlossary],
+  },
+  play: async ({ args }) => {
+    const dialog = await screen.findByRole("dialog", { name: "Add concept" });
+    await waitFor(() => expect(dialog).toBeVisible());
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add concept" }));
+    await waitFor(() => expect(args.onAdded).toHaveBeenCalled());
   },
 };

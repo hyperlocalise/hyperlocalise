@@ -71,6 +71,11 @@
               "who": "Developer"
             },
             {
+              "id": "connect.gitlab.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System"
+            },
+            {
               "id": "connect.gitlab.failed",
               "title": "The token is refused or read-only, or GitLab is down",
               "who": "Developer"

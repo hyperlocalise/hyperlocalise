@@ -15,7 +15,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import {
   attemptCatPageNavigation,
@@ -24,6 +23,7 @@ import {
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsDetailHref } from "@/lib/navigation/workspace-automation-editor-tab";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -32,12 +32,12 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 import {
   contentEditorPushDialogCandidates,
   contentEditorToolbarShowsIntegration,
-} from "./content-editor-integration-toolbar-visibility";
+} from "@/packages/content-editor/pushing-to-tools/push-candidates";
 import type {
   ContentEditorPushCandidate,
-  ContentEditorPushConnector,
   ContentEditorPushItem,
-} from "./content-editor-push-connector";
+} from "@/packages/content-editor/pushing-to-tools/push-tool";
+import type { ContentEditorPushConnector } from "./content-editor-push-connector";
 import { ContentEditorPushDialog } from "./content-editor-push-dialog";
 
 export type ContentEditorPushButtonProps = {
@@ -64,6 +64,7 @@ export function ContentEditorPushButton<
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [dialogOpen, setDialogOpen] = useState(false);
   const { messages, isSourcePath, ingestCandidates, pushCandidates } = connector;
   const openSourcePath = isContentEditorAllFilesSourcePath(sourcePath) ? null : sourcePath;
@@ -88,7 +89,8 @@ export function ContentEditorPushButton<
     mutationFn: connector.queuePush,
     onMutate: failure.clear,
     onSuccess: (_data, { automationId }) => {
-      toast.success(intl.formatMessage(messages.queued));
+      // The run history opens next, but people may stay to save what they typed.
+      done.show(intl.formatMessage(messages.queued));
       setDialogOpen(false);
       connector.invalidate(queryClient, organizationSlug, projectId);
       void queryClient.invalidateQueries({
@@ -108,7 +110,9 @@ export function ContentEditorPushButton<
     },
   });
 
-  if (!canManageAutomations || !contentEditorToolbarShowsIntegration(ingestCandidatesQuery.data)) {
+  if (!canManageAutomations) return null;
+  // It goes while a push runs, but first it says that the push is queued.
+  if (!contentEditorToolbarShowsIntegration(ingestCandidatesQuery.data) && !done.labelAt()) {
     return null;
   }
 
@@ -124,6 +128,7 @@ export function ContentEditorPushButton<
         type="button"
         size="sm"
         pending={pushMutation.isPending}
+        done={done.labelAt()}
         disabled={pushCandidatesQuery.isLoading || candidates.length === 0}
         onClick={() => {
           failure.clear();

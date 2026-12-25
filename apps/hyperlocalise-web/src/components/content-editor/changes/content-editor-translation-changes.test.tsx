@@ -16,14 +16,12 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
+import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
-import {
-  readContentEditorTrackChanges,
-  type ContentEditorChangesBaseline,
-} from "@/components/content-editor/workspace/content-editor-density";
+import { readContentEditorTrackChanges } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { ContentEditorWorkspaceContext } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
@@ -85,7 +83,7 @@ function renderInWorkspace(
   renderWithContentEditorProviders(
     <ContentEditorWorkspaceContext.Provider value={store}>
       <ContentEditorSavedVersionsContext.Provider value={versions}>
-        <ContentEditorSegmentActionsMenu segment={menuSegment} />
+        <ContentEditorWorkspaceSegmentActionsMenu segment={menuSegment} />
       </ContentEditorSavedVersionsContext.Provider>
     </ContentEditorWorkspaceContext.Provider>,
   );

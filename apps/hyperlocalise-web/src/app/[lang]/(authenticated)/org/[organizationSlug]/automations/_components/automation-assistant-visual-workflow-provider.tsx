@@ -24,7 +24,7 @@ import { toVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/seri
 
 import type { AutomationAssistantApi } from "./automation-assistant-api";
 import { AutomationAssistantSessionProvider } from "./automation-assistant-session-provider";
-import { visualWorkflowNodeTitleMessage } from "./visual-workflow-editor/visual-workflow-node-picker";
+import { stepTitleMessage } from "@/packages/workflows/adding-steps/step-picker";
 
 /**
  * The assistant on a visual workflow's editor: the page is the workflow as the canvas holds it,
@@ -86,7 +86,7 @@ export function AutomationAssistantVisualWorkflowProvider({
         ? graph.nodes.find((entry) => isTriggerType(entry.data.catalogType))
         : graph.nodes.find((entry) => entry.id === segment.nodeId);
       if (!node) return null;
-      const title = intl.formatMessage(visualWorkflowNodeTitleMessage(node.data.catalogType));
+      const title = intl.formatMessage(stepTitleMessage(node.data.catalogType));
       return [title, ...segment.path].join(" › ");
     },
     [graph.nodes, intl],

@@ -80,13 +80,24 @@ export const contentSyncConfigSchema = z.object({
   importExistingTranslations: z.boolean().optional(),
   /** The status imported existing translations get; in review unless set to approved. */
   existingTranslationStatus: z.enum(["needs_review", "approved"]).optional(),
-  /** Bitbucket: run the sync whenever the branch it reads is pushed to. */
+  /** Git providers: run the sync whenever the branch it reads is pushed to. */
   syncOnPush: z.boolean().optional(),
   /**
    * Bitbucket: the push webhook the sync registered on the repository, so it can be removed.
    * Set by the server only.
    */
   bitbucketWebhookId: z.string().trim().max(128).optional(),
+  /**
+   * GitLab: the push webhook the sync added to the repository. `key` is in the address GitLab
+   * delivers to, and `serverUrl` is the server that `id` belongs to. Set by the server only.
+   */
+  gitlabWebhook: z
+    .object({
+      id: z.number().int(),
+      key: z.string().max(64),
+      serverUrl: z.string().max(2048),
+    })
+    .optional(),
 });
 export type ContentSyncConfig = z.infer<typeof contentSyncConfigSchema>;
 

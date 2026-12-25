@@ -22,14 +22,14 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { ContentEditorWorkspaceContext } from "../content-editor-workspace-context";
 import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
 import { ContentEditorViewOutlet } from "./content-editor-view-outlet";
-import { getContentEditorView } from "./content-editor-view-registry";
+import { CONTENT_EDITOR_VIEW_MODULES } from "./content-editor-view-modules";
 
 describe("ContentEditorViewOutlet", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("shows an error only in the panel that could not be loaded, and loads it again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(getContentEditorView("comments"), "load")
+    vi.spyOn(CONTENT_EDITOR_VIEW_MODULES, "comments")
       .mockRejectedValueOnce(new Error("Failed to fetch"))
       .mockResolvedValue({ default: () => <p>The comments</p> });
     renderWithContentEditorProviders(

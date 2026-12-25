@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,45 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
-
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import type { MemberProjectAccess } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
-import { List, ListItem } from "@/components/ui/list";
-
-import {
-  ProjectAccessLanguages,
-  ProjectAccessPathList,
-} from "../../_components/project-access-path";
-
-import { memberProjectAccessSheetMessages as messages } from "./member-project-access-sheet.messages";
-import { getRoleLabel, type MembersListMember } from "./members-settings-view-model";
+import { MemberProjectsSheet } from "@/packages/workspace/managing-members/member-projects-sheet";
+import { memberProjectAccessSheetMessages as messages } from "@/packages/workspace/managing-members/member-projects-sheet.messages";
+import type { MembersListMember } from "@/packages/workspace/managing-members/members";
 
 export function memberProjectAccessQueryKey(organizationSlug: string, workosUserId: string) {
   return ["member-project-access", organizationSlug, workosUserId] as const;
 }
 
-/** The projects one member reaches and how, opened from the Members table. */
+/** Loads the projects one member reaches, each time the sheet opens for someone. */
 export function MemberProjectAccessSheet({
   organizationSlug,
   member,
@@ -76,131 +54,19 @@ export function MemberProjectAccessSheet({
   });
 
   return (
-    <Sheet open={member !== null} onOpenChange={onOpenChange}>
-      <SheetContent size="lg">
-        {member ? (
-          <>
-            <SheetHeader divider>
-              <Row spacing="1.5u" alignY="start">
-                <Avatar size="lg">
-                  {member.avatarUrl ? (
-                    <AvatarImage src={member.avatarUrl} alt={member.displayName} />
-                  ) : null}
-                  <AvatarFallback identity={member.workosUserId}>
-                    {identityInitials(member.displayName)}
-                  </AvatarFallback>
-                </Avatar>
-                <Rows spacing="0.5u" minWidth="0">
-                  <SheetTitle>{member.displayName}</SheetTitle>
-                  <SheetDescription>
-                    {member.email} · {getRoleLabel(member.role, intl)}
-                  </SheetDescription>
-                </Rows>
-              </Row>
-            </SheetHeader>
-            <ScrollArea overscroll="contain" height="fill">
-              <Box display="flex" flexDirection="column" spacing="2u" padding="3u">
-                <MemberProjectAccessBody
-                  organizationSlug={organizationSlug}
-                  member={member}
-                  isPending={query.isPending}
-                  error={query.isError ? query.error.message : null}
-                  data={query.data}
-                />
-              </Box>
-            </ScrollArea>
-          </>
-        ) : null}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-export function MemberProjectAccessBody({
-  organizationSlug,
-  member,
-  isPending,
-  error,
-  data,
-}: {
-  organizationSlug: string;
-  member: MembersListMember;
-  isPending: boolean;
-  error: string | null;
-  data: MemberProjectAccess | undefined;
-}) {
-  const intl = useIntl();
-  if (isPending) {
-    return (
-      <Box display="flex" alignX="center" paddingY="3u">
-        <Spinner />
-      </Box>
-    );
-  }
-  if (error || !data) {
-    return (
-      <Text size="small" tone="critical">
-        {error}
-      </Text>
-    );
-  }
-  if (data.allProjects) {
-    return (
-      <Text size="small" tone="subtle">
-        <FormattedMessage
-          {...messages.allProjects}
-          values={{ role: getRoleLabel(member.role, intl), name: member.displayName }}
+    <MemberProjectsSheet
+      member={member}
+      isPending={query.isPending}
+      error={query.isError ? query.error.message : null}
+      data={query.data}
+      renderProjectLink={(projectId, props) => (
+        <Link
+          {...props}
+          ref={undefined}
+          href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/settings?section=people`}
         />
-      </Text>
-    );
-  }
-
-  return (
-    <>
-      <Row spacing="1u" alignY="center" width="auto">
-        <Title tagName="h3" flexSize="grow" typographyRole="group-title">
-          <FormattedMessage {...messages.title} />
-        </Title>
-        <Text tagName="span" size="small" tone="subtle">
-          <FormattedMessage
-            {...messages.count}
-            values={{ count: data.projects.length, total: data.totalProjects }}
-          />
-        </Text>
-      </Row>
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.explanation} />
-      </Text>
-      {data.projects.length === 0 ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.empty} values={{ name: member.displayName }} />
-        </Text>
-      ) : (
-        <List variant="divided" frame="outline">
-          {data.projects.map((project) => (
-            <ListItem key={project.projectId}>
-              <Rows spacing="1u">
-                <Link
-                  href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.projectId)}/settings?section=people`}
-                  className="w-fit text-sm leading-[18px] font-medium text-primary hover:underline"
-                >
-                  {project.projectName}
-                </Link>
-                <Row spacing="1.5u" alignY="start" textSize="small">
-                  <ProjectAccessPathList
-                    paths={project.access}
-                    className="flex-1 text-muted-foreground"
-                  />
-                  <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-                </Row>
-              </Rows>
-            </ListItem>
-          ))}
-        </List>
       )}
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.changeHint} />
-      </Text>
-    </>
+      onOpenChange={onOpenChange}
+    />
   );
 }

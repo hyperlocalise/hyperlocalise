@@ -16,6 +16,7 @@ import { validator } from "hono/validator";
 import { z } from "zod";
 
 import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
+import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { validationErrorResponse } from "@/api/errors";
 import {
@@ -39,7 +40,7 @@ import { getBitbucketRepository, listBitbucketRepositories } from "@/lib/bitbuck
 import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
 import { env } from "@/lib/env";
 import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
-import { reconcileBitbucketPushWebhook } from "@/lib/projects/content-sync/bitbucket-push-webhook";
+import { reconcilePushWebhook } from "@/lib/projects/content-sync/push-webhook";
 import type { BitbucketRepository } from "@/lib/bitbucket/types";
 import { db, schema } from "@/lib/database/client";
 import {
@@ -57,19 +58,26 @@ import { listGitLabConnections, loadGitLabConnectionCredentials } from "@/lib/gi
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
   deleteProjectContentSync,
+  findContentSyncClash,
   findOverlappingContentSyncAutomation,
   getProjectContentSync,
+  githubAutomationCoversProject,
+  listProjectContentSyncs,
   listProjectContentSyncRuns,
+  otherContentSyncConfigs,
   saveProjectContentSync,
   startProjectContentSyncRun,
+  type ContentSyncClash,
   type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
+import { getProjectContentSources } from "@/lib/projects/content-sync/project-content-sources";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 import { createProjectContentSyncQueue } from "@/workflows/adapters";
 
 import {
   projectContentSyncParamsSchema,
+  projectContentSyncQuerySchema,
   saveProjectContentSyncBodySchema,
 } from "./project-content-sync.schema";
 
@@ -82,8 +90,10 @@ const validateConnectionsQuery = validator("query", (value, c) => {
   const parsed = z
     .object({
       gitlabConnectionId: z.string().uuid().optional(),
+      syncId: z.string().uuid().optional(),
     })
     .safeParse({
+      syncId: value.syncId || undefined,
       gitlabConnectionId: value.gitlabConnectionId || undefined,
     });
   if (!parsed.success) {
@@ -104,6 +114,19 @@ const validateParams = validator("param", (value, c) => {
       c,
       "invalid_project_params",
       "Invalid project",
+      parsed.error.issues,
+    );
+  }
+  return parsed.data;
+});
+
+const validateSyncQuery = validator("query", (value, c) => {
+  const parsed = projectContentSyncQuerySchema.safeParse({ syncId: value.syncId || undefined });
+  if (!parsed.success) {
+    return validationErrorResponse(
+      c,
+      "invalid_content_sync_query",
+      "Invalid sync",
       parsed.error.issues,
     );
   }
@@ -651,6 +674,117 @@ function publicOrigin(requestUrl: string) {
     : new URL(requestUrl).origin;
 }
 
+type SaveError =
+  | SyncConnectionError
+  | (ContentSyncClash & { message: string })
+  | { code: "content_sync_automation_overlap"; message: string; automationId: string }
+  | { code: "content_sync_not_found" | "content_sync_github_automation_overlap"; message: string };
+
+/** Checks a sync's settings and adds it, or changes `existing`. */
+async function saveSync(input: {
+  project: { id: string; organizationId: string };
+  body: z.infer<typeof saveProjectContentSyncBodySchema>;
+  existing: ProjectContentSyncRow | null;
+  userId: string;
+  origin: string;
+}): Promise<Result<ProjectContentSyncRow, SaveError>> {
+  const { existing, body } = input;
+  const owner = { organizationId: input.project.organizationId, projectId: input.project.id };
+  const previous = existing ? normalizeContentSyncConfig(existing.syncConfig) : null;
+  const config = await resolveSyncConnection({
+    organizationId: owner.organizationId,
+    syncConfig: body.syncConfig,
+  });
+  if (isErr(config)) {
+    return config;
+  }
+  const overlapping = await findOverlappingContentSyncAutomation({
+    ...owner,
+    syncConfig: config.value,
+  });
+  if (overlapping) {
+    return err({
+      code: "content_sync_automation_overlap",
+      message:
+        "An active content sync automation already syncs this repository folder. Pause it first.",
+      automationId: overlapping.id,
+    });
+  }
+  // A sync that already reads this repository keeps working next to its Automation settings.
+  if (
+    config.value.provider === "github" &&
+    previous?.connectionId !== config.value.connectionId &&
+    (await githubAutomationCoversProject({
+      ...owner,
+      githubInstallationRepositoryId: config.value.connectionId,
+    }))
+  ) {
+    return err({
+      code: "content_sync_github_automation_overlap",
+      message:
+        "This repository already syncs with the project from its Automation settings in Integrations. Turn that off first.",
+    });
+  }
+  // Checked again when it is saved; here it keeps a refused sync from adding a webhook.
+  const clash = findContentSyncClash(
+    config.value,
+    otherContentSyncConfigs(await listProjectContentSyncs(owner), existing?.id),
+  );
+  if (clash) {
+    return err({ ...clash, message: CLASH_MESSAGES[clash.code] });
+  }
+
+  // A sync that runs on push needs its webhook on the repository before it is saved.
+  const withWebhook = await reconcilePushWebhook({
+    ...owner,
+    previous,
+    next: config.value,
+    origin: input.origin,
+  });
+  if (isErr(withWebhook)) {
+    return withWebhook;
+  }
+  const saved = await saveProjectContentSync({
+    ...owner,
+    syncId: existing?.id,
+    syncConfig: withWebhook.value ?? config.value,
+    schedule: body.schedule,
+    userId: input.userId,
+  });
+  if (!isErr(saved)) {
+    return saved;
+  }
+  return saved.error.code === "content_sync_not_found"
+    ? err({ code: saved.error.code, message: "Someone removed this sync" })
+    : err({ ...saved.error, message: CLASH_MESSAGES[saved.error.code] });
+}
+
+const CLASH_MESSAGES: Record<ContentSyncClash["code"], string> = {
+  content_sync_folder_taken:
+    "Another sync of this project uses this project folder, one inside it or one around it. Choose a separate folder.",
+  content_sync_repository_taken:
+    "Another sync of this project already moves these files. Change that sync, or choose another folder or branch.",
+};
+
+function saveErrorResponse(c: JsonContext, error: SaveError) {
+  switch (error.code) {
+    case "content_sync_not_found":
+      return notFoundResponse(c, error.code);
+    case "content_sync_folder_taken":
+    case "content_sync_repository_taken":
+      return conflictResponse(c, error.code, error.message);
+    case "content_sync_automation_overlap":
+      return conflictResponse(
+        c,
+        error.code,
+        error.message,
+        "automationId" in error ? { automationId: error.automationId } : undefined,
+      );
+    default:
+      return badRequestResponse(c, error.code, error.message);
+  }
+}
+
 async function recordSyncSettingsChange(auth: AuthVariables["auth"], projectId: string) {
   await enqueueActivityLogEvent({
     actorCredentialId: null,
@@ -671,16 +805,21 @@ export function createProjectContentSyncRoutes(
 
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
-    .get("/", validateParams, async (c) => {
+    .get("/", validateParams, validateSyncQuery, async (c) => {
       const resolved = await requireNativeProject(c.var.auth, c.req.valid("param").projectId);
       if (resolved.kind !== "ok") {
         return projectUnavailableResponse(c, resolved.kind);
       }
 
+      const { syncId } = c.req.valid("query");
       const sync = await getProjectContentSync({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
+        syncId,
       });
+      if (syncId && !sync) {
+        return notFoundResponse(c, "content_sync_not_found");
+      }
       const runs = sync
         ? await listProjectContentSyncRuns({
             organizationId: resolved.project.organizationId,
@@ -698,6 +837,19 @@ export function createProjectContentSyncRoutes(
         },
         200,
       );
+    })
+    .get("/sources", validateParams, async (c) => {
+      const resolved = await requireNativeProject(c.var.auth, c.req.valid("param").projectId);
+      if (resolved.kind !== "ok") {
+        return projectUnavailableResponse(c, resolved.kind);
+      }
+
+      const contentSources = await getProjectContentSources({
+        organizationId: resolved.project.organizationId,
+        projectId: resolved.project.id,
+        includeManaged: isWorkspaceOperatorRole(c.var.auth.membership.role),
+      });
+      return c.json({ contentSources }, 200);
     })
     .get("/connections", validateParams, validateConnectionsQuery, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
@@ -726,10 +878,14 @@ export function createProjectContentSyncRoutes(
           ),
         )
         .orderBy(asc(schema.githubInstallationRepositories.fullName));
-      const saved = await getProjectContentSync({
-        organizationId: resolved.project.organizationId,
-        projectId: resolved.project.id,
-      });
+      const { syncId } = c.req.valid("query");
+      const saved = syncId
+        ? await getProjectContentSync({
+            organizationId: resolved.project.organizationId,
+            projectId: resolved.project.id,
+            syncId,
+          })
+        : null;
       // The projects of the connection asked for, else the saved sync's, else the default.
       const savedConnectionId =
         saved?.syncConfig.provider === "gitlab" &&
@@ -785,7 +941,7 @@ export function createProjectContentSyncRoutes(
         200,
       );
     })
-    .put("/", validateParams, validateSaveBody, async (c) => {
+    .post("/", validateParams, validateSaveBody, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
         return projectForbiddenResponse(c);
       }
@@ -793,67 +949,50 @@ export function createProjectContentSyncRoutes(
       if (resolved.kind !== "ok") {
         return projectUnavailableResponse(c, resolved.kind);
       }
-
-      const body = c.req.valid("json");
-      const existing = await getProjectContentSync({
-        organizationId: resolved.project.organizationId,
-        projectId: resolved.project.id,
-      });
-      // GitHub repositories sync from their Automation settings in Integrations for now, which a
-      // new GitHub sync here would duplicate; one saved before then can still be changed.
-      if (body.syncConfig.provider === "github") {
-        if (!existing || syncProvider(existing) !== "github") {
-          return badRequestResponse(
-            c,
-            "content_sync_github_in_integrations",
-            "Sync a GitHub repository from its Automation settings in Integrations.",
-          );
-        }
-      }
-      const config = await resolveSyncConnection({
-        organizationId: resolved.project.organizationId,
-        syncConfig: body.syncConfig,
-      });
-      if (isErr(config)) {
-        return badRequestResponse(c, config.error.code, config.error.message);
-      }
-      const overlapping = await findOverlappingContentSyncAutomation({
-        organizationId: resolved.project.organizationId,
-        projectId: resolved.project.id,
-        syncConfig: config.value,
-      });
-      if (overlapping) {
-        return conflictResponse(
-          c,
-          "content_sync_automation_overlap",
-          "An active content sync automation already syncs this repository folder. Pause it first.",
-          { automationId: overlapping.id },
-        );
-      }
-
-      // A Bitbucket sync that runs on push needs its webhook on the repository before it is saved.
-      const withWebhook = await reconcileBitbucketPushWebhook({
-        organizationId: resolved.project.organizationId,
-        projectId: resolved.project.id,
-        previous: existing ? normalizeContentSyncConfig(existing.syncConfig) : null,
-        next: config.value,
+      const saved = await saveSync({
+        project: resolved.project,
+        body: c.req.valid("json"),
+        existing: null,
+        userId: c.var.auth.user.localUserId,
         origin: publicOrigin(c.req.url),
       });
-      if (isErr(withWebhook)) {
-        return badRequestResponse(c, withWebhook.error.code, withWebhook.error.message);
+      if (isErr(saved)) {
+        return saveErrorResponse(c, saved.error);
       }
-
-      const sync = await saveProjectContentSync({
+      await recordSyncSettingsChange(c.var.auth, resolved.project.id);
+      return c.json({ sync: serializeSync(saved.value) }, 201);
+    })
+    .put("/", validateParams, validateSyncQuery, validateSaveBody, async (c) => {
+      if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
+        return projectForbiddenResponse(c);
+      }
+      const resolved = await requireNativeProject(c.var.auth, c.req.valid("param").projectId);
+      if (resolved.kind !== "ok") {
+        return projectUnavailableResponse(c, resolved.kind);
+      }
+      const { syncId } = c.req.valid("query");
+      const existing = await getProjectContentSync({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
-        syncConfig: withWebhook.value ?? config.value,
-        schedule: body.schedule,
-        userId: c.var.auth.user.localUserId,
+        syncId,
       });
+      if (syncId && !existing) {
+        return notFoundResponse(c, "content_sync_not_found");
+      }
+      const saved = await saveSync({
+        project: resolved.project,
+        body: c.req.valid("json"),
+        existing,
+        userId: c.var.auth.user.localUserId,
+        origin: publicOrigin(c.req.url),
+      });
+      if (isErr(saved)) {
+        return saveErrorResponse(c, saved.error);
+      }
       await recordSyncSettingsChange(c.var.auth, resolved.project.id);
-      return c.json({ sync: serializeSync(sync) }, 200);
+      return c.json({ sync: serializeSync(saved.value) }, 200);
     })
-    .delete("/", validateParams, async (c) => {
+    .delete("/", validateParams, validateSyncQuery, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
         return projectForbiddenResponse(c);
       }
@@ -862,13 +1001,16 @@ export function createProjectContentSyncRoutes(
         return projectUnavailableResponse(c, resolved.kind);
       }
 
+      const { syncId } = c.req.valid("query");
       const existing = await getProjectContentSync({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
+        syncId,
       });
       const deleted = await deleteProjectContentSync({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
+        syncId,
       });
       if (isErr(deleted)) {
         return deleted.error.code === "content_sync_in_progress"
@@ -876,7 +1018,7 @@ export function createProjectContentSyncRoutes(
           : notFoundResponse(c, deleted.error.code);
       }
       // The repository's push webhook goes with the sync; one that can't be removed is ignored.
-      await reconcileBitbucketPushWebhook({
+      await reconcilePushWebhook({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
         previous: existing ? normalizeContentSyncConfig(existing.syncConfig) : null,
@@ -886,7 +1028,7 @@ export function createProjectContentSyncRoutes(
       await recordSyncSettingsChange(c.var.auth, resolved.project.id);
       return c.body(null, 204);
     })
-    .post("/runs", validateParams, async (c) => {
+    .post("/runs", validateParams, validateSyncQuery, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {
         return projectForbiddenResponse(c);
       }
@@ -898,6 +1040,7 @@ export function createProjectContentSyncRoutes(
       const sync = await getProjectContentSync({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
+        syncId: c.req.valid("query").syncId,
       });
       if (!sync) {
         return notFoundResponse(c, "content_sync_not_found", "Save the sync settings first");
