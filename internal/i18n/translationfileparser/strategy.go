@@ -45,6 +45,9 @@ func NewDefaultStrategy() *Strategy {
 	parsers[".xlf"] = XLIFFParser{}
 	parsers[".xlif"] = XLIFFParser{}
 	parsers[".xliff"] = XLIFFParser{}
+	parsers[".sdlxliff"] = BilingualDocumentParser{}
+	parsers[".mqxliff"] = BilingualDocumentParser{}
+	parsers[".mqxlz"] = BilingualDocumentParser{}
 	parsers[".po"] = POFileParser{}
 	parsers[".pot"] = POFileParser{}
 	parsers[".html"] = HTMLParser{}
@@ -392,6 +395,12 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 		return pdfIngestEntries(entries), nil
 	case ".xlf", ".xlif", ".xliff":
 		entries, err := (XLIFFParser{}).ParseIngestEntries(content)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return entries, nil
+	case ".sdlxliff", ".mqxliff", ".mqxlz":
+		entries, err := (BilingualDocumentParser{}).ParseIngestEntries(content)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}

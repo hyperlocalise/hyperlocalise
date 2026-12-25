@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import {
@@ -238,5 +239,22 @@ export const Sound: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Sound" }));
     await expect(canvas.getByLabelText("Voice & pacing")).toHaveValue("Warm and unhurried");
+  },
+};
+
+/** Making a video starts straight away, so its cost is above the button. */
+export const WithCost: Story = { args: { aiCost: sampleAiCost(2.4) } };
+
+export const CostsMoreThanIsLeft: Story = {
+  args: { aiCost: sampleAiCost(2.4, 0.9) },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Start anyway" })).toBeInTheDocument();
+  },
+};
+
+export const NoCreditLeft: Story = {
+  args: { aiCost: sampleAiCost(2.4, 0) },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Change plan" })).toBeInTheDocument();
   },
 };

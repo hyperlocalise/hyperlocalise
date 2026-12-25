@@ -53,7 +53,11 @@ import { runIrisProjectAction as runAction } from "./iris-project-actions";
 
 const translationBuildQueue = { enqueue: vi.fn(async () => ({ ids: ["run_1"] })) };
 const runIrisProjectAction = (action: string, payload: Record<string, unknown>) =>
-  runAction(action, payload, { translationBuildQueue });
+  runAction(action, payload, {
+    translationBuildQueue,
+    projectContentSyncQueue: { enqueue: vi.fn() },
+    origin: "https://app.example",
+  });
 
 const fixture = createAuthTestFixture();
 async function seedNativeProject() {

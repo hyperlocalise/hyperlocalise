@@ -79,6 +79,7 @@ import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/works
 
 import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
 import { hubspotEmailPreviewSrcDoc } from "./content-editor-hubspot-email-preview";
+import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { useAiRefusal } from "./use-ai-refusal";
 import { contentEditorFileViewMessages } from "./content-editor-file-view.messages";
 import { showingFilesMessages } from "@/packages/content-editor/showing-files/showing-files.messages";
@@ -298,6 +299,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   const displayName = segment.sourcePath || filename || segment.key;
   const officeKind = isOfficeViewerId(viewerId) ? viewerId : null;
   const isMediaViewer = viewerId === "image" || viewerId === "video";
+  const generateCost = useAiActionCost("document", {
+    enabled: generateDialogOpen && !isMediaViewer,
+  });
 
   const sourceSrc =
     isMediaViewer || officeKind || isDocumentViewer || isPdfViewer
@@ -895,6 +899,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           isSubmitting={isImageBusy}
           onSubmit={handleGenerateSubmit}
           describeRefusal={describeRefusal}
+          aiCost={generateCost}
         />
       ) : null}
     </div>

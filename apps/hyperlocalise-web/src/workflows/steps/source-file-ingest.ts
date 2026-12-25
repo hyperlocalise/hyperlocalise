@@ -81,6 +81,20 @@ export async function writeSourceIngestFileStep(
   return { unreadableText: isUnreadableTextFile(filename, content) };
 }
 
+/** Reads the source text of a Trados or memoQ file, which the sandbox's `hl` can't. */
+export async function extractBilingualDocumentEntriesStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readBilingualDocument } = await import("@/lib/projects/files/bilingual-document");
+  const content = await getStoredFileContentStep(input.storedFileId, input.organizationId);
+  const { entries } = await readBilingualDocument({ filename: input.sourcePath, content });
+  return entries;
+}
+
 /** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,

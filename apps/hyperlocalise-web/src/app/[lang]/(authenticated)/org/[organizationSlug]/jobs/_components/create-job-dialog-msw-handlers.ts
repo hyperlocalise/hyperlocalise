@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { jobCostHandler } from "@/components/model-picker/job-cost.fixture";
 import { http, HttpResponse } from "msw";
 
 import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
@@ -104,6 +105,7 @@ const fileStrings: [sourcePath: string, total: number][] = [
 ];
 
 export const createJobDialogMswHandlers = [
+  jobCostHandler(),
   http.get("*/v1/orgs/:organizationSlug/projects/:projectId/file-progress", () =>
     HttpResponse.json({
       files: fileStrings.map(([sourcePath, total]) => ({

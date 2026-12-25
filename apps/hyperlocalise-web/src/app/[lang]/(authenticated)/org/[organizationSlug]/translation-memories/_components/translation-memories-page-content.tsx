@@ -39,6 +39,7 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import {
   providerLabel,
@@ -425,7 +426,8 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const links: MemoryListLinks = {
     memory: ({ memoryId, children }) =>
       children ? (
-        <OrgNavLink href={memoryHref(memoryId)} prefetch>
+        // Opening a live memory asks its TMS, so only stored ones load ahead.
+        <OrgNavLink href={memoryHref(memoryId)} prefetch={!isLiveProviderMemoryId(memoryId)}>
           {children}
         </OrgNavLink>
       ) : (

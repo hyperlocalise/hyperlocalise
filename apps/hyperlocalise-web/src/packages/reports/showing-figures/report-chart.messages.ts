@@ -20,4 +20,15 @@ export const reportChartMessages = defineMessages({
     defaultMessage: "Week of {date}",
     description: "Chart label for a week, by its first day",
   },
+  soFar: {
+    defaultMessage: "So far",
+    id: "MgYBb/9TJ8",
+    description: "On a chart's bar for today, this week or this month, which isn't over yet",
+  },
+  onlyDays: {
+    defaultMessage: "Only {days}",
+    id: "OcDenY5tR4",
+    description:
+      "On a chart's bar for a week or month that is partly outside the chosen dates. {days} is the dates it counts, such as Nov 4 – 9",
+  },
 });

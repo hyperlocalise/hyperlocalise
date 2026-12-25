@@ -25,6 +25,12 @@ export const multilingualImageGalleryMessages = defineMessages({
     id: "eAYfqN3OZW",
     description: "Hint above the multilingual image gallery",
   },
+  eachImage: {
+    defaultMessage: "Each image:",
+    id: "0o8NLPqU0Y",
+    description:
+      "Above the gallery of localised images, before what making one of them with AI costs: Each image: ~$0.21 · $14.30 AI credit left",
+  },
   original: {
     defaultMessage: "Original",
     id: "pIhCSFb9aQ",

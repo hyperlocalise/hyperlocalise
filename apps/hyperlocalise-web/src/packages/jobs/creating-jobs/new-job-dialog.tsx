@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
+import type { AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
 import { FieldError } from "@/components/ui/field";
@@ -151,7 +152,7 @@ export function NewJobDialog({
   /** The picked template makes every job itself, so the job needs no title, type or assignee. */
   madeByTemplate?: boolean;
   /** Which model the agent uses, in the parts of the dialog. */
-  model?: { property?: ReactNode; error?: string; note?: ReactNode; cost?: ReactNode };
+  model?: { property?: ReactNode; error?: string; note?: ReactNode; cost?: AiCost | null };
   plan: {
     jobs: number;
     strings: number;
@@ -226,7 +227,7 @@ export function NewJobDialog({
     }
     if (plan.nothingToDo) return <FormattedMessage {...messages.nothingToDo} />;
     if (forConnectedTms) return null;
-    const size = [
+    return [
       intl.formatMessage(messages.summaryJobs, { count: plan.jobs }),
       ...(plan.strings > 0
         ? [
@@ -239,12 +240,6 @@ export function NewJobDialog({
           ]
         : []),
     ].join(" · ");
-    return (
-      <>
-        <span>{size}</span>
-        {model.cost ? <> · {model.cost}</> : null}
-      </>
-    );
   }
 
   const properties = (
@@ -406,6 +401,7 @@ export function NewJobDialog({
         ) : undefined
       }
       note={footerNote()}
+      aiCost={plan.nothingToDo ? null : model.cost}
     >
       <Box display={descriptionExpanded ? "none" : "block"}>
         <FormDialogName

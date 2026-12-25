@@ -43,7 +43,7 @@ export function ReportSelect({
   onChange: (value: string) => void;
   disabled?: boolean;
   width?: FieldWidth;
-  /** In a table row, where the column heading already says what the field is. */
+  /** Where something beside it already says what the field is. Screen readers still get it. */
   hideLabel?: boolean;
   /** Shown while nothing is chosen. */
   placeholder?: string;
@@ -52,9 +52,7 @@ export function ReportSelect({
   const chosen = options.find((option) => option.value === value);
   return (
     <Field width={width}>
-      <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
-        {label}
-      </FieldLabel>
+      {hideLabel ? null : <FieldLabel htmlFor={id}>{label}</FieldLabel>}
       <Select
         value={value}
         disabled={disabled}

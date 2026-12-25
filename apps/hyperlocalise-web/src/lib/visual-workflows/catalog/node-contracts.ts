@@ -270,6 +270,16 @@ export const NODE_CONTRACTS: Record<VisualCatalogType, NodeContract> = {
     ],
     mock: { sent: true, recipientCount: 1 },
   },
+  "action.create_issue": {
+    inputs: [field("destination"), field("title"), field("description", "string", false)],
+    outputs: [
+      output("identifier"),
+      output("url"),
+      // Set on the error branch, so that a later step can say why there is no issue.
+      output("error", "object", true),
+    ],
+    mock: { identifier: "LOC-42", url: "https://linear.app/acme/issue/LOC-42" },
+  },
   "action.machine_translate": {
     inputs: [field("projectId"), field("sourceFileId"), field("targetLocales", "unknown", false)],
     outputs: [

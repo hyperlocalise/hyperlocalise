@@ -26,7 +26,7 @@ export type MemoryListRow = {
   externalProviderKind: string | null;
   /** The memory's page in the TMS. */
   externalUrl: string | null;
-  /** Read live from a TMS, so it has no page here and opens in the TMS. */
+  /** Read live from a TMS, so its entries stay there and nothing here changes it. */
   isLive: boolean;
   localeCoverage: string[];
   /** The languages the entries are translated from. Empty for memories of a TMS. */

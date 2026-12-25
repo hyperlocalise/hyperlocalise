@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fn } from "storybook/test";
 
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -109,3 +110,6 @@ export const OutOfAiCredit: Story = {
 };
 
 export const NoImages: Story = { args: { segments: [] } };
+
+/** Every card has its own button, so what one image costs is said once, above them. */
+export const WithCost: Story = { args: { aiCost: sampleAiCost(0.21) } };

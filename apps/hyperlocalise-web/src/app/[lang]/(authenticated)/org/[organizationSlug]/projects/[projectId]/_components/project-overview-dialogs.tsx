@@ -22,6 +22,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
 import { useJobModel } from "@/components/model-picker/use-job-model";
+import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -32,13 +33,11 @@ import { Rows } from "@/components/ui/layout/rows";
 import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
-import { Language, LanguageList } from "@/components/ui/language";
+import { Language } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
-import type { AiCreditMeter } from "@/lib/billing/plan-usage";
-import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
@@ -110,6 +109,7 @@ export function TranslateConfirmDialog({
   targets,
   fromSelection,
   changes = null,
+  editorHref = null,
   onBack,
   onStarted,
 }: {
@@ -124,6 +124,8 @@ export function TranslateConfirmDialog({
   fromSelection: boolean;
   /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
+  /** Where people translate it themselves, offered when no AI credit is left. */
+  editorHref?: string | null;
   onBack: () => void;
   /** With what to say, such as "Started 2 agent jobs". */
   onStarted: (label: string) => void;
@@ -328,14 +330,14 @@ export function TranslateConfirmDialog({
           />
         ) : null
       }
-      note={
-        <>
-          <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />
-          {jobModel.cost ? <> · {jobModel.cost}</> : null}
-        </>
-      }
+      note={<FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />}
+      aiCost={jobModel.cost}
       otherAction={
-        fromSelection ? (
+        isOutOfCredit(jobModel.cost) && editorHref ? (
+          <Button render={<Link href={editorHref} />} variant="ghost">
+            <FormattedMessage {...messages.openEditor} />
+          </Button>
+        ) : fromSelection ? (
           <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
             <ArrowLeftIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToSelection} />
@@ -416,70 +418,6 @@ function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
         {children}
       </Box>
     </OptionRow>
-  );
-}
-
-/** The workspace has run out of AI credits for the work the person picked. */
-export function NoCreditsDialog({
-  open,
-  onOpenChange,
-  organizationSlug,
-  meter,
-  targets,
-  editorHref,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  meter: AiCreditMeter | null;
-  targets: readonly TranslateTarget[];
-  editorHref: string | null;
-}) {
-  const words = targets.reduce((sum, target) => sum + target.words, 0);
-  return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={<FormattedMessage {...messages.noCreditsTitle} />}
-      description={<FormattedMessage {...messages.noCreditsDescription} />}
-      otherAction={
-        editorHref ? (
-          <Button render={<Link href={editorHref} />} variant="ghost">
-            <FormattedMessage {...messages.openEditor} />
-          </Button>
-        ) : null
-      }
-      cancelLabel={<FormattedMessage {...messages.cancel} />}
-      confirmLabel={<FormattedMessage {...messages.manageCredits} />}
-      insteadOfConfirm={
-        <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-          <FormattedMessage {...messages.manageCredits} />
-        </Button>
-      }
-      onConfirm={() => {}}
-    >
-      <FieldList
-        fields={[
-          {
-            label: <FormattedMessage {...messages.fieldAvailableCredit} />,
-            value: (
-              <FormattedMessage
-                {...messages.creditsValue}
-                values={{ count: meter?.remaining ?? 0 }}
-              />
-            ),
-          },
-          {
-            label: <FormattedMessage {...messages.fieldSelectedWork} />,
-            value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
-          },
-          {
-            label: <FormattedMessage {...messages.fieldScope} />,
-            value: <LanguageList locales={targets.map((target) => target.locale)} />,
-          },
-        ]}
-      />
-    </ConfirmDialog>
   );
 }
 

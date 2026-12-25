@@ -3,6 +3,9 @@ GET /v1/invitations
 POST /v1/invitations/{}/accept
 GET /v1/me
 PATCH /v1/me
+GET /v1/me/availability
+POST /v1/me/availability
+DELETE /v1/me/availability/{}
 GET /v1/me/editor-layouts/{}
 PUT /v1/me/editor-layouts/{}
 PATCH /v1/me/notification-preferences
@@ -315,6 +318,14 @@ POST /v1/orgs/{}/projects/{}/branches/{}/merge
 POST /v1/orgs/{}/projects/{}/branches/{}/sync
 GET /v1/orgs/{}/projects/{}/content-editor-behavior
 PATCH /v1/orgs/{}/projects/{}/content-editor-behavior
+DELETE /v1/orgs/{}/projects/{}/content-sync
+GET /v1/orgs/{}/projects/{}/content-sync
+POST /v1/orgs/{}/projects/{}/content-sync
+PUT /v1/orgs/{}/projects/{}/content-sync
+GET /v1/orgs/{}/projects/{}/content-sync/connections
+POST /v1/orgs/{}/projects/{}/content-sync/runs
+GET /v1/orgs/{}/projects/{}/content-sync/sources
+GET /v1/orgs/{}/projects/{}/content-sync/zendesk-sections
 GET /v1/orgs/{}/projects/{}/dictionaries/resolved
 GET /v1/orgs/{}/projects/{}/file-progress
 DELETE /v1/orgs/{}/projects/{}/files
@@ -373,6 +384,11 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/preview
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/ranges
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/ranges/{}
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans/{}/start
+GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/accept
+DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/video
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}
 PUT /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}/captions
@@ -505,6 +521,7 @@ GET /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections/discover
 DELETE /v1/orgs/{}/storyblok-connections/{}
+GET /v1/orgs/{}/storyblok-connections/{}
 PATCH /v1/orgs/{}/storyblok-connections/{}
 GET /v1/orgs/{}/teams
 POST /v1/orgs/{}/teams
