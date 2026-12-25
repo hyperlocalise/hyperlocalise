@@ -151,6 +151,11 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.scanned",
+              "title": "Read the text of a scanned PDF",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.encoding",
               "title": "Other encodings, line endings and file names",
               "who": "Manager",

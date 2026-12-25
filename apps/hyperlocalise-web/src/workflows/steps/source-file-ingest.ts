@@ -81,6 +81,7 @@ export async function writeSourceIngestFileStep(
   return { unreadableText: isUnreadableTextFile(filename, content) };
 }
 
+/** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
   filePath: string,
@@ -92,7 +93,7 @@ export async function extractSourceIngestEntriesStep(
     /** The file is not UTF-8: refuse it when a string lost letters, instead of saving it. */
     unreadableText?: boolean;
   },
-) {
+): Promise<HlEntriesPayload | "scanned_pdf"> {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
   const extract = (importSettingsPath?: string) =>
@@ -117,6 +118,10 @@ export async function extractSourceIngestEntriesStep(
     );
   }
   if (!result.ok) {
+    const { isScannedPdfCliOutput } = await import("@/lib/projects/files/scanned-pdf-entries");
+    if (isScannedPdfCliOutput(result.output)) {
+      return "scanned_pdf";
+    }
     const { cliParserFailureReason, PARSER_ERROR_MARKER } =
       await import("@/lib/projects/files/cli-parser-failure-reason");
     const reason = cliParserFailureReason(result.output);

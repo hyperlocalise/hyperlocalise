@@ -16,6 +16,9 @@ import {
 } from "@/lib/file-storage/records";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
+import { loadScannedPdfText } from "@/lib/projects/files/scanned-pdf-text";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { inferSupportedPdfTranslationFileFormat } from "@/lib/translation/file-formats";
@@ -116,9 +119,17 @@ export async function loadProjectPdfTranslationDownload(input: {
   }
 
   try {
+    // A scan is written as plain text, so its strings without a translation come from here.
+    const scannedPages = await loadScannedPdfText({
+      organizationId: input.organizationId,
+      storedFileId: version.storedFileId,
+    });
     const applied = await createGoSvcServerClient().pdf.apply({
       template: stored.value.content,
       values: translations.prefilled,
+      ...(scannedPages
+        ? { scanText: hlEntriesPayloadToStringMap(scannedPdfEntries(scannedPages)) }
+        : {}),
       targetLocale: input.targetLocale,
     });
     return ok({
