@@ -36,11 +36,17 @@ export type BrowsedFile = {
   isFileHidden?: boolean;
 };
 
-/** How much of a file is done in one language. */
+/** How much of a file is done, in one language or in all of them together. */
 export type FileProgress = {
   sourcePath?: string;
   externalResourceId?: string;
   translationProgress: number;
   approvalProgress: number;
   phrases: { total: number; translated: number; approved: number };
+  words?: { total: number; translated: number; approved: number };
+  /**
+   * The size of the file itself. It is there when several languages are counted together, because
+   * `phrases` and `words` then have each string once for every language.
+   */
+  source?: { phrases: number; words: number };
 };

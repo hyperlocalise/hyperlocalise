@@ -972,6 +972,7 @@ export async function listTmsProviderLiveFileProgress(
       translationProgress: row.translationProgress,
       approvalProgress: row.approvalProgress,
       phrases: row.phrases,
+      words: row.words,
     }));
   } catch (error) {
     // Progress only decorates the file tree; never fail the editor over it.
