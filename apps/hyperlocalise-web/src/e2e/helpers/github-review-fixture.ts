@@ -15,14 +15,15 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { githubAutoReviewCardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/github-auto-review-card.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
-import { toast } from "./bilingual-files";
+import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { callGithub, type GithubDelivery, type GithubRepository } from "./github-fixture";
-import { uiPattern, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 const UI_TIMEOUT = 30_000;
 /** A review clones the repository and asks the AI. A failed one tries three more times. */
@@ -73,10 +74,7 @@ export async function setAutoReview(
       .fill(input.additionalPrompt);
   }
   await settings.getByRole("button", { name: uiText(messages.save), exact: true }).click();
-  await toast(page, uiPattern(messages.saveSuccess)).waitFor({
-    state: "visible",
-    timeout: UI_TIMEOUT,
-  });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Makes a person or bot on GitHub, with this role on the repository or none. */

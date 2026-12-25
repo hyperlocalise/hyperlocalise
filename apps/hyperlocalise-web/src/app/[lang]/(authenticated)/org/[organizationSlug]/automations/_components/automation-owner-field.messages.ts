@@ -50,11 +50,6 @@ export const automationOwnerFieldMessages = defineMessages({
     id: "9O2htVwbFg",
     description: "Shown when no assignable workspace operators exist",
   },
-  saveSuccess: {
-    defaultMessage: "Owner updated",
-    id: "Y5QGYzW/72",
-    description: "Toast after the automation owner is changed",
-  },
   saveFailed: {
     defaultMessage: "Couldn't update the owner",
     id: "nk3byMhyGx",

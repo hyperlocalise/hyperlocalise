@@ -18,6 +18,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
@@ -70,6 +72,7 @@ export function VisualWorkflowEditorPageContent({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const router = useRouter();
   const queryClient = useQueryClient();
   const resourceNames = useVisualWorkflowResourceNames(organizationSlug);
@@ -151,7 +154,7 @@ export function VisualWorkflowEditorPageContent({
         { definition, testSetup },
         {
           onSuccess: () => {
-            toast.success(<FormattedMessage {...visualWorkflowEditorMessages.saved} />);
+            done.show(intl.formatMessage(doneMarkMessages.saved), "save");
           },
           onError: (error) => {
             showFailure(visualWorkflowEditorMessages.saveFailed, error);
@@ -196,12 +199,13 @@ export function VisualWorkflowEditorPageContent({
       }
       void queryClient.invalidateQueries({ queryKey: ["visual-workflows", organizationSlug] });
       router.refresh();
-      toast.success(
-        active ? (
-          <FormattedMessage {...visualWorkflowEditorMessages.activated} />
-        ) : (
-          <FormattedMessage {...visualWorkflowEditorMessages.paused} />
+      done.show(
+        intl.formatMessage(
+          active
+            ? visualWorkflowEditorMessages.activeLabel
+            : visualWorkflowEditorMessages.pausedLabel,
         ),
+        "status",
       );
     } catch (error) {
       showFailure(
@@ -247,7 +251,7 @@ export function VisualWorkflowEditorPageContent({
       }
       void queryClient.invalidateQueries({ queryKey: ["visual-workflows", organizationSlug] });
       router.refresh();
-      toast.success(<FormattedMessage {...visualWorkflowEditorMessages.saved} />);
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     } finally {
       setStatusChanging(false);
     }
@@ -267,6 +271,8 @@ export function VisualWorkflowEditorPageContent({
         onSave={handleSave}
         actionsFailure={failure.notice}
         isSaving={saveMutation.isPending || statusChanging}
+        savedLabel={done.labelAt("save")}
+        statusMark={done.markAt("status")}
         savedDefinition={savedDefinition}
         savedTestSetup={savedTestSetup}
         onUnsavedChangesChange={setHasUnsavedChanges}

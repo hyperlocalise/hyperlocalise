@@ -1547,16 +1547,26 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "0pyGkDDDgZ",
     description: "In the test settings popover of the workflow editor, where test values are set",
   },
+  runCopiedToTestData: {
+    defaultMessage: "{count, plural, one {Copied to # step} other {Copied to # steps}}",
+    id: "iyJpa45O0c",
+    description:
+      "Shown for two seconds beside a button, after a past run's values were copied into the steps' test data",
+  },
+  runNotCopiedToTestData: {
+    defaultMessage: "Couldn't use this run as test data",
+    id: "kFF9dVmql4",
+    description: "Under a past workflow run, when none of its values could be copied",
+  },
+  runNotCopiedToTestDataReason: {
+    defaultMessage: "No step in this workflow has a result from this run. Choose another run.",
+    id: "x9YlpHXJIV",
+    description: "Why none of a past run's values were copied into the steps' test data",
+  },
   useRunAsTestData: {
     defaultMessage: "Use as test data",
     id: "CQU1/0C8er",
     description: "Button on a past workflow run that copies its values into the steps' test data",
-  },
-  usedRunAsTestData: {
-    defaultMessage:
-      "Test data taken from this run for {count, plural, one {# step} other {# steps}}.",
-    id: "1Dpcm8IxPm",
-    description: "Toast after a past workflow run's values were copied into the steps' test data",
   },
   triggerType: {
     defaultMessage: "Trigger",
@@ -2447,15 +2457,19 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Toast when a server-backed visual workflow test run fails",
   },
   testRunNeedsAttention: {
-    defaultMessage: "Workflow test run needs attention.",
-    id: "dP/o6eq7W6",
-    description:
-      "Toast when a server-backed visual workflow test run stops and needs a person to look at it",
+    defaultMessage: "The test run needs your attention",
+    id: "zXwjGkjrpL",
+    description: "Above the test button, when a test run stopped and a person has to look at it",
   },
   testRunCancelled: {
-    defaultMessage: "Workflow test run was cancelled.",
-    id: "4HsKuM+mjb",
-    description: "Toast when a server-backed visual workflow test run is cancelled",
+    defaultMessage: "The test run was cancelled",
+    id: "QDvpPMencU",
+    description: "Above the test button, when a test run was cancelled",
+  },
+  testRunShow: {
+    defaultMessage: "See run",
+    id: "dgt4unu+4f",
+    description: "Button beside the result of a test run that opens the run",
   },
   testingWorkflow: {
     defaultMessage: "Testing…",
@@ -2566,11 +2580,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "kXUdWEZuUt",
     description: "Label on the if-node false output handle",
   },
-  saved: {
-    defaultMessage: "Saved",
-    id: "C6xexxLShL",
-    description: "Confirmation after saving a visual workflow",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the workflow",
     id: "6+mpSMVi2J",
@@ -2598,16 +2607,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "ZQ3jq911qr",
     description:
       "Toast when activating a visual workflow fails because its trigger only runs manually",
-  },
-  activated: {
-    defaultMessage: "Workflow activated",
-    id: "wv8HUfa79G",
-    description: "Toast when a visual workflow is activated",
-  },
-  paused: {
-    defaultMessage: "Workflow paused",
-    id: "W3kvUxF+V1",
-    description: "Toast when a visual workflow is paused",
   },
   forEachCollection: {
     defaultMessage: "Collection expression",

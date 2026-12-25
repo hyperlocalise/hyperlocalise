@@ -1090,6 +1090,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "jbZqr4hs7O",
     description: "Automation run status badge for cancelled",
   },
+  runStatusNeedsAttention: {
+    defaultMessage: "Needs attention",
+    id: "cMXc3l64ci",
+    description: "Workflow run status badge for a run that waits for a person to look at it",
+  },
   runStatusSkipped: {
     defaultMessage: "Skipped",
     id: "rDkQbK1OIB",
@@ -1405,11 +1410,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Couldn't load knowledge files.",
     id: "lScaFQPgBG",
     description: "Error when knowledge files fail to load",
-  },
-  knowledgeFileUploaded: {
-    defaultMessage: "Knowledge file uploaded",
-    id: "khGfvJ6kFZ",
-    description: "Toast after a knowledge file is uploaded",
   },
   knowledgeFileUploadError: {
     defaultMessage: "Couldn't upload that file.",

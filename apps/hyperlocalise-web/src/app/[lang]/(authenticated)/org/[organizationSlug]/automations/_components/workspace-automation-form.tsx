@@ -4431,6 +4431,7 @@ function ToolsSettings({
 export function WorkspaceAutomationEditor({
   actions,
   actionsFailure,
+  renderStartedRuns,
   assistantApi,
   assistantEnabled = false,
   assistantHasUnsavedChanges,
@@ -4458,6 +4459,8 @@ export function WorkspaceAutomationEditor({
   actions?: ReactNode;
   /** Says that one of the actions failed, under them. */
   actionsFailure?: ReactNode;
+  /** The runs the actions started, under them. Gets a way to the run history while that is closed. */
+  renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
   /** The assistant's calls in place of the server's, for a story. */
   assistantApi?: AutomationAssistantApi;
   /** Offers the automation assistant beside the form. */
@@ -5055,6 +5058,7 @@ export function WorkspaceAutomationEditor({
           ) : null}
         </Row>
         {actionsFailure}
+        {renderStartedRuns?.(activeTab === "history" ? undefined : () => setActiveTab("history"))}
 
         <Row
           spacing="1.5u"
