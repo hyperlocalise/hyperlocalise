@@ -12,7 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ClockIcon, GitCommitIcon, GitPullRequestIcon, HandTapIcon } from "@phosphor-icons/react";
+import {
+  ArticleIcon,
+  ClockIcon,
+  GitCommitIcon,
+  GitPullRequestIcon,
+  HandTapIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -61,6 +67,9 @@ const TRIGGERS = {
   scheduled: { icon: ClockIcon, tone: "info", message: messages.runScheduled },
   push: { icon: GitCommitIcon, tone: "positive", message: messages.runOnPush },
 } as const satisfies Record<SyncRun["trigger"], unknown>;
+
+/** In Contentful, the change that starts a sync is an entry someone publishes. */
+const ON_PUBLISH = { icon: ArticleIcon, tone: "positive", message: messages.runOnPublish } as const;
 
 /** How a run went. It is a problem when files came in but translations couldn't go back. */
 export function RunStatus({ run }: { run: Pick<SyncRun, "status" | "pushError"> }) {
@@ -180,7 +189,13 @@ export function ContentSyncRuns({ runs }: { runs: SyncRun[] }) {
         <List variant="divided">
           {runs.map((run) => {
             const pullRequestUrl = sanitizeExternalUrl(run.pullRequestUrl);
-            const { icon: TriggerIcon, tone, message: trigger } = TRIGGERS[run.trigger];
+            const {
+              icon: TriggerIcon,
+              tone,
+              message: trigger,
+            } = run.trigger === "push" && run.provider === "contentful"
+              ? ON_PUBLISH
+              : TRIGGERS[run.trigger];
             return (
               <ListItem key={run.id}>
                 <Row

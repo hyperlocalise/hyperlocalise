@@ -1376,7 +1376,10 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* Sonner has a paler background of its own in dark mode, which only a longer selector beats. */
+.toaster[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
   background: var(--toast-wash);
   color: inherit;
 }

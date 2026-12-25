@@ -444,7 +444,7 @@ export function QaMqmErrorForm({
                 <span className={cn(value === severity && mqmSeverityTextClass(value))}>
                   {label}
                 </span>
-                <span className="tabular-nums opacity-75">{valuePoints}</span>
+                <span className="font-normal tabular-nums">{valuePoints}</span>
               </TooltipTrigger>
               <TooltipContent>
                 {intl.formatMessage(severityMessages[`${value}Help`])}

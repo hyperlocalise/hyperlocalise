@@ -939,6 +939,50 @@ describe("project content sync routes", () => {
       expect(await refused.json()).toMatchObject({ error });
     });
 
+    it("has the connection's webhook report what a sync on publish brings in", async () => {
+      const { connection, save } = await seedContentful();
+      const sent: { method?: string; topics: string[]; filters: unknown[] }[] = [];
+      const contentTypes = globalThis.fetch;
+      let status = 201;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string | URL, init?: RequestInit) => {
+          if (!new URL(url).pathname.includes("/webhook_definitions")) {
+            return contentTypes(url, init);
+          }
+          if (!init?.body) {
+            return Response.json({ items: [] });
+          }
+          sent.push({ method: init.method, ...JSON.parse(init.body as string) });
+          return Response.json({ sys: { id: "hook", version: 1 } }, { status });
+        }),
+      );
+      await db
+        .update(schema.contentfulConnections)
+        .set({ contentTypeIds: ["article"] })
+        .where(eq(schema.contentfulConnections.id, connection.id));
+
+      const saved = await save({ syncOnPush: true, contentTypeIds: ["page"] });
+      expect(saved.status).toBe(200);
+      expect(await saved.json()).toMatchObject({ sync: { syncConfig: { syncOnPush: true } } });
+      expect(sent).toMatchObject([
+        {
+          topics: ["Entry.publish"],
+          filters: [
+            { equals: [{ doc: "sys.environment.sys.id" }, "master"] },
+            { in: [{ doc: "sys.contentType.sys.id" }, ["article", "page"]] },
+          ],
+        },
+      ]);
+
+      status = 403;
+      const refused = await save({ syncOnPush: true, projectFolder: "contentful/other" });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: "content_sync_contentful_webhook_failed",
+      });
+    });
+
     it("says that Contentful can't be reached, with the connections still listed", async () => {
       const { headers, param, save } = await seedContentful();
       vi.stubGlobal(
