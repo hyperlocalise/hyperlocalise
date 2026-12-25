@@ -32,7 +32,7 @@ import { occurrenceBadgeMessages } from "../../packages/strings/describing-strin
 import { contentEditorNewStringsMessages as newStringsMessages } from "@/packages/content-editor/browsing-strings/new-strings-notice.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorSyncStatusMessages as syncMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";

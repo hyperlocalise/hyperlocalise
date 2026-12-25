@@ -18,7 +18,7 @@ import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { inviteMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/invite-member-dialog.messages";
 import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";

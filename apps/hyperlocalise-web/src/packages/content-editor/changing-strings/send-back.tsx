@@ -26,7 +26,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,12 +39,20 @@ import {
 import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Textarea } from "@/components/ui/textarea";
-import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
-import { contentEditorSegmentSendBackMessages as messages } from "./content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages as messages } from "./send-back.messages";
 
 /** Go-svc's limit on a string comment, which the reason becomes. */
 const SEND_BACK_REASON_MAX_LENGTH = 16_384;
+
+export type ContentEditorSendBackInput = { externalStringId: string; reason: string };
+
+export type SendBackResult = {
+  /** Who was told: the string's last human translator, or nobody. */
+  notifiedUserIds: readonly string[];
+  /** The translator's done task that opened again, if one did. */
+  reopenedJobId?: string | null;
+};
 
 export type SendBackTarget = Pick<
   ContentEditorSegment,
@@ -81,9 +88,7 @@ export function isSendBackTarget(segment: SendBackTarget): boolean {
 }
 
 /** The toast after a send back: who was told, and whether their done task opened again. */
-export function sentBackToastMessage(
-  response: Pick<CatSendBackResponse, "notifiedUserIds" | "reopenedJobId">,
-) {
+export function sentBackToastMessage(response: SendBackResult) {
   if (response.notifiedUserIds.length === 0) {
     return messages.sentBackNobodyNotified;
   }
@@ -100,7 +105,7 @@ export function ContentEditorSegmentSendBackProvider({
   /** This person may approve the queue's language in a native project. */
   enabled: boolean;
   isPending: boolean;
-  onSendBack: (input: ContentEditorSendBackInput) => Promise<CatSendBackResponse>;
+  onSendBack: (input: ContentEditorSendBackInput) => Promise<SendBackResult>;
   children: ReactNode;
 }) {
   const [target, setTarget] = useState<SendBackTarget | null>(null);
@@ -152,7 +157,7 @@ export function ContentEditorSegmentSendBackDialog({
   externalStringId: string;
   isPending: boolean;
   onClose: () => void;
-  onSendBack: (input: ContentEditorSendBackInput) => Promise<CatSendBackResponse>;
+  onSendBack: (input: ContentEditorSendBackInput) => Promise<SendBackResult>;
 }) {
   const intl = useIntl();
   const reasonId = useId();

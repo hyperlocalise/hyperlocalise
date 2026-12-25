@@ -24,6 +24,7 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "@/compone
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -227,7 +228,7 @@ async function openWithCommentsFilter(
 /** Opens the row's dialog of linked queries. */
 async function openLinkedIssues(page: Page, row: Locator) {
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ timeout: UI_TIMEOUT });
   return dialog;

@@ -18,7 +18,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 

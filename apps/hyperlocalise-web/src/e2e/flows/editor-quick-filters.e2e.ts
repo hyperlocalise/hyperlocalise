@@ -30,9 +30,9 @@ import { contentEditorTranslatedByMessages } from "@/packages/content-editor/fil
 import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
-  contentEditorSegmentActionsMessages,
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";

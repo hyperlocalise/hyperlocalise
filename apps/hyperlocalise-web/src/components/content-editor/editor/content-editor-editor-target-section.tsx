@@ -28,6 +28,7 @@ import { Language } from "@/components/ui/language";
 import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
 import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
@@ -109,7 +110,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 disabled={isLoading}
               >
                 <CopyIcon className="size-3" aria-hidden />
-                <FormattedMessage {...contentEditorEditorPanelMessages.copySource} />
+                <FormattedMessage {...stringTextActionsMessages.copySource} />
                 <ContentEditorShortcutHint shortcut="copySource" />
               </Button>
               <Button
@@ -120,7 +121,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 disabled={isLoading || segment.targetText.length === 0}
               >
                 <EraserIcon className="size-3" aria-hidden />
-                <FormattedMessage {...contentEditorEditorPanelMessages.clearTarget} />
+                <FormattedMessage {...stringTextActionsMessages.clearTarget} />
                 <ContentEditorShortcutHint shortcut="clearTarget" />
               </Button>
             </>

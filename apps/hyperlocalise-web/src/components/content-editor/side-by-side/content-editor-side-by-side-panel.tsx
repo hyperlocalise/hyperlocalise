@@ -63,7 +63,7 @@ import {
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
-} from "./content-editor-side-by-side-grid";
+} from "@/packages/content-editor/editing-side-by-side/columns";
 import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
 
 function LocaleTag({ locale }: { locale?: string }) {

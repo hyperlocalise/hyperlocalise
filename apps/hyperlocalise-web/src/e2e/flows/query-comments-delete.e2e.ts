@@ -26,7 +26,7 @@ import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -134,7 +134,7 @@ async function deleteQuery(page: Page) {
 async function openLinkedQueries(page: Page, text: string) {
   const row = editorRow(page, text);
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;

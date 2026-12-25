@@ -7,6 +7,7 @@ A plural string with a field for each form its language needs, such as one, few,
 - `plural-source-forms.tsx`: the source text of each form, for the source cell of a row.
 - `key-plural-forms.tsx`: the same for files with a key for each form, such as Android and gettext.
   Each form is its own string there, with its own status.
+- `plural-rows.ts`: joins the strings of one key-per-form plural into one row, and approves them.
 - `plural-form-field.ts`: marks the fields, so a table cell lets Tab move between them.
 - `plural-forms.messages.ts`: the texts.
 

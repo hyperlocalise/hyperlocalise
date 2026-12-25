@@ -77,7 +77,7 @@ import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
   type SideBySideListItem,
-} from "../side-by-side/content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";

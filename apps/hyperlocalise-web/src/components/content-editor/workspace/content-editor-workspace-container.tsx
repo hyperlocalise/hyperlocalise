@@ -17,7 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ContentEditorRowMenuProvider,
   type ContentEditorRowMenuSelectionActions,
-} from "@/components/content-editor/side-by-side/content-editor-row-context-menu";
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";

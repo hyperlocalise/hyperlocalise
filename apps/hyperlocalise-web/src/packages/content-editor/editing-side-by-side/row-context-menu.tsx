@@ -38,9 +38,9 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 
-import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
+import { contentEditorSegmentActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import {
@@ -53,7 +53,7 @@ import {
   type DropdownMenuController,
 } from "@/components/ui/dropdown-menu";
 
-import { contentEditorRowContextMenuMessages as messages } from "./content-editor-row-context-menu.messages";
+import { contentEditorRowContextMenuMessages as messages } from "./row-context-menu.messages";
 
 /** What a right-click can do to the ticked strings. Absent actions are not offered. */
 export type ContentEditorRowMenuSelectionActions = {
@@ -297,7 +297,7 @@ const RowMenuItems = observer(function RowMenuItems({
             <RowMenuItem
               key="copy-source"
               icon={<CopyIcon aria-hidden />}
-              label={intl.formatMessage(contentEditorEditorPanelMessages.copySource)}
+              label={intl.formatMessage(stringTextActionsMessages.copySource)}
               onSelect={() => canEditText(segmentId, segment.sourceText)}
             />
           ) : null,
@@ -305,7 +305,7 @@ const RowMenuItems = observer(function RowMenuItems({
             <RowMenuItem
               key="clear"
               icon={<EraserIcon aria-hidden />}
-              label={intl.formatMessage(contentEditorEditorPanelMessages.clearTarget)}
+              label={intl.formatMessage(stringTextActionsMessages.clearTarget)}
               onSelect={() => canEditText(segmentId, "")}
             />
           ) : null,
@@ -321,7 +321,7 @@ const RowMenuItems = observer(function RowMenuItems({
             <RowMenuItem
               key="issue"
               icon={<QueriesIcon aria-hidden />}
-              label={intl.formatMessage(contentEditorEditorPanelMessages.addToIssueSheet)}
+              label={intl.formatMessage(stringTextActionsMessages.addToIssueSheet)}
               onSelect={() => row.addToIssueSheet?.(segmentId)}
             />
           ) : null,

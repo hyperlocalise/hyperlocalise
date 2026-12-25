@@ -87,7 +87,7 @@ import {
   type ContentEditorSourceTextEditing,
 } from "@/packages/content-editor/changing-strings/source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
-import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
+import { ContentEditorSegmentEditsProvider } from "@/packages/content-editor/changing-strings/split-and-join";
 import {
   ContentEditorSavedVersionsContext,
   type ContentEditorSavedVersions,
@@ -96,7 +96,7 @@ import {
   ContentEditorStringQuestionsContext,
   type ContentEditorStringQuestions,
 } from "@/components/content-editor/intelligence/content-editor-string-questions-context";
-import { ContentEditorSegmentSendBackProvider } from "@/components/content-editor/segment/content-editor-segment-send-back";
+import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/changing-strings/send-back";
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";

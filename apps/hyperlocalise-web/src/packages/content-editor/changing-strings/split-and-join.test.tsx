@@ -18,13 +18,12 @@ import { useEffect } from "react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
-
 import {
   ContentEditorSegmentEditsProvider,
   useContentEditorSegmentEditing,
-} from "./content-editor-segment-edits";
+  type ContentEditorSegmentEditInput,
+  type SegmentEditResult,
+} from "./split-and-join";
 
 const segment = {
   id: "key-1",
@@ -32,9 +31,8 @@ const segment = {
   sourcePath: "brochure.docx",
 };
 
-const edited: CatSegmentEditResponse = {
-  segments: [{ externalStringId: "key-1", key: "p#srx.0", sourceText: "One two " }],
-  removedExternalStringIds: [],
+const edited: SegmentEditResult = {
+  segments: [{ externalStringId: "key-1" }, { externalStringId: "key-2" }],
 };
 
 function Requester({
@@ -59,7 +57,7 @@ function Requester({
 
 function renderProvider(
   action: "split" | "join",
-  onEdit: (input: ContentEditorSegmentEditInput) => Promise<CatSegmentEditResponse>,
+  onEdit: (input: ContentEditorSegmentEditInput) => Promise<SegmentEditResult>,
 ) {
   const onEdited = vi.fn();
   render(

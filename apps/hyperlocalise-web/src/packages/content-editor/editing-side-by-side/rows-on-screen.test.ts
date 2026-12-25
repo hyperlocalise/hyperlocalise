@@ -16,7 +16,7 @@ import {
   itemIntersectsViewport,
   partitionSideBySideVirtualItems,
   sameSegmentIdList,
-} from "./content-editor-side-by-side-visible-range";
+} from "./rows-on-screen";
 
 const ROW = 72;
 const segments = [

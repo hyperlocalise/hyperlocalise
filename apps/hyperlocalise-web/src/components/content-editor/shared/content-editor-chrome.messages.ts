@@ -135,34 +135,6 @@ export const contentEditorBulkBarMessages = defineMessages({
   },
 });
 
-export const contentEditorSegmentActionsMessages = defineMessages({
-  triggerAria: {
-    defaultMessage: "String actions",
-    id: "RbEKTU1lMo",
-    description: "Accessible label for the per-string actions menu",
-  },
-  copyLink: {
-    defaultMessage: "Copy link to this string",
-    id: "jWhUR5x+Vb",
-    description: "Per-string menu item that copies a link to the string",
-  },
-  linkCopied: {
-    defaultMessage: "Link copied",
-    id: "MmXiAtBLYT",
-    description: "Toast after copying a link to a string",
-  },
-  linkCopyFailed: {
-    defaultMessage: "Couldn't copy the link",
-    id: "S2D08C1/V7",
-    description: "Toast when copying a link to a string fails",
-  },
-  activity: {
-    defaultMessage: "View activity",
-    id: "HB+x7NCsPK",
-    description: "Per-string menu item that opens the string activity history",
-  },
-});
-
 export const contentEditorBulkProgressMessages = defineMessages({
   approve: {
     defaultMessage: "Approving strings",

@@ -59,17 +59,17 @@ import {
   ContentEditorRowMenuArea,
   useContentEditorRowMenuSelection,
   type ContentEditorRowMenuStringActions,
-} from "./content-editor-row-context-menu";
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import {
   CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE,
   ContentEditorSideBySideRow,
 } from "./content-editor-side-by-side-row";
-import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
+import { partitionSideBySideVirtualItems } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   approveKeyPluralForms,
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
-} from "./content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 

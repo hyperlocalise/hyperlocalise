@@ -428,11 +428,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "/entAaFkYZ",
     description: "Secondary action to save the current translation without approving it",
   },
-  addToIssueSheet: {
-    defaultMessage: "Manage queries",
-    id: "8RLL1pvpVI",
-    description: "Button to open Queries for the current CAT segment",
-  },
   previous: {
     defaultMessage: "Previous",
     id: "tTTsndxkMz",
@@ -543,16 +538,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Unsaved",
     id: "RSN+J7hbqE",
     description: "Badge shown when the current segment has unsaved target edits",
-  },
-  copySource: {
-    defaultMessage: "Copy source",
-    id: "JERGbk68rN",
-    description: "Button to copy the source string into the target translation field",
-  },
-  clearTarget: {
-    defaultMessage: "Clear target",
-    id: "5/hlw6iDag",
-    description: "Button to clear the target translation field",
   },
   shareSegment: {
     defaultMessage: "Copy link",

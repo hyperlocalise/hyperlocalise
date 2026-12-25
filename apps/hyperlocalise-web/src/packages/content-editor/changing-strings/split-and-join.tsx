@@ -30,9 +30,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
-import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,18 +40,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 
-import { contentEditorSegmentEditsMessages as messages } from "./content-editor-segment-edits.messages";
+import { contentEditorSegmentEditsMessages as messages } from "./split-and-join.messages";
 import {
   isJoinedSegmentSource,
   segmentEditSupportedPath,
   segmentSourcePieces,
   segmentSplitPoints,
 } from "@/packages/content-editor/changing-strings/split-points";
+
+/** A split of one segment at a source offset, or a join of it with the file's next segment. */
+export type ContentEditorSegmentEditInput =
+  | { kind: "split"; externalStringId: string; offset: number }
+  | { kind: "join"; externalStringId: string };
+
+/** The segments that the edit made, in reading order. */
+export type SegmentEditResult = { segments: readonly { externalStringId: string }[] };
 
 type SegmentEditTarget = Pick<
   ContentEditorSegment,
@@ -79,15 +84,6 @@ export function useContentEditorSegmentEditing() {
 type EditedCallback = ((segmentId: string) => void) | undefined;
 type SplitTarget = { segment: SegmentEditTarget; onEdited: EditedCallback };
 
-/** Selects the first new segment from inside the workspace, where its selection lives. */
-export function useContentEditorSegmentEditSelection() {
-  const workspace = useOptionalCatWorkspace();
-  return useCallback(
-    (segmentId: string) => workspace?.setSelectedSegmentId(segmentId),
-    [workspace],
-  );
-}
-
 /**
  * Offers split and join for the open file's segments, with the dialog for choosing where to split.
  */
@@ -104,7 +100,7 @@ export function ContentEditorSegmentEditsProvider({
   fileSourcePath: string;
   isPending: boolean;
   /** Resolves once the file's lists have read the new segments. */
-  onEdit: (input: ContentEditorSegmentEditInput) => Promise<CatSegmentEditResponse>;
+  onEdit: (input: ContentEditorSegmentEditInput) => Promise<SegmentEditResult>;
   children: ReactNode;
 }) {
   const intl = useIntl();

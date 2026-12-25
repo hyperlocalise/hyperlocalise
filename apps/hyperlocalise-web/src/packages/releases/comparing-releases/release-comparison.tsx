@@ -17,7 +17,6 @@ import { type ReactNode, useState } from "react";
 import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";

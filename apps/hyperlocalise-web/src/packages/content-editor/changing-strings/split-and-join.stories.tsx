@@ -11,9 +11,15 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { ContentEditorSegmentSplitDialog } from "./content-editor-segment-edits";
+import { Button } from "@/components/ui/button";
+
+import {
+  ContentEditorSegmentEditsProvider,
+  ContentEditorSegmentSplitDialog,
+  useContentEditorSegmentEditing,
+} from "./split-and-join";
 
 const RS = String.fromCharCode(0x1e);
 const US = String.fromCharCode(0x1f);
@@ -49,5 +55,32 @@ export const SplitAtAWord: Story = {
 export const SplitAJoinedSegment: Story = {
   args: {
     sourceText: `Spring collection${joinPoint(1)}Arrives in stores on Monday.${joinPoint(2)}Order online for free delivery.`,
+  },
+};
+
+function SplitButton({ sourceText }: { sourceText: string }) {
+  const editing = useContentEditorSegmentEditing();
+  return (
+    <Button onClick={() => editing?.requestSplit({ id: "string-1", sourceText })}>
+      Split string
+    </Button>
+  );
+}
+
+export const FromAString: Story = {
+  render: (args) => (
+    <ContentEditorSegmentEditsProvider
+      enabled
+      fileSourcePath="stores/spring.docx"
+      isPending={args.isPending}
+      onEdit={async () => ({ segments: [{ externalStringId: "string-2" }] })}
+    >
+      <SplitButton sourceText={args.sourceText} />
+    </ContentEditorSegmentEditsProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Split string" }));
+    const dialog = await within(document.body).findByRole("dialog");
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };

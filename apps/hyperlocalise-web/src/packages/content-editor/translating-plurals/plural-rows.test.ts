@@ -20,7 +20,7 @@ import {
   groupSideBySidePluralForms,
   keyPluralFormsOf,
   sideBySideListItemSegmentIds,
-} from "./content-editor-side-by-side-plural-groups";
+} from "./plural-rows";
 
 function segment(id: string, extra: Partial<ContentEditorSegment> = {}) {
   return {

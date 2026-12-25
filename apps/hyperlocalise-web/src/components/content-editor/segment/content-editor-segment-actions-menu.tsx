@@ -28,9 +28,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import {
   useSegmentActivityOpener,
   type SegmentActivitySelection,
-} from "@/components/content-editor/activity-log/content-editor-segment-activity";
-import { contentEditorSegmentActionsMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+} from "@/packages/content-editor/viewing-activity/activity-opener";
+import { contentEditorSegmentActionsMessages as messages } from "@/packages/content-editor/changing-strings/string-actions.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
 import {
@@ -48,13 +48,11 @@ import {
   useContentEditorChangesToggle,
 } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 
-import {
-  useContentEditorSegmentEditing,
-  useContentEditorSegmentEditSelection,
-} from "./content-editor-segment-edits";
-import { useContentEditorSegmentSendBack } from "./content-editor-segment-send-back";
-import { contentEditorSegmentSendBackMessages } from "./content-editor-segment-send-back.messages";
-import { contentEditorSegmentEditsMessages } from "./content-editor-segment-edits.messages";
+import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
+import { useContentEditorSegmentEditSelection } from "./use-segment-edit-selection";
+import { useContentEditorSegmentSendBack } from "@/packages/content-editor/changing-strings/send-back";
+import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
+import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
 
 export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSegmentActionsMenu({
   segmentShareUrl = null,
@@ -171,7 +169,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
             {onAddToIssueSheet ? (
               <DropdownMenuItem onClick={onAddToIssueSheet} disabled={isAddToIssueSheetDisabled}>
                 <QueriesIcon className="size-4" aria-hidden />
-                <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
+                <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>
