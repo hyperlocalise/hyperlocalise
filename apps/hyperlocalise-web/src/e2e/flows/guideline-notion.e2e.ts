@@ -22,15 +22,15 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
-import { guidelineDocumentsSectionMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineNotionDialogMessages as pickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-notion-dialog.messages";
-import { guidelineSourcePanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-source-panel.messages";
-import { guidelineTextDocumentDialogMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-text-document-dialog.messages";
-import { knowledgeUploadSectionMessages as uploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/knowledge-upload-section.messages";
+import { guidelineViewMessages as detailMessages } from "@/packages/guidelines/editing-guidelines/guideline-view.messages";
+import { guidelineListMessages as listMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { notionPageDialogMessages as pickerMessages } from "@/packages/guidelines/linking-notion-pages/notion-page-dialog.messages";
+import { guidelineSourcePanelMessages as panelMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source-panel.messages";
+import { guidelineTextDialogMessages as editMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
+import { guidelineUploadSectionMessages as uploadMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-section.messages";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { guidelineSourceMessages as sourceMessages } from "@/components/guideline-source/guideline-source.messages";
+import { guidelineSourceMessages as sourceMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source.messages";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import { organizationPath } from "../constants";
