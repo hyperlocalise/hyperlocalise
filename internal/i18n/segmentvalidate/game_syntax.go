@@ -51,6 +51,29 @@ var unityFormatterKinds = map[string]string{
 	"ismatch": "ismatch", "isnull": "isnull",
 }
 
+// unityPluralForms is how many plural forms the game asks for in a language, when it isn't two.
+// Unity has its own rules, not CLDR's: a text with fewer forms throws an error in the game, and
+// a language with one form always shows the first.
+var unityPluralForms = map[string]int{
+	"az": 1, "bm": 1, "bo": 1, "dz": 1, "fa": 1, "hu": 1, "id": 1, "ig": 1, "ii": 1, "ja": 1,
+	"jv": 1, "ka": 1, "kde": 1, "kea": 1, "km": 1, "kn": 1, "ko": 1, "ms": 1, "my": 1, "sah": 1,
+	"ses": 1, "sg": 1, "th": 1, "to": 1, "vi": 1, "wo": 1, "yo": 1, "zh": 1,
+	"be": 3, "bs": 3, "cs": 3, "ga": 3, "hr": 3, "iu": 3, "ksh": 3, "kw": 3, "lag": 3, "lt": 3,
+	"lv": 3, "mo": 3, "pl": 3, "ro": 3, "ru": 3, "se": 3, "sh": 3, "shi": 3, "sk": 3, "sma": 3,
+	"smi": 3, "smj": 3, "smn": 3, "sms": 3, "sr": 3, "uk": 3,
+	"mt": 4, "sl": 4,
+	"ar": 6, "br": 6, "cy": 6,
+}
+
+// unityPluralFormsOf returns how many forms a translation into locale needs at least.
+func unityPluralFormsOf(locale string) int {
+	language, _, _ := strings.Cut(strings.ReplaceAll(strings.ToLower(strings.TrimSpace(locale)), "_", "-"), "-")
+	if count := unityPluralForms[language]; count > 0 {
+		return count
+	}
+	return 2
+}
+
 var unrealPluralForms = []string{"zero", "one", "two", "few", "many", "other"}
 
 // parseGameArguments returns the arguments of text outside each other. ok is false when a
@@ -314,8 +337,8 @@ func withoutGameSyntax(message string, arguments []gameArgument, loose map[strin
 	return out.String()
 }
 
-// gamePluralCheck fails a translation that lost a plural its language needs, or an Unreal
-// plural without one of the language's forms.
+// gamePluralCheck fails a translation that lost a plural its language needs, or has fewer forms
+// than the game asks for in the language.
 func gamePluralCheck(format MessageFormat, locale, source, target string) (Check, bool) {
 	if format != MessageFormatAuto || !usesGameSyntax(source) {
 		return Check{}, false
@@ -332,6 +355,19 @@ func gamePluralCheck(format MessageFormat, locale, source, target string) (Check
 		if !expected.isPlural() {
 			continue
 		}
+		index := slices.IndexFunc(targetArguments, func(argument gameArgument) bool {
+			return argument.name == expected.name && argument.kind == expected.kind
+		})
+		if !expected.unreal {
+			forms := 1
+			if index >= 0 {
+				forms = len(targetArguments[index].branches)
+			}
+			if needed := unityPluralFormsOf(locale); forms < needed {
+				return fail(fmt.Sprintf("Unity needs %d plural forms for {%s} in locale %s, separated by |. The translation has %d.", needed, expected.name, locale, forms), []string{expected.name})
+			}
+			continue
+		}
 		pluralType := "plural"
 		if expected.kind == "ordinal" {
 			pluralType = "selectordinal"
@@ -339,14 +375,8 @@ func gamePluralCheck(format MessageFormat, locale, source, target string) (Check
 		if len(pluralrules.Categories(locale, pluralType)) == 0 {
 			continue
 		}
-		index := slices.IndexFunc(targetArguments, func(argument gameArgument) bool {
-			return argument.name == expected.name && argument.kind == expected.kind
-		})
-		if index < 0 || len(targetArguments[index].branches) < 2 {
+		if index < 0 {
 			return fail(fmt.Sprintf("The source has plural forms for {%s}. Keep them and write the forms locale %s needs.", expected.name, locale), []string{expected.name})
-		}
-		if !targetArguments[index].unreal {
-			continue
 		}
 		var forms []string
 		for _, form := range targetArguments[index].branches {

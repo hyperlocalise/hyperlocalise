@@ -67,6 +67,9 @@ func TestGamePluralForms(t *testing.T) {
 		{"unity plural not needed", "ja", unityItems, "アイテム{0}個", false},
 		{"unreal polish forms missing", "pl", unrealItems, "{Count} {Count}|plural(one=przedmiot,other=przedmiotów)", true},
 		{"unreal polish forms", "pl", unrealItems, "{Count} {Count}|plural(one=przedmiot,few=przedmioty,many=przedmiotów,other=przedmiotu)", false},
+		{"unity form missing in polish", "pl-PL", unityItems, "{0:plural:{} przedmiot|{} przedmioty}", true},
+		{"unity polish forms", "pl", unityItems, "{0:plural:{} przedmiot|{} przedmioty|{} przedmiotów}", false},
+		{"unity plural not needed in hungarian", "hu", unityItems, "{0} tárgy", false},
 		{"unity kept", "de", unityItems, "{0:plural:{} Gegenstand|{} Gegenstände}", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
