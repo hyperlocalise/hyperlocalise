@@ -649,6 +649,7 @@
                           "cli/storage/lokalise",
                           "cli/storage/phrase",
                           "cli/storage/poeditor",
+                          "cli/storage/pontoon",
                           "cli/storage/smartling",
                           "cli/storage/tolgee",
                           "cli/storage/transifex",

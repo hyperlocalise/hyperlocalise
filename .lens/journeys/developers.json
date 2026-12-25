@@ -169,7 +169,7 @@
             },
             {
               "id": "dev.tms.others",
-              "title": "Push and pull the strings of POEditor, LILT, Weblate, Tolgee or Transifex",
+              "title": "Push and pull the strings of POEditor, LILT, Weblate, Tolgee, Transifex or Pontoon",
               "who": "Developer"
             }
           ]

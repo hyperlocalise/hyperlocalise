@@ -1,9 +1,9 @@
-// Stands in for the APIs of Weblate, Tolgee and Transifex, with the calls that `hl sync push` and
-// `hl sync pull` make. weblate.mjs, tolgee.mjs and transifex.mjs have the calls of each.
+// Stands in for the APIs of Weblate, Tolgee, Transifex and Pontoon, with the calls that
+// `hl sync push` and `hl sync pull` make. Each has a file with its calls, such as weblate.mjs.
 //
 // - docker/mock-gateway-e2e answers at their real addresses, and at the one of a Weblate that a
 //   company hosts itself.
-// - Tests use the control API on plain HTTP port 4400. A project is in one of the three, by its token:
+// - Tests use the control API on plain HTTP port 4400. A project is in one of the four, by its token:
 //     PUT /projects/{id}               load { token, languages, strings, format }. English is the
 //                                      source language, and `languages` are the target ones. A string
 //                                      is { key, source, translations }, with the translations by
@@ -13,6 +13,7 @@
 // - A call that is not listed gets 404 and is logged.
 import { createServer } from "node:http";
 
+import { handlePontoon } from "./pontoon.mjs";
 import { projects, readText, send } from "./projects.mjs";
 import { handleTolgee } from "./tolgee.mjs";
 import { handleTransifex } from "./transifex.mjs";
@@ -62,4 +63,5 @@ function listen(name, port, handler) {
 listen("string-tms-mock Weblate", 4401, handleWeblate);
 listen("string-tms-mock Tolgee", 4402, handleTolgee);
 listen("string-tms-mock Transifex", 4403, handleTransifex);
+listen("string-tms-mock Pontoon", 4404, handlePontoon);
 listen("string-tms-mock controls", 4400, handleControl);
