@@ -17,7 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 
-import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
+import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 
 export function projectProviderBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-provider-branches", organizationSlug, projectId] as const;
@@ -80,7 +80,7 @@ export function ProjectFilesBranchFilter({
   );
 
   return (
-    <ProjectFilesBranchFilterView
+    <BranchFilter
       branches={branchesQuery.data ?? []}
       selectedBranch={selectedBranch}
       onSelectedBranchChange={onSelectedBranchChange}

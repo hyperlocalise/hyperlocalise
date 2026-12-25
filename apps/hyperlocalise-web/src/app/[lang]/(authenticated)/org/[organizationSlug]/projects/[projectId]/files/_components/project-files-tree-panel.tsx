@@ -12,24 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
-import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
-import { FailureNotice } from "@/components/ui/failure-notice";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -42,15 +35,13 @@ import {
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
 
-import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
-import { ProjectFilesTable } from "@/packages/files/browsing-files/project-files-table";
 import type { FileActions } from "@/packages/files/browsing-files/file-actions";
-import type {
-  ProjectFilesTreeFileReceipts,
-  ProjectFilesTreeFileSends,
-} from "@/packages/files/browsing-files/project-files-tree";
-import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";
+import { ProjectFilesHeader } from "@/packages/files/browsing-files/project-files-header";
+import {
+  ProjectFilesList,
+  ProjectFilesLoading,
+} from "@/packages/files/browsing-files/project-files-list";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
 import { keepOneFilePerPath } from "@/packages/files/browsing-files/files-by-path";
 import {
@@ -250,131 +241,15 @@ export function sortFilesByPath(files: ProjectFileRecord[]) {
   );
 }
 
-function ProjectFilesTreeBody({
-  projectId,
-  files,
-  selectedSourcePath,
-  onSelectSourcePath,
-  onActivateFile,
-  contentEditorOpenHint,
-  fileActions,
-  fileSends,
-  fileReceipts,
-  fileProgress,
-  canUploadSources,
-  doneLabelAt,
-}: {
-  projectId: string;
-  files: ProjectFileRecord[];
-  selectedSourcePath: string | null;
-  onSelectSourcePath: (sourcePath: string | null) => void;
-  onActivateFile?: (sourcePath: string) => void;
-  contentEditorOpenHint?: string | null;
-  fileActions?: FileActions<ProjectFileRecord>;
-  fileSends?: ProjectFilesTreeFileSends;
-  fileReceipts?: ProjectFilesTreeFileReceipts;
-  fileProgress?: readonly ProjectFileProgressRecord[];
-  canUploadSources: boolean;
-  doneLabelAt?: (sourcePath: string) => string | null;
-}) {
-  const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
-  const isProviderProject = projectCapabilities.isProviderProject;
-
-  if (files.length === 0) {
-    return <ProjectFilesEmpty isProviderProject={isProviderProject} canUpload={canUploadSources} />;
-  }
-
-  return (
-    <Box
-      display="flex"
-      minHeight="0"
-      flexSize="grow"
-      flexDirection="column"
-      spacing="1u"
-      padding="1u"
-    >
-      {onActivateFile && selectedSourcePath && contentEditorOpenHint ? (
-        <Box
-          borderRadius="medium"
-          border="standard"
-          background="canvas"
-          paddingX="2u"
-          paddingY="1.5u"
-        >
-          <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
-            {selectedSourcePath}
-          </TypographyP>
-          <TypographyP size="xsmall" tone="subtle">
-            {contentEditorOpenHint}
-          </TypographyP>
-        </Box>
-      ) : null}
-      <Box minHeight="0" flexSize="grow">
-        <ProjectFilesTable
-          fileProgress={fileProgress}
-          files={files}
-          selectedSourcePath={selectedSourcePath}
-          onSelectFile={onSelectSourcePath}
-          onActivateFile={onActivateFile}
-          fileActions={fileActions}
-          fileSends={fileSends}
-          fileReceipts={fileReceipts}
-          doneLabelAt={doneLabelAt}
-        />
-      </Box>
-    </Box>
-  );
-}
-
-function ProjectFilesTreeQueryResult({
+/** Throws a failed load to the error boundary, which says why and offers to try again. */
+function LoadedProjectFiles({
   error,
-  projectId,
-  files,
-  selectedSourcePath,
-  onSelectSourcePath,
-  onActivateFile,
-  contentEditorOpenHint,
-  fileActions,
-  fileSends,
-  fileReceipts,
-  fileProgress,
-  canUploadSources,
-  doneLabelAt,
-}: {
-  error: unknown;
-  projectId: string;
-  files: ProjectFileRecord[];
-  selectedSourcePath: string | null;
-  onSelectSourcePath: (sourcePath: string | null) => void;
-  onActivateFile?: (sourcePath: string) => void;
-  contentEditorOpenHint?: string | null;
-  fileActions?: FileActions<ProjectFileRecord>;
-  fileSends?: ProjectFilesTreeFileSends;
-  fileReceipts?: ProjectFilesTreeFileReceipts;
-  fileProgress?: readonly ProjectFileProgressRecord[];
-  canUploadSources: boolean;
-  doneLabelAt?: (sourcePath: string) => string | null;
-}) {
+  ...list
+}: ComponentProps<typeof ProjectFilesList<ProjectFileRecord>> & { error: unknown }) {
   if (error) {
     throw error;
   }
-
-  return (
-    <ProjectFilesTreeBody
-      projectId={projectId}
-      files={files}
-      selectedSourcePath={selectedSourcePath}
-      onSelectSourcePath={onSelectSourcePath}
-      onActivateFile={onActivateFile}
-      contentEditorOpenHint={contentEditorOpenHint}
-      fileActions={fileActions}
-      fileSends={fileSends}
-      fileReceipts={fileReceipts}
-      fileProgress={fileProgress}
-      canUploadSources={canUploadSources}
-      doneLabelAt={doneLabelAt}
-    />
-  );
+  return <ProjectFilesList {...list} />;
 }
 
 export function ProjectFilesTreePanel({
@@ -540,120 +415,55 @@ export function ProjectFilesTreePanel({
     });
   };
 
+  const loadMoreFiles = () =>
+    setFileLimit((currentLimit) =>
+      Math.min(currentLimit + PROJECT_FILES_PAGE_SIZE, PROJECT_FILES_MAX_LIMIT),
+    );
+
   return (
     <>
-      <Box
-        tagName="header"
-        display="flex"
-        flexSize="fixed"
-        alignY="center"
-        alignX="spaceBetween"
-        spacing="1.5u"
-        border="bottom"
-        paddingX="2u"
-        paddingY="1u"
-      >
-        <Rows spacing="0.25u" minWidth="0">
-          <Row spacing="1u" spacingY="0" alignY="center" wrap="wrap" constrainChildren={false}>
-            <ProjectSectionTitle>
-              <FormattedMessage {...messages.projectFilesTitle} />
-            </ProjectSectionTitle>
-            {uploadedMark}
-          </Row>
-          <TypographyP size="small" tone="subtle">
-            {filesQuery.isLoading ? (
-              <FormattedMessage {...messages.loading} />
-            ) : filesQuery.isError ? (
-              <FormattedMessage {...messages.couldNotLoad} />
-            ) : hasMoreFiles ? (
-              <FormattedMessage {...messages.fileCountMore} values={{ count: files.length }} />
-            ) : (
-              <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
-            )}
-          </TypographyP>
-        </Rows>
-        {headerActions ? (
-          <Box
-            display="flex"
-            flexSize="fixed"
-            flexWrap="wrap"
-            alignY="center"
-            alignX="end"
-            spacing="1u"
-          >
-            {headerActions}
-          </Box>
-        ) : filesQuery.isFetching && !filesQuery.isLoading ? (
-          <Spinner />
-        ) : null}
-      </Box>
-
+      <ProjectFilesHeader
+        status={filesQuery.isLoading ? "loading" : filesQuery.isError ? "failed" : "loaded"}
+        count={files.length}
+        hasMore={hasMoreFiles}
+        mark={uploadedMark}
+        actions={headerActions}
+      />
       {filesQuery.isLoading ? (
-        <Box padding="2u">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.loadingFiles} />
-          </TypographyP>
-        </Box>
+        <ProjectFilesLoading />
       ) : (
         <ProjectFilesErrorBoundary
           organizationSlug={organizationSlug}
-          scope="tree"
           resetKeys={queryKey}
           onReset={invalidateFiles}
           className="flex min-h-0 flex-1 flex-col"
         >
-          {progressQuery.isError && files.length > 0 ? (
-            <Box flexSize="fixed" paddingX="1u" paddingTop="1u">
-              <FailureNotice
-                title={intl.formatMessage(messages.progressFailed)}
-                action={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    pending={progressQuery.isFetching}
-                    onClick={() => void progressQuery.refetch()}
-                  >
-                    <FormattedMessage {...messages.tryAgain} />
-                  </Button>
-                }
-              />
-            </Box>
-          ) : null}
-          <ProjectFilesTreeQueryResult
+          <LoadedProjectFiles
             error={filesQuery.isError ? filesQuery.error : null}
-            projectId={projectId}
+            isProviderProject={getProjectWorkspaceCapabilities({ projectId }).isProviderProject}
+            canUpload={canUploadSources}
             files={shownFiles}
             selectedSourcePath={selectedSourcePath}
-            onSelectSourcePath={onSelectSourcePath}
+            onSelectFile={onSelectSourcePath}
             onActivateFile={onActivateFile}
-            contentEditorOpenHint={contentEditorOpenHint}
+            openHint={contentEditorOpenHint}
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
             fileProgress={progressQuery.data}
-            canUploadSources={canUploadSources}
             doneLabelAt={doneLabelAt}
+            progressFailure={
+              progressQuery.isError && files.length > 0
+                ? {
+                    retrying: progressQuery.isFetching,
+                    onRetry: () => void progressQuery.refetch(),
+                  }
+                : undefined
+            }
+            more={
+              hasMoreFiles ? { loading: filesQuery.isFetching, onLoad: loadMoreFiles } : undefined
+            }
           />
-          {hasMoreFiles ? (
-            <Box flexSize="fixed" border="top" padding="1u">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                width="full"
-                pending={filesQuery.isFetching}
-                pendingLabel={<FormattedMessage {...messages.loadingMore} />}
-                onClick={() => {
-                  setFileLimit((currentLimit) =>
-                    Math.min(currentLimit + PROJECT_FILES_PAGE_SIZE, PROJECT_FILES_MAX_LIMIT),
-                  );
-                }}
-              >
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </Box>
-          ) : null}
         </ProjectFilesErrorBoundary>
       )}
     </>

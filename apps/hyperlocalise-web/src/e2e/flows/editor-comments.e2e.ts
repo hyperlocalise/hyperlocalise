@@ -17,8 +17,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";

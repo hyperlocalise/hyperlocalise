@@ -12,63 +12,7 @@
  */
 import { http, HttpResponse } from "msw";
 
-import type { InboxNotification } from "./inbox-updates";
-
-const HOUR_MS = 60 * 60 * 1000;
-export const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
-
-export const MIA = { userId: "user_mia", displayName: "Mia Tanaka", avatarUrl: null };
-export const JONAS = { userId: "user_jonas", displayName: "Jonas Weber", avatarUrl: null };
-export const AGENT = {
-  userId: "",
-  displayName: "Hyperlocalise",
-  avatarUrl: null,
-  kind: "agent" as const,
-};
-
-type Update = Partial<Omit<InboxNotification, "task" | "payload">> & {
-  payload?: Partial<InboxNotification["payload"]>;
-  title: string;
-  answer?: string;
-  task?: Partial<NonNullable<InboxNotification["task"]>> | null;
-  hoursAgo: number;
-  read?: boolean;
-};
-
-/** One notification, about a task of the reader unless `task` is null. */
-export function update(
-  type: string,
-  { title, answer, task, payload, hoursAgo, read = false, ...rest }: Update,
-): InboxNotification {
-  const createdAt = hoursFromNow(-hoursAgo);
-  return {
-    id: `${type}-${title}`,
-    projectId: "project_1",
-    jobId: task === null ? null : `job-${task?.title ?? title}`,
-    type,
-    payload: {
-      issueTitle: title,
-      commentExcerpt: answer,
-      translationKeyId: "key_1",
-      targetLocale: "fr-FR",
-      ...payload,
-    },
-    task:
-      task === null
-        ? null
-        : {
-            title: type.startsWith("job_") ? title : null,
-            status: "waiting_for_review",
-            dueAt: null,
-            targetLocales: ["fr-FR"],
-            isReaders: true,
-            ...task,
-          },
-    readAt: read ? createdAt : null,
-    createdAt,
-    ...rest,
-  };
-}
+import type { InboxNotification } from "@/packages/inbox/following-updates/inbox-updates";
 
 /** Answers like go-svc. What a story marks as read stays read until it is shown again. */
 export function inboxHandlers(initial: readonly InboxNotification[]) {

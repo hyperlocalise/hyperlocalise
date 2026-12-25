@@ -28,15 +28,7 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
@@ -425,54 +417,51 @@ function RenameVariantDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(variant.key);
-  const id = `hyperlab-rename-${variant.id}`;
+  const intl = useIntl();
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setKey(variant.key);
-        setOpen(next);
-        failure.clear();
-      }}
-    >
-      <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          setKey(variant.key);
+          failure.clear();
+          setOpen(true);
+        }}
+      >
         <FormattedMessage {...experimentMessages.rename} />
-      </DialogTrigger>
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            // The failure is already shown; the dialog stays open to correct the name.
-            onRename(key.trim()).then(
-              () => setOpen(false),
-              () => undefined,
-            );
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...experimentMessages.renameTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...experimentMessages.renameBody} />
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor={id}>
-              <FormattedMessage {...messages.variantKeyLabel} />
-            </FieldLabel>
-            <Input id={id} value={key} onChange={(event) => setKey(event.target.value)} required />
-          </Field>
-          {failure.notice}
-          <DialogFooter>
-            <Button type="submit" disabled={isPending || !key.trim() || key.trim() === variant.key}>
-              <FormattedMessage {...messages.save} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          failure.clear();
+        }}
+        title={<FormattedMessage {...experimentMessages.renameTitle} />}
+        description={<FormattedMessage {...experimentMessages.renameBody} />}
+        showDescription
+        failure={failure.notice}
+        submitLabel={<FormattedMessage {...messages.save} />}
+        submitDisabled={!key.trim() || key.trim() === variant.key}
+        pending={isPending}
+        onSubmit={() => {
+          // The failure is already shown; the dialog stays open to correct the name.
+          onRename(key.trim()).then(
+            () => setOpen(false),
+            () => undefined,
+          );
+        }}
+      >
+        <FormDialogName
+          label={intl.formatMessage(messages.variantKeyLabel)}
+          placeholder={intl.formatMessage(messages.variantKeyPlaceholder)}
+          value={key}
+          disabled={isPending}
+          onValueChange={setKey}
+        />
+      </FormDialog>
+    </>
   );
 }
 

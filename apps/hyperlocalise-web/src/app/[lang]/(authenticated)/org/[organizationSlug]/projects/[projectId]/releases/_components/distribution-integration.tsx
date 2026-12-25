@@ -46,7 +46,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Language } from "@/components/ui/language";
 
-import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
+import { HYPERLOCALISE_DOCS_ORIGIN } from "@/packages/workspace/connecting-agents/developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
 import { distributionIntegrationMessages as messages } from "./distribution-integration.messages";
 import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";

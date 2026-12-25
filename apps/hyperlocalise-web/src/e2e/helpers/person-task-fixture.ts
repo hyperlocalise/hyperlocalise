@@ -16,7 +16,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";

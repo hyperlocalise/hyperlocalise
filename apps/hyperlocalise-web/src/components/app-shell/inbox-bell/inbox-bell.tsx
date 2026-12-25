@@ -44,14 +44,19 @@ import {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
 
-import { InboxUpdateRow, type InboxAudience } from "./inbox-update-row";
+import type { InboxAudience } from "@/packages/inbox/following-updates/inbox-update-row";
 import {
   arrangeInboxUpdates,
   type InboxNotification,
   type InboxUpdateSection,
-} from "./inbox-updates";
-import { inboxBellMessages as messages } from "./inbox-bell.messages";
-import { InboxViewSwitch, type InboxView } from "./inbox-view-switch";
+} from "@/packages/inbox/following-updates/inbox-updates";
+import { inboxBellMessages as messages } from "@/packages/inbox/following-updates/inbox-bell.messages";
+import {
+  InboxViewSwitch,
+  type InboxView,
+} from "@/packages/inbox/following-updates/inbox-view-switch";
+
+import { WorkspaceInboxUpdateRow } from "./workspace-inbox-update-row";
 
 const REFRESH_MS = 60_000;
 const LIMIT = 50;
@@ -300,7 +305,7 @@ export function InboxBell({
           markRead.mutate(update.notificationIds);
         };
         return (
-          <InboxUpdateRow
+          <WorkspaceInboxUpdateRow
             key={update.id}
             update={update}
             organizationSlug={organizationSlug}

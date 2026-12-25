@@ -22,8 +22,10 @@ import { expect, vi } from "vite-plus/test";
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
-import { projectFilesBranchFilterViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view.messages";
+import { branchFilterMessages } from "@/packages/projects/managing-branches/branch-filter.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -76,7 +78,7 @@ export async function openFilesPage(
 /** The Files page's branch picker. It shows the branch the page is on. */
 export function filesBranchPicker(page: Page): Locator {
   return page.getByRole("combobox", {
-    name: uiText(projectFilesBranchFilterViewMessages.branchLabel),
+    name: uiText(branchFilterMessages.branchLabel),
     exact: true,
   });
 }
@@ -177,7 +179,7 @@ export async function openUploadPicker(page: Page): Promise<FileChooser> {
 /** The button that opens the file picker. Only people who may upload source files have it. */
 export function addFilesButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.addFiles),
+    name: uiText(addFilesButtonMessages.addFiles),
     exact: true,
   });
 }
@@ -185,7 +187,7 @@ export function addFilesButton(page: Page): Locator {
 /** The button that uploads the picked files. */
 export function uploadButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.upload),
+    name: uiText(filesToUploadMessages.upload),
     exact: true,
   });
 }

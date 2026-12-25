@@ -19,14 +19,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
+import { issueSheetCreateIssueDialogMessages as createMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueSheetImportDialogMessages as importMessages } from "@/packages/queries/creating-queries/import-issues-dialog.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-column-dialog.messages";
+import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/packages/queries/customizing-columns/create-column-dialog.messages";
 import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-columns-settings.messages";
 import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
-import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";

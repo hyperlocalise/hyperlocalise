@@ -20,9 +20,6 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects"
   ],
-  "src/components/app-shell/app-shell-footer.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
-  ],
   "src/components/app-shell/app-shell-navigation.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications-api",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
@@ -32,23 +29,15 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider"
   ],
   "src/components/app-shell/chat-dock/chat-dock-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer"
-  ],
-  "src/components/app-shell/chat-dock/chat-dock-turn-controls.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer"
   ],
   "src/components/app-shell/chat-dock/chat-dock.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
   ],
   "src/components/app-shell/crowdin-user-pat-connect-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
-  ],
-  "src/components/app-shell/store/app-shell-session-context.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
   ],
   "src/components/app-shell/tms-user-connection-prompt.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
@@ -79,10 +68,10 @@
   "src/components/content-editor/issues/content-editor-editor-issues-section.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/content-editor/page/content-editor-page-header.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers"
@@ -91,11 +80,6 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages"
-  ],
-  "src/components/marketing/content-ops/content-ops-inbox-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
   ],
   "src/components/marketing/product/visual-workflow-playground.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"

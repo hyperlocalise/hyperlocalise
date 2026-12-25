@@ -16,7 +16,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
+import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
@@ -107,7 +107,7 @@ async function expectOverviewIn(page: Page, locale: AppLocale) {
   await page
     .getByTestId("page-dashboard")
     .getByRole("heading", {
-      name: uiText(dashboardPageViewMessages.pageTitle, undefined, locale),
+      name: uiText(overviewPageMessages.pageTitle, undefined, locale),
       exact: true,
     })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });

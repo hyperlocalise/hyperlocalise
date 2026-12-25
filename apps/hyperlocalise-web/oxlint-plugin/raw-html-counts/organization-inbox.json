@@ -1,11 +1,5 @@
 {
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/human-approval-panel.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-issue-panel.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.tsx": 4,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-page-view.tsx": 4,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-panel-error-boundary.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-qa-notification-panel.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-subject-notification-panels.tsx": 4,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.tsx": 1
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-panel-error-boundary.tsx": 1
 }

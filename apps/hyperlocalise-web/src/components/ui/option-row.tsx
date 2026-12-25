@@ -53,7 +53,7 @@ export function OptionRow({
   /** What the value that is chosen means. */
   help?: ReactNode;
   /** What is wrong with the value, in red below it. */
-  error?: string | null;
+  error?: ReactNode;
   /**
    * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput`, `OptionText` or
    * `PropertyMenu showCaret`.

@@ -34,8 +34,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   issueSheetTemplateLabel,
   issueSheetTemplates,
-} from "@/lib/projects/issue-sheet/issue-sheet-templates";
-import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+} from "@/packages/queries/creating-queries/issue-sheet-templates";
+import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
 
 import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";

@@ -30,12 +30,16 @@ const FOUNDATION = [
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
   /^src\/components\/settings\/settings-(item|section)$/,
+  // A command to copy, which uses only the design system.
+  /^src\/components\/ai-elements\/snippet$/,
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
+  // Reads and writes the rows of a CSV file.
+  /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
@@ -45,6 +49,8 @@ const FOUNDATION = [
   // What the settings of a file can be: import filters and the rules that split strings.
   /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
   /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,
+  // What a file with translations says about itself, read in the browser.
+  /^src\/lib\/projects\/files\/bilingual-file-inspection$/,
   // What a translation import may replace, and how it went.
   /^src\/lib\/projects\/files\/translation-file-import-state-schema$/,
   // The locales of a pseudo-translation, which import no app code.
@@ -67,6 +73,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What an edit of an image, its text and a video consists of, shared with the server.
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
+  // The extra parts of an assistant's message, such as a question with options, as the server sends them.
+  /^src\/lib\/agent-contracts\/inbox-chat-message$/,
   // How close a memory match is, by the same rules as the server.
   /^src\/lib\/translation\/memory-match-score$/,
   // What a string's preview shows: a captured page, a video's captions or an animation.
@@ -74,7 +82,7 @@ const FOUNDATION = [
   /^src\/lib\/translation\/lottie\/lottie-document$/,
   // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
-  /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
+  /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */

@@ -117,7 +117,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In a list that mixes kinds of updates, such as the Inbox or an activity feed, each kind has its own icon on a tinted circle. Never rows of plain text.**
   Why: people see what happened before they read it.
-  Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-update-row.tsx).
+  Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/packages/inbox/following-updates/inbox-update-row.tsx).
   <!-- 2026-12-24: "The design has no icon nor color", approved with "write all" -->
 
 - **Something that waits for an answer, such as a query, is a card with its status icon, its number and its status as a colored circle and a plain word ("Waiting for an answer", "Answered"). It never looks like a comment.**
@@ -346,7 +346,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A list that gathers updates or work from several projects for one person puts what needs them first and the rest after, as "Needs you" and "Other" do in the Inbox. Never by time alone. Tables that people sort themselves stay as they are.**
   Why: people open these lists to find out what to do next.
-  Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-updates.ts).
+  Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/packages/inbox/following-updates/inbox-updates.ts).
   <!-- 2026-12-24: picked the "Urgency" version of the Inbox, "urgency is good - similar to linear concept", approved with "write all" -->
 
 - **In a text box with several lines, a list that opens by itself while someone types never takes Enter until they have moved through it with the arrow keys. Tab takes the highlighted item. Lists people open themselves, such as with @, keep Enter.**

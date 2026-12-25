@@ -14,7 +14,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { db, schema } from "@/lib/database/client";
 

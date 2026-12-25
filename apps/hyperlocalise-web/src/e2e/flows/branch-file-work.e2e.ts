@@ -22,6 +22,8 @@ import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-d
 import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { branchNotFoundMessages } from "@/packages/projects/managing-branches/branch-not-found.messages";
 import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -422,15 +424,13 @@ describe("everyday file work on a version branch", () => {
 
       await gotoFilesPage(page, project, missing);
       await page
-        .getByText(uiText(projectFilesPageContentMessages.branchNotFoundTitle), { exact: true })
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundTitle), { exact: true })
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.branchNotFoundDescription, { branch: missing }),
-        )
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundDescription, { branch: missing }))
         .waitFor({ state: "visible" });
       for (const action of [
-        projectFilesPageContentMessages.addFiles,
+        addFilesButtonMessages.addFiles,
         projectFilesPageContentMessages.importTranslations,
       ]) {
         expect(await page.getByRole("button", { name: uiText(action), exact: true }).count()).toBe(
@@ -442,7 +442,7 @@ describe("everyday file work on a version branch", () => {
 
       await page
         .getByRole("button", {
-          name: uiText(projectFilesPageContentMessages.viewDefaultBranch, { branch: MAIN }),
+          name: uiText(branchNotFoundMessages.viewDefaultBranch, { branch: MAIN }),
           exact: true,
         })
         .click();

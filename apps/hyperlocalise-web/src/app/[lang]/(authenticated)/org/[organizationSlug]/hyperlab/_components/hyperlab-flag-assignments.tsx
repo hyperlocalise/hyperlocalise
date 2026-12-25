@@ -13,8 +13,14 @@
  * Version 2.0 or later.
  */
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { useMemo, useState, type ReactNode } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import {
+  ArrowsSplitIcon,
+  FlaskIcon,
+  PlusIcon,
+  ToggleLeftIcon,
+  ToggleRightIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
@@ -24,30 +30,13 @@ import { useRemovedRow, type RemovedRowState } from "@/hooks/use-removed-row";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionRow, OptionSelect, OptionText } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages } from "./hyperlab.messages";
@@ -394,6 +383,7 @@ function AssignmentDialog({
   const [variantId, setVariantId] = useState<string | null>(target?.variant.id ?? null);
   const [enabled, setEnabled] = useState(savedEnabled);
   const [text, setText] = useState(savedText);
+  const [attempted, setAttempted] = useState(false);
   const value = parseOptionalJsonText(text);
   const isDirty =
     enabled !== savedEnabled || text !== savedText || (target === null && experimentId !== null);
@@ -403,6 +393,11 @@ function AssignmentDialog({
   const experiment =
     target?.experiment ?? experiments.find((item) => item.id === experimentId) ?? null;
   const isRunning = experiment !== null && experimentState(experiment) === "running";
+  const variantsQuery = useAssignableVariants(
+    organizationSlug,
+    target ? null : experimentId,
+    flag.id,
+  );
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -429,147 +424,197 @@ function AssignmentDialog({
   });
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open, details) => {
-        const isAccidental = details.reason === "outside-press" || details.reason === "escape-key";
+        const isAccidental =
+          details?.reason === "outside-press" || details?.reason === "escape-key";
         if (!open && !mutation.isPending && !(isDirty && isAccidental)) {
           onClose();
         }
       }}
+      title={
+        target ? (
+          <FormattedMessage
+            {...messages.editAssignmentTitle}
+            values={{ variant: target.variant.key }}
+          />
+        ) : (
+          <FormattedMessage {...messages.addAssignmentTitle} values={{ flag: flag.key }} />
+        )
+      }
+      description={<FormattedMessage {...messages.assignmentsNote} />}
+      warning={
+        isRunning ? (
+          <FormattedMessage
+            {...messages.assignmentImpactRunning}
+            values={{ experiment: experiment.name }}
+          />
+        ) : null
+      }
+      note={
+        experiment && !isRunning ? (
+          <FormattedMessage
+            {...messages.assignmentImpact}
+            values={{ experiment: experiment.name }}
+          />
+        ) : null
+      }
+      failure={
+        mutation.error ? (
+          <AssignmentError organizationSlug={organizationSlug} error={mutation.error} />
+        ) : null
+      }
+      submitIcon={target ? undefined : <PlusIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...(target ? messages.saveChanges : messages.add)} />}
+      submitDisabled={target !== null && !isDirty}
+      pending={mutation.isPending}
+      onSubmit={() => {
+        setAttempted(true);
+        if (value.ok && variantId) mutation.mutate();
+      }}
     >
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            mutation.mutate();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              {target ? (
-                <FormattedMessage
-                  {...messages.editAssignmentTitle}
-                  values={{ variant: target.variant.key }}
-                />
-              ) : (
-                <FormattedMessage {...messages.addAssignmentTitle} values={{ flag: flag.key }} />
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {experiment ? (
-                <FormattedMessage
-                  {...(isRunning ? messages.assignmentImpactRunning : messages.assignmentImpact)}
-                  values={{ experiment: experiment.name }}
-                />
-              ) : (
-                <FormattedMessage {...messages.createFlagIntro} />
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup>
-            {target ? null : (
-              <>
-                <PickField
-                  label={<FormattedMessage {...messages.pickExperiment} />}
-                  placeholder={intl.formatMessage(messages.pickExperimentPlaceholder)}
-                  value={experimentId}
-                  items={experiments.map((item) => ({ value: item.id, label: item.name }))}
-                  onChange={(next) => {
-                    setExperimentId(next);
-                    setVariantId(null);
-                  }}
-                />
-                {experimentId ? (
-                  <VariantField
-                    organizationSlug={organizationSlug}
-                    experimentId={experimentId}
-                    flagId={flag.id}
-                    value={variantId}
-                    onChange={setVariantId}
-                  />
-                ) : null}
-              </>
-            )}
-            <Field orientation="horizontal">
-              <Switch
-                id="hyperlab-assignment-enabled"
-                checked={enabled}
-                onCheckedChange={setEnabled}
-              />
-              <FieldLabel htmlFor="hyperlab-assignment-enabled">
-                <FormattedMessage {...messages.assignmentEnabled} />
-              </FieldLabel>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="hyperlab-assignment-value">
-                <FormattedMessage {...messages.assignmentValue} />
-              </FieldLabel>
-              <Textarea
-                id="hyperlab-assignment-value"
-                font="mono"
-                rows={5}
-                spellCheck={false}
-                value={text}
-                aria-invalid={!value.ok}
-                onChange={(event) => setText(event.target.value)}
-              />
-              {value.ok ? (
-                <FieldDescription>
-                  <FormattedMessage {...messages.assignmentValueHint} />
-                </FieldDescription>
-              ) : (
-                <FieldError>
-                  <JsonProblemText problem={value.problem} />
-                </FieldError>
-              )}
-            </Field>
-          </FieldGroup>
-          {mutation.error ? (
-            <AssignmentError organizationSlug={organizationSlug} error={mutation.error} />
-          ) : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onClose}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={mutation.isPending}
-              pendingLabel={<FormattedMessage {...messages.saving} />}
-              disabled={!value.ok || !variantId || !isDirty}
-            >
-              <FormattedMessage {...(target ? messages.saveChanges : messages.add)} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      {target ? null : (
+        <>
+          <OptionRow
+            label={<FormattedMessage {...messages.pickExperiment} />}
+            error={
+              attempted && !experimentId
+                ? intl.formatMessage(messages.pickExperimentPlaceholder)
+                : null
+            }
+          >
+            <PropertyMenu
+              showCaret
+              width="lg"
+              name={intl.formatMessage(messages.pickExperiment)}
+              icon={<FlaskIcon />}
+              empty={!experiment}
+              value={experiment?.name ?? intl.formatMessage(messages.pickExperimentPlaceholder)}
+              searchPlaceholder={intl.formatMessage(messages.pickExperimentPlaceholder)}
+              loading={experimentsQuery.isPending}
+              error={experimentsQuery.error?.message}
+              disabled={mutation.isPending}
+              groups={[
+                {
+                  id: "experiments",
+                  options: experiments.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                    icon: <FlaskIcon className="size-4" />,
+                    description: <HyperlabStatusBadge experiment={item} />,
+                    checked: item.id === experimentId,
+                    onSelect: () => {
+                      setExperimentId(item.id);
+                      setVariantId(null);
+                    },
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.pickVariant} />}
+            error={
+              attempted && experimentId && !variantId
+                ? intl.formatMessage(messages.pickVariantPlaceholder)
+                : (variantsQuery.error?.message ?? null)
+            }
+            help={
+              variantsQuery.data?.length === 0 ? (
+                <FormattedMessage {...messages.noFreeVariant} />
+              ) : null
+            }
+          >
+            <PropertyMenu
+              showCaret
+              name={intl.formatMessage(messages.pickVariant)}
+              icon={<ArrowsSplitIcon />}
+              empty={!variantId}
+              value={
+                variantsQuery.data?.find((variant) => variant.id === variantId)?.key ??
+                intl.formatMessage(messages.pickVariantPlaceholder)
+              }
+              searchPlaceholder={intl.formatMessage(messages.pickVariantPlaceholder)}
+              loading={variantsQuery.isPending}
+              disabled={!experimentId || mutation.isPending || variantsQuery.data?.length === 0}
+              groups={[
+                {
+                  id: "variants",
+                  options: (variantsQuery.data ?? []).map((variant) => ({
+                    value: variant.id,
+                    label: variant.key,
+                    icon: <ArrowsSplitIcon className="size-4" />,
+                    detail: intl.formatNumber(rolloutToPercent(variant.rolloutPercentage) / 100, {
+                      style: "percent",
+                      maximumFractionDigits: 2,
+                    }),
+                    checked: variant.id === variantId,
+                    onSelect: () => setVariantId(variant.id),
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+        </>
+      )}
+      <OptionRow label={<FormattedMessage {...messages.columnFlagValue} />}>
+        <OptionSelect
+          label={intl.formatMessage(messages.assignmentEnabled)}
+          value={enabled ? "on" : "off"}
+          disabled={mutation.isPending}
+          onValueChange={(next) => setEnabled(next === "on")}
+          options={[
+            {
+              value: "on",
+              label: intl.formatMessage(messages.flagOn),
+              icon: <ToggleRightIcon aria-hidden weight="fill" className="size-4 text-success" />,
+            },
+            {
+              value: "off",
+              label: intl.formatMessage(messages.flagOff),
+              icon: <ToggleLeftIcon aria-hidden className="size-4 text-subtle-foreground" />,
+            },
+          ]}
+        />
+      </OptionRow>
+      <OptionRow
+        label={<FormattedMessage {...messages.assignmentValue} />}
+        help={value.ok ? <FormattedMessage {...messages.assignmentValueHint} /> : null}
+        error={value.ok ? null : <JsonProblemText problem={value.problem} />}
+      >
+        <OptionText
+          label={intl.formatMessage(messages.assignmentValue)}
+          font="mono"
+          dir="ltr"
+          spellCheck={false}
+          value={text}
+          invalid={!value.ok}
+          disabled={mutation.isPending}
+          onValueChange={setText}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }
 
-function VariantField({
-  organizationSlug,
-  experimentId,
-  flagId,
-  value,
-  onChange,
-}: {
-  organizationSlug: string;
-  experimentId: string;
-  flagId: string;
-  value: string | null;
-  onChange: (value: string | null) => void;
-}) {
+/**
+ * The variants of an experiment that don't have the flag. Both lists are read when an experiment is
+ * picked. The server refuses a second assignment too.
+ */
+function useAssignableVariants(
+  organizationSlug: string,
+  experimentId: string | null,
+  flagId: string,
+) {
   const intl = useIntl();
   const client = useHyperlabClient();
-  // Both lists are read when an experiment is picked, so a variant that already has the flag is
-  // not offered. The server refuses a second assignment too.
-  const variantsQuery = useQuery({
+  return useQuery({
     queryKey: ["hyperlab-assignable-variants", organizationSlug, experimentId, flagId],
+    enabled: experimentId !== null,
     staleTime: 0,
     queryFn: async () => {
-      const param = { organizationSlug, experimentId };
+      const param = { organizationSlug, experimentId: experimentId ?? "" };
       const loadError = intl.formatMessage(hyperlabMessages.loadError);
       const [detail, all] = await Promise.all([
         client.experiments[":experimentId"]
@@ -592,63 +637,6 @@ function VariantField({
       return detail.variants.filter((variant) => !taken.has(variant.id));
     },
   });
-
-  if (variantsQuery.isPending) {
-    return <Spinner />;
-  }
-  if (variantsQuery.isError) {
-    return <FieldError>{variantsQuery.error.message}</FieldError>;
-  }
-  if (variantsQuery.data.length === 0) {
-    return (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.noFreeVariant} />
-      </TypographyP>
-    );
-  }
-  return (
-    <PickField
-      label={<FormattedMessage {...messages.pickVariant} />}
-      placeholder={intl.formatMessage(messages.pickVariantPlaceholder)}
-      value={value}
-      items={variantsQuery.data.map((variant) => ({ value: variant.id, label: variant.key }))}
-      onChange={onChange}
-    />
-  );
-}
-
-function PickField({
-  label,
-  placeholder,
-  value,
-  items,
-  onChange,
-}: {
-  label: ReactNode;
-  placeholder: string;
-  value: string | null;
-  items: { value: string; label: string }[];
-  onChange: (value: string | null) => void;
-}) {
-  return (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <Select value={value} items={items} onValueChange={onChange}>
-        <SelectTrigger width="full">
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value} label={item.label}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </Field>
-  );
 }
 
 function RemoveAssignmentDialog({

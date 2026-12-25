@@ -26,6 +26,7 @@ import { downloadTranslationsDialogMessages as downloadMessages } from "@/packag
 import { importTranslationsDialogMessages as importMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
@@ -157,7 +158,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       url: filesPageUrl(project),
       content: (page) => fileRow(page, file.sourcePath),
       actions: (page, locale) => [
-        named(page, filesMessages.addFiles, locale),
+        named(page, addFilesButtonMessages.addFiles, locale),
         named(page, filesMessages.importTranslations, locale),
         fileRow(page, file.sourcePath),
       ],
