@@ -46,7 +46,6 @@ import {
   SAVED,
   seedTranslations,
   signInMember,
-  skipEditorIntroduction,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -272,7 +271,6 @@ async function openEditorFromCard(
   await forgetEditorTips(project.organizationId);
   await overviewButton(page, link).click({ timeout: UI_TIMEOUT_MS });
   await page.waitForURL((url) => url.pathname.endsWith("/strings"), { timeout: PAGE_TIMEOUT_MS });
-  await skipEditorIntroduction(page);
 }
 
 /** Waits until the editor lists exactly the strings with these source texts. */

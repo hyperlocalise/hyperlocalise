@@ -61,6 +61,7 @@ import {
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
 import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
   useContentEditorWorkspaceRuntime,
@@ -334,6 +335,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
         <ContentEditorTipsSync />
+        <ContentEditorFirstStrings />
         {onPageLimitChange ? (
           <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}

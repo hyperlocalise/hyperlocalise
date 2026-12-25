@@ -43,7 +43,6 @@ import {
   isSave,
   openRow,
   rowText,
-  skipEditorIntroduction,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { setCrowdinMode } from "../helpers/crowdin-glossary-fixture";
@@ -135,7 +134,6 @@ async function openJobEditor(
     .locator("a")
     .filter({ hasText: uiText(jobMessages.openEditor) })
     .click();
-  await skipEditorIntroduction(page);
 }
 
 function commentBox(page: Page) {

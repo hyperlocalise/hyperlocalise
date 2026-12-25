@@ -60,7 +60,6 @@ import {
   openContentEditor,
   openRow,
   SAVED,
-  skipEditorIntroduction,
   tickRows,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
@@ -463,7 +462,6 @@ async function openTask(person: Person, locale: typeof FRENCH | typeof GERMAN) {
   await person.page.evaluate(() => localStorage.clear());
   await forgetEditorTips(w().project.organizationId);
   await openTaskFromMyJobs(person.page, w().project.organizationSlug, w().tasks[locale]);
-  await skipEditorIntroduction(person.page);
 }
 
 /** The keys of one file: the JSON's, or the notes' paragraphs. */

@@ -42,7 +42,6 @@ import {
   saveDraft,
   SAVED,
   seedTranslations,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -355,7 +354,6 @@ describe("everyday file work on a version branch", () => {
           url.pathname.endsWith("/content-editor") && url.searchParams.get("branch") === BRANCH,
         { timeout: PAGE_TIMEOUT_MS },
       );
-      await skipEditorIntroduction(page);
       await page
         .getByRole("link", {
           name: uiText(contentEditorPageHeaderMessages.backToFiles),
