@@ -16,7 +16,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";

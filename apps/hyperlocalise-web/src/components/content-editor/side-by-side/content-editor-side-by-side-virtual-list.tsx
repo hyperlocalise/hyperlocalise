@@ -15,7 +15,7 @@
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
-} from "../project-file/content-editor-near-end-pagination";
+} from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useIntl } from "react-intl";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { observer } from "mobx-react-lite";
@@ -44,7 +44,7 @@ import { contentEditorQueuePanelMessages } from "@/components/content-editor/sha
 import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
-} from "@/components/content-editor/workspace/content-editor-density";
+} from "@/packages/content-editor/browsing-strings/row-density";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
 import type {
@@ -59,17 +59,17 @@ import {
   ContentEditorRowMenuArea,
   useContentEditorRowMenuSelection,
   type ContentEditorRowMenuStringActions,
-} from "./content-editor-row-context-menu";
+} from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 import {
   CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE,
   ContentEditorSideBySideRow,
 } from "./content-editor-side-by-side-row";
-import { partitionSideBySideVirtualItems } from "./content-editor-side-by-side-visible-range";
+import { partitionSideBySideVirtualItems } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   approveKeyPluralForms,
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
-} from "./content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 

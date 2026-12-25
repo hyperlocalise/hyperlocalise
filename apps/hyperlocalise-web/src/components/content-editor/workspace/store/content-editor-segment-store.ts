@@ -17,7 +17,7 @@ import type {
   ContentEditorSegmentStatus,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 

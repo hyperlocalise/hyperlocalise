@@ -5,6 +5,7 @@ formatted text, and plural messages split into their forms.
 
 - `message-text.tsx`: `MessageText`, a text with its placeholders and tags as chips. Use it wherever a
   source text or a translation is shown
+- `changed-message-text.tsx`: `RevisionDiffText`, an old and a new text with the change marked
 - `message-preview.tsx`: `ContentEditorMessagePreview`, the same with Markdown and Office formatting, and
   with terms or QA problems marked
 - `message-chips.ts`: `messageChips`, which finds the chips in a text, and `unmatchedChips`, the ones

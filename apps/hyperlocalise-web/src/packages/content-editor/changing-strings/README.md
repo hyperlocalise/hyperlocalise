@@ -6,6 +6,9 @@ The controls that change a string itself, not its translation.
 - `length-limit.tsx`: `ContentEditorSegmentMaxLengthEditor`, the character limit
 - `lock-toggle.tsx`: `ContentEditorSegmentLockToggle`
 - `string-checkbox.tsx`: `ContentEditorSegmentCheckbox`, to select a string for an action on many
+- `split-and-join.tsx`: `ContentEditorSegmentEditsProvider`, to split a string or join it with the next
+- `send-back.tsx`: `ContentEditorSegmentSendBackProvider`, to return a translation with a reason
+- `string-actions.messages.ts`: the names of the actions, for every menu that has them
 - `split-points.ts`: where a string can be split into two
 - `use-removed-value.tsx`: `useRemovedValue`, which says "Removed" and offers Undo in place of a value
 

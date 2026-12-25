@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import {
   ColumnsIcon,
   MagnifyingGlassIcon,

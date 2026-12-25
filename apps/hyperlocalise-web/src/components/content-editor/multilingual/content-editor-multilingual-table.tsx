@@ -15,7 +15,7 @@
 import { Grid } from "@/components/ui/layout/grid";
 import { Column } from "@/components/ui/layout/column";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
+import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { reaction } from "mobx";
@@ -50,7 +50,7 @@ import type {
 } from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
-import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
+import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
@@ -77,7 +77,7 @@ import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
   type SideBySideListItem,
-} from "../side-by-side/content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
@@ -888,7 +888,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </DropdownMenu>
         </Row>
       </Box>
-      <ContentEditorNewStringsNotice />
+      <ContentEditorWorkspaceNewStringsNotice />
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"

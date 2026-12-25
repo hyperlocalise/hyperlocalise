@@ -18,7 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,

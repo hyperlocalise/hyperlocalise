@@ -15,7 +15,7 @@ import { compareShallow, computed, makeAutoObservable, observableShallow, untrac
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   readCatQueueSelectionModePreference,
   writeCatQueueSelectionModePreference,

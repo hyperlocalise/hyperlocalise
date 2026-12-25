@@ -33,8 +33,8 @@ import {
   DEFAULT_CONTENT_EDITOR_DENSITY,
   writeContentEditorDensity,
   writeContentEditorSegmentNumbers,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
 const meta = {
   title: "CAT/Side by side",

@@ -22,7 +22,7 @@ import { savedViewsExtension } from "@/packages/workspace/saving-views/view-tool
 import {
   contentEditorQueueViewFormat,
   type ContentEditorQueueViewState,
-} from "./content-editor-queue-view-format";
+} from "@/packages/content-editor/filtering-strings/saved-view-format";
 
 /**
  * The person's saved views of the strings in this project, shared by all its files. It adds them to

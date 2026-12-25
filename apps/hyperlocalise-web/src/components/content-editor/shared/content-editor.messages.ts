@@ -15,26 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorWorkspaceMessages = defineMessages({
-  emptyQueue: {
-    defaultMessage: "No segments in queue.",
-    id: "WrdM0sMy06",
-    description: "Empty state when the CAT translation queue has no segments",
-  },
-  extractingSegments: {
-    defaultMessage: "Extracting segments…",
-    id: "LSOvRPa3l7",
-    description: "Empty CAT queue while source-file ingest is still extracting keys",
-  },
-  ingestFailed: {
-    defaultMessage: "Segment extraction failed.",
-    id: "UmTWkWzuia",
-    description: "Empty CAT queue when source-file ingest failed without a stored error",
-  },
-  ingestFailedWithReason: {
-    defaultMessage: "Segment extraction failed: {error}",
-    id: "mmKO3H+Z1c",
-    description: "Empty CAT queue when source-file ingest failed with a stored error",
-  },
   tabEdit: {
     defaultMessage: "Edit",
     id: "HrB9mIwARt",
@@ -53,22 +33,6 @@ export const contentEditorWorkspaceMessages = defineMessages({
 });
 
 export const contentEditorQueuePanelMessages = defineMessages({
-  queueTitle: {
-    defaultMessage: "Queue",
-    id: "EUZbcVhX5v",
-    description: "Heading for the CAT segment queue panel",
-  },
-  loadingSegmentsAria: {
-    defaultMessage: "Loading segments",
-    id: "XUGFGcmuvI",
-    description: "Accessible label while the CAT segment queue skeleton is shown",
-  },
-
-  filterQueueAria: {
-    defaultMessage: "Filter queue",
-    id: "qSH0vWKsTL",
-    description: "Accessible label for the queue filter button",
-  },
   queueActionsAria: {
     defaultMessage: "Queue actions",
     id: "fDknk0nTC0",
@@ -99,191 +63,11 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "D/arw4JcTP",
     description: "Label above download format options in the CAT queue",
   },
-  emptySearchResults: {
-    defaultMessage: "No segments match your search.",
-    id: "ypyJIGOXrt",
-    description: "Empty state when CAT queue search returns no segments",
-  },
-  paginationSummary: {
-    defaultMessage: "{count, plural, one {# loaded} other {# loaded}}{more}",
-    id: "s+9kMIBKb0",
-    description: "Infinite-scroll summary for loaded CAT queue segments",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "4mrug10+v6",
-    description: "Button label to load more CAT queue segments",
-  },
   loadingMoreStrings: {
     defaultMessage: "Loading more strings",
     id: "2xWGGVcxgd",
     description:
       "Accessible status for the placeholder row at the end of the editor list while more strings can load",
-  },
-  unsavedChangesAria: {
-    defaultMessage: "Unsaved changes",
-    id: "CHs2ugz7iN",
-    description: "Accessible label for queue row indicator when a segment has unsaved edits",
-  },
-  filterAll: {
-    defaultMessage: "Show all",
-    id: "aggh0s0fXQ",
-    description: "CAT queue filter option showing every segment in file order",
-  },
-  filterUntranslated: {
-    defaultMessage: "Untranslated",
-    id: "Kdyh8ZKnlc",
-    description: "CAT queue filter option for segments without a target translation",
-  },
-  filterNeedsReview: {
-    defaultMessage: "Not approved",
-    id: "rH4ldF4MqE",
-    description: "CAT queue filter option for translated segments awaiting review",
-  },
-  filterReviewed: {
-    defaultMessage: "Approved",
-    id: "F6X8Sh27Q0",
-    description: "CAT queue filter option for approved segments",
-  },
-  filterHasIssues: {
-    defaultMessage: "With unresolved issues",
-    id: "beHJ/K7bHj",
-    description: "CAT queue filter option for segments with open issue comments",
-  },
-  filterSkipped: {
-    defaultMessage: "Skipped",
-    id: "75tLVTlfqV",
-    description: "CAT queue filter option for skipped segments",
-  },
-  filterHidden: {
-    defaultMessage: "Hidden",
-    id: "FEprezMr/U",
-    description: "CAT queue filter option for hidden source strings",
-  },
-  filterNotHidden: {
-    defaultMessage: "Not hidden",
-    id: "lhCQmBN6w4",
-    description: "CAT queue filter option that excludes hidden source strings",
-  },
-  filterUnsaved: {
-    defaultMessage: "Unsaved translations",
-    id: "HxWBdm4nhz",
-    description: "CAT queue filter option for segments with unsaved drafts in this session",
-  },
-  filterQaIssues: {
-    defaultMessage: "QA issues",
-    id: "a8SQvqjTx9",
-    description: "CAT queue filter option for Crowdin strings with QA issues",
-  },
-  filterMachineTranslated: {
-    defaultMessage: "Pre-translated",
-    id: "IVW+tJJfb8",
-    description: "CAT queue filter option for Crowdin pre-translated strings",
-  },
-  filterOrigin: {
-    defaultMessage: "Text from",
-    id: "8KajkZaGcf",
-    description:
-      "CAT queue filter: narrows strings by who wrote the translation's text. The value follows it, such as AI, Translation memory or Person",
-  },
-  filterTranslatedBy: {
-    defaultMessage: "Translated by",
-    id: "BlfMJIRMLW",
-    description:
-      "CAT queue filter: narrows strings to those whose current translation a chosen workspace member, the AI agent, or a job wrote",
-  },
-  filterSourceChanged: {
-    defaultMessage: "Source changed",
-    id: "KMpfocoJBP",
-    description:
-      "CAT queue filter option for translations whose source text changed after they were written or approved",
-  },
-  filterSourceReview: {
-    defaultMessage: "Source to review",
-    id: "JpDBvIi5Nz",
-    description:
-      "Content Editor queue filter option for strings whose source text waits for approval before translation",
-  },
-  filterChangedSinceSync: {
-    defaultMessage: "New or changed since last sync",
-    id: "4JkCpcKYhX",
-    description:
-      "CAT queue filter option for source strings that the last repository sync, or the last file upload, added or changed",
-  },
-  filterWithComments: {
-    defaultMessage: "With comments",
-    id: "DU3T9+E0+x",
-    description: "CAT queue filter option for Crowdin strings that have comments",
-  },
-  sortQueueAria: {
-    defaultMessage: "Sort queue",
-    id: "F9y826AvJs",
-    description: "Accessible label for the CAT queue sort menu",
-  },
-  sortFileOrder: {
-    defaultMessage: "File order",
-    id: "O3nJ0XBCbB",
-    description: "CAT queue sort option that keeps file or key order",
-  },
-  sortFileOrderDesc: {
-    defaultMessage: "Reverse file order",
-    id: "D+vGmRxuAS",
-    description: "CAT queue sort option that reverses file or key order",
-  },
-  sortUntranslatedFirst: {
-    defaultMessage: "Untranslated first",
-    id: "UWZ1G1FSvB",
-    description: "CAT queue sort option that shows untranslated segments first",
-  },
-  sortKeyAsc: {
-    defaultMessage: "Key (A–Z)",
-    id: "o+QO1B+mRZ",
-    description: "CAT queue sort option that sorts segments alphabetically by key A to Z",
-  },
-  sortKeyDesc: {
-    defaultMessage: "Key (Z–A)",
-    id: "7Hk6eE87HQ",
-    description: "CAT queue sort option that sorts segments reverse-alphabetically by key Z to A",
-  },
-  sortSourceLengthAsc: {
-    defaultMessage: "Shortest source first",
-    id: "VyJLrxojwW",
-    description: "CAT queue sort option that sorts segments by shortest source text first",
-  },
-  sortSourceLengthDesc: {
-    defaultMessage: "Longest source first",
-    id: "t4TOC8ol6C",
-    description: "CAT queue sort option that sorts segments by longest source text first",
-  },
-  sortUpdatedDesc: {
-    defaultMessage: "Recently updated",
-    id: "xhbua3jYsa",
-    description: "CAT queue sort option that sorts segments by most recently updated first",
-  },
-  sortUpdatedAsc: {
-    defaultMessage: "Oldest updated",
-    id: "ZtF4h9/ZA5",
-    description: "CAT queue sort option that sorts segments by least recently updated first",
-  },
-  sortCreatedDesc: {
-    defaultMessage: "Newest added",
-    id: "juzRruFWDX",
-    description: "CAT queue sort option that sorts segments by most recently created first",
-  },
-  sortCreatedAsc: {
-    defaultMessage: "Oldest added",
-    id: "vvkHMGcoso",
-    description: "CAT queue sort option that sorts segments by earliest created first",
-  },
-  sortQaIssuesDesc: {
-    defaultMessage: "Most QA issues",
-    id: "flSad6ZP2u",
-    description: "CAT queue sort option that sorts segments by open QA issue count descending",
-  },
-  emptyFilterResults: {
-    defaultMessage: "No segments match this filter.",
-    id: "oY/dfpDvR7",
-    description: "Empty state when CAT queue status filter returns no segments",
   },
   bulkApprove: {
     defaultMessage: "Approve selected",
@@ -644,11 +428,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "/entAaFkYZ",
     description: "Secondary action to save the current translation without approving it",
   },
-  addToIssueSheet: {
-    defaultMessage: "Manage queries",
-    id: "8RLL1pvpVI",
-    description: "Button to open Queries for the current CAT segment",
-  },
   previous: {
     defaultMessage: "Previous",
     id: "tTTsndxkMz",
@@ -759,16 +538,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Unsaved",
     id: "RSN+J7hbqE",
     description: "Badge shown when the current segment has unsaved target edits",
-  },
-  copySource: {
-    defaultMessage: "Copy source",
-    id: "JERGbk68rN",
-    description: "Button to copy the source string into the target translation field",
-  },
-  clearTarget: {
-    defaultMessage: "Clear target",
-    id: "5/hlw6iDag",
-    description: "Button to clear the target translation field",
   },
   shareSegment: {
     defaultMessage: "Copy link",

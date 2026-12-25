@@ -15,7 +15,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { segmentRevisionsQueryKey } from "@/components/content-editor/activity-log/content-editor-segment-revisions-query-key";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import {

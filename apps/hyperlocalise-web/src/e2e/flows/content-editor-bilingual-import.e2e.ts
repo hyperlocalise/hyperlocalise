@@ -14,9 +14,9 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -84,7 +84,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Thank you").waitFor({ state: "detached" });
       const before = await readTranslations(project.projectId);

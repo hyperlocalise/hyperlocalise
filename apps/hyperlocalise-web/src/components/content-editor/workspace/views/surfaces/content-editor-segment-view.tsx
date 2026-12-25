@@ -23,7 +23,7 @@ import type { ContentEditorFormatCheck } from "@/packages/strings/describing-str
 import {
   approveKeyPluralForms,
   keyPluralFormsOf,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {

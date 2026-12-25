@@ -16,15 +16,16 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import {
   contentEditorQueuePanelMessages as queueMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
@@ -127,7 +128,7 @@ async function expectTranslations(
 }
 
 async function filterNeedsReview(page: Page) {
-  await filterQueue(page, categoryMessages.status, uiText(queueMessages.filterNeedsReview));
+  await filterQueue(page, categoryMessages.status, uiText(filterNameMessages.filterNeedsReview));
 }
 
 /** Types in the list's search box, in place of what it holds. */
@@ -511,7 +512,7 @@ describe("the editor on every file of a project", () => {
       await filterQueue(
         page,
         contentEditorAdvancedFilterMessages.visibility,
-        uiText(queueMessages.filterNotHidden),
+        uiText(filterNameMessages.filterNotHidden),
       );
       await expectQueueRows(page, ["Basket", "Delivery"]);
 

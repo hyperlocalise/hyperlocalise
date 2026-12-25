@@ -25,17 +25,15 @@ import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
-import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorSegmentActionsMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,

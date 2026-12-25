@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { CommentIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
@@ -38,7 +38,7 @@ import {
 } from "@/packages/workspace/following-activity/activity-log-list";
 import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
-import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";

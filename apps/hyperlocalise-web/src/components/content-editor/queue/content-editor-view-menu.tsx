@@ -34,8 +34,8 @@ import {
 import { ViewToolbarStore, type ViewToolbarExtension } from "@/components/ui/view-toolbar-store";
 import { useIsMac } from "@/hooks/use-is-mac";
 
-import type { ContentEditorQueueSort } from "./content-editor-queue-filter";
-import { queueSortMessageByValue } from "./content-editor-queue-filter-messages";
+import type { ContentEditorQueueSort } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { queueSortMessageByValue } from "@/packages/content-editor/filtering-strings/filter-names";
 
 export const CONTENT_EDITOR_QUEUE_DISPLAY_EXTENSION_ID = "content-editor-queue-display";
 const PROJECT_DEFAULT_GROUPING = "project-default";

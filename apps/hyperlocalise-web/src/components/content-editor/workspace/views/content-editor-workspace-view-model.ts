@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";

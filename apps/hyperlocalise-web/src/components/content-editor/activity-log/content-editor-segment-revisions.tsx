@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
 import { JobsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { PersonAvatar } from "@/components/ui/person-avatar";
@@ -42,7 +42,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { WrittenBy } from "@/components/ui/written-by";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 
-import { RevisionDiffText } from "./content-editor-revision-diff-text";
+import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import {
   segmentRevisionsQueryKey,
   segmentRevisionsQueryKeyRoot,

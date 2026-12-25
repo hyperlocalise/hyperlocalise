@@ -34,8 +34,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
 import { SearchField } from "@/components/ui/search-field";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
@@ -48,17 +48,17 @@ import {
   isQueueTagSearchEnabled,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
-import { contentEditorQueueFilterCategoryMessages as messages } from "./content-editor-queue-filter-categories.messages";
-import type { ContentEditorQueueFilters } from "./content-editor-queue-filter-fields";
-import {
-  ContentEditorQueueFilterMenu,
-  ContentEditorQueueFilterRegistration,
-} from "./content-editor-queue-filter-menu";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import { contentEditorQueueFilterCategoryMessages as messages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import type { ContentEditorQueueFilters } from "@/packages/content-editor/filtering-strings/filter-fields";
+import { ContentEditorQueueFilterMenu } from "@/packages/content-editor/filtering-strings/filter-menu";
 import { ContentEditorOverflowMenu } from "./content-editor-overflow-menu";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
-import { useContentEditorTagSearch } from "./content-editor-tag-search";
-import { contentEditorTagSearchMessages } from "./content-editor-tag-search.messages";
+import {
+  ContentEditorWorkspaceQueueFilterRegistration,
+  useContentEditorWorkspaceTagSearch,
+} from "./content-editor-workspace-queue-filters";
+import { contentEditorTagSearchMessages } from "@/packages/content-editor/filtering-strings/tag-search.messages";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import type { ContentEditorBulkAction } from "@/components/content-editor/workspace/store/content-editor-bulk-action-store";
@@ -68,6 +68,7 @@ import {
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "@/packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
@@ -219,7 +220,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   // The strings of one task ride in the advanced filter.
   const jobId = queueAdvanced?.jobId;
   const selectableVisibleCount = bulkTargetsReady ? visibleCount : 0;
-  const tagSearch = useContentEditorTagSearch({
+  const tagSearch = useContentEditorWorkspaceTagSearch({
     enabled: tagSearchEnabled,
     search,
     onSearchChange,
@@ -266,7 +267,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
       spacing="1u"
     >
       {onQueueFilterChange ? (
-        <ContentEditorQueueFilterRegistration
+        <ContentEditorWorkspaceQueueFilterRegistration
           toolbar={viewToolbar}
           filters={filters}
           availableQueueFilters={availableQueueFilters}
@@ -446,7 +447,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
           filterLabel={
             activeFilters.length > 0
               ? intl.formatList(activeFilters, { type: "unit" })
-              : intl.formatMessage(contentEditorQueuePanelMessages.filterAll)
+              : intl.formatMessage(filterNameMessages.filterAll)
           }
           onDownloadFilteredView={onDownloadFilteredView}
           isDownloadingFilteredView={isDownloadingFilteredView}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useContentEditorSegmentEditSelection } from "@/components/content-editor/segment/use-segment-edit-selection";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-editor/changing-strings/string-checkbox";
@@ -18,10 +19,7 @@ import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-tran
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
 
-import {
-  useContentEditorSegmentEditing,
-  useContentEditorSegmentEditSelection,
-} from "@/components/content-editor/segment/content-editor-segment-edits";
+import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";

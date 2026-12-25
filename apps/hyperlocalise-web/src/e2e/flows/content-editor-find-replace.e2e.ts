@@ -15,13 +15,11 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorFindReplaceMessages as messages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorOverflowMenuMessages,
-  contentEditorSegmentActionsMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -221,7 +219,7 @@ describe("find and replace in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
       const germanBefore = await readTranslations(project.projectId, "de-DE");

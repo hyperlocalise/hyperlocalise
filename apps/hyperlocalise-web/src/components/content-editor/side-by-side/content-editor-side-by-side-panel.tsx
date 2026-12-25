@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,22 +27,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
-import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
-import {
-  ContentEditorQueueEmptyState,
-  isContentEditorQueueFiltered,
-} from "@/components/content-editor/queue/content-editor-queue-empty-state";
-import { ContentEditorQueueSkeletonList } from "@/components/content-editor/queue/content-editor-queue-skeleton-list";
+import { resolveContentEditorQueueEmptyCopy } from "@/packages/content-editor/browsing-strings/no-strings-reason";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
+import { ContentEditorQueueSkeletonList } from "@/packages/content-editor/browsing-strings/string-list-skeleton";
 import {
   isQueueTagSearchEnabled,
   type ContentEditorQueueFilter,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { ContentEditorQueuePagination } from "@/components/content-editor/queue/content-editor-queue-panel";
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
+import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 import type {
   ContentEditorFormatCheck,
@@ -49,7 +45,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
+import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
@@ -67,7 +63,7 @@ import {
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
-} from "./content-editor-side-by-side-grid";
+} from "@/packages/content-editor/editing-side-by-side/columns";
 import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
 
 function LocaleTag({ locale }: { locale?: string }) {
@@ -435,7 +431,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
-      <ContentEditorNewStringsNotice />
+      <ContentEditorWorkspaceNewStringsNotice />
       <SideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
@@ -449,7 +445,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
-          <ContentEditorQueueEmptyState
+          <ContentEditorWorkspaceQueueEmptyState
             className="py-8"
             copy={emptyCopy}
             showSpinner={showExtractingSpinner}
@@ -532,7 +528,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         >
           <Text size="inherit">
             <FormattedMessage
-              {...contentEditorQueuePanelMessages.paginationSummary}
+              {...stringListMessages.paginationSummary}
               values={{
                 count: loadedCount,
                 more: hasMoreQueue ? "+" : "",
@@ -546,7 +542,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onClick={onLoadMoreQueue}
               pending={isFetchingPage}
             >
-              <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
+              <FormattedMessage {...stringListMessages.loadMore} />
             </Button>
           ) : (
             <Text tagName="span" size="inherit" />

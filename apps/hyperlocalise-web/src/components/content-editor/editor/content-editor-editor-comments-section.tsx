@@ -43,8 +43,9 @@ import {
   type ContentEditorCommentThreads,
 } from "@/components/content-editor/editor/content-editor-comment-threads-context";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentComment,
@@ -695,7 +696,7 @@ export const ContentEditorEditorCommentsSection = observer(
               disabled={isPostingComment || isResolvingComment}
             >
               <ChatTextIcon className="size-4" />
-              <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
+              <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
             </Button>
           ) : (
             <Text tagName="span" size="inherit" />

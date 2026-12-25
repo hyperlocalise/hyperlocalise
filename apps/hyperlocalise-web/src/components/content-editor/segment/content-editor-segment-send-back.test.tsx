@@ -18,7 +18,7 @@ import { IntlProvider } from "react-intl";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
+import type { ContentEditorSendBackInput } from "@/packages/content-editor/changing-strings/send-back";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
@@ -27,8 +27,8 @@ import {
   ContentEditorSegmentSendBackProvider,
   isSendBackTarget,
   sentBackToastMessage,
-} from "./content-editor-segment-send-back";
-import { contentEditorSegmentSendBackMessages as messages } from "./content-editor-segment-send-back.messages";
+} from "@/packages/content-editor/changing-strings/send-back";
+import { contentEditorSegmentSendBackMessages as messages } from "@/packages/content-editor/changing-strings/send-back.messages";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 

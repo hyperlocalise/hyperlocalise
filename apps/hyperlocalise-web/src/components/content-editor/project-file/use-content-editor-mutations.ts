@@ -14,6 +14,8 @@
  */
 import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
+import type { ContentEditorSendBackInput } from "@/packages/content-editor/changing-strings/send-back";
+import type { ContentEditorSegmentEditInput } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
@@ -71,7 +73,7 @@ import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
-import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
@@ -91,13 +93,6 @@ import {
 } from "./queue-sync/content-editor-row-mutation";
 
 /** A reviewer sending a translated string back to its translator, with the reason why. */
-export type ContentEditorSendBackInput = { externalStringId: string; reason: string };
-
-/** A split of one segment at a source offset, or a join of it with the file's next segment. */
-export type ContentEditorSegmentEditInput =
-  | { kind: "split"; externalStringId: string; offset: number }
-  | { kind: "join"; externalStringId: string };
-
 /** Live edits run without a network: Harmonia keeps them, and a REST request fails at once. */
 const LIVE_EDIT_OPTIONS = { networkMode: "always" } as const;
 

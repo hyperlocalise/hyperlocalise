@@ -16,14 +16,14 @@ import { sql } from "drizzle-orm";
 import type { Page, Request, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -179,12 +179,9 @@ function keysOf(queue: QueuePage) {
 /** The count under the list once the editor has read every row of the filter. */
 async function expectLoadedCount(page: Page, count: number, more = false) {
   await page
-    .getByText(
-      uiText(contentEditorQueuePanelMessages.paginationSummary, { count, more: more ? "+" : "" }),
-      {
-        exact: true,
-      },
-    )
+    .getByText(uiText(stringListMessages.paginationSummary, { count, more: more ? "+" : "" }), {
+      exact: true,
+    })
     .waitFor({ timeout: UI_TIMEOUT });
 }
 
@@ -245,7 +242,7 @@ function advancedInUrl(page: Page) {
 
 function filterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 
@@ -963,10 +960,10 @@ describe("advanced filter in the editor", () => {
       expect(keysOf(shown)).toEqual(all);
       expect(shown.pagination?.totalCount).toBe(all.length);
       const loadMore = page.getByRole("button", {
-        name: uiText(contentEditorQueuePanelMessages.loadMore),
+        name: uiText(stringListMessages.loadMore),
       });
       const allLoaded = page.getByText(
-        uiText(contentEditorQueuePanelMessages.paginationSummary, { count: all.length, more: "" }),
+        uiText(stringListMessages.paginationSummary, { count: all.length, more: "" }),
         { exact: true },
       );
       await loadMore.or(allLoaded).first().waitFor({ timeout: UI_TIMEOUT });
@@ -1016,7 +1013,7 @@ describe("advanced filter in the editor", () => {
         const expectPagesShown = async () => {
           const offsets = [...reads.keys()].sort((a, b) => a - b);
           expect(offsets).toEqual(offsets.map((_, index) => index * limit));
-          const shown = uiText(contentEditorQueuePanelMessages.paginationSummary, {
+          const shown = uiText(stringListMessages.paginationSummary, {
             count: offsets.length * limit,
             more: "+",
           });
@@ -1028,9 +1025,7 @@ describe("advanced filter in the editor", () => {
           pages = await expectPagesShown();
         }, SAVED);
         if (pages === 1) {
-          await page
-            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-            .click();
+          await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
           await vi.waitFor(() => expect(reads.has(limit)).toBe(true), SAVED);
         }
 
@@ -1044,9 +1039,7 @@ describe("advanced filter in the editor", () => {
         await vi.waitFor(async () => {
           pages = await expectPagesShown();
         }, SAVED);
-        await page
-          .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-          .click();
+        await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
         await vi.waitFor(async () => {
           expect(await expectPagesShown()).toBeGreaterThan(pages);
         }, SAVED);

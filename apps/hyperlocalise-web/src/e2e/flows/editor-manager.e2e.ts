@@ -15,12 +15,10 @@ import type { Page, Locator, Route } from "playwright";
 import { describe, it, expect, vi } from "vite-plus/test";
 
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
@@ -119,8 +117,8 @@ function selectRows(page: Page, rows: SeededString[]) {
 /** Picks a status filter, or an option of Visibility (Hidden, Not hidden), from the filter menu. */
 function filter(page: Page, option: string) {
   const other = [
-    uiText(contentEditorQueuePanelMessages.filterHidden),
-    uiText(contentEditorQueuePanelMessages.filterNotHidden),
+    uiText(filterNameMessages.filterHidden),
+    uiText(filterNameMessages.filterNotHidden),
   ].includes(option);
   return filterQueue(
     page,
@@ -528,10 +526,10 @@ describe("localisation manager in the editor", () => {
         pay: "Payer",
       });
       await openContentEditor(page, project, name);
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterNotHidden));
+      await filter(page, uiText(filterNameMessages.filterNotHidden));
       await editorRow(page, "Pay now").waitFor();
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterHidden));
+      await filter(page, uiText(filterNameMessages.filterHidden));
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await selectRows(page, strings.slice(0, 1));
       await page.getByRole("menuitem", { name: "Unhide selected" }).click();
@@ -570,7 +568,7 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueFilter") === "untranslated"
         );
       });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterUntranslated));
+      await filter(page, uiText(filterNameMessages.filterUntranslated));
       const untranslatedBody = (await (await untranslatedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };
       };

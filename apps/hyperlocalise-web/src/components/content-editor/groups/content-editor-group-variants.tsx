@@ -55,7 +55,7 @@ import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 import { cn } from "@/lib/primitives/cn";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import type {
   ContentEditorSegment,
@@ -640,14 +640,14 @@ const VariantEditor = observer(function VariantEditor({
         {variant.canEdit ? (
           <Box display="flex" flexSize="fixed" alignY="center">
             <VariantIconButton
-              label={intl.formatMessage(contentEditorEditorPanelMessages.copySource)}
+              label={intl.formatMessage(stringTextActionsMessages.copySource)}
               disabled={variant.pending}
               onClick={() => variant.copySource()}
             >
               <CopyIcon className="size-3.5" aria-hidden />
             </VariantIconButton>
             <VariantIconButton
-              label={intl.formatMessage(contentEditorEditorPanelMessages.clearTarget)}
+              label={intl.formatMessage(stringTextActionsMessages.clearTarget)}
               disabled={variant.pending || text.length === 0}
               onClick={() => variant.clear()}
             >

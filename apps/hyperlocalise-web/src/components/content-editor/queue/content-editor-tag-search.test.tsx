@@ -21,7 +21,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
-import { parseTagSearch } from "./content-editor-tag-search";
+import { parseTagSearch } from "@/packages/content-editor/filtering-strings/tag-search";
 
 vi.mock("@/components/content-editor/project-file/project-file-content-editor-api", () => ({
   fetchProjectFileContentEditorLabels: vi.fn(async () => [

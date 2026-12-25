@@ -35,7 +35,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useSegmentActivityOpener } from "../activity-log/content-editor-segment-activity";
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
 import {
   ContentEditorDifferentTranslationsBadge,
   ContentEditorGroupVariantsGate,
@@ -107,7 +107,7 @@ import {
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/string-tags";
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
-import { useContentEditorSegmentEditing } from "@/components/content-editor/segment/content-editor-segment-edits";
+import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
@@ -115,6 +115,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { suggestionsMessages } from "@/packages/content-editor/suggesting-translations/suggestions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
@@ -128,7 +129,7 @@ import type {
   ContentEditorSegmentStatus,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorWorkspaceRowAiSuggestion } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
@@ -144,7 +145,7 @@ import {
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
-} from "./content-editor-side-by-side-grid";
+} from "@/packages/content-editor/editing-side-by-side/columns";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
@@ -502,8 +503,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // A locked text row keeps its toggle in the banner under it; every other row in the toolbar.
   const showToolbarLockToggle = showLockToggle && !(segment.isLocked && !isAssetSegment);
   const showActionBar = showReviewActions || showStringMenu || showToolbarLockToggle;
-  const copySourceLabel = intl.formatMessage(contentEditorEditorPanelMessages.copySource);
-  const clearTargetLabel = intl.formatMessage(contentEditorEditorPanelMessages.clearTarget);
+  const copySourceLabel = intl.formatMessage(stringTextActionsMessages.copySource);
+  const clearTargetLabel = intl.formatMessage(stringTextActionsMessages.clearTarget);
   const segmentTags = segment.tags ?? [];
   const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
   const statusBadges = (
