@@ -125,6 +125,7 @@ export function syncForm({
   connections,
   content,
   canManage,
+  startWith = SYNC_PROVIDERS,
   onDraftChange,
 }: {
   saved: SavedSync | null;
@@ -133,6 +134,8 @@ export function syncForm({
   connections: SyncConnectionsLoad;
   content: SyncContentLoad;
   canManage: boolean;
+  /** A new sync starts with the first of these that is set up. */
+  startWith?: readonly SyncProvider[];
   onDraftChange: (draft: SyncDraft) => void;
 }) {
   const savedDraft = savedSyncDraft(saved);
@@ -181,10 +184,9 @@ export function syncForm({
         : "",
     };
   };
-  // A new sync starts with the first service that is set up.
   const base = savedDraft ?? {
     ...initialSyncDraft(null),
-    ...startOf(SYNC_PROVIDERS.find((provider) => isAvailable[provider]) ?? "github"),
+    ...startOf(startWith.find((provider) => isAvailable[provider]) ?? "github"),
   };
   const current = draft ?? base;
   const values = isServiceSyncProvider(current.provider)
@@ -255,6 +257,7 @@ export function syncForm({
 
   return {
     values,
+    isAvailable,
     saved,
     canManage,
     isDirty: draft !== null && !draftsEqual(draft, base),

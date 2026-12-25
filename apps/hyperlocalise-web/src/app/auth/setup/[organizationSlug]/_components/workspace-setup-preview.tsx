@@ -38,6 +38,9 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import type { SyncProvider } from "@/packages/projects/syncing-content/content-sync";
+import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
 import { cn } from "@/lib/primitives/cn";
 
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
@@ -45,6 +48,11 @@ import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type WorkspaceSetupPreviewView =
   | { kind: "project"; name: string; sourceLocale: string; targetLocales: string[] }
+  | {
+      kind: "content";
+      files: { key: string; name: string }[];
+      syncs: { id: string; provider: SyncProvider; name: string }[];
+    }
   | { kind: "knowledge"; glossaryName: string | null; memoryName: string | null }
   | {
       kind: "team";
@@ -111,6 +119,32 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
           </div>
         </>
       );
+    case "content":
+      return (
+        <>
+          <Title tagName="p" typographyRole="page-title">
+            <FormattedMessage {...messages.previewFilesSection} />
+          </Title>
+          {view.files.length + view.syncs.length > 0 ? (
+            <List variant="divided">
+              {view.syncs.map(({ id, provider, name }) => (
+                <PreviewResource
+                  key={id}
+                  icon={<OriginIcon origin={provider} size="small" />}
+                  name={name}
+                />
+              ))}
+              {view.files.map(({ key, name }) => (
+                <PreviewResource key={key} icon={<FileKindIcon path={name} />} name={name} />
+              ))}
+            </List>
+          ) : (
+            <PreviewEmpty>
+              <FormattedMessage {...messages.previewFilesEmpty} />
+            </PreviewEmpty>
+          )}
+        </>
+      );
     case "knowledge":
       return (
         <>
@@ -135,17 +169,9 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
               ) : null}
             </List>
           ) : (
-            <Box
-              background="muted"
-              border="standard"
-              borderStyle="dashed"
-              borderRadius="panel"
-              padding="5u"
-            >
-              <Text size="small" tone="subtle" alignment="center">
-                <FormattedMessage {...messages.previewKnowledgeEmpty} />
-              </Text>
-            </Box>
+            <PreviewEmpty>
+              <FormattedMessage {...messages.previewKnowledgeEmpty} />
+            </PreviewEmpty>
           )}
         </>
       );
@@ -173,6 +199,22 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
         </>
       );
   }
+}
+
+function PreviewEmpty({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      background="muted"
+      border="standard"
+      borderStyle="dashed"
+      borderRadius="panel"
+      padding="5u"
+    >
+      <Text size="small" tone="subtle" alignment="center">
+        {children}
+      </Text>
+    </Box>
+  );
 }
 
 function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
@@ -220,6 +262,8 @@ export function WorkspaceSetupPreview({
   const section =
     view.kind === "project" ? (
       view.name || <FormattedMessage {...messages.previewUntitledProject} />
+    ) : view.kind === "content" ? (
+      <FormattedMessage {...messages.previewFilesSection} />
     ) : view.kind === "knowledge" ? (
       <FormattedMessage {...messages.previewKnowledgeSection} />
     ) : (
@@ -283,6 +327,15 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
         name: store.projectName.trim(),
         sourceLocale: store.sourceLocale,
         targetLocales: store.targetLocales,
+      };
+      break;
+    case "content":
+      view = {
+        kind: "content",
+        files: store.sourceFiles
+          .filter(({ wrongLocale }) => !wrongLocale)
+          .map(({ key, file }) => ({ key, name: file.name })),
+        syncs: store.syncs.map(({ id, provider, name }) => ({ id, provider, name })),
       };
       break;
     case "knowledge":

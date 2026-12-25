@@ -24,6 +24,7 @@ import {
   useWorkspaceSetupStore,
   WorkspaceSetupProvider,
 } from "../store/workspace-setup-store-context";
+import { ContentStep } from "./content-step";
 import { DoneStep } from "./done-step";
 import { KnowledgeStep } from "./knowledge-step";
 import { ProjectStep } from "./project-step";
@@ -40,6 +41,7 @@ export type WorkspaceSetupFlowProps = {
 
 const SCENE_BY_STEP: Record<WorkspaceSetupStep, string> = {
   project: WORKSPACE_SETUP_SCENES.project,
+  content: WORKSPACE_SETUP_SCENES.content,
   knowledge: WORKSPACE_SETUP_SCENES.knowledge,
   team: WORKSPACE_SETUP_SCENES.team,
   done: WORKSPACE_SETUP_SCENES.done,
@@ -69,6 +71,7 @@ const WorkspaceSetupScreen = observer(function WorkspaceSetupScreen({
         className="flex flex-col gap-10 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-2 starting:opacity-0 motion-reduce:transition-opacity"
       >
         {store.step === "project" ? <ProjectStep /> : null}
+        {store.step === "content" ? <ContentStep /> : null}
         {store.step === "knowledge" ? <KnowledgeStep /> : null}
         {store.step === "team" ? <TeamStep /> : null}
         {store.step === "done" ? <DoneStep workspaceName={workspaceName} /> : null}
@@ -77,7 +80,7 @@ const WorkspaceSetupScreen = observer(function WorkspaceSetupScreen({
   );
 });
 
-/** The steps after a workspace is created: project, glossary and memory, team, summary. */
+/** The steps after a workspace is created: project, content, glossary and memory, team, summary. */
 export function WorkspaceSetupFlow({
   organizationSlug,
   workspaceName,

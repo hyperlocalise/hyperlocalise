@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { CaretRightIcon, CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
-import { GuidelineIcon } from "@/components/ui/app-icons";
+import { GuidelineIcon, JobsIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -111,6 +111,22 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
       ),
     });
   }
+  if (store.uploadedFileCount > 0) {
+    activityLines.push({
+      key: "files",
+      content: (
+        <FormattedMessage {...messages.activityFiles} values={{ count: store.uploadedFileCount }} />
+      ),
+    });
+  }
+  for (const sync of store.syncs) {
+    // One that didn't start is still on the project's Sync page.
+    if (sync.startError) continue;
+    activityLines.push({
+      key: `sync-${sync.id}`,
+      content: <FormattedMessage {...messages.activitySync} values={{ name: sync.name }} />,
+    });
+  }
   if (store.glossary.status === "imported") {
     activityLines.push({
       key: "glossary",
@@ -162,7 +178,14 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
         <List spacing="1u">
-          {project ? (
+          {project && store.hasContent ? (
+            <NextStepLink
+              href={`${projectPath}/jobs?create=1`}
+              icon={<JobsIcon aria-hidden className="size-4" />}
+              title={<FormattedMessage {...messages.nextJobTitle} />}
+              description={<FormattedMessage {...messages.nextJobDescription} />}
+            />
+          ) : project ? (
             <NextStepLink
               href={projectPath}
               icon={<FileTextIcon aria-hidden className="size-4" />}
