@@ -35,4 +35,10 @@ export const contentEditorFormatChecksMessages = defineMessages({
     id: "deD7TAf/DJ",
     description: "Label for a CAT format check that failed",
   },
+  wordAdded: {
+    defaultMessage: "“{word}” is in {dictionary} now.",
+    id: "3TkJxeyULa",
+    description:
+      "In the list of checks, under “Added”, for two seconds after a word that spelling flagged was added to the named dictionary",
+  },
 });
