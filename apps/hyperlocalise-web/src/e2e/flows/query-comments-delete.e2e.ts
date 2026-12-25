@@ -25,7 +25,7 @@ import { issueRelationshipKindMessages as kinds } from "@/packages/queries/answe
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 
 import { e2eUrl, organizationPath } from "../constants";

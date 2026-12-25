@@ -172,7 +172,7 @@ type resourceStore interface {
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
 	deleteSourceFile(context.Context, principal, string, string) error
-	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	listProjectContentSyncs(context.Context, principal, string) ([]projectContentSync, error)
 	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
 	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
 	getQARun(context.Context, principal, string, string) (qaRun, error)

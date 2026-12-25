@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const workspaceAutomationFormMessages = defineMessages({
+export const automationEditorMessages = defineMessages({
   scheduledTriggerHourly: {
     defaultMessage: "Every hour",
     id: "/C7cczI0aP",

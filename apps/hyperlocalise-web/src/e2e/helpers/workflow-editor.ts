@@ -17,7 +17,7 @@
 import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 
-import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as visualWorkflowEditorMessages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
 import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
 import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { automationBuildCardsMessages } from "@/packages/automations/starting-automations/automation-build-cards.messages";

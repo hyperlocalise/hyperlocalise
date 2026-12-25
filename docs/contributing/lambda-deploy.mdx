@@ -65,7 +65,7 @@ The eval worker compares two models or prompts on a project's own approved trans
   - `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`, `AUTUMN_API_KEY_ARN` and `AUTUMN_API_KEY_KEY`, `WORKOS_COOKIE_PASSWORD_ARN` and `WORKOS_COOKIE_PASSWORD_KEY`.
   - Optional: `EVAL_CONCURRENCY` (calls at once to each version's model, 8) and `EVAL_MAX_RECEIVES` (3, the queue's `maxReceiveCount`).
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0347_eval_service` must run before go-svc and the function are deployed. Only workspaces with the `workspace-evals` flag on can use evals.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0348_eval_service` must run before go-svc and the function are deployed. Only workspaces with the `workspace-evals` flag on can use evals.
 
 Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-25-eval-service-design.md).
 

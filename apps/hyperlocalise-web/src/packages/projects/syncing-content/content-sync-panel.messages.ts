@@ -16,15 +16,47 @@ import { defineMessages } from "react-intl";
 
 export const projectContentSyncPanelMessages = defineMessages({
   title: {
-    defaultMessage: "Sync",
-    id: "kNzPwDjtB/",
+    defaultMessage: "Repository sync",
+    id: "ThACx3S3gc",
     description: "Heading of the project settings panel that syncs files with a repository",
   },
-  description: {
+  newTitle: {
+    defaultMessage: "New repository sync",
+    id: "ciaeoiadAa",
+    description: "Title of the page that sets up a repository sync for a project",
+  },
+  backToSync: {
+    defaultMessage: "Sync",
+    id: "KYvthihx85",
+    description: "Link from a repository sync back to the project's Sync page",
+  },
+  errorGitHubAutomationOverlap: {
     defaultMessage:
-      "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
-    id: "bSZGRrVpZH",
-    description: "Description of the project Sync panel",
+      "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
+    id: "r83Jc3lPDi",
+    description: "Error when a new GitHub sync would repeat the repository's automation settings",
+  },
+  errorFolderTaken: {
+    defaultMessage:
+      "Another sync in this project uses this project folder, or a folder inside or around it. Choose a different project folder.",
+    id: "SL+5hFbcTB",
+    description: "Error when two syncs of a project would keep files in overlapping folders",
+  },
+  errorRepositoryTaken: {
+    defaultMessage:
+      "Another sync in this project already uses this repository folder and branch. Change that sync, or choose a different folder or branch.",
+    id: "TXYoZ1G3+g",
+    description: "Error when two syncs of a project would read the same repository files",
+  },
+  syncOnPushHelp: {
+    defaultMessage: "Run each time someone pushes to the branch",
+    id: "C1PqhCIQad",
+    description: "Checkbox that runs a repository sync on every push to its branch",
+  },
+  syncOnPushBitbucketHelp: {
+    defaultMessage: "The connected Bitbucket account needs admin access to the repository.",
+    id: "rIlMQQv+rw",
+    description: "Help under the checkbox that runs a Bitbucket sync on every push",
   },
   loadError: {
     defaultMessage: "Couldn't load the sync settings.",
@@ -46,13 +78,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "Mj8cMFDFRg",
     description: "Placeholder for the repository picker in the project Sync panel",
   },
-  noRepositories: {
-    defaultMessage:
-      "Connect GitLab or Bitbucket in Integrations to sync this project. A GitHub repository syncs from its Automation settings there.",
-    id: "59k1Oji7ES",
-    description:
-      "Shown in the project Sync panel when the workspace has no GitLab or Bitbucket connection and the project has no sync",
-  },
   openIntegrations: {
     defaultMessage: "Open Integrations",
     id: "gsrh5zQdZC",
@@ -64,9 +89,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Label for the repository folder field in the project Sync panel",
   },
   providerFolderHelp: {
-    defaultMessage:
-      "The folder in the repository that holds the source files, for example locales.",
-    id: "m4iVRIAaW3",
+    defaultMessage: "The folder in the repository that holds the source files.",
+    id: "10rsNXcp9R",
     description: "Help text for the repository folder field in the project Sync panel",
   },
   projectFolderLabel: {
@@ -75,8 +99,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Label for the project folder field in the project Sync panel",
   },
   projectFolderHelp: {
-    defaultMessage: "Where the files appear in this project.",
-    id: "sOfLCiMyCh",
+    defaultMessage: "Each sync has a folder of its own, so two never overwrite each other.",
+    id: "N7fl2m54K2",
     description: "Help text for the project folder field in the project Sync panel",
   },
   scheduleLabel: {
@@ -146,8 +170,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Button that removes the project's sync settings",
   },
   removeTitle: {
-    defaultMessage: "Remove this project's sync?",
-    id: "qy3PLCUa/e",
+    defaultMessage: "Remove this sync?",
+    id: "aaZVrMV4FV",
     description: "Title of the dialog confirming removal of the project sync settings",
   },
   removeDescription: {
@@ -263,17 +287,15 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   githubBehaviour: {
     defaultMessage:
-      "A GitHub sync reads the repository through its API, hides keys the repository dropped, and sends approved translations back in a pull request.",
-    id: "I9GBQBwSt9",
-    description:
-      "Note under the repository service picker while GitHub is chosen, saying what a GitHub sync does",
+      "Approved translations go back in a pull request. Keys removed there are hidden here.",
+    id: "9x+h6EugHX",
+    description: "Help under the service picker of a repository sync while GitHub is chosen",
   },
   gitlabBehaviour: {
     defaultMessage:
-      "A GitLab sync reads the repository through its API, hides keys the repository dropped, and sends approved translations back in a merge request.",
-    id: "VDeyA5c96f",
-    description:
-      "Note under the repository service picker while GitLab is chosen, saying what a GitLab sync does",
+      "Approved translations go back in a merge request. Keys removed there are hidden here.",
+    id: "IyMvtE/3JW",
+    description: "Help under the service picker of a repository sync while GitLab is chosen",
   },
   notSetUp: {
     defaultMessage: "No sync is set up for this project.",
@@ -350,33 +372,21 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Error shown when removing the project sync while a sync run is going",
   },
   errorSyncRemoved: {
-    defaultMessage: "This sync was removed. Reload the page to set it up again.",
-    id: "/FxKqT7rxo",
+    defaultMessage: "This sync was removed. You can add it again on the Sync page.",
+    id: "ya8ZHNzX6H",
     description:
       "Error shown when Sync now is clicked for a project sync that someone else removed",
   },
   providerLabel: {
-    defaultMessage: "Repository service",
-    id: "TX+fYK8q8U",
-    description: "Label for the picker of the service (GitHub or GitLab) the project syncs with",
+    defaultMessage: "Service",
+    id: "dGchNhssoe",
+    description: "Label of the picker of the service, such as GitHub, that a repository sync uses",
   },
   providerNotSetUp: {
     defaultMessage: "Not set up",
     id: "O9WSf08ndF",
     description:
       "Shown next to GitHub or GitLab in the project Sync panel's service picker when that service isn't set up in Integrations",
-  },
-  providerNotAvailable: {
-    defaultMessage: "Not available",
-    id: "hZbM3bN0LI",
-    description:
-      "Shown next to GitHub in the project Sync panel's service picker, where GitHub can't be chosen for now",
-  },
-  githubInIntegrations: {
-    defaultMessage: "Sync a GitHub repository from its Automation settings in Integrations.",
-    id: "XGVaZ97qQ9",
-    description:
-      "Says where GitHub syncs are set up, in place of the project Sync panel; shown under its service picker and when a GitHub sync is refused",
   },
   noGitHubRepositories: {
     defaultMessage: "Enable a GitHub repository in Integrations to sync from GitHub.",
@@ -397,16 +407,15 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Shown in the project Sync panel when the GitLab connection lists no repositories",
   },
   repositoryPullOnly: {
-    defaultMessage: "{name} (pull only)",
-    id: "EiXxrmIRgk",
+    defaultMessage: "Pull only",
+    id: "z9epmSjFAF",
     description:
-      "Repository picker entry for a GitLab project the connection can read but not send merge requests to",
+      "Badge of a GitLab repository that the connection can read but not send merge requests to",
   },
   repositoryNoAccess: {
-    defaultMessage: "{name} (no access to files)",
-    id: "jEd2qvOqhD",
-    description:
-      "Repository picker entry for a GitLab project where the connection's role is below Reporter",
+    defaultMessage: "No access to files",
+    id: "rxcKwgm0QP",
+    description: "Badge of a GitLab repository where the connection has a role below Reporter",
   },
   gitlabRoleCannotSend: {
     defaultMessage:
@@ -486,20 +495,20 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Help text for the branch field in the project Sync panel",
   },
   pathTemplateLabel: {
-    defaultMessage: "Language file paths",
-    id: "3yWat7D9eo",
-    description: "Label for the field that says where each language's files are in the repository",
+    defaultMessage: "Language files",
+    id: "y0Xf0E+oIa",
+    description: "Label of the field that says where each language has its files in the repository",
   },
   pathTemplatePlaceholder: {
-    defaultMessage: "for example {example}",
-    id: "MnS30u+aA3",
+    defaultMessage: "Such as {example}",
+    id: "x4JDbN6CZw",
     description: "Placeholder of the language file paths field, showing an example value",
   },
   pathTemplateHelp: {
     defaultMessage:
-      "Where each language's files sit under the repository folder, with {placeholder} for the language code: fr names your one French language, fr-FR names only fr-FR. The source language's files are imported; * matches within a folder and ** across folders.",
-    id: "jP0KlytPO/",
-    description: "Help text under the language file paths field in the project Sync panel",
+      "{placeholder} stands for the language: fr is your one French, fr-FR only French (France). * matches within a folder and ** across folders.",
+    id: "puNLaKGI9v",
+    description: "Help under the language files field of a repository sync",
   },
   errorPathTemplateRequired: {
     defaultMessage: "Say where each language's files are, for example {example}.",
@@ -569,10 +578,9 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   bitbucketBehaviour: {
     defaultMessage:
-      "A Bitbucket sync reads the repository through its API, hides keys the repository dropped, and sends approved translations back in a pull request.",
-    id: "uBQoDAnFtM",
-    description:
-      "Note under the repository service picker while Bitbucket is chosen, saying what a Bitbucket sync does",
+      "Approved translations go back in a pull request. Keys removed there are hidden here.",
+    id: "131jdKS3jt",
+    description: "Help under the service picker of a repository sync while Bitbucket is chosen",
   },
 
   noBitbucketConnection: {
@@ -628,39 +636,8 @@ export const projectContentSyncPanelMessages = defineMessages({
 
   syncOnPushLabel: {
     defaultMessage: "Sync on push",
-    id: "RcaQCWz4GM",
-    description: "Label for the switch that runs a Bitbucket project sync on every push",
-  },
-
-  importExistingLabel: {
-    defaultMessage: "Import existing translations",
-    id: "crr0BJ0GSA",
-    description:
-      "Label of the switch that imports the repository's language files in the project Sync panel",
-  },
-  importExistingHelp: {
-    defaultMessage:
-      "Brings in the language files the repository already has, while the project has no translations for them, so they aren't translated again.",
-    id: "kEDkltOjAQ",
-    description: "Help under the Import existing translations switch in the project Sync panel",
-  },
-  approveExistingLabel: {
-    defaultMessage: "Mark imported translations approved",
-    id: "Wu3wB2FmkT",
-    description:
-      "Label of the switch that approves imported existing translations in the project Sync panel",
-  },
-  approveExistingHelp: {
-    defaultMessage: "Off puts them in review first.",
-    id: "n85DEIe+/F",
-    description:
-      "Help under the Mark imported translations approved switch in the project Sync panel",
-  },
-  syncOnPushHelp: {
-    defaultMessage:
-      "Runs the sync each time the branch is pushed to. Needs admin access to the repository for the connected Bitbucket account.",
-    id: "OcHjEY/Ksm",
-    description: "Help under the Sync on push switch in the project Sync panel",
+    id: "bOvjgwiWC4",
+    description: "Label of the row with the checkbox that runs a repository sync on every push",
   },
 
   runOnPush: {
@@ -674,5 +651,151 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Bitbucket didn't let Hyperlocalise run this sync on push. The connected Bitbucket account needs admin access to the repository; turn off Sync on push to save without it.",
     id: "E29VWroPvd",
     description: "Error when Bitbucket refused to add the push webhook while saving a sync",
+  },
+  existingLabel: {
+    defaultMessage: "Existing translations",
+    id: "YtqqagmpKh",
+    description:
+      "Label of the row that says what happens to translations the repository already has",
+  },
+  existingSkip: {
+    defaultMessage: "Don't import",
+    id: "kPl7PFOlRo",
+    description: "Choice to leave out the translations that a repository already has",
+  },
+  existingSkipHelp: {
+    defaultMessage: "Only the source text comes in.",
+    id: "FEzR8UKGyC",
+    description: "Explains the choice to leave out existing translations",
+  },
+  existingReview: {
+    defaultMessage: "Import for review",
+    id: "S3RW6+nFmc",
+    description:
+      "Choice to import the translations that a repository already has as needing review",
+  },
+  existingReviewHelp: {
+    defaultMessage:
+      "Fills in translations the project does not have yet, and marks them as needing review.",
+    id: "hHJAJwa05C",
+    description: "Explains the choice to import existing translations for review",
+  },
+  existingApproved: {
+    defaultMessage: "Import as approved",
+    id: "pqi/orLin8",
+    description: "Choice to import the translations that a repository already has as approved",
+  },
+  existingApprovedHelp: {
+    defaultMessage: "Fills in translations the project does not have yet, and marks them approved.",
+    id: "G8rZHQQNOW",
+    description: "Explains the choice to import existing translations as approved",
+  },
+  filesSection: {
+    defaultMessage: "Files",
+    id: "MaU8Hra2Qh",
+    description: "Heading above the folder and file fields of a repository sync",
+  },
+  runsSection: {
+    defaultMessage: "When it runs",
+    id: "kommxbXCMT",
+    description: "Heading above the schedule of a repository sync",
+  },
+  settingsSection: {
+    defaultMessage: "Settings",
+    id: "cWHjp+qza3",
+    description: "Heading above the settings on the page of a saved repository sync",
+  },
+  newDescription: {
+    defaultMessage: "Choose a repository, which files to bring in, and when it runs.",
+    id: "DYISoO1L9A",
+    description: "Read to screen readers when the dialog of a new repository sync opens",
+  },
+  nothingConnected: {
+    defaultMessage:
+      "No service is connected yet. Connect GitHub, GitLab or Bitbucket in Integrations, then add a sync here.",
+    id: "XVAYN9WORf",
+    description:
+      "Shown in the dialog of a new repository sync when the workspace has no repository service",
+  },
+  setUpOthers: {
+    defaultMessage: "Set up {services} in Integrations",
+    id: "Q2/+NsTsqs",
+    description: "Link under the service picker; services is a list such as GitHub and Bitbucket",
+  },
+  searchRepositories: {
+    defaultMessage: "Search repositories…",
+    id: "BVA1Nn2ggR",
+    description: "Search field of the repository picker",
+  },
+  repositoryRequired: {
+    defaultMessage: "Choose a repository.",
+    id: "5vCXkCYzg1",
+    description: "Error under the repository picker of a new repository sync",
+  },
+  providerFolderRequired: {
+    defaultMessage: "Say which folder of the repository to read, such as locales.",
+    id: "l0s6OYsXNq",
+    description: "Error under the repository folder field of a new repository sync",
+  },
+  projectFolderRequired: {
+    defaultMessage: "Say which folder of this project to use.",
+    id: "SN4dH4r3ct",
+    description: "Error under the project folder field of a new repository sync",
+  },
+  addSync: {
+    defaultMessage: "Add sync",
+    id: "Ypy00PFtol",
+    description: "Button that creates a new repository sync",
+  },
+  addError: {
+    defaultMessage: "Couldn't add the sync.",
+    id: "lx9ilObId6",
+    description: "Failure when creating a repository sync",
+  },
+  noteManual: {
+    defaultMessage: "Nothing comes in until you click Sync now.",
+    id: "WeTCHDOkTo",
+    description: "Note beside the buttons of a new sync that has no schedule",
+  },
+  noteHourly: {
+    defaultMessage: "First sync within about an hour.",
+    id: "nw7CziVdOI",
+    description: "Note beside the buttons of a new sync that runs every hour",
+  },
+  noteDaily: {
+    defaultMessage: "First sync within about a day.",
+    id: "fVHOAauA0r",
+    description: "Note beside the buttons of a new sync that runs every day",
+  },
+  notePush: {
+    defaultMessage: "First sync at the next push to the branch.",
+    id: "w0jE8MrlJB",
+    description: "Note beside the buttons of a new sync that runs on a push",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "cWsR0nStCj",
+    description:
+      "Button that closes the dialog of a new repository sync when no service is connected",
+  },
+  discardTitle: {
+    defaultMessage: "Discard this sync?",
+    id: "b8tISts6WH",
+    description: "Title of the question before closing an unfinished new sync",
+  },
+  discardDescription: {
+    defaultMessage: "Your choices will be lost.",
+    id: "dzUozU8gsj",
+    description: "Explains that closing loses the choices made for a new sync",
+  },
+  discard: {
+    defaultMessage: "Discard",
+    id: "NthmB70zg1",
+    description: "Button that closes an unfinished new sync",
+  },
+  keepEditing: {
+    defaultMessage: "Keep editing",
+    id: "XHe4jOlaEb",
+    description: "Button that goes back to an unfinished new sync",
   },
 });

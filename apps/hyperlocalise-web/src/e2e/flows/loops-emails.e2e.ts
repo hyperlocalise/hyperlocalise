@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { loopsConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/loops-connection-panel.messages";
 import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
 import { loopsPushUiMessages as pushMessages } from "@/lib/loops/loops-push-ui.messages";

@@ -130,6 +130,8 @@ type Option<T extends string> = {
   description?: string;
   /** A picture or color to know it by at a glance. */
   icon?: ReactNode;
+  /** Can't be chosen now. `description` says why. */
+  disabled?: boolean;
 };
 
 /**
@@ -186,6 +188,7 @@ export function OptionSelect<T extends string>({
           <SelectItem
             key={option.value}
             value={option.value}
+            disabled={option.disabled}
             description={option.description}
             leading={option.icon}
           >
@@ -209,7 +212,7 @@ export function OptionMultiSelect<T extends string>({
 }: {
   label: string;
   value: ReadonlySet<T>;
-  options: readonly Omit<Option<T>, "description">[];
+  options: readonly Omit<Option<T>, "description" | "disabled">[];
   /** Says that nothing is chosen, such as "Text only". */
   empty: string;
   /** Stands for the field, as its value can be several things. */

@@ -13,38 +13,48 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { buildAutomationsPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
+import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
 import { SyncPage } from "@/packages/projects/tracking-syncs/sync-page";
 import { syncPageMessages as messages } from "@/packages/projects/tracking-syncs/sync-page.messages";
 import { sourcesTableMessages } from "@/packages/projects/tracking-syncs/sources-table.messages";
 
+import { ProjectCreateSyncDialog } from "./project-create-sync-dialog";
+
 const RUNNING_POLL_MS = 5000;
 // Picks up runs that a schedule or a push starts while the page is open.
 const IDLE_POLL_MS = 60_000;
 
-/** Loads what feeds a project, and starts its repository sync. */
+/** Loads what feeds a project, and starts its repository syncs. */
 export function ProjectSyncPageContent({
   organizationSlug,
   projectId,
   canManage,
   canManageWorkspace,
+  isAddingSync = false,
 }: {
   organizationSlug: string;
   projectId: string;
   canManage: boolean;
   canManageWorkspace: boolean;
+  /** The page has an address of its own that opens with the dialog for a new repository sync. */
+  isAddingSync?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const route = apiClient.api.orgs[":organizationSlug"].projects[":projectId"]["content-sync"];
   const param = { organizationSlug, projectId };
   const queryKey = ["project-content-sources", organizationSlug, projectId];
+
+  const router = useOrgRouter();
+  const [isCreateOpen, setIsCreateOpen] = useState(isAddingSync);
 
   const sources = useQuery({
     queryKey,
@@ -61,12 +71,12 @@ export function ProjectSyncPageContent({
         : IDLE_POLL_MS,
   });
 
-  const settingsPath = `${buildProjectPath(organizationSlug, projectId, "settings")}?section=sync`;
+  const syncPath = buildProjectPath(organizationSlug, projectId, "sync");
   const integrationsPath = `/org/${organizationSlug}/integrations`;
   const sourcePath = (source: ContentSource) => {
     switch (source.setUpIn) {
-      case "project_settings":
-        return settingsPath;
+      case "sync":
+        return `${syncPath}/${source.targetId}`;
       case "github_integration":
         return `${integrationsPath}/github/repositories/${source.targetId}/automation`;
       case "automation":
@@ -80,34 +90,45 @@ export function ProjectSyncPageContent({
   };
 
   return (
-    <SyncPage
-      project={sources.data ?? null}
-      loadFailed={sources.isError}
-      onRetry={() => void sources.refetch()}
-      retrying={sources.isFetching}
-      canManage={canManage}
-      canManageWorkspace={canManageWorkspace}
-      links={{
-        source: (source) => <OrgNavLink href={sourcePath(source)} />,
-        repositorySync: <OrgNavLink href={settingsPath} />,
-        integrations: <OrgNavLink href={integrationsPath} />,
-        newAutomation: (
-          <OrgNavLink
-            href={buildAutomationsPath(organizationSlug, { projectId, section: "new" })}
-          />
-        ),
-        files: <OrgNavLink href={buildProjectPath(organizationSlug, projectId, "files")} />,
-      }}
-      onSyncNow={async () => {
-        const response = await route.runs.$post({ param });
-        if (!response.ok) {
-          throw await readApiResponseError(
-            response,
-            intl.formatMessage(sourcesTableMessages.syncFailed),
-          );
-        }
-        await queryClient.invalidateQueries({ queryKey });
-      }}
-    />
+    <>
+      <SyncPage
+        project={sources.data ?? null}
+        loadFailed={sources.isError}
+        onRetry={() => void sources.refetch()}
+        retrying={sources.isFetching}
+        canManage={canManage}
+        canManageWorkspace={canManageWorkspace}
+        links={{
+          source: (source) => <OrgNavLink href={sourcePath(source)} />,
+          newAutomation: (
+            <OrgNavLink
+              href={buildAutomationsPath(organizationSlug, { projectId, section: "new" })}
+            />
+          ),
+          files: <OrgNavLink href={buildProjectPath(organizationSlug, projectId, "files")} />,
+        }}
+        onAddRepositorySync={() => setIsCreateOpen(true)}
+        onSyncNow={async (source) => {
+          const response = await route.runs.$post({ param, query: { syncId: source.targetId } });
+          if (!response.ok) {
+            throw await readApiResponseError(
+              response,
+              intl.formatMessage(sourcesTableMessages.syncFailed),
+            );
+          }
+          await queryClient.invalidateQueries({ queryKey });
+        }}
+      />
+      {isCreateOpen && canManage ? (
+        <ProjectCreateSyncDialog
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          onClose={() => {
+            setIsCreateOpen(false);
+            if (isAddingSync) router.replace(syncPath);
+          }}
+        />
+      ) : null}
+    </>
   );
 }

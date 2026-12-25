@@ -15,30 +15,24 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { StatusBadge } from "@/components/ui/status-badge";
 import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
+import {
+  ContentEditorChooseIngestDialog,
+  type ContentEditorIngestCandidate,
+} from "@/packages/content-editor/ingesting-from-tools/choose-ingest-dialog";
 import { queueAutomationIngestRun } from "@/lib/agents/queue-automation-ingest-run";
 import { buildAutomationsDetailHref } from "@/lib/navigation/workspace-automation-editor-tab";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
-import { contentEditorIngestButtonMessages as messages } from "./content-editor-ingest-button.messages";
-
-export type ContentEditorIngestCandidate = {
-  automationId: string;
-  name: string;
-  runInProgress: boolean;
-};
+import { contentEditorIngestButtonMessages as messages } from "@/packages/content-editor/ingesting-from-tools/ingest.messages";
 
 export function ContentEditorIngestButton({
   organizationSlug,
@@ -148,48 +142,17 @@ export function ContentEditorIngestButton({
           </Button>
         </WithFailureNotice>
       </Box>
-      <FormDialog
+      <ContentEditorChooseIngestDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        size="lg"
-        title={intl.formatMessage(messages.chooseAutomationTitle)}
-        description={intl.formatMessage(messages.chooseAutomationDescription)}
-        showDescription
-        failure={dialogOpen ? failure.notice : null}
-        submitLabel={ingestLabel}
-        submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
-        submitDisabled={!chosen}
+        automations={candidates}
+        icon={icon}
+        chosenId={chosen?.automationId ?? null}
+        onChoose={setChosenId}
         pending={isPending}
-        onSubmit={() => {
-          if (chosen) ingestMutation.mutate(chosen.automationId);
-        }}
-      >
-        <RadioGroup
-          variant="menu"
-          aria-label={intl.formatMessage(messages.chooseAutomationTitle)}
-          value={chosen?.automationId ?? null}
-          disabled={isPending}
-          onValueChange={setChosenId}
-        >
-          {candidates.map((candidate) => (
-            <RadioGroupItem
-              key={candidate.automationId}
-              value={candidate.automationId}
-              icon={icon}
-              disabled={candidate.runInProgress}
-              trailing={
-                candidate.runInProgress ? (
-                  <StatusBadge status="running">
-                    {intl.formatMessage(messages.automationRunning)}
-                  </StatusBadge>
-                ) : null
-              }
-            >
-              {candidate.name}
-            </RadioGroupItem>
-          ))}
-        </RadioGroup>
-      </FormDialog>
+        failure={dialogOpen ? failure.notice : null}
+        onIngest={(automationId) => ingestMutation.mutate(automationId)}
+      />
     </>
   );
 }

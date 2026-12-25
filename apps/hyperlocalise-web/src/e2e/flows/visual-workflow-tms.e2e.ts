@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as visualWorkflowEditorMessages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
 import { settingUpStepsMessages as messages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";

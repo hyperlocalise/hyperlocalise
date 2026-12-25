@@ -678,7 +678,7 @@ describe("workspace overview", () => {
         .getByText(uiText(messages.releaseFailed), { exact: true })
         .waitFor({ state: "visible" });
       for (const [title, projectPage] of [
-        [syncTitle, "settings"],
+        [syncTitle, "sync"],
         [releaseTitle, "releases"],
       ] as const) {
         await rowAction(page, title, messages.viewError).click();

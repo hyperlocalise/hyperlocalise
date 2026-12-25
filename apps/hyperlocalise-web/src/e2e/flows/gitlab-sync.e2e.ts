@@ -32,6 +32,7 @@ import {
   seedTranslations,
 } from "../helpers/content-editor-fixture";
 import {
+  chooseOption,
   newestSyncRun,
   openSyncSettings,
   readStrings,
@@ -320,9 +321,10 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     });
     expect(await readTranslations(project.projectId)).toEqual({});
 
-    await page
-      .getByRole("switch", { name: uiText(syncMessages.importExistingLabel), exact: true })
-      .click();
+    await chooseOption(
+      page.getByRole("combobox", { name: uiText(syncMessages.existingLabel), exact: true }),
+      uiText(syncMessages.existingReview),
+    );
     await saveSyncSettings(page);
     expect(await syncNowInBrowser(page, project)).toMatchObject({
       status: "succeeded",

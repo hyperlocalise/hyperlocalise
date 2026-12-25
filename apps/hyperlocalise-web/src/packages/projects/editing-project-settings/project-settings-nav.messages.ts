@@ -70,11 +70,6 @@ export const projectSettingsNavMessages = defineMessages({
     id: "QFtkwPxW27",
     description: "Project settings nav item for the code repositories String Context searches",
   },
-  sync: {
-    defaultMessage: "Sync",
-    id: "QG9yuQhA60",
-    description: "Project settings nav item for syncing files with a repository",
-  },
   cli: {
     defaultMessage: "CLI & CI",
     id: "P3FTUn97ec",

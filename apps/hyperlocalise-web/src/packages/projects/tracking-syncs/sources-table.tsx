@@ -483,8 +483,8 @@ export function SourcesTable({
   project: ProjectSources | null;
   /** An empty link to where the source is set up. */
   sourceLink: (source: ContentSource) => ReactElement;
-  /** Starts the sync of the project's own settings. Leave it out for people who may not. */
-  onSyncNow?: () => Promise<void>;
+  /** Starts a sync that was set up here. Leave it out for people who may not. */
+  onSyncNow?: (source: ContentSource) => Promise<void>;
 }) {
   const intl = useIntl();
   return (
@@ -537,7 +537,9 @@ export function SourcesTable({
               key={source.id}
               source={source}
               link={sourceLink(source)}
-              onSyncNow={source.setUpIn === "project_settings" ? onSyncNow : undefined}
+              onSyncNow={
+                source.setUpIn === "sync" && onSyncNow ? () => onSyncNow(source) : undefined
+              }
             />
           ))}
         </TableBody>

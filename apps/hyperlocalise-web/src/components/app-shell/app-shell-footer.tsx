@@ -39,7 +39,7 @@ import {
   getCatIssueGuidanceStatus,
   requestCatIssueGuidance,
   subscribeCatIssueGuidance,
-} from "@/components/content-editor/issues/content-editor-issue-guidance-event";
+} from "@/packages/content-editor/linking-queries/queries-panel-status";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
