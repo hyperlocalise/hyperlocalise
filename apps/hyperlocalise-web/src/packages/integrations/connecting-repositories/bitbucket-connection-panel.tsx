@@ -111,6 +111,7 @@ export function BitbucketConnectionPanel({
       failure={failure.notice}
       done={done.markAt()}
       icon={<SimpleBrandIcon icon={siBitbucket} colored={isConnected} />}
+      state={connection?.needsReconnect ? "sign-in-expired" : isConnected ? "connected" : null}
       action={!canManage ? "view-only" : isConnected ? "manage" : "connect"}
       expanded={expanded}
       onExpandedChange={onExpandedChange}

@@ -25,11 +25,6 @@ export const intercomConnectionPanelMessages = defineMessages({
     id: "Lj0sht+Vom",
     description: "Intercom integration row description when connection status fails to load",
   },
-  connectedStatus: {
-    defaultMessage: "Connected",
-    id: "SALsrEbsZU",
-    description: "Status title shown in the Intercom manage panel when connected",
-  },
   connectedDescription: {
     defaultMessage:
       "Import Help Center articles into a native project, then push approved translations back as Intercom drafts.",

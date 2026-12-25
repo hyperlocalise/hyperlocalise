@@ -43,6 +43,7 @@ import {
   type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
+import { nameOfItems } from "@/lib/projects/content-sync/service-sync";
 import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
 import { listAllActiveVisualWorkflows } from "@/lib/visual-workflows/visual-workflow-dispatcher";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
@@ -339,7 +340,8 @@ function runNeedsLook(run: ProjectContentSyncRunRow): boolean {
   return (
     hasCount(pulled, "failed") ||
     (pushFailed && Boolean((pushed as { error?: unknown }).error)) ||
-    hasCount(pushed, "conflicts")
+    hasCount(pushed, "conflicts") ||
+    hasCount(pushed, "failed")
   );
 }
 
@@ -391,7 +393,11 @@ async function projectSyncSources(input: {
         name: config.resourceKey,
         resource: null,
         branch: config.branch || null,
-        serviceFolder: trimFolder(config.providerFolder),
+        // The other services are named after what was chosen.
+        serviceFolder:
+          config.provider === "zendesk" && config.items?.length
+            ? nameOfItems(config.items, config.items[0]!.id)
+            : trimFolder(config.providerFolder),
         projectFolder: trimFolder(config.projectFolder),
         fileCount: null,
         bringsIn: true,
@@ -721,6 +727,17 @@ export async function getProjectContentSources(input: {
     const config = normalizeContentSyncConfig(row.syncConfig);
     return config ? [{ row, config }] : [];
   });
+  // The syncs of one connected service can share its folder, where the path of a file doesn't say
+  // which of them brought it in.
+  const sharingFolder = new Set(
+    syncs
+      .filter(({ row, config }) =>
+        syncs.some(
+          (other) => other.row.id !== row.id && other.config.projectFolder === config.projectFolder,
+        ),
+      )
+      .map(({ row }) => row.id),
+  );
   const [allAutomations, workflows, added] = await Promise.all([
     listWorkspaceAutomations({
       organizationId: input.organizationId,
@@ -730,7 +747,9 @@ export async function getProjectContentSources(input: {
     listAllActiveVisualWorkflows(input.organizationId),
     loadAddedFiles(
       input.projectId,
-      syncs.map(({ row, config }) => ({ id: row.id, config })),
+      syncs
+        .filter(({ row }) => !sharingFolder.has(row.id))
+        .map(({ row, config }) => ({ id: row.id, config })),
     ),
   ]);
   const automations = allAutomations.filter((automation) => automation.status !== "archived");
@@ -758,10 +777,16 @@ export async function getProjectContentSources(input: {
   // service would share them.
   const importers = (service: ContentFileOrigin) =>
     sources.filter(
-      (source) => source.setUpIn !== "sync" && source.service === service && source.bringsIn,
+      (source) =>
+        (source.setUpIn !== "sync" || sharingFolder.has(source.id)) &&
+        source.service === service &&
+        source.bringsIn,
     );
   return {
     sources: sources.map((source) => {
+      if (sharingFolder.has(source.id)) {
+        return source;
+      }
       if (source.setUpIn === "sync") {
         const own = added.find((group) => group.syncId === source.id);
         return { ...source, fileCount: own?.fileCount ?? 0 };

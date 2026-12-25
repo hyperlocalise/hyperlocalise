@@ -248,6 +248,7 @@ export function GitHubIntegrationRow({
       description={description}
       icon={<SimpleBrandIcon icon={siGithub} colored={hasEnabledRepositories} />}
       iconMuted={!hasEnabledRepositories}
+      state={connected ? "connected" : null}
       action={!canManage ? "view-only" : connected ? "manage" : "connect"}
       failure={failure.notice}
       done={done.markAt()}

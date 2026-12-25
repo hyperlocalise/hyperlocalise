@@ -152,6 +152,7 @@ export function ContentEditorLinkedQueriesDialog({
                                 display="block"
                                 size="inherit"
                                 dir="auto"
+                                lang=""
                                 breakBehavior="anywhere"
                               >
                                 {issue.title}
@@ -230,7 +231,7 @@ export function ContentEditorLinkedQueriesDialog({
                   <IssueStatusIcon status={issue.status} />
                 </Box>
                 <Box minWidth="0" flexSize="fill">
-                  <Text size="small" weight="medium" dir="auto" breakBehavior="anywhere">
+                  <Text size="small" weight="medium" dir="auto" lang="" breakBehavior="anywhere">
                     {issue.title}
                   </Text>
                   {/* In place of the details, so the row keeps its size. */}
@@ -251,7 +252,7 @@ export function ContentEditorLinkedQueriesDialog({
                             userId={issue.assigneeUserId}
                             name={issue.assignee}
                           />
-                          <Text tagName="span" size="xsmall" tone="subtle" dir="auto">
+                          <Text tagName="span" size="xsmall" tone="subtle" dir="auto" lang="">
                             {issue.assignee}
                           </Text>
                         </Row>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
@@ -187,7 +188,10 @@ export function ContentEditorQueueVirtualList({
                       flexDirection="column"
                       spacing="0.5u"
                     >
-                      <p className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground">
+                      <p
+                        lang={contentLang(segment.sourceLocale)}
+                        className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground"
+                      >
                         <MessageText
                           text={segment.sourceText}
                           placeholderPatterns={segment.placeholderPatterns}

@@ -38,6 +38,7 @@ import requireIconButtonName from "./rules/require-icon-button-name.ts";
 import messageTextChips from "./rules/message-text-chips.ts";
 import requireLanguageCue from "./rules/require-language-cue.ts";
 import requirePlural from "./rules/require-plural.ts";
+import requireTextLanguage from "./rules/require-text-language.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
 import spacingSteps from "./rules/spacing-steps.ts";
 import statusBadge from "./rules/status-badge.ts";
@@ -73,6 +74,7 @@ export default definePlugin({
     "message-text-chips": messageTextChips,
     "require-language-cue": requireLanguageCue,
     "require-plural": requirePlural,
+    "require-text-language": requireTextLanguage,
     "require-title-role": requireTitleRole,
     "spacing-steps": spacingSteps,
     "status-badge": statusBadge,

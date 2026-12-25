@@ -304,6 +304,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               key={scope}
               matches={tmMatchList}
               currentSourceText={sourceText}
+              sourceLocale={sourceLocale}
+              targetLocale={props.targetLocale}
               pluralTarget={
                 sourceText !== undefined && props.targetLocale
                   ? { sourceText, locale: props.targetLocale }
@@ -341,6 +343,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           {fragments.length > 0 ? (
             <ContentEditorTmFragmentList
               fragments={fragments}
+              sourceLocale={sourceLocale}
+              targetLocale={props.targetLocale}
               onInsert={canUseMatches ? props.onInsertCharacter : undefined}
             />
           ) : null}
@@ -720,6 +724,7 @@ export function ContentEditorDetailsSourceSection(props: ContentEditorDetailsSec
         key={segmentId}
         segmentId={segmentId}
         sourceText={sourceText}
+        locale={props.sourceLocale}
         isLocked={Boolean(props.isSourceLocked)}
         readOnly={props.canEditTranslations === false}
         editing={sourceTextEditing}

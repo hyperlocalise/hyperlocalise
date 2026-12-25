@@ -79,6 +79,7 @@ export function GitLabServerConnectionPanel({
   expanded,
   outgoingAddresses,
   renderStatus,
+  state,
   onExpandedChange,
   onSave,
   onMakeDefault,
@@ -93,6 +94,8 @@ export function GitLabServerConnectionPanel({
   outgoingAddresses: ReactElement;
   /** A `GitLabConnectionStatus` with how the connection is doing now. */
   renderStatus: (connection: GitLabConnection) => ReactNode;
+  /** How the connections did when they were last tested, or null before that. */
+  state: "checking" | "key-refused" | null;
   onExpandedChange: (expanded: boolean) => void;
   /**
    * Checks and saves a connection, a new one when the id is null. Resolves with the id it has, if
@@ -233,6 +236,7 @@ export function GitLabServerConnectionPanel({
       done={done.markAt()}
       icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
       isConnected={defaultConnection !== null}
+      state={defaultConnection ? (state ?? "connected") : null}
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={(open) => {

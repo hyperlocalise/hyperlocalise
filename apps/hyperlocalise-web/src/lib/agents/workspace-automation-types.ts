@@ -1370,6 +1370,10 @@ export type WorkspaceAutomationConfigValidationError =
       message: "Choose a safe relative folder path.";
     }
   | {
+      code: "content_sync_items_required";
+      message: "Choose what to bring in.";
+    }
+  | {
       code: "content_sync_content_types_required";
       message: "Choose which content types to bring in.";
     }

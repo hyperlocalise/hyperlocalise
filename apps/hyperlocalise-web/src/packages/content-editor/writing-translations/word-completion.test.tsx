@@ -42,6 +42,7 @@ async function open() {
     const [value, setValue] = useState("");
     return (
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText="Delete {name}"
         value={value}
         completion={SOURCE}

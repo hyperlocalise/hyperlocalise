@@ -12,6 +12,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import {
@@ -530,7 +531,12 @@ export function ContentEditorFindReplaceDialog({
                     <MessageText text={current.sourceText} />
                   </Text>
                   {previewInput?.findIn === "target" && current.replacedText !== undefined ? (
-                    <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
+                    <Text
+                      size="small"
+                      dir="auto"
+                      lang={contentLang(locale)}
+                      breakBehavior="anywhere"
+                    >
                       <RevisionDiffText
                         before={current.targetText}
                         after={current.replacedText}
@@ -538,7 +544,12 @@ export function ContentEditorFindReplaceDialog({
                       />
                     </Text>
                   ) : current.targetText ? (
-                    <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
+                    <Text
+                      size="small"
+                      dir="auto"
+                      lang={contentLang(locale)}
+                      breakBehavior="anywhere"
+                    >
                       <MessageText text={current.targetText} />
                     </Text>
                   ) : null}

@@ -23,11 +23,16 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { LockedLabel } from "@/components/ui/locked";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyMuted } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/primitives/cn";
 import { IntegrationRowFrame } from "@/packages/integrations/browsing-integrations/integration-row";
+import {
+  needsReconnecting,
+  type ConnectionStateName,
+} from "@/packages/integrations/browsing-integrations/connection-state";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 
 import {
@@ -166,6 +171,13 @@ export function TranslationSystemsList({
   );
 }
 
+/** Our own projects are included, so they have no state. */
+function systemState(system: TranslationSystem): ConnectionStateName | null {
+  if (system.kind === "native" || !system.credential) return null;
+  if (system.credential.validationStatus !== "error") return "connected";
+  return system.credential.authMode === "oauth" ? "sign-in-expired" : "key-refused";
+}
+
 function TranslationSystemRow({
   system,
   activeKind,
@@ -190,6 +202,8 @@ function TranslationSystemRow({
   const intl = useIntl();
   const isIncluded = system.kind === "native";
   const isConnected = isIncluded || Boolean(system.credential);
+  const state = isLoading ? null : systemState(system);
+  const isBroken = needsReconnecting(state);
   const isComingSoon = !isIncluded && Boolean(system.comingSoon);
   const isBlockedByActiveProvider =
     !isComingSoon &&
@@ -216,6 +230,7 @@ function TranslationSystemRow({
           </Badge>
         ) : null
       }
+      state={state}
       showPanel={showPanel}
       done={done}
       action={
@@ -242,7 +257,9 @@ function TranslationSystemRow({
           <CollapsibleTrigger
             render={
               <Button type="button" variant={isConnected ? "outline" : "default"} size="sm">
-                {isConnected ? (
+                {isBroken ? (
+                  <FormattedMessage {...integrationRowMessages.reconnect} />
+                ) : isConnected ? (
                   <FormattedMessage {...integrationRowMessages.manage} />
                 ) : (
                   <FormattedMessage {...integrationRowMessages.connect} />
@@ -253,10 +270,14 @@ function TranslationSystemRow({
               </Button>
             }
           />
-        ) : isConnected ? (
-          <Badge variant="outline">
+        ) : isConnected && !isBroken ? (
+          <LockedLabel kind="viewOnly">
             <FormattedMessage {...integrationRowMessages.viewOnly} />
-          </Badge>
+          </LockedLabel>
+        ) : isBroken ? (
+          <TypographyMuted>
+            <FormattedMessage {...integrationRowMessages.askAdminToReconnect} />
+          </TypographyMuted>
         ) : (
           <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.adminsCanConnect} />
