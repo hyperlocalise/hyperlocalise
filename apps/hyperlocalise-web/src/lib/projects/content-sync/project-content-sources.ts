@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
+  CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
   GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   normalizeContentSyncConfig,
@@ -156,6 +157,7 @@ const ORIGIN_BY_SURFACE: Record<string, ContentFileOrigin> = {
   github_automation: "github",
   [GITLAB_CONTENT_SYNC_UPLOAD_SURFACE]: "gitlab",
   [BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE]: "bitbucket",
+  [CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE]: "contentful",
   sanity_automation: "sanity",
   webflow_automation: "webflow",
   storyblok_automation: "storyblok",

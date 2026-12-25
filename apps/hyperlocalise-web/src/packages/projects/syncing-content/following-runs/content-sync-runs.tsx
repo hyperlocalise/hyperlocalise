@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { ClockIcon, GitCommitIcon, GitPullRequestIcon, HandTapIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -71,32 +71,75 @@ export function RunStatus({ run }: { run: Pick<SyncRun, "status" | "pushError"> 
   );
 }
 
-/** What a run that succeeded did, one line for each thing that happened. */
-function RunResults({ run }: { run: SyncRun }) {
-  const { pulled, pushError } = run;
-  const lines = [
+/** What a Contentful run did, in entries and fields instead of files. */
+function contentfulLines({ pulled, pushError, missingLocales, ...run }: SyncRun, intl: IntlShape) {
+  const languages = missingLocales.map(
+    (locale) => intl.formatDisplayName(locale, { type: "language", fallback: "code" }) ?? locale,
+  );
+  return [
     pulled
       ? {
-          message: messages.runPulled,
+          message: messages.runEntriesPulled,
           values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
         }
       : null,
-    pulled?.unmatched
-      ? { message: messages.runUnmatched, values: { unmatched: pulled.unmatched } }
+    pulled?.failed
+      ? { message: messages.runEntriesFailed, values: { count: pulled.failed } }
       : null,
-    run.sourceWritten && !pushError
-      ? { message: messages.runSourceWritten, values: { count: run.sourceWritten } }
+    pulled?.remaining
+      ? { message: messages.runEntriesRemaining, values: { count: pulled.remaining } }
       : null,
-    run.written !== null && !pushError
-      ? { message: messages.runWritten, values: { written: run.written } }
+    run.written !== null && (run.written > 0 || !pushError)
+      ? { message: messages.runEntriesWritten, values: { written: run.written } }
       : null,
-    run.heldBack ? { message: messages.runHeldBack, values: { held: run.heldBack } } : null,
-    run.listsHeldBack
-      ? { message: messages.runListsHeldBack, values: { count: run.listsHeldBack } }
+    run.heldBack ? { message: messages.runFieldsHeldBack, values: { held: run.heldBack } } : null,
+    run.kept ? { message: messages.runFieldsKept, values: { count: run.kept } } : null,
+    run.notSent ? { message: messages.runFieldsNotSent, values: { count: run.notSent } } : null,
+    run.notReached
+      ? { message: messages.runEntriesNotReached, values: { count: run.notReached } }
       : null,
-    run.conflicts ? { message: messages.runConflicts, values: { count: run.conflicts } } : null,
-    run.notSent ? { message: messages.runNotSent, values: { count: run.notSent } } : null,
+    languages.length > 0
+      ? {
+          message: messages.runMissingLocales,
+          values: {
+            languages: intl.formatList(languages, { type: "conjunction" }),
+            count: languages.length,
+          },
+        }
+      : null,
   ].filter((line) => line !== null);
+}
+
+/** What a run that succeeded did, one line for each thing that happened. */
+function RunResults({ run }: { run: SyncRun }) {
+  const intl = useIntl();
+  const { pulled, pushError } = run;
+  const isContentful = run.provider === "contentful";
+  const lines = isContentful
+    ? contentfulLines(run, intl)
+    : [
+        pulled
+          ? {
+              message: messages.runPulled,
+              values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
+            }
+          : null,
+        pulled?.unmatched
+          ? { message: messages.runUnmatched, values: { unmatched: pulled.unmatched } }
+          : null,
+        run.sourceWritten && !pushError
+          ? { message: messages.runSourceWritten, values: { count: run.sourceWritten } }
+          : null,
+        run.written !== null && !pushError
+          ? { message: messages.runWritten, values: { written: run.written } }
+          : null,
+        run.heldBack ? { message: messages.runHeldBack, values: { held: run.heldBack } } : null,
+        run.listsHeldBack
+          ? { message: messages.runListsHeldBack, values: { count: run.listsHeldBack } }
+          : null,
+        run.conflicts ? { message: messages.runConflicts, values: { count: run.conflicts } } : null,
+        run.notSent ? { message: messages.runNotSent, values: { count: run.notSent } } : null,
+      ].filter((line) => line !== null);
 
   return (
     <>
@@ -106,7 +149,10 @@ function RunResults({ run }: { run: SyncRun }) {
         </TypographyP>
       ))}
       {run.hiddenKeys.length > 0 ? (
-        <RunKeyList files={run.hiddenKeys} summary={messages.runHiddenKeys} />
+        <RunKeyList
+          files={run.hiddenKeys}
+          summary={isContentful ? messages.runHiddenEntryKeys : messages.runHiddenKeys}
+        />
       ) : null}
       {run.clashes.length > 0 ? (
         <RunKeyList files={run.clashes} summary={messages.runClashes} />

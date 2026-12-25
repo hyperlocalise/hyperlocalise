@@ -15,16 +15,17 @@ import { CONTENT_SYNC_LOCALE_PLACEHOLDER } from "@/lib/agents/content-sync/conte
 export type SyncSchedule = "manual" | "hourly" | "daily";
 
 /** The services a project syncs with. */
-export type SyncProvider = "github" | "gitlab" | "bitbucket";
+export type SyncProvider = "github" | "gitlab" | "bitbucket" | "contentful";
 
 export const SYNC_PROVIDERS = [
   "github",
   "gitlab",
   "bitbucket",
+  "contentful",
 ] as const satisfies readonly SyncProvider[];
 
 export function isSyncProvider(value: unknown): value is SyncProvider {
-  return value === "github" || value === "gitlab" || value === "bitbucket";
+  return SYNC_PROVIDERS.some((provider) => provider === value);
 }
 
 /** Values every message about a sync may use; a message ignores the ones it does not name. */
@@ -45,6 +46,7 @@ export type SavedSync = {
     projectFolder: string;
     branch?: string;
     pathTemplate?: string;
+    contentTypeIds?: string[];
     gitlabConnectionId?: string;
     syncOnPush?: boolean;
     importExistingTranslations?: boolean;
@@ -59,7 +61,13 @@ export type SyncRun = {
   provider: SyncProvider;
   trigger: "manual" | "scheduled" | "push";
   status: "running" | "succeeded" | "failed";
-  pulled: { uploaded: number; skipped: number; failed: number; unmatched: number } | null;
+  pulled: {
+    uploaded: number;
+    skipped: number;
+    failed: number;
+    unmatched: number;
+    remaining: number;
+  } | null;
   hiddenKeys: { path: string; keys: string[]; keyCount: number }[];
   /** Keys both the repository and the project changed; the project's text was kept. */
   clashes: { path: string; keys: string[]; keyCount: number }[];
@@ -72,6 +80,12 @@ export type SyncRun = {
   listsHeldBack: number | null;
   /** Language files two source files would both write; neither is sent. */
   conflicts: number | null;
+  /** Translations left alone because someone changed them in the service. */
+  kept: number | null;
+  /** Entries whose translations wait for the next run. */
+  notReached: number | null;
+  /** Languages of the project that the service has no place for. */
+  missingLocales: string[];
   /** Source files a GitLab sync can't write back, or whose repository copy couldn't be read. */
   notSent: number | null;
   /** Why a GitLab run sent nothing: GitLab refused the write. */
@@ -105,6 +119,13 @@ export type SyncConnections = {
   };
   gitlabConnections: { id: string; name: string; serverUrl: string; isDefault: boolean }[];
   bitbucket: { connected: boolean; needsReconnect: boolean; available: boolean };
+  contentful: {
+    connections: { id: string; name: string; spaceId: string; environmentId: string }[];
+    /** The connection the content types belong to. */
+    connectionId: string | null;
+    /** Null when Contentful couldn't be read. */
+    contentTypes: { id: string; name: string }[] | null;
+  };
 };
 
 /** What the form of a sync holds. */
@@ -117,6 +138,8 @@ export type SyncDraft = {
   /** Empty reads the default branch. */
   branch: string;
   pathTemplate: string;
+  /** Contentful only: what to bring in. */
+  contentTypeIds: string[];
   /** GitLab only: the workspace connection to run with; empty means the default one. */
   gitlabConnectionId: string;
   /** Run whenever the branch is pushed to. */
@@ -134,6 +157,7 @@ const EMPTY_DRAFT: SyncDraft = {
   projectFolder: "",
   branch: "",
   pathTemplate: "",
+  contentTypeIds: [],
   gitlabConnectionId: "",
   syncOnPush: false,
   importExistingTranslations: false,
@@ -152,6 +176,7 @@ export function savedSyncDraft(saved: SavedSync | null): SyncDraft | null {
         projectFolder: saved.syncConfig.projectFolder,
         branch: saved.syncConfig.branch ?? "",
         pathTemplate: saved.syncConfig.pathTemplate ?? "",
+        contentTypeIds: saved.syncConfig.contentTypeIds ?? [],
         gitlabConnectionId: saved.syncConfig.gitlabConnectionId ?? "",
         syncOnPush: saved.syncConfig.syncOnPush === true,
         importExistingTranslations: saved.syncConfig.importExistingTranslations === true,

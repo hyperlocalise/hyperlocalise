@@ -67,6 +67,35 @@ export const Default: Story = {
   },
 };
 
+/** Contentful starts with the first connection, and asks which content types to bring in. */
+export const Contentful: Story = {
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Contentful/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await expect(
+      await dialog.findByText("Choose which content types to bring in."),
+    ).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: /^Content types:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Landing page/ }));
+    await userEvent.click(body.getByRole("option", { name: /Blog post/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await dialog.findByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: "contentful",
+          connectionId: "space-1",
+          projectFolder: "contentful/Marketing-site",
+          contentTypeIds: ["landingPage", "blogPost"],
+        }),
+      ),
+    );
+  },
+};
+
 /** Says what is missing once people try to add it. */
 export const NotFilledIn: Story = {
   play: async ({ args }) => {
@@ -87,6 +116,7 @@ export const CreateFails: Story = {
       projectFolder: "gitlab/acme/web",
       branch: "release/2026-12-holiday-campaign-and-checkout",
       pathTemplate: "**/{{locale}}/*.json",
+      contentTypeIds: [],
       gitlabConnectionId: "",
       syncOnPush: true,
       importExistingTranslations: true,
@@ -127,6 +157,7 @@ export const NothingConnected: Story = {
         gitlab: { connected: false, available: false, connectionId: null, tokenCanSend: null },
         gitlabConnections: [],
         bitbucket: { connected: false, needsReconnect: false, available: false },
+        contentful: { connections: [], connectionId: null, contentTypes: null },
       },
     },
   },

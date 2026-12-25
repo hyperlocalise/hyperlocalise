@@ -64,7 +64,7 @@ export const AddContent: Story = {
     await waitFor(() => expect(menu).toBeVisible());
     await expect(within(menu).getAllByRole("menuitem")).toHaveLength(3);
     await userEvent.click(
-      within(menu).getByRole("menuitem", { name: /GitHub, GitLab or Bitbucket repository/ }),
+      within(menu).getByRole("menuitem", { name: /GitHub, GitLab, Bitbucket or Contentful/ }),
     );
     await expect(args.onAddRepositorySync).toHaveBeenCalled();
   },
