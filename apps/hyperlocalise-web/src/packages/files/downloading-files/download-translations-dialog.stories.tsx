@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
+
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 
@@ -72,29 +75,46 @@ const LONG_PATHS = [
 ];
 
 const meta = {
-  title: "App/Files/Download translations",
+  title: "Packages/Files/Downloading files/Download Translations Dialog",
   component: DownloadTranslationsDialog,
   parameters: { layout: "fullscreen" },
   args: {
     open: true,
-    onOpenChange: () => undefined,
-    organizationSlug: "acme",
-    projectId: "project_1",
+    onOpenChange: fn(),
     sourcePaths: ["leaflet/en.json", "device/manual.json"],
     initialSourcePath: "leaflet/en.json",
     sourceLocale: "en-US",
     targetLocales: ["fr-FR", "de-DE"],
-    deliveryRequirement: "two_reviews",
+    onDownload: fn(),
   },
 } satisfies Meta<typeof DownloadTranslationsDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TwoReviews: Story = {};
-export const OneReview: Story = { args: { deliveryRequirement: "one_review" } };
-export const ApprovedOnly: Story = { args: { deliveryRequirement: "approved" } };
-export const AnyTime: Story = { args: { deliveryRequirement: "any" } };
+export const Default: Story = {
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Download" }));
+    await expect(args.onDownload).toHaveBeenCalledWith({
+      sourcePaths: ["leaflet/en.json"],
+      locale: "fr-FR",
+      pseudo: false,
+      approvedOnly: false,
+      skipUntranslatedStrings: false,
+      skipUntranslatedFiles: false,
+    });
+  },
+};
+/** The project only delivers approved strings, so people can't choose the rest. */
+export const DeliversApproved: Story = {
+  args: { deliveryNeeds: <StatusBadge status="done">Approved</StatusBadge> },
+  play: async ({ args, userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Download" }));
+    await expect(args.onDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedOnly: true }),
+    );
+  },
+};
 
 /** 204 files and 45 languages, with paths that cannot wrap at a space. */
 export const WorstCase: Story = {
@@ -119,51 +139,42 @@ export const OneFileOneLanguage: Story = {
 export const NoLanguages: Story = { args: { targetLocales: [] } };
 /** Changed source text for testing layouts, in one of four pseudo-locales. */
 export const PseudoTranslation: Story = {
-  play: async ({ userEvent }) => {
+  play: async ({ args, userEvent }) => {
     await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /^en-XC/ }));
     await expect(
       screen.getByRole("button", { name: "Target locale: Pseudo-translation (en-XC)" }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await expect(args.onDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: "en-XC", pseudo: true }),
+    );
   },
 };
 /** The project's setting did not load, so the dialog can't promise that everything is included. */
-export const SettingNotLoaded: Story = { args: { deliveryRequirement: "unknown" } };
+export const SettingNotLoaded: Story = { args: { deliveryUnknown: true } };
+
+export const NotDownloaded: Story = {
+  args: {
+    failure: (
+      <FailureNotice
+        title="Couldn't download the translations"
+        reason="The file is no longer in the project."
+      />
+    ),
+  },
+};
 
 /** The zip downloaded without some of the files, so the dialog says which. */
 export const ZipWithFilesLeftOut: Story = {
-  args: { deliveryRequirement: "any", sourcePaths: LONG_PATHS.slice(0, 9) },
-  beforeEach: () => {
-    const { fetch } = globalThis;
-    const build = {
-      id: "build_1",
-      status: "finished",
+  args: {
+    incompleteZip: {
       fileCount: 11,
-      skipped: LONG_PATHS.slice(0, 7).map((sourcePath) => ({
-        sourcePath,
-        locale: "de-DE",
-        reason: "file_untranslated",
-      })),
-      failures: [],
-    };
-    globalThis.fetch = async (input, init) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (!url.includes("/translations/builds")) return fetch(input, init);
-      return url.endsWith("/download")
-        ? new Response("zip")
-        : Response.json({ build }, { status: init?.method === "POST" ? 202 : 200 });
-    };
-    return () => {
-      globalThis.fetch = fetch;
-    };
+      leftOut: LONG_PATHS.slice(0, 7).map((sourcePath) => ({ sourcePath, locale: "de-DE" })),
+    },
   },
-  play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
-    await userEvent.click(await screen.findByRole("option", { name: /^All 2 target locales/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Download" }));
-    await expect(
-      await screen.findByText(/^7 files were left out/, undefined, { timeout: 5000 }),
-    ).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByText(/^7 files were left out/)).toBeInTheDocument();
     await expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   },
 };

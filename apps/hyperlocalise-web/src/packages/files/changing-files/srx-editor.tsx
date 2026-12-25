@@ -18,7 +18,7 @@ import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { srxEditorMessages as messages } from "@/components/srx-editor/srx-editor.messages";
+import { srxEditorMessages as messages } from "./srx-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";

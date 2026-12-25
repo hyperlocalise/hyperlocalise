@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFileSegmentationDialogMessages = defineMessages({
+export const segmentationDialogMessages = defineMessages({
   title: {
     defaultMessage: "Segmentation settings",
     id: "3f/xgt6ktq",

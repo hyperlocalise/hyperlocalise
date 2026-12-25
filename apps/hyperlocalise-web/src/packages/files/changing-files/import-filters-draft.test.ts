@@ -23,7 +23,7 @@ import {
   columnLetters,
   importSettingsDraft,
   readImportSettingsDraft,
-} from "./import-settings-draft";
+} from "./import-filters-draft";
 
 const saved = (): RepositorySourceFileImportSettings => ({
   html: {
