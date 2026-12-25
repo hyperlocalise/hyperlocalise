@@ -25,6 +25,9 @@ type RunPlan struct {
 	// ImportSettings are the project file's import settings, as the parser takes them.
 	ImportSettings json.RawMessage `json:"importSettings,omitempty"`
 	TargetLocales  []string        `json:"targetLocales"`
+	// LocaleModels is the model of each language that does not use the run's own. The chunk Lambda
+	// reads it in SQL.
+	LocaleModels map[string]string `json:"localeModels,omitempty"`
 	// Metadata is the job's metadata (instructions, model choice, auto-retry attempt).
 	Metadata                map[string]string            `json:"metadata,omitempty"`
 	IgnoreTranslationMemory bool                         `json:"ignoreTranslationMemory,omitempty"`
@@ -37,4 +40,12 @@ type RunPlan struct {
 	// Prepare's own model use (none today), added to the chunks' at finish.
 	InputTokens  int `json:"inputTokens,omitempty"`
 	OutputTokens int `json:"outputTokens,omitempty"`
+}
+
+// ModelFor is the model that translates a language of a run whose own model is runModel.
+func (p RunPlan) ModelFor(locale, runModel string) string {
+	if model := p.LocaleModels[locale]; model != "" {
+		return model
+	}
+	return runModel
 }

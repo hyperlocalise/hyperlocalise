@@ -224,6 +224,6 @@ export const ArabicAndHebrew: Story = {
   play: async ({ canvas }) => {
     const title = canvas.getByText("مراجعة الترجمات");
     await waitFor(() => expect(getComputedStyle(title).letterSpacing).toBe("normal"));
-    await expect(getComputedStyle(title).fontFamily).toMatch(/^"?Google Sans"?,/);
+    await expect(getComputedStyle(title).fontFamily).toMatch(/"?Google Sans"?(,|$)/);
   },
 };

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { FormattedMessage } from "react-intl";
 
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
@@ -51,7 +52,11 @@ export function ContentEditorEditorSourceSection({
           />
         </Title>
       </Rows>
-      <p className="text-pretty text-base leading-relaxed text-foreground lg:text-lg">
+      <p
+        dir="auto"
+        lang={contentLang(sourceLocale)}
+        className="text-pretty text-base leading-relaxed text-foreground lg:text-lg"
+      >
         <ContentEditorMessagePreview
           message={sourceText}
           companionMessage={targetText}

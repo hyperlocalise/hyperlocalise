@@ -19,6 +19,7 @@ import { DueDate } from "@/components/ui/due-date";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { Meter, MeterSwatch, type MeterTone } from "@/components/ui/meter";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import type { OverviewProgressState } from "../overview-mode";
 import { overviewStateMessages as messages } from "../overview-state.messages";
@@ -90,9 +91,9 @@ export function OverviewProjectProgress({
       {progress ? (
         <Meter
           label={intl.formatMessage(messages.progressLabel, {
-            reviewed: progress.approvedPercent,
-            awaiting: progress.awaitingPercent,
-            untranslated: progress.untranslatedPercent,
+            reviewed: percentDone(progress.approvedPercent),
+            awaiting: percentDone(progress.awaitingPercent),
+            untranslated: percentDone(progress.untranslatedPercent),
           })}
           segments={[
             { value: progress.approvedPercent, tone: "positive" },
@@ -123,19 +124,21 @@ export function OverviewProjectProgress({
             width="auto"
           >
             <LegendItem tone="positive">
-              {intl.formatMessage(messages.reviewedPercent, { percent: progress.approvedPercent })}
+              {intl.formatMessage(messages.reviewedPercent, {
+                percent: percentDone(progress.approvedPercent),
+              })}
             </LegendItem>
             {progress.awaitingPercent > 0 ? (
               <LegendItem tone="primary">
                 {intl.formatMessage(messages.awaitingPercent, {
-                  percent: progress.awaitingPercent,
+                  percent: percentDone(progress.awaitingPercent),
                 })}
               </LegendItem>
             ) : null}
             {progress.untranslatedPercent > 0 ? (
               <LegendItem tone="neutral">
                 {intl.formatMessage(messages.untranslatedPercent, {
-                  percent: progress.untranslatedPercent,
+                  percent: percentDone(progress.untranslatedPercent),
                 })}
               </LegendItem>
             ) : null}

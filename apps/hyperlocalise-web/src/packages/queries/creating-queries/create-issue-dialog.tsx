@@ -12,15 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { useAction } from "@/hooks/use-action";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -59,7 +51,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -68,11 +59,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
+import { Grid } from "@/components/ui/layout/grid";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Language } from "@/components/ui/language";
@@ -116,6 +107,12 @@ import {
 const CREATE_COMPACT_COLUMN_TYPES = new Set(["select", "user", "text"]);
 const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
+const SOURCE_PATH_ID = "create-issue-source-path";
+const LINK_LABEL_ID = "create-issue-link-label";
+
+function customFieldId(column: IssueSheetColumn) {
+  return `create-issue-custom-${column.key}`;
+}
 
 function isCreateCompactCustomColumn(column: IssueSheetColumn) {
   return (
@@ -153,27 +150,6 @@ function columnSelectOptions(config: { options?: unknown }) {
     }
     return [{ id: option.id, label: option.label }];
   });
-}
-
-function MenuTextField({
-  htmlFor,
-  label,
-  children,
-}: {
-  htmlFor?: string;
-  label: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <DropdownMenuPanel>
-      <Rows spacing="1u">
-        <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
-          {label}
-        </Label>
-        {children}
-      </Rows>
-    </DropdownMenuPanel>
-  );
 }
 
 /** What is known of the project someone picked, some of it only after a moment. */
@@ -274,6 +250,11 @@ export function CreateIssueDialog({
   const [linkUrl, setLinkUrl] = useState("");
   const [assigneeUserId, setAssigneeUserId] = useState<string | null>(null);
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  // The text fields someone asked for in the menu, by the id of their input. A menu can't hold a
+  // field that screen readers reach, so they show in the form.
+  const [shownFields, setShownFields] = useState<readonly string[]>([]);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const fieldToFocusRef = useRef<string | null>(null);
   const [createMore, setCreateMore] = useState(defaultCreateMore);
   const [templateKey, setTemplateKeyRaw] = useState<string | null>(null);
   // Set true only by the MarkdownEditor's onChange (genuine user input); never by our own
@@ -405,6 +386,7 @@ export function CreateIssueDialog({
       setAssigneeUserId(null);
       assigneeManuallySetRef.current = false;
       setCustomValues({});
+      setShownFields([]);
       setCreateMore(defaultCreateMore);
       setTemplateKeyRaw(null);
       setDescriptionDirty(false);
@@ -419,6 +401,10 @@ export function CreateIssueDialog({
       setLinkLabel(linkDefaultLinkLabel ?? "");
       setLinkUrl(linkDefaultLinkUrl ?? "");
       setCustomValues({});
+      setShownFields([
+        ...(linkSourcePath ? [SOURCE_PATH_ID] : []),
+        ...(linkDefaultLinkLabel || linkDefaultLinkUrl ? [LINK_LABEL_ID] : []),
+      ]);
     }
     // Starting template: initialTemplateKey (e.g. CAT's fixed "tpl_context_request") outranks
     // the project's configured default. The project-default resolution effect below only adopts
@@ -563,6 +549,9 @@ export function CreateIssueDialog({
     () => project.columns.filter(isCreateCompactCustomColumn),
     [project.columns],
   );
+  const shownTextColumns = compactCustomColumns.filter(
+    (column) => column.type === "text" && shownFields.includes(customFieldId(column)),
+  );
   const showPriorityField = isIssueSheetColumnVisible(project.columns, "priority");
 
   const statusItems = useMemo(
@@ -595,6 +584,12 @@ export function CreateIssueDialog({
   const selectedProjectName =
     projects?.find((project) => project.id === selectedProjectId)?.name ??
     intl.formatMessage(messages.projectPlaceholder);
+
+  /** Adds a text field to the form, and puts focus in it once the menu has closed. */
+  function showField(id: string) {
+    fieldToFocusRef.current = id;
+    setShownFields((current) => (current.includes(id) ? current : [...current, id]));
+  }
 
   function resetAfterCreateMore() {
     setTitle("");
@@ -921,6 +916,7 @@ export function CreateIssueDialog({
                   <DropdownMenuTrigger
                     render={
                       <Button
+                        ref={moreButtonRef}
                         type="button"
                         variant="quiet"
                         size="icon-compact"
@@ -931,7 +927,16 @@ export function CreateIssueDialog({
                   >
                     <DotsThreeCircleIcon className="size-4" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" minWidth="xs" sideOffset={6}>
+                  <DropdownMenuContent
+                    align="start"
+                    minWidth="xs"
+                    sideOffset={6}
+                    finalFocus={() => {
+                      const id = fieldToFocusRef.current;
+                      fieldToFocusRef.current = null;
+                      return id ? document.getElementById(id) : moreButtonRef.current;
+                    }}
+                  >
                     <DropdownMenuGroup>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
@@ -983,67 +988,14 @@ export function CreateIssueDialog({
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
 
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
-                          <FileIcon className="size-4" />
-                          <FormattedMessage {...messages.setSourcePath} />
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent width="md">
-                          <MenuTextField
-                            htmlFor="create-issue-source-path"
-                            label={<FormattedMessage {...messages.sourcePathLabel} />}
-                          >
-                            <Input
-                              id="create-issue-source-path"
-                              name="sourcePath"
-                              value={sourcePath}
-                              onChange={(event) => setSourcePath(event.currentTarget.value)}
-                              placeholder={intl.formatMessage(messages.sourcePathPlaceholder)}
-                              disabled={createIssue.isPending}
-                              autoFocus
-                            />
-                          </MenuTextField>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
-                          <LinkIcon className="size-4" />
-                          <FormattedMessage {...messages.addLink} />
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent width="md">
-                          <Rows spacing="1u">
-                            <MenuTextField
-                              htmlFor="create-issue-link-label"
-                              label={<FormattedMessage {...messages.linkLabelLabel} />}
-                            >
-                              <Input
-                                id="create-issue-link-label"
-                                name="linkLabel"
-                                value={linkLabel}
-                                onChange={(event) => setLinkLabel(event.currentTarget.value)}
-                                placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
-                                disabled={createIssue.isPending}
-                                autoFocus
-                              />
-                            </MenuTextField>
-                            <MenuTextField
-                              htmlFor="create-issue-link-url"
-                              label={<FormattedMessage {...messages.linkUrlLabel} />}
-                            >
-                              <Input
-                                id="create-issue-link-url"
-                                name="linkUrl"
-                                type="url"
-                                value={linkUrl}
-                                onChange={(event) => setLinkUrl(event.currentTarget.value)}
-                                placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
-                                disabled={createIssue.isPending}
-                              />
-                            </MenuTextField>
-                          </Rows>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
+                      <DropdownMenuItem onClick={() => showField(SOURCE_PATH_ID)}>
+                        <FileIcon className="size-4" />
+                        <FormattedMessage {...messages.setSourcePath} />
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => showField(LINK_LABEL_ID)}>
+                        <LinkIcon className="size-4" />
+                        <FormattedMessage {...messages.addLink} />
+                      </DropdownMenuItem>
                     </DropdownMenuGroup>
 
                     {compactCustomColumns.length > 0 ? (
@@ -1153,32 +1105,13 @@ export function CreateIssueDialog({
                             }
 
                             return (
-                              <DropdownMenuSub key={column.id}>
-                                <DropdownMenuSubTrigger>
-                                  <IssueColumnIcon iconId={column.icon} className="size-4" />
-                                  {setLabel}
-                                </DropdownMenuSubTrigger>
-                                <DropdownMenuSubContent width="sm">
-                                  <MenuTextField
-                                    htmlFor={`create-issue-custom-${column.key}`}
-                                    label={column.label}
-                                  >
-                                    <Input
-                                      id={`create-issue-custom-${column.key}`}
-                                      value={customValues[column.key] ?? ""}
-                                      onChange={(event) => {
-                                        const nextValue = event.currentTarget.value;
-                                        setCustomValues((current) => ({
-                                          ...current,
-                                          [column.key]: nextValue,
-                                        }));
-                                      }}
-                                      disabled={createIssue.isPending}
-                                      autoFocus
-                                    />
-                                  </MenuTextField>
-                                </DropdownMenuSubContent>
-                              </DropdownMenuSub>
+                              <DropdownMenuItem
+                                key={column.id}
+                                onClick={() => showField(customFieldId(column))}
+                              >
+                                <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                {setLabel}
+                              </DropdownMenuItem>
                             );
                           })}
                         </DropdownMenuGroup>
@@ -1187,6 +1120,75 @@ export function CreateIssueDialog({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </Box>
+
+              {shownFields.includes(SOURCE_PATH_ID) ||
+              shownFields.includes(LINK_LABEL_ID) ||
+              shownTextColumns.length > 0 ? (
+                <FieldGroup density="compact">
+                  {shownFields.includes(SOURCE_PATH_ID) ? (
+                    <Field density="compact">
+                      <FieldLabel htmlFor={SOURCE_PATH_ID}>
+                        <FormattedMessage {...messages.sourcePathLabel} />
+                      </FieldLabel>
+                      <Input
+                        id={SOURCE_PATH_ID}
+                        name="sourcePath"
+                        value={sourcePath}
+                        onChange={(event) => setSourcePath(event.currentTarget.value)}
+                        placeholder={intl.formatMessage(messages.sourcePathPlaceholder)}
+                        // A query about a string always goes with the file of that string.
+                        readOnly={Boolean(stringLink)}
+                        disabled={createIssue.isPending}
+                      />
+                    </Field>
+                  ) : null}
+                  {shownFields.includes(LINK_LABEL_ID) ? (
+                    <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+                      <Field density="compact">
+                        <FieldLabel htmlFor={LINK_LABEL_ID}>
+                          <FormattedMessage {...messages.linkLabelLabel} />
+                        </FieldLabel>
+                        <Input
+                          id={LINK_LABEL_ID}
+                          name="linkLabel"
+                          value={linkLabel}
+                          onChange={(event) => setLinkLabel(event.currentTarget.value)}
+                          placeholder={intl.formatMessage(messages.linkLabelPlaceholder)}
+                          disabled={createIssue.isPending}
+                        />
+                      </Field>
+                      <Field density="compact">
+                        <FieldLabel htmlFor="create-issue-link-url">
+                          <FormattedMessage {...messages.linkUrlLabel} />
+                        </FieldLabel>
+                        <Input
+                          id="create-issue-link-url"
+                          name="linkUrl"
+                          type="url"
+                          value={linkUrl}
+                          onChange={(event) => setLinkUrl(event.currentTarget.value)}
+                          placeholder={intl.formatMessage(messages.linkUrlPlaceholder)}
+                          disabled={createIssue.isPending}
+                        />
+                      </Field>
+                    </Grid>
+                  ) : null}
+                  {shownTextColumns.map((column) => (
+                    <Field key={column.id} density="compact">
+                      <FieldLabel htmlFor={customFieldId(column)}>{column.label}</FieldLabel>
+                      <Input
+                        id={customFieldId(column)}
+                        value={customValues[column.key] ?? ""}
+                        onChange={(event) => {
+                          const nextValue = event.currentTarget.value;
+                          setCustomValues((current) => ({ ...current, [column.key]: nextValue }));
+                        }}
+                        disabled={createIssue.isPending}
+                      />
+                    </Field>
+                  ))}
+                </FieldGroup>
+              ) : null}
             </Box>
           </ScrollArea>
 

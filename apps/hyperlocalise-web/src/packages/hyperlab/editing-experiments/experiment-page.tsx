@@ -16,7 +16,7 @@ import { observer } from "mobx-react-lite";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LockedNote } from "@/components/ui/locked";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -180,13 +180,18 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
               )}
             </TypographyP>
             {!canWrite || experiment.status === "archived" ? (
-              <Alert announce="static">
-                <AlertDescription>
-                  <FormattedMessage
-                    {...(canWrite ? messages.archivedNotice : messages.readOnlyNotice)}
-                  />
-                </AlertDescription>
-              </Alert>
+              canWrite ? (
+                <LockedNote
+                  kind="locked"
+                  title={<FormattedMessage {...messages.archivedNoticeTitle} />}
+                >
+                  <FormattedMessage {...messages.archivedNotice} />
+                </LockedNote>
+              ) : (
+                <LockedNote kind="viewOnly">
+                  <FormattedMessage {...messages.readOnlyNotice} />
+                </LockedNote>
+              )
             ) : null}
             <OpenProblems
               renderIssueLink={renderIssueLink}

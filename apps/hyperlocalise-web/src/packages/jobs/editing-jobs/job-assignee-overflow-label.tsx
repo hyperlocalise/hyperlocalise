@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -26,7 +27,7 @@ export function JobAssigneeOverflowLabel({
   emptyLabel,
 }: {
   labels: readonly string[];
-  emptyLabel: string;
+  emptyLabel: ReactNode;
 }) {
   const intl = useIntl();
   const { firstLabel, remainingCount, fullLabel } = getAssigneeOverflowParts(labels);

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Fragment } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -139,17 +140,7 @@ function AutomationProjectCell({
         </Text>
       );
     case "unknown":
-      return (
-        <Text
-          role="img"
-          tagName="span"
-          size="small"
-          tone="subtle"
-          aria-label={intl.formatMessage(messages.projectUnknown)}
-        >
-          —
-        </Text>
-      );
+      return <NoValue label={intl.formatMessage(messages.projectUnknown)} />;
     case "loading":
       return <Skeleton shape="round" height={4} width={20} />;
     default:
@@ -170,16 +161,7 @@ function LastRun({ automation, now }: { automation: TrackedAutomation; now?: num
   const { lastRun } = automation;
 
   if (!lastRun) {
-    return (
-      <Text
-        role="img"
-        tagName="span"
-        size="inherit"
-        aria-label={intl.formatMessage(messages.lastRunUnavailable)}
-      >
-        —
-      </Text>
-    );
+    return <NoValue label={intl.formatMessage(messages.lastRunUnavailable)} />;
   }
   if (lastRun.status === "queued" || lastRun.status === "running") {
     return <FormattedMessage {...messages.lastRunRunning} />;

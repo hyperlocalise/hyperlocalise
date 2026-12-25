@@ -89,8 +89,7 @@ async function readExpectedProgress(projectId: string, sourcePath: string) {
   const strings = Object.values(await readFileStrings(projectId, sourcePath, FRENCH));
   const words = (counted: typeof strings) =>
     counted.reduce((sum, { sourceText }) => sum + sourceText.split(" ").length, 0);
-  const percent = (counted: typeof strings) =>
-    Math.round((words(counted) / words(strings)) * 10_000) / 100;
+  const percent = (counted: typeof strings) => Math.floor((words(counted) * 100) / words(strings));
   return {
     translated: percent(strings.filter(({ text, status }) => text && status !== "rejected")),
     approved: percent(strings.filter(({ status }) => status === "approved")),
@@ -373,7 +372,7 @@ describe("hiding files and finding them in the tree", () => {
       await openContentEditor(page, project, file.sourcePath);
       await showFilesPanel(page, file.sourcePath);
       // Two of the file's seven source words.
-      await expectProgress(file.sourcePath, { translated: 28.57, approved: 0, total: 3 }, left(2));
+      await expectProgress(file.sourcePath, { translated: 28, approved: 0, total: 3 }, left(2));
       await expectProgress(done.sourcePath, { translated: 100, approved: 100, total: 1 }, approved);
       await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 }, left(1));
 
@@ -393,11 +392,7 @@ describe("hiding files and finding them in the tree", () => {
       // The panel reads progress again once a minute, so open the editor again instead.
       await openContentEditor(page, project, file.sourcePath);
       await showFilesPanel(page, file.sourcePath);
-      await expectProgress(
-        file.sourcePath,
-        { translated: 71.43, approved: 28.57, total: 3 },
-        left(1),
-      );
+      await expectProgress(file.sourcePath, { translated: 71, approved: 28, total: 3 }, left(1));
       await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 }, left(1));
     },
     TEST_TIMEOUT_MS,

@@ -58,6 +58,8 @@ export type ProjectListQuery = {
   isError: boolean;
   isSuccess: boolean;
   error: Error | null;
+  /** Loads the list again after it failed. */
+  onRetry?: () => void;
 };
 
 type ProjectLinkProps = Pick<

@@ -149,6 +149,7 @@ export async function enqueueStringTranslationJob(
     organizationId: input.organizationId,
     projectId: input.projectId,
     metadata: input.metadata,
+    targetLocales: input.targetLocales,
   });
   if (!aiFeatures.ok) {
     return { ok: false, code: aiFeatures.error.code, message: aiFeatures.error.message };

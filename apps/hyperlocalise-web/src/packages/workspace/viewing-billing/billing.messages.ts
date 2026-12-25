@@ -275,11 +275,6 @@ export const billingSettingsContentMessages = defineMessages({
     id: "b5I27EcBHD",
     description: "Usage row showing the next reset date for a billing feature",
   },
-  noResetDate: {
-    defaultMessage: "—",
-    id: "+auDy+Mwce",
-    description: "Placeholder when a usage feature has no reset date",
-  },
   usageUnavailable: {
     defaultMessage: "Usage unavailable",
     id: "YsqTULzKIY",

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { type IntlShape, useIntl } from "react-intl";
 
 import {
@@ -71,7 +72,7 @@ export function PostEditBandsTable({ bands, total }: { bands: PostEditBands; tot
             <TableCell>{postEditBandLabel(intl, bucket)}</TableCell>
             <TableCell numeric>{formatCount(intl, bands[bucket] ?? 0)}</TableCell>
             <TableCell numeric>
-              {formatShare(intl, total > 0 ? (bands[bucket] ?? 0) / total : null)}
+              {total > 0 ? formatShare(intl, (bands[bucket] ?? 0) / total) : <NoValue />}
             </TableCell>
           </TableRow>
         ))}

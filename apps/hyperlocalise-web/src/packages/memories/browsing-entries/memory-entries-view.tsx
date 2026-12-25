@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowCounterClockwiseIcon,
@@ -440,7 +441,14 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
                           onOpenEntry(entry);
                         }}
                       >
-                        <MessageText text={entry.sourceText} />
+                        <Text
+                          tagName="span"
+                          size="inherit"
+                          dir="auto"
+                          lang={contentLang(entry.sourceLocale)}
+                        >
+                          <MessageText text={entry.sourceText} />
+                        </Text>
                       </Button>
                       {localePair ? null : (
                         <TypographyP size="xsmall" tone="subtle">
@@ -455,7 +463,9 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
                       )}
                     </TableRowHeader>
                     <TableCell overflow="anywhere">
-                      <MessageText text={entry.targetText} />
+                      <Text size="inherit" dir="auto" lang={contentLang(entry.targetLocale)}>
+                        <MessageText text={entry.targetText} />
+                      </Text>
                     </TableCell>
                     <TableCell>
                       {deletedMark ?? (

@@ -162,6 +162,7 @@ export async function createKeyJob(
       organizationId: input.organizationId,
       projectId: input.projectId,
       metadata: input.keysInput.metadata,
+      targetLocales: input.keysInput.targetLocales,
     });
     if (!aiFeatures.ok) return err(aiFeatures.error);
   }

@@ -11,12 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CalendarBlankIcon,
-  KeyIcon,
-  LockSimpleIcon,
-  PencilSimpleIcon,
-} from "@phosphor-icons/react";
+import { CalendarBlankIcon, KeyIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
@@ -25,6 +20,7 @@ import {
   CommentIcon,
   ImportIcon,
   JobsIcon,
+  PadlockIcon,
   MembersIcon,
   QaIcon,
 } from "@/components/ui/app-icons";
@@ -79,7 +75,7 @@ const EVENT_GROUPS = {
   },
   lockHide: {
     label: messages.eventLockHide,
-    icon: <LockSimpleIcon aria-hidden />,
+    icon: <PadlockIcon aria-hidden />,
     types: [
       "string_segment_locked",
       "string_segment_unlocked",

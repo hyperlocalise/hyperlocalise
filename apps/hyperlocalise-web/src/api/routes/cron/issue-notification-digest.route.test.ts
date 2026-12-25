@@ -15,14 +15,20 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createIssueNotificationDigestRoutes } from "./issue-notification-digest.route";
 
 const {
+  runAiCreditSweepMock,
   runApprovalReminderSweepMock,
   runDigestTickMock,
   runJobDueReminderSweepMock,
   runFailedRunSweepMock,
   runGlossaryProposalSweepMock,
+  runProjectDueSweepMock,
   runSourceChangeSweepMock,
+  runStoppedConnectionSweepMock,
   runUnclaimedTaskSweepMock,
 } = vi.hoisted(() => ({
+  runAiCreditSweepMock: vi.fn(async () => ({ checked: 4, failed: 0, notified: 1 })),
+  runProjectDueSweepMock: vi.fn(async () => ({ considered: 2, notified: 2 })),
+  runStoppedConnectionSweepMock: vi.fn(async () => ({ stopped: 1, notified: 1 })),
   runApprovalReminderSweepMock: vi.fn(async () => 4),
   runDigestTickMock: vi.fn(async () => ({
     recipientsProcessed: 2,
@@ -50,6 +56,18 @@ vi.mock("@/lib/projects/jobs/job-notifications", () => ({
 
 vi.mock("@/lib/projects/translations/source-change-notifications", () => ({
   runSourceChangeSweep: runSourceChangeSweepMock,
+}));
+
+vi.mock("@/lib/notifications/ai-credit-notifications", () => ({
+  runAiCreditSweep: runAiCreditSweepMock,
+}));
+
+vi.mock("@/lib/notifications/project-due-notifications", () => ({
+  runProjectDueSweep: runProjectDueSweepMock,
+}));
+
+vi.mock("@/lib/notifications/stopped-connection-notifications", () => ({
+  runStoppedConnectionSweep: runStoppedConnectionSweepMock,
 }));
 
 vi.mock("@/lib/notifications/run-failure-notifications", () => ({
@@ -123,7 +141,7 @@ describe("issue notification digest cron route", () => {
     vi.useFakeTimers();
     runJobDueReminderSweepMock.mockReturnValueOnce(new Promise(() => undefined));
     const response = tick();
-    await vi.advanceTimersByTimeAsync(40_000);
+    await vi.advanceTimersByTimeAsync(26_000);
 
     await expect((await response).json()).resolves.toMatchObject({
       details: { failedSweeps: ["dueReminders"] },
@@ -155,6 +173,9 @@ describe("issue notification digest cron route", () => {
         sourceChanges: { considered: 2, notified: 1 },
         failedRuns: { failing: 3, notified: 1 },
         glossaryProposals: { queues: 2, notified: 3 },
+        projectsDue: { considered: 2, notified: 2 },
+        stoppedConnections: { stopped: 1, notified: 1 },
+        aiCredit: { checked: 4, failed: 0, notified: 1 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);

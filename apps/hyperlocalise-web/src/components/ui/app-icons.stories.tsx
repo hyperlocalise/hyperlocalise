@@ -124,6 +124,8 @@ export const Statuses: Story = {
         named("CancelledIcon", "Cancelled, skipped or off"),
         named("OverdueIcon", "Overdue"),
         named("UrgentIcon", "Urgent"),
+        named("PadlockIcon", "Locked or view only"),
+        named("OpenPadlockIcon", "Not locked"),
         named("ProblemIcon", "A problem to fix"),
       ]}
     />

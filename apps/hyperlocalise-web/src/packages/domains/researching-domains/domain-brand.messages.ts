@@ -15,41 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const domainBrandMessages = defineMessages({
-  addCount: {
-    defaultMessage: "{count, plural, one {# prompt} other {# prompts}}",
-    id: "SWPUzxev62",
-    description:
-      "Beside the button that adds what was typed in the dialog, one prompt on each line",
+  notMeasuredTitle: {
+    defaultMessage: "Brand mentions aren’t measured yet",
+    id: "g8gyZb095H",
+    description: "Title of a domain's brand page while there are no figures from AI assistants",
   },
-  addCta: {
-    defaultMessage: "Add competitors",
-    id: "ehiNyfW7wC",
-    description: "Open add competitors dialog",
-  },
-  addTitle: {
-    defaultMessage: "Add competitors",
-    id: "dOPqWy+7LT",
-    description: "Add competitors dialog title",
-  },
-  addDescription: {
-    defaultMessage: "One brand name per line. We’ll look them up next to this domain.",
-    id: "YKrlBkbjMO",
-    description: "Add competitors dialog description",
-  },
-  addLabel: {
-    defaultMessage: "Competitors",
-    id: "ZVZIaOT6mh",
-    description: "Add competitors textarea label",
-  },
-  addPlaceholder: {
-    defaultMessage: "Phrase",
-    id: "CbWoJgQftn",
-    description: "Add competitors textarea placeholder",
-  },
-  addSubmit: {
-    defaultMessage: "Add competitors",
-    id: "QnEWqTaPq3",
-    description: "Submit add competitors dialog",
+  notMeasuredDescription: {
+    defaultMessage:
+      "Hyperlocalise doesn’t check yet how often AI assistants name this brand or its competitors.",
+    id: "MeiCjoBw4B",
+    description: "Under the title of a domain's brand page while there are no figures",
   },
   enginesHeading: {
     defaultMessage: "Mentions by engine",
@@ -90,15 +65,5 @@ export const domainBrandMessages = defineMessages({
     defaultMessage: "Negative",
     id: "rRmPYSuRjD",
     description: "Negative competitor sentiment",
-  },
-  emptyTitle: {
-    defaultMessage: "No competitor set yet",
-    id: "xCK+zfPmQl",
-    description: "Empty brand lookup title",
-  },
-  emptyDescription: {
-    defaultMessage: "Add the brands you compete with in this market.",
-    id: "GKE7xJDkbr",
-    description: "Empty brand lookup description",
   },
 });

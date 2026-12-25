@@ -14,7 +14,7 @@
  */
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useMemo, type ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 import { diffWords, type WordDiffPart } from "@/lib/primitives/diff-words";
@@ -137,6 +137,7 @@ function Mark({
   isolate?: boolean;
   children: ReactNode;
 }) {
+  const { locale } = useIntl();
   const Tag = kind === "removed" ? "del" : "ins";
   return (
     <Tag
@@ -144,7 +145,7 @@ function Mark({
       className={cn("relative", changedTextMarks[kind], isolate && "[unicode-bidi:isolate]")}
     >
       {/* Most screen readers don't announce del and ins. Not selectable, so it isn't copied. */}
-      <span dir="auto" className="sr-only select-none">
+      <span dir="auto" lang={locale} className="sr-only select-none">
         <FormattedMessage {...messages[kind]} />{" "}
       </span>
       {children}

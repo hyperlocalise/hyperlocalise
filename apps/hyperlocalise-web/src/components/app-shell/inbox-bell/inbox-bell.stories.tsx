@@ -329,3 +329,61 @@ export const LoadFailed: Story = {
     await expect(await inbox.findByText("Couldn't load your updates.")).toBeInTheDocument();
   },
 };
+
+/** News for who runs the workspace: due dates of projects, AI credit, and what stopped working. */
+export const WorkspaceUpdates: Story = {
+  parameters: {
+    msw: {
+      handlers: inboxHandlers([
+        update("project_due_soon", {
+          title: "Spring launch website",
+          task: null,
+          projectId: "project_spring",
+          payload: { dueAt: hoursFromNow(50), openJobCount: 12 },
+          hoursAgo: 0.5,
+        }),
+        update("project_overdue", {
+          title: "Help center",
+          task: null,
+          projectId: "project_help",
+          payload: { dueAt: hoursFromNow(-51), openJobCount: 3 },
+          hoursAgo: 1.5,
+        }),
+        update("ai_credit_used_up", { title: "Acme", task: null, hoursAgo: 2 }),
+        update("webhook_stopped", { title: "Release notes to Slack", task: null, hoursAgo: 3 }),
+        update("content_sync_failed", {
+          title: "Marketing site",
+          task: null,
+          projectId: "project_1",
+          payload: { contentSyncId: "sync_1", syncProvider: "contentful" },
+          hoursAgo: 4,
+        }),
+        ...DAY.slice(2),
+        update("ai_credit_low", { title: "Acme Labs", task: null, hoursAgo: 20 }),
+      ]),
+    },
+  },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 18 unread");
+    const row = async (name: string) =>
+      (await inbox.findByRole("link", { name })).closest("li") as HTMLElement;
+    await expect(await row("Spring launch website")).toHaveTextContent(
+      "Project due in 2 days, 12 jobs open",
+    );
+    await expect(await row("Help center")).toHaveTextContent(
+      "Project overdue by 2 days, 3 jobs open",
+    );
+    for (const [name, action, href] of [
+      ["Acme", "Open billing", "/org/acme/settings/billing#plan-usage"],
+      ["Release notes to Slack", "Open webhooks", "/org/acme/settings/webhooks"],
+      ["Marketing site", "Open sync", "/org/acme/projects/project_1/sync/sync_1"],
+      ["Help center", "Open project", "/org/acme/projects/project_help"],
+    ] as const) {
+      await expect(
+        within(await row(name))
+          .getByText(action)
+          .closest("a"),
+      ).toHaveAttribute("href", href);
+    }
+  },
+};

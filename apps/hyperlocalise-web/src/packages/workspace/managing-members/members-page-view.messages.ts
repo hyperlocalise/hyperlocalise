@@ -122,12 +122,6 @@ export const membersPageContentMessages = defineMessages({
     id: "WbmAp210eZ",
     description: "Column header for how many projects a workspace member can see",
   },
-  projectsFailed: {
-    defaultMessage: "Couldn't load · Try again",
-    id: "NB0/0OerDE",
-    description:
-      "Button in a member's Projects cell when loading which projects members can open failed; clicking it loads them again",
-  },
   allProjects: {
     defaultMessage: "All projects",
     id: "ju36qLHiNc",
@@ -168,6 +162,12 @@ export const membersPageContentMessages = defineMessages({
     id: "ZOL2LsWQQT",
     description:
       "Accessible name of the button that loads the Last active column on the Members page",
+  },
+  noProjects: {
+    defaultMessage: "No projects",
+    id: "Sw4nk3nAKF",
+    description:
+      "Read by screen readers for the dash that stands where a member can open no projects",
   },
   lastActiveFailed: {
     defaultMessage: "Couldn't load",

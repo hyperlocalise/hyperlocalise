@@ -13,9 +13,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon, LockSimpleIcon } from "@phosphor-icons/react";
+import { Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -129,7 +130,7 @@ export function ReleasesNoMatches({ onClear }: { onClear: () => void }) {
 export function ReleasesAccessDenied() {
   return (
     <ReleasesEmpty
-      icon={LockSimpleIcon}
+      icon={PadlockIcon}
       title={<FormattedMessage {...messages.accessDeniedTitle} />}
       description={<FormattedMessage {...messages.accessDeniedDescription} />}
     />

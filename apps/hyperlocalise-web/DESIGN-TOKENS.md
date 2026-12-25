@@ -226,6 +226,10 @@ marketing surfaces (`bg-white text-ink`).
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
+Google Sans Flex has only Latin letters, with those of Vietnamese. Google Sans comes next and has Arabic, Cyrillic, Greek,
+Hebrew, Thai, the scripts of India and more. Chinese, Japanese and Korean are in neither, so they
+use the device's font. A browser downloads only the scripts a page shows.
+
 | Role                       | Classes                                                               |
 | -------------------------- | --------------------------------------------------------------------- |
 | Page title                 | `text-2xl font-semibold`                                              |
@@ -272,6 +276,10 @@ level and replacing size overrides with the appropriate role.
   (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
 - Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
   numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
+- Set `lang` with `contentLang(locale)` on sources and translations. In the languages of
+  `LARGER_TEXT_LANGUAGES`, `text-2xs` is then 12px / 16px, `text-xs` is 13px / 18px and the content
+  editor's text is 14px / 20px (Compact) or 15px / 22px (Comfortable). In CSS, the
+  `larger-text` variant matches the same languages.
 
 ## Radius
 
@@ -410,5 +418,5 @@ set `globals: { direction: "rtl" }` on the story.
 - In JavaScript, read the direction with `useDirection` from
   [`direction.tsx`](src/components/ui/direction.tsx).
 - Wrap key sequences in `KbdGroup`, which keeps them left to right.
-- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
-  font (Google Sans) and no letter spacing, also on an English page.
+- Put `dir="auto"` and `lang` on fields and text that hold a translation. Arabic and Hebrew text then
+  runs the right way with no letter spacing, also on an English page.

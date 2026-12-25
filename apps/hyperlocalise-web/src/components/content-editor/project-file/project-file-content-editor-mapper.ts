@@ -324,6 +324,7 @@ function queueSegmentFor(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),

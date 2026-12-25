@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Grid } from "@/components/ui/layout/grid";
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
@@ -78,12 +79,10 @@ function CompactPropertyRow({
   label,
   value,
 }: JobDetailViewProperty & { framed: boolean }) {
-  const intl = useIntl();
-
   if (!framed) {
     return (
       <StatusPanelProperty icon={icon} label={label}>
-        {value ?? intl.formatMessage(messages.emptyValue)}
+        {value ?? <NoValue />}
       </StatusPanelProperty>
     );
   }
@@ -95,7 +94,7 @@ function CompactPropertyRow({
         {label}
       </dt>
       <dd className="min-w-0 overflow-hidden wrap-break-word text-sm leading-5 text-foreground">
-        {value ?? intl.formatMessage(messages.emptyValue)}
+        {value ?? <NoValue />}
       </dd>
     </div>
   );

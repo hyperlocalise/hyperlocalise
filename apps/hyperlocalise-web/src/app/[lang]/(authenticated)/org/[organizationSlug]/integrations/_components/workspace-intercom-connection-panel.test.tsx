@@ -206,7 +206,8 @@ describe("WorkspaceIntercomConnectionPanel", () => {
 
     renderPanel({ disabled: true });
 
-    expect(screen.getByText("Admins can connect")).toBeInTheDocument();
+    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText("View only")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
   });

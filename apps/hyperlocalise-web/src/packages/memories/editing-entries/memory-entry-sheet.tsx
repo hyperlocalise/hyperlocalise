@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
@@ -425,6 +426,8 @@ export function MemoryEntrySheet({
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </FieldLabel>
                       <Textarea
+                        dir="auto"
+                        lang={contentLang(form.sourceLocale)}
                         value={form.sourceText}
                         onChange={(event) =>
                           setForm((current) =>
@@ -439,6 +442,8 @@ export function MemoryEntrySheet({
                       </FieldLabel>
                       <Textarea
                         ref={targetRef}
+                        dir="auto"
+                        lang={contentLang(form.targetLocale)}
                         value={form.targetText}
                         onChange={(event) =>
                           setForm((current) =>
@@ -475,7 +480,11 @@ export function MemoryEntrySheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">
+                      <TypographyP
+                        size="small"
+                        dir="auto"
+                        lang={contentLang(detail.memoryEntry.sourceLocale)}
+                      >
                         <MessageText text={detail.memoryEntry.sourceText} />
                       </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
@@ -486,7 +495,11 @@ export function MemoryEntrySheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.targetTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">
+                      <TypographyP
+                        size="small"
+                        dir="auto"
+                        lang={contentLang(detail.memoryEntry.targetLocale)}
+                      >
                         <MessageText text={detail.memoryEntry.targetText} />
                       </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
@@ -632,7 +645,14 @@ export function MemoryEntrySheet({
                           />
                         </TypographyP>
                         <TypographyP size="xsmall" tone="subtle">
-                          <MessageText text={variant.targetText} />
+                          <Text
+                            tagName="span"
+                            size="inherit"
+                            dir="auto"
+                            lang={contentLang(variant.targetLocale)}
+                          >
+                            <MessageText text={variant.targetText} />
+                          </Text>
                           {variant.context ? ` · ${variant.context}` : ""}
                         </TypographyP>
                       </button>

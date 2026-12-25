@@ -25,6 +25,18 @@ import { languageMessages } from "./language.messages";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { VisuallyHidden } from "./visually-hidden";
 
+/**
+ * A flag emoji, drawn on every device. For the language of some content, use `Language` or
+ * `LanguageFlag`, which pick the flag. Screen readers skip it, so put the name beside it.
+ */
+export function FlagEmoji({ children }: { children: string }) {
+  return (
+    <span aria-hidden className="font-flag">
+      {children}
+    </span>
+  );
+}
+
 export type LanguageShow = "full" | "name" | "code";
 
 /**
@@ -39,7 +51,7 @@ export function LanguageFlag({ locale }: { locale: string }) {
       <span
         aria-hidden
         data-slot="language-flag"
-        className="inline-flex w-5 shrink-0 justify-center leading-none"
+        className="inline-flex w-5 shrink-0 justify-center font-flag leading-none"
       >
         {flag}
       </span>

@@ -15,11 +15,11 @@ import {
   CheckIcon,
   ChecksIcon,
   DownloadSimpleIcon,
-  LockSimpleIcon,
   SkipForwardIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
@@ -112,7 +112,7 @@ export function TranslationImportOptions({
                 {
                   value: "keep",
                   label: intl.formatMessage(messages.keepApproved),
-                  icon: <LockSimpleIcon aria-hidden className="size-3.5" />,
+                  icon: <PadlockIcon aria-hidden className="size-3.5" />,
                 },
                 {
                   value: "replace",

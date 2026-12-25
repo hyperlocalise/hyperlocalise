@@ -29,6 +29,7 @@ const meta = {
     links: {
       source: (source) => <a href={`#${source.setUpIn}-${source.targetId}`} />,
       newAutomation: <a href="#new-automation" />,
+      integrations: <a href="#integrations" />,
       files: <a href="#files" />,
     },
     onAddRepositorySync: fn(),
@@ -47,7 +48,12 @@ export const Default: Story = {
       "href",
       "#github_integration-ios",
     );
-    await expect(canvas.getByRole("link", { name: "See why: Help center articles" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "See why: acme/legal" })).toBeVisible();
+    await expect(canvas.getByText("2 files skipped")).toBeVisible();
+    await expect(canvas.getByText("Sign-in expired")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Reconnect: Help center articles" }),
+    ).toHaveAttribute("href", "#integrations");
     await expect(canvas.getByText("Files page, 4 people")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Sync now: acme/storefront" }));
     await expect(args.onSyncNow).toHaveBeenCalledWith(
@@ -64,7 +70,7 @@ export const AddContent: Story = {
     await waitFor(() => expect(menu).toBeVisible());
     await expect(within(menu).getAllByRole("menuitem")).toHaveLength(3);
     await userEvent.click(
-      within(menu).getByRole("menuitem", { name: /GitHub, GitLab, Bitbucket or Contentful/ }),
+      within(menu).getByRole("menuitem", { name: /Repository or connected service/ }),
     );
     await expect(args.onAddRepositorySync).toHaveBeenCalled();
   },
@@ -90,10 +96,15 @@ export const ReadOnly: Story = {
   args: {
     canManage: false,
     canManageWorkspace: false,
-    project: { ...busyProject, sources: busyProject.sources.slice(0, 1) },
+    project: {
+      ...busyProject,
+      sources: busyProject.sources.filter((source) => source.setUpIn === "sync"),
+    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByRole("link", { name: /Reconnect/ })).toBeNull();
+    await expect(canvas.getByText("Ask an admin")).toBeVisible();
     await expect(canvas.getByText(/Admins and localization managers/)).toBeVisible();
   },
 };

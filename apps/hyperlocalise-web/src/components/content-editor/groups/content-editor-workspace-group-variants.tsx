@@ -213,5 +213,5 @@ function GroupVariantField({
     organizationSlug: grouping?.organizationSlug,
     projectId: grouping?.projectId,
   });
-  return <ContentEditorTargetEditor {...field} completion={completion} />;
+  return <ContentEditorTargetEditor {...field} locale={locale} completion={completion} />;
 }

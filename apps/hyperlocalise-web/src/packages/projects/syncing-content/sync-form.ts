@@ -16,7 +16,10 @@ import {
 } from "@/lib/agents/content-sync/content-sync-paths";
 import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
+  CONTENT_SYNC_MAX_ITEMS,
   defaultContentSyncProjectFolder,
+  isServiceSyncProvider,
+  type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 
 import {
@@ -25,6 +28,7 @@ import {
   SYNC_PROVIDERS,
   type SavedSync,
   type SyncConnections,
+  type SyncContentLoad,
   type SyncDraft,
   type SyncProvider,
 } from "./content-sync";
@@ -43,7 +47,8 @@ type RequiredField =
   | "providerFolder"
   | "pathTemplate"
   | "projectFolder"
-  | "contentTypes";
+  | "contentTypes"
+  | "items";
 
 const UNSAFE_FOLDER_CHARACTERS = /[\\:*?"<>|]/;
 
@@ -75,9 +80,17 @@ function draftsEqual(a: SyncDraft, b: SyncDraft) {
     a.projectFolder.trim() === b.projectFolder.trim() &&
     a.contentTypeIds.length === b.contentTypeIds.length &&
     a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)) &&
+    a.items.length === b.items.length &&
+    a.items.every(({ id }) => b.items.some((item) => item.id === id)) &&
+    a.includeDrafts === b.includeDrafts &&
+    a.publishTranslations === b.publishTranslations &&
+    a.includeSubpages === b.includeSubpages &&
     a.schedule === b.schedule
   );
 }
+
+/** The connection of a service that people connect with an account of their own. */
+const OWN_ACCOUNT = "own";
 
 /** Whether the project folder was typed, rather than the previous repository's default. */
 function hasOwnProjectFolder(values: SyncDraft) {
@@ -103,6 +116,7 @@ export function syncForm({
   saved,
   draft,
   connections,
+  content,
   canManage,
   onDraftChange,
 }: {
@@ -110,12 +124,16 @@ export function syncForm({
   /** What people changed and did not save, or null. */
   draft: SyncDraft | null;
   connections: SyncConnectionsLoad;
+  content: SyncContentLoad;
   canManage: boolean;
   onDraftChange: (draft: SyncDraft) => void;
 }) {
   const savedDraft = savedSyncDraft(saved);
   const isListed = connections.isLoaded && !connections.isPrevious;
   // A service that isn't available can't be chosen, unless the sync already uses it.
+  const { services } = connections.data ?? {};
+  const isServiceAvailable = (service: ServiceSyncProvider) =>
+    !isListed || (services ? services[service].status !== "not_connected" : false);
   const isAvailable: Record<SyncProvider, boolean> = {
     github:
       !isListed ||
@@ -123,10 +141,26 @@ export function syncForm({
     gitlab: !isListed || Boolean(connections.data?.gitlab.connected),
     bitbucket: !isListed || Boolean(connections.data?.bitbucket.connected),
     contentful: !isListed || Boolean(connections.data?.contentful.connections.length),
+    zendesk: isServiceAvailable("zendesk"),
+    notion: isServiceAvailable("notion"),
+    google_drive: isServiceAvailable("google_drive"),
   };
   const contentfulConnections = connections.data?.contentful.connections ?? [];
-  /** What a service starts with: Contentful with its first connection, a repository with none. */
+  /**
+   * What a service starts with: Contentful and Zendesk with their first connection, a service that
+   * people connect themselves with their own account, a repository with none.
+   */
   const startOf = (provider: SyncProvider) => {
+    if (isServiceSyncProvider(provider)) {
+      const [first] = services?.[provider].connections ?? [];
+      return {
+        provider,
+        connectionId: provider === "zendesk" ? (first?.id ?? "") : OWN_ACCOUNT,
+        // The server names the sync after what is chosen, and decides where its files go.
+        resourceKey: first?.name ?? provider,
+        projectFolder: provider,
+      };
+    }
     const [connection] = provider === "contentful" ? contentfulConnections : [];
     return {
       provider,
@@ -158,6 +192,8 @@ export function syncForm({
     available: false,
   };
   const isContentful = values.provider === "contentful";
+  const service = isServiceSyncProvider(values.provider) ? values.provider : null;
+  const serviceConnections = service ? (services?.[service].connections ?? []) : [];
   // The content types shown are only ever the chosen connection's. Undefined while they load.
   const contentTypes =
     connections.data?.contentful.connectionId === values.connectionId
@@ -187,9 +223,12 @@ export function syncForm({
     !values.pathTemplate.includes(CONTENT_SYNC_LOCALE_PLACEHOLDER);
   const isProviderFolderUnsafe = folderIsUnsafe(values.providerFolder);
   const isProjectFolderUnsafe = folderIsUnsafe(values.projectFolder);
+  const hasTooManyItems = values.items.length > CONTENT_SYNC_MAX_ITEMS;
   const missing = new Set<RequiredField>();
   if (!values.connectionId) missing.add("repository");
-  if (isContentful) {
+  if (service) {
+    if (service !== "zendesk" && values.items.length === 0) missing.add("items");
+  } else if (isContentful) {
     if (values.contentTypeIds.length === 0) missing.add("contentTypes");
   } else {
     if (!values.providerFolder.trim()) missing.add("providerFolder");
@@ -207,9 +246,11 @@ export function syncForm({
     missing,
     isComplete:
       missing.size === 0 &&
+      !hasTooManyItems &&
       !isPathTemplateInvalid &&
       !isProviderFolderUnsafe &&
       !isProjectFolderUnsafe,
+    hasTooManyItems,
     isPathTemplateInvalid,
     isProviderFolderUnsafe,
     isProjectFolderUnsafe,
@@ -221,6 +262,12 @@ export function syncForm({
     gitlabConnectionId,
     isGitLabConnectionRemoved,
     isContentful,
+    /** The connected service chosen, or null for a repository or Contentful. */
+    service,
+    serviceConnections,
+    serviceStatus: service && isListed ? (services?.[service].status ?? null) : null,
+    account: connections.data?.account ?? null,
+    content,
     contentfulConnections,
     contentTypes,
     repositories,
@@ -233,9 +280,13 @@ export function syncForm({
       isProviderListed &&
       !isGitLabConnectionRemoved &&
       Boolean(values.connectionId) &&
-      !(isContentful
-        ? contentfulConnections.some(({ id }) => id === values.connectionId)
-        : repositories.some(({ connectionId }) => connectionId === values.connectionId)),
+      !(service
+        ? serviceConnections.length === 0
+          ? service !== "zendesk"
+          : serviceConnections.some(({ id }) => id === values.connectionId)
+        : isContentful
+          ? contentfulConnections.some(({ id }) => id === values.connectionId)
+          : repositories.some(({ connectionId }) => connectionId === values.connectionId)),
     /** Nothing is connected that a new sync could use. */
     hasNoService: !saved && SYNC_PROVIDERS.every((provider) => !isAvailable[provider]),
     unavailableProviders: SYNC_PROVIDERS.filter(
@@ -251,11 +302,19 @@ export function syncForm({
       update({
         ...start,
         contentTypeIds: [],
+        items: [],
+        includeDrafts: false,
+        publishTranslations: false,
+        includeSubpages: false,
         gitlabConnectionId: "",
         syncOnPush: false,
         importExistingTranslations: false,
         approveExistingTranslations: false,
-        projectFolder: hasOwnProjectFolder(values) ? values.projectFolder : start.projectFolder,
+        // A connected service has a folder of its own.
+        projectFolder:
+          !service && !isServiceSyncProvider(provider) && hasOwnProjectFolder(values)
+            ? values.projectFolder
+            : start.projectFolder,
       });
     },
     /** Another connection lists other projects, so the chosen one no longer applies. */
@@ -270,7 +329,7 @@ export function syncForm({
         projectFolder: hasOwnProjectFolder(values) ? values.projectFolder : "",
       });
     },
-    /** Chooses a repository, or a Contentful connection, whose content types are its own. */
+    /** Chooses a repository, or a connection, whose content is its own. */
     chooseRepository: ({
       connectionId,
       resourceKey,
@@ -282,10 +341,12 @@ export function syncForm({
         connectionId,
         resourceKey,
         contentTypeIds: connectionId === values.connectionId ? values.contentTypeIds : [],
+        items: connectionId === values.connectionId ? values.items : [],
         // Follow the repository while the folder is still the previous repository's default.
-        projectFolder: hasOwnProjectFolder(values)
-          ? values.projectFolder
-          : defaultContentSyncProjectFolder({ provider: values.provider, resourceKey }),
+        projectFolder:
+          service || hasOwnProjectFolder(values)
+            ? values.projectFolder
+            : defaultContentSyncProjectFolder({ provider: values.provider, resourceKey }),
       });
     },
   };

@@ -15,7 +15,14 @@ import { useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { ContentSyncPage } from "./content-sync-page";
-import { connections, contentfulSync, contentSync, unusualRuns } from "./content-sync.fixture";
+import {
+  connections,
+  contentfulSync,
+  contentSync,
+  notionContent,
+  notionSync,
+  unusualRuns,
+} from "./content-sync.fixture";
 
 const meta = {
   title: "Packages/Projects/Syncing content/Content Sync Page",
@@ -26,6 +33,7 @@ const meta = {
     isLoading: false,
     loadError: null,
     connections: { data: connections, isLoaded: true, isPrevious: false, isError: false },
+    content: { items: [], isLoading: false, isError: false },
     draft: null,
     canManage: true,
     backLink: <a href="#sync" />,
@@ -103,6 +111,62 @@ export const Contentful: Story = {
     await expect(canvas.getByText("On publish")).toBeInTheDocument();
     await expect(canvas.getByText("Translations sent to 18 entries as drafts")).toBeInTheDocument();
     await expect(canvas.getByText("Kept 2 translations written in Contentful")).toBeInTheDocument();
+  },
+};
+
+/** A connected service runs with someone's account, and its runs count files and languages. */
+export const Notion: Story = {
+  args: {
+    contentSync: notionSync,
+    content: notionContent,
+    connections: {
+      data: { ...connections, account: { name: "Ada Lovelace", isOwn: false } },
+      isLoaded: true,
+      isPrevious: false,
+      isError: false,
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("textbox")).not.toBeInTheDocument();
+    await expect(canvas.getByText(/account of Ada Lovelace/)).toBeInTheDocument();
+    await expect(canvas.getByRole("checkbox", { name: /inside/ })).toBeChecked();
+    await expect(canvas.getByText(/24 translations/)).toBeInTheDocument();
+  },
+};
+
+/** Notion can't be read now, so what was chosen before still shows. */
+export const NotionUnavailable: Story = {
+  args: {
+    contentSync: { ...notionSync, runs: [] },
+    content: { items: [], isLoading: false, isError: true },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: /Handbook, Help articles/ })).toBeEnabled();
+    await expect(canvas.getByText(/Couldn't load/)).toBeInTheDocument();
+  },
+};
+
+/** One sync can't hold more than this. */
+export const TooManyItems: Story = {
+  args: {
+    contentSync: {
+      lastSyncedAt: null,
+      runs: [],
+      sync: {
+        ...notionSync.sync,
+        syncConfig: {
+          ...notionSync.sync.syncConfig,
+          items: Array.from({ length: 51 }, (_, index) => ({
+            kind: "page" as const,
+            id: `page-${index}`,
+            title: `Page ${index + 1}`,
+          })),
+        },
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/One sync brings in 50 at most/)).toBeInTheDocument();
   },
 };
 

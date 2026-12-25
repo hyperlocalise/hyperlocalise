@@ -18,6 +18,7 @@ import type { ComponentProps } from "react";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
+import { workspaceUpdatePath } from "@/lib/notifications/workspace-update-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import {
   InboxUpdateRow,
@@ -34,7 +35,7 @@ function taskPath(organizationSlug: string, { notification, opens }: InboxUpdate
 
 /**
  * Where the button of an update leads. Members get one only for a string that waits for its fix, a
- * failed run, a guideline that lost its page and proposed terms.
+ * failed run, a guideline that lost its page, proposed terms, and news about a project or the workspace.
  */
 function actionPath(organizationSlug: string, audience: InboxAudience, update: InboxUpdate) {
   const { kind, notification } = update;
@@ -46,6 +47,8 @@ function actionPath(organizationSlug: string, audience: InboxAudience, update: I
   if (kind === "termsWaiting" && glossaryId) {
     return glossaryReviewPath(organizationSlug, glossaryId);
   }
+  const workspacePath = workspaceUpdatePath(organizationSlug, notification);
+  if (workspacePath) return workspacePath;
   return audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
     ? taskPath(organizationSlug, update)
     : null;

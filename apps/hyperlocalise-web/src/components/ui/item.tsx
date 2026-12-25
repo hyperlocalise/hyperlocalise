@@ -188,12 +188,26 @@ function ItemDescription({
   );
 }
 
+/**
+ * How the thing is doing, between its content and its actions. In a list, statuses line up in a
+ * column of their own. On a phone the status goes under the text.
+ */
+function ItemStatus(props: WithoutStyling<React.ComponentProps<"div">>) {
+  return (
+    <div
+      {...withoutLayoutOverrides(props)}
+      data-slot="item-status"
+      className="w-42 min-w-0 shrink-0 max-md:order-last max-md:w-full max-md:group-has-data-[slot=item-media]/item:ps-13.5"
+    />
+  );
+}
+
 function ItemActions(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="item-actions"
-      className="flex items-center gap-2"
+      className="flex items-center gap-2 md:[[data-slot=item-status]~&]:min-w-32 md:[[data-slot=item-status]~&]:justify-end"
     />
   );
 }
@@ -225,6 +239,7 @@ export {
   ItemActions,
   ItemGroup,
   ItemStack,
+  ItemStatus,
   ItemSeparator,
   ItemTitle,
   ItemDescription,

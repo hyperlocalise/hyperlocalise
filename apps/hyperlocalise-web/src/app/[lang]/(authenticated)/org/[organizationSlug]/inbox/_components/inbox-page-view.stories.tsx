@@ -24,6 +24,7 @@ import {
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
+  workspaceUpdateFixtures,
 } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 import {
   conversationsFixture,
@@ -378,6 +379,28 @@ export const RunFailedNotificationSelected: Story = {
       "href",
       `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
     );
+  },
+};
+
+/** Due dates of projects, AI credit, and what stopped working, for who runs the workspace. */
+export const WorkspaceUpdatesSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [...Object.values(workspaceUpdateFixtures), ...taskNotificationsFixture],
+    unreadNotificationCount: 9,
+    selection: { kind: "notification", id: workspaceUpdateFixtures.contentSyncFailed.id },
+    selectedConversation: undefined,
+    selectedNotification: workspaceUpdateFixtures.contentSyncFailed,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("region", { name: "Content sync failed" }));
+    await expect(panel.getByRole("link", { name: "Open sync" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_marketing/sync/sync_1",
+    );
+    await expect(canvas.getByText("The latest Bitbucket sync failed")).toBeVisible();
   },
 };
 

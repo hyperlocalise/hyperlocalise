@@ -183,7 +183,6 @@ export function DictionariesTable({
       columns={columns}
       getRowId={(dictionary) => dictionary.id}
       showGroupHeaders={false}
-      compact
       groups={[
         {
           id: "dictionaries",

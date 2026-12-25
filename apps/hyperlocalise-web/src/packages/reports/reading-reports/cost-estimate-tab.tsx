@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
+import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -69,7 +71,7 @@ function pricedByText(
   intl: Intl,
   row: Pick<CostEstimateRow, "pricing" | "pricedBy" | "rateCardName">,
 ) {
-  if (row.pricing === "fixed") return "—";
+  if (row.pricing === "fixed") return <NoValue />;
   if (!row.rateCardName) return intl.formatMessage(messages.noRateCard);
   return intl.formatMessage(messages.pricedByCell, {
     card: row.rateCardName,
@@ -257,7 +259,9 @@ function EstimateBody({
         />
         <Stat
           label={intl.formatMessage(messages.memorySavings)}
-          value={formatShare(intl, totals.memorySavings)}
+          value={
+            totals.memorySavings === null ? <NoValue /> : formatShare(intl, totals.memorySavings)
+          }
           hint={intl.formatMessage(messages.memorySavingsDetail)}
         />
       </StatGroup>
@@ -307,7 +311,7 @@ function EstimateBody({
           {
             key: "weighted",
             header: intl.formatMessage(messages.weightedColumn),
-            cell: (row) => (row.weighted === null ? "—" : formatCount(intl, row.weighted)),
+            cell: (row) => (row.weighted === null ? <NoValue /> : formatCount(intl, row.weighted)),
             numeric: true,
           },
           {
@@ -327,9 +331,11 @@ function EstimateBody({
             key: "cost",
             header: intl.formatMessage(messages.costColumn),
             cell: (row) =>
-              row.unestimated && row.costUsd === null
-                ? intl.formatMessage(messages.noEstimate)
-                : formatUsd(intl, row.costUsd),
+              row.unestimated && row.costUsd === null ? (
+                intl.formatMessage(messages.noEstimate)
+              ) : (
+                <UsdAmount value={row.costUsd} />
+              ),
             numeric: true,
           },
         ]}

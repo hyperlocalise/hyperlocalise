@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Sparkline, type SparklineTone } from "@/components/ui/sparkline";
 import { Stat, StatGroup } from "@/components/ui/stat";
 import type { ReactNode } from "react";
@@ -30,6 +31,7 @@ import { mqmDimensions } from "@/packages/qa/setting-checks/mqm";
 import type { ProjectQaReport } from "./qa-report";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { formatPercentDone } from "@/lib/primitives/percent-done";
 
 import { qaTrendReports } from "./graphing-results/qa-project-trend";
 import { qaOverviewMessages } from "./qa-overview.messages";
@@ -83,7 +85,7 @@ export function QaProjectOverview({
         completion == null
           ? null
           : intl.formatMessage(qaOverviewMessages.completionDetail, {
-              percent: Math.floor(completion * 1000) / 1000,
+              percent: formatPercentDone(intl, completion * 100),
             }),
       ]
         .filter(Boolean)
@@ -177,9 +179,11 @@ export function QaProjectOverview({
           <Stat
             label={intl.formatMessage(qaOverviewMessages.estimateMetric)}
             value={
-              estimation.averageScore == null
-                ? "—"
-                : intl.formatNumber(estimation.averageScore, { maximumFractionDigits: 1 })
+              estimation.averageScore == null ? (
+                <NoValue />
+              ) : (
+                intl.formatNumber(estimation.averageScore, { maximumFractionDigits: 1 })
+              )
             }
             detail={intl.formatMessage(qaOverviewMessages.estimateDetail, {
               count: estimation.belowThresholdCount,

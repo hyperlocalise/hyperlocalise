@@ -16,7 +16,6 @@ import {
   ArrowRightIcon,
   CheckIcon,
   FolderSimpleIcon,
-  LockSimpleIcon,
   PlusIcon,
   RobotIcon,
   TranslateIcon,
@@ -24,6 +23,7 @@ import {
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -56,7 +56,7 @@ function GlossaryPreview() {
             <FirstRunLine width={target} delay={kept ? undefined : delay} />
             <FirstRunMark delay={delay}>
               {kept ? (
-                <LockSimpleIcon className="size-3 text-muted-foreground" />
+                <PadlockIcon className="size-3 text-muted-foreground" />
               ) : (
                 <CheckIcon weight="bold" className="size-3 text-foreground" />
               )}

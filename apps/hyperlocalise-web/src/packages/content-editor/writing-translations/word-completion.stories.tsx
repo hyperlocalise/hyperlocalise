@@ -95,6 +95,7 @@ function Example({ sourceText, data }: { sourceText: string; data: keyof typeof 
   return (
     <Box padding="3u" maxWidth="document">
       <ContentEditorTargetEditor
+        locale="de-DE"
         sourceText={sourceText}
         value={value}
         completion={DATA[data]}

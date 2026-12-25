@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const issueGroupedListMessages = defineMessages({
-  emptyValue: {
-    defaultMessage: "—",
-    id: "MgM7OBu7rL",
-    description: "Placeholder when an issue list cell has no value",
-  },
   loadingAria: {
     defaultMessage: "Loading issues",
     id: "YGfWnIp6A9",

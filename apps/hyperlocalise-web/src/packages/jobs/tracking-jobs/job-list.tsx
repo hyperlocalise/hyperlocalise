@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -329,7 +330,7 @@ function JobListRow({
         textTone="subtle"
       >
         {Number.isNaN(updated.getTime()) ? (
-          "—"
+          <NoValue />
         ) : (
           <Tooltip>
             <TooltipTrigger render={<time dateTime={job.updatedAt} />}>

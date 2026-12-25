@@ -46,7 +46,10 @@ export async function listOperatorsByOrganization(
 export async function recipientIsOperator(
   { organizationId, recipientUserId }: { organizationId: string; recipientUserId: string },
   database: DatabaseClient,
+  { adminOnly = false }: { adminOnly?: boolean } = {},
 ): Promise<boolean> {
   const operators = await listOperatorsByOrganization(database, [organizationId]);
-  return (operators.get(organizationId) ?? []).some(({ userId }) => userId === recipientUserId);
+  return (operators.get(organizationId) ?? []).some(
+    ({ userId, role }) => userId === recipientUserId && (!adminOnly || role === "admin"),
+  );
 }

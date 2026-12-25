@@ -100,6 +100,7 @@ export function SlackIntegrationRow({
       }
       icon={logo}
       iconMuted={!viewModel.enabled}
+      state={viewModel.connected ? (viewModel.enabled ? "connected" : "off") : null}
       action={action}
       loadFailed={isError}
       failure={failure.notice}

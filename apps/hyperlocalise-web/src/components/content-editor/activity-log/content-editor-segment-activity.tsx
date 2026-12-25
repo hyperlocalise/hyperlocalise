@@ -11,6 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -529,7 +530,7 @@ function ActivityTranslationText({
           )}
         </Text>
         <Text preserveWhitespace breakBehavior="word" size="small">
-          {text || "—"}
+          {text || <NoValue />}
         </Text>
       </Box>
     </Box>

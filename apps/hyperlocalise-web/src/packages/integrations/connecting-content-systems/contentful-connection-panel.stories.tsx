@@ -30,6 +30,8 @@ const connection: ContentfulConnection = {
   spaceId: "acme",
   environmentId: "master",
   maskedTokenSuffix: "wxyz",
+  validationStatus: "connected",
+  validationMessage: null,
   webhook: {
     providerWebhookId: "webhook_1",
     url: "https://app.example.com/webhooks/contentful",
@@ -141,3 +143,20 @@ export const Disconnect: Story = {
 export const ReadOnly: Story = { args: { canManage: false } };
 
 export const Loading: Story = { args: { isLoading: true } };
+
+export const LastTestFailed: Story = {
+  args: {
+    connection: {
+      ...connection,
+      validationStatus: "error",
+      validationMessage: "Contentful didn't accept the token.",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Couldn't connect")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
+    await waitFor(() =>
+      expect(canvas.getByText("Contentful didn't accept the token.")).toBeVisible(),
+    );
+  },
+};

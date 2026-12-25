@@ -207,6 +207,12 @@ export const inboxListMessages = defineMessages({
     id: "LhzWJva/vO",
     description: "Inbox type filter: failed runs of workflows and automations",
   },
+  filterTypeWorkspace: {
+    defaultMessage: "Workspace",
+    id: "4kZZCAaH5v",
+    description:
+      "Inbox type filter: news for those who run the workspace, about its AI credit, webhooks and content syncs",
+  },
   filterTypeApprovals: {
     defaultMessage: "Approvals",
     id: "PkFIFuhJHr",

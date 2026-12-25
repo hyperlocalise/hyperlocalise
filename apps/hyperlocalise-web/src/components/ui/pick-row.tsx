@@ -66,7 +66,7 @@ export function PickRow({
         />
         {leading ? <span className="flex shrink-0">{leading}</span> : null}
         <span className="min-w-0 flex-1">
-          <span dir="auto" className="block text-start font-medium wrap-anywhere">
+          <span dir="auto" lang="" className="block text-start font-medium wrap-anywhere">
             {title}
           </span>
           {detail ? (

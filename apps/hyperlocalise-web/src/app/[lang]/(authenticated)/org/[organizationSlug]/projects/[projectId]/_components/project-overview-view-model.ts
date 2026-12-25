@@ -75,20 +75,6 @@ export function buildProjectOverviewJobItems(input: {
   return items;
 }
 
-export function formatProjectLocaleRoute(
-  sourceLocale: string | null,
-  targetLocales: readonly string[],
-) {
-  const source = sourceLocale?.trim() || "—";
-  if (targetLocales.length === 0) {
-    return source;
-  }
-
-  const preview = targetLocales.slice(0, 4).join(", ");
-  const suffix = targetLocales.length > 4 ? ` +${targetLocales.length - 4}` : "";
-  return `${source} → ${preview}${suffix}`;
-}
-
 export function projectOverviewMeshTone(jobCount: number): "action" | "calm" {
   return jobCount > 0 ? "action" : "calm";
 }

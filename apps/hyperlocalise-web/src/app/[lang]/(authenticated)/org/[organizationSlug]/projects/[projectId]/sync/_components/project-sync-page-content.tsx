@@ -105,6 +105,7 @@ export function ProjectSyncPageContent({
               href={buildAutomationsPath(organizationSlug, { projectId, section: "new" })}
             />
           ),
+          integrations: <OrgNavLink href={integrationsPath} />,
           files: <OrgNavLink href={buildProjectPath(organizationSlug, projectId, "files")} />,
         }}
         onAddRepositorySync={() => setIsCreateOpen(true)}

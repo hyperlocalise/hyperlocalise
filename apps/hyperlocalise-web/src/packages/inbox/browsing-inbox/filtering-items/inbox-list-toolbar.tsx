@@ -77,6 +77,8 @@ function inboxTypeFilterLabel(type: Exclude<InboxTypeFilter, "all">, intl: IntlS
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
     case "automations":
       return intl.formatMessage(inboxListMessages.filterTypeAutomations);
+    case "workspace":
+      return intl.formatMessage(inboxListMessages.filterTypeWorkspace);
     default:
       return assertNever(type);
   }

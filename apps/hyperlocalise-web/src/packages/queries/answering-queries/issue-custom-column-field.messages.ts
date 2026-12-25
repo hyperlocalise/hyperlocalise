@@ -20,6 +20,16 @@ export const issueCustomColumnFieldMessages = defineMessages({
     id: "3u+0/ub7YY",
     description: "Placeholder for an enrichment custom column cell",
   },
+  addValue: {
+    defaultMessage: "Add value",
+    id: "zIws0g0BqJ",
+    description: "Placeholder of an empty custom field that people can type in",
+  },
+  chooseOption: {
+    defaultMessage: "Choose option",
+    id: "s7lt9G35Et",
+    description: "Placeholder of an empty custom field that people pick one option for",
+  },
   addNotePlaceholder: {
     defaultMessage: "Add note",
     id: "eG+YSYp5YT",

@@ -31,7 +31,6 @@ const meta = {
     value: SOON,
     now: NOW,
     closed: false,
-    fallback: "—",
     showIcon: true,
     showTooltip: true,
   },

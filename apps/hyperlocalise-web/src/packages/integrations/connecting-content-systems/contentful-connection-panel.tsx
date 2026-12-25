@@ -41,6 +41,10 @@ export type ContentfulConnection = {
   spaceId: string;
   environmentId: string;
   maskedTokenSuffix: string;
+  /** `error` when Contentful refused the last test. */
+  validationStatus: string;
+  /** Why the last test failed. */
+  validationMessage: string | null;
   webhook: {
     providerWebhookId: string | null;
     url: string | null;
@@ -163,12 +167,24 @@ export function ContentfulConnectionPanel({
       done={done.markAt()}
       icon={service.logo}
       isConnected={connection !== null}
+      state={
+        connection?.validationStatus === "error"
+          ? "could-not-connect"
+          : connection
+            ? "connected"
+            : null
+      }
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
       isLoading={isLoading}
     >
       <Rows spacing="4u">
+        {connection?.validationStatus === "error" && connection.validationMessage ? (
+          <Text size="small" tone="critical">
+            {connection.validationMessage}
+          </Text>
+        ) : null}
         {connection ? (
           <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
             <Badge variant="outline">
