@@ -25,7 +25,7 @@ import {
   projectOverviewCaughtUpFixture,
   projectOverviewFixture,
 } from "../../projects/[projectId]/_components/project-overview.fixture";
-import type { ProjectListRow } from "../../projects/_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { providerLabel } from "../../_components/workspace-files-shared";
 
 import type {

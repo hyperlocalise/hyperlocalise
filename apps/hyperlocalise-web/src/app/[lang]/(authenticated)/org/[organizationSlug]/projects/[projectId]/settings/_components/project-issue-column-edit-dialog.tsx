@@ -16,7 +16,7 @@ import { FloppyDiskIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
@@ -27,7 +27,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { canDeleteIssueSheetColumn } from "@/lib/projects/issue-sheet/issue-sheet-column-guards";
 
-import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
+import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { projectIssueColumnEditDialogMessages as messages } from "./project-issue-column-edit-dialog.messages";
 import {
   type ChoiceDraft,

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/entities.proto.
  */
 export const file_harmonia_v1_entities: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYXJtb25pYS92MS9lbnRpdGllcy5wcm90bxILaGFybW9uaWEudjEiuAMKBlJlY29yZBIvCgt0cmFuc2xhdGlvbhgBIAEoCzIYLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uSAASHwoDa2V5GAIgASgLMhAuaGFybW9uaWEudjEuS2V5SAASJwoHY29tbWVudBgDIAEoCzIULmhhcm1vbmlhLnYxLkNvbW1lbnRIABIwCgxzZWdtZW50X2xvY2sYBCABKAsyGC5oYXJtb25pYS52MS5TZWdtZW50TG9ja0gAEiwKCmpvYl9zdGF0dXMYBSABKAsyFi5oYXJtb25pYS52MS5Kb2JTdGF0dXNIABIzCg5xYV9zY2FuX3N0YXR1cxgGIAEoCzIZLmhhcm1vbmlhLnYxLlFhU2NhblN0YXR1c0gAEj8KFHNvdXJjZV9pbXBvcnRfc3RhdHVzGAcgASgLMh8uaGFybW9uaWEudjEuU291cmNlSW1wb3J0U3RhdHVzSAASIwoFcXVlcnkYCCABKAsyEi5oYXJtb25pYS52MS5RdWVyeUgAEi4KC3F1ZXJ5X3JlcGx5GAkgASgLMhcuaGFybW9uaWEudjEuUXVlcnlSZXBseUgAQggKBmVudGl0eSLPAgoLVHJhbnNsYXRpb24SCgoCaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRIMCgR0ZXh0GAQgASgJEi4KBnN0YXR1cxgFIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uU3RhdHVzEi4KBm9yaWdpbhgGIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uT3JpZ2luEg8KB3ZlcnNpb24YByABKAMSGwoTcmV2aWV3ZWRfYnlfdXNlcl9pZBgIIAEoCRIvCgtyZXZpZXdlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFwoPc291cmNlX291dGRhdGVkGAsgASgIIocECgNLZXkSCgoCaWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIMCgRuYW1lGAUgASgJEhMKC3NvdXJjZV90ZXh0GAYgASgJEg8KB2NvbnRleHQYByABKAkSEgoKbWF4X2xlbmd0aBgIIAEoBRIMCgR0YWdzGAkgAygJEg4KBmhpZGRlbhgKIAEoCBIPCgd2ZXJzaW9uGAsgASgDEi4KCnVwZGF0ZWRfYXQYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCmRlc2lnbl91cmwYDSABKAkSEAoIcG9zaXRpb24YDiABKAUSDAoEdHlwZRgPIAEoCRIUCgxjb250ZW50X2tpbmQYECABKAkSNQoLaW5saW5lX3RhZ3MYESADKAsyIC5oYXJtb25pYS52MS5LZXkuSW5saW5lVGFnc0VudHJ5EhcKD3BsdXJhbF9jYXRlZ29yeRgSIAEoCRIaChJ1bnVzZWRfcGx1cmFsX2Zvcm0YEyABKAgSEAoIdW5saXN0ZWQYFCABKAgSHQoVc291cmNlX3Jldmlld19wZW5kaW5nGBUgASgIGjEKD0lubGluZVRhZ3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIt0DCgdDb21tZW50EgoKAmlkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkSJgoEdHlwZRgEIAEoDjIYLmhhcm1vbmlhLnYxLkNvbW1lbnRUeXBlEgwKBHRleHQYBSABKAkSFgoOYXV0aG9yX3VzZXJfaWQYBiABKAkSEQoJcGFyZW50X2lkGAcgASgJEhoKEm1lbnRpb25lZF91c2VyX2lkcxgIIAMoCRISCgppc3N1ZV90eXBlGAkgASgJEi8KC3Jlc29sdmVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIbChNyZXNvbHZlZF9ieV91c2VyX2lkGAsgASgJEg8KB3ZlcnNpb24YDCABKAMSLgoKY3JlYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLYXV0aG9yX25hbWUYDyABKAkSGAoQcmVzb2x2ZWRfYnlfbmFtZRgQIAEoCRIOCgZzdGF0dXMYESABKAkSFwoPbGlua2VkX3RvX3F1ZXJ5GBIgASgIIpUBCgtTZWdtZW50TG9jaxIKCgJpZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEhkKEWxvY2tlZF9ieV91c2VyX2lkGAQgASgJEg8KB3ZlcnNpb24YBSABKAMSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAihwEKCUpvYlN0YXR1cxIKCgJpZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSFwoPd29ya2Zsb3dfcnVuX2lkGAMgASgJEhUKDWxhc3RfZXZlbnRfaWQYBCABKAkSLgoKdXBkYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiWgoMUWFTY2FuU3RhdHVzEgoKAmlkGAEgASgJEg4KBnN0YXR1cxgCIAEoCRIuCgp1cGRhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJAChJTb3VyY2VJbXBvcnRTdGF0dXMSCgoCaWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCRINCgVzdGF0ZRgDIAEoCSKtBgoFUXVlcnkSCgoCaWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRISCgppZGVudGlmaWVyGAMgASgJEg4KBm51bWJlchgEIAEoBRINCgV0aXRsZRgFIAEoCRITCgtkZXNjcmlwdGlvbhgGIAEoCRISCgppc3N1ZV90eXBlGAcgASgJEg4KBnN0YXR1cxgIIAEoCRIVCg10YXJnZXRfbG9jYWxlGAkgASgJEhMKC3NvdXJjZV9wYXRoGAogASgJEhIKCnNlZ21lbnRfaWQYCyABKAkSGgoSdHJhbnNsYXRpb25fa2V5X2lkGAwgASgJEhkKEWxpbmtlZF9jb21tZW50X2lkGA0gASgJEhsKE2xpbmtlZF9hZ2VudF9ydW5faWQYDiABKAkSEQoJbGlua19raW5kGA8gASgJEhIKCmxpbmtfbGFiZWwYECABKAkSEAoIbGlua191cmwYESABKAkSFAoMZXh0ZXJuYWxfcmVmGBIgASgJEhQKDHRlbXBsYXRlX2tleRgTIAEoCRIYChByZXBvcnRlcl91c2VyX2lkGBQgASgJEhUKDXJlcG9ydGVyX25hbWUYFSABKAkSGAoQYXNzaWduZWVfdXNlcl9pZBgWIAEoCRIVCg1hc3NpZ25lZV9uYW1lGBcgASgJEhAKCGtleV9uYW1lGBggASgJEhMKC3NvdXJjZV90ZXh0GBkgASgJEhUKDXFhX2NoZWNrX3R5cGUYGiABKAkSLgoGdmFsdWVzGBsgAygLMh4uaGFybW9uaWEudjEuUXVlcnkuVmFsdWVzRW50cnkSLgoKY3JlYXRlZF9hdBgcIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgdIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLcmVzb2x2ZWRfYXQYHiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3ZlcnNpb24YHyABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKhAwoKUXVlcnlSZXBseRIKCgJpZBgBIAEoCRIQCghxdWVyeV9pZBgCIAEoCRIRCglwYXJlbnRfaWQYAyABKAkSDAoEcGF0aBgEIAEoCRINCgVkZXB0aBgFIAEoBRIMCgRib2R5GAYgASgJEhAKCGJ5X2FnZW50GAcgASgIEhYKDmF1dGhvcl91c2VyX2lkGAggASgJEhMKC2F1dGhvcl9uYW1lGAkgASgJEhkKEWF1dGhvcl9hdmF0YXJfdXJsGAogASgJEhoKEm1lbnRpb25lZF91c2VyX2lkcxgLIAMoCRIbChNtZW50aW9uZWRfcXVlcnlfaWRzGAwgAygJEi4KCmNyZWF0ZWRfYXQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKDGFnZW50X2Fuc3dlchgPIAEoCzIdLmhhcm1vbmlhLnYxLlF1ZXJ5QWdlbnRBbnN3ZXISDwoHdmVyc2lvbhgQIAEoAyJ4ChBRdWVyeUFnZW50QW5zd2VyEg4KBnN0YXR1cxgBIAEoCRISCgplcnJvcl9jb2RlGAIgASgJEhAKCHJlcGx5X2lkGAMgASgJEi4KCnVwZGF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKqgCCgpFbnRpdHlLaW5kEhsKF0VOVElUWV9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXRU5USVRZX0tJTkRfVFJBTlNMQVRJT04QARITCg9FTlRJVFlfS0lORF9LRVkQAhIXChNFTlRJVFlfS0lORF9DT01NRU5UEAMSHAoYRU5USVRZX0tJTkRfU0VHTUVOVF9MT0NLEAQSGgoWRU5USVRZX0tJTkRfSk9CX1NUQVRVUxAFEh4KGkVOVElUWV9LSU5EX1FBX1NDQU5fU1RBVFVTEAYSJAogRU5USVRZX0tJTkRfU09VUkNFX0lNUE9SVF9TVEFUVVMQBxIVChFFTlRJVFlfS0lORF9RVUVSWRAIEhsKF0VOVElUWV9LSU5EX1FVRVJZX1JFUExZEAkqvAEKEVRyYW5zbGF0aW9uU3RhdHVzEiIKHlRSQU5TTEFUSU9OX1NUQVRVU19VTlNQRUNJRklFRBAAEhwKGFRSQU5TTEFUSU9OX1NUQVRVU19EUkFGVBABEiMKH1RSQU5TTEFUSU9OX1NUQVRVU19ORUVEU19SRVZJRVcQAhIfChtUUkFOU0xBVElPTl9TVEFUVVNfQVBQUk9WRUQQAxIfChtUUkFOU0xBVElPTl9TVEFUVVNfUkVKRUNURUQQBCrgAQoRVHJhbnNsYXRpb25PcmlnaW4SIgoeVFJBTlNMQVRJT05fT1JJR0lOX1VOU1BFQ0lGSUVEEAASHgoaVFJBTlNMQVRJT05fT1JJR0lOX01BQ0hJTkUQARIqCiZUUkFOU0xBVElPTl9PUklHSU5fTUFDSElORV9QT1NUX0VESVRFRBACEhwKGFRSQU5TTEFUSU9OX09SSUdJTl9IVU1BThADEh4KGlRSQU5TTEFUSU9OX09SSUdJTl9VTktOT1dOEAQSHQoZVFJBTlNMQVRJT05fT1JJR0lOX01FTU9SWRAFKl0KC0NvbW1lbnRUeXBlEhwKGENPTU1FTlRfVFlQRV9VTlNQRUNJRklFRBAAEhgKFENPTU1FTlRfVFlQRV9DT01NRU5UEAESFgoSQ09NTUVOVF9UWVBFX0lTU1VFEAJCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChpoYXJtb25pYS92MS9lbnRpdGllcy5wcm90bxILaGFybW9uaWEudjEisAQKBlJlY29yZBIvCgt0cmFuc2xhdGlvbhgBIAEoCzIYLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uSAASHwoDa2V5GAIgASgLMhAuaGFybW9uaWEudjEuS2V5SAASJwoHY29tbWVudBgDIAEoCzIULmhhcm1vbmlhLnYxLkNvbW1lbnRIABIwCgxzZWdtZW50X2xvY2sYBCABKAsyGC5oYXJtb25pYS52MS5TZWdtZW50TG9ja0gAEiwKCmpvYl9zdGF0dXMYBSABKAsyFi5oYXJtb25pYS52MS5Kb2JTdGF0dXNIABIzCg5xYV9zY2FuX3N0YXR1cxgGIAEoCzIZLmhhcm1vbmlhLnYxLlFhU2NhblN0YXR1c0gAEj8KFHNvdXJjZV9pbXBvcnRfc3RhdHVzGAcgASgLMh8uaGFybW9uaWEudjEuU291cmNlSW1wb3J0U3RhdHVzSAASIwoFcXVlcnkYCCABKAsyEi5oYXJtb25pYS52MS5RdWVyeUgAEi4KC3F1ZXJ5X3JlcGx5GAkgASgLMhcuaGFybW9uaWEudjEuUXVlcnlSZXBseUgAEjgKEGdsb3NzYXJ5X2NvbmNlcHQYCiABKAsyHC5oYXJtb25pYS52MS5HbG9zc2FyeUNvbmNlcHRIABI8ChJsYW5ndWFnZV9yZXNvdXJjZXMYCyABKAsyHi5oYXJtb25pYS52MS5MYW5ndWFnZVJlc291cmNlc0gAQggKBmVudGl0eSLPAgoLVHJhbnNsYXRpb24SCgoCaWQYASABKAkSDgoGa2V5X2lkGAIgASgJEg4KBmxvY2FsZRgDIAEoCRIMCgR0ZXh0GAQgASgJEi4KBnN0YXR1cxgFIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uU3RhdHVzEi4KBm9yaWdpbhgGIAEoDjIeLmhhcm1vbmlhLnYxLlRyYW5zbGF0aW9uT3JpZ2luEg8KB3ZlcnNpb24YByABKAMSGwoTcmV2aWV3ZWRfYnlfdXNlcl9pZBgIIAEoCRIvCgtyZXZpZXdlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFwoPc291cmNlX291dGRhdGVkGAsgASgIIocECgNLZXkSCgoCaWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIMCgRuYW1lGAUgASgJEhMKC3NvdXJjZV90ZXh0GAYgASgJEg8KB2NvbnRleHQYByABKAkSEgoKbWF4X2xlbmd0aBgIIAEoBRIMCgR0YWdzGAkgAygJEg4KBmhpZGRlbhgKIAEoCBIPCgd2ZXJzaW9uGAsgASgDEi4KCnVwZGF0ZWRfYXQYDCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCmRlc2lnbl91cmwYDSABKAkSEAoIcG9zaXRpb24YDiABKAUSDAoEdHlwZRgPIAEoCRIUCgxjb250ZW50X2tpbmQYECABKAkSNQoLaW5saW5lX3RhZ3MYESADKAsyIC5oYXJtb25pYS52MS5LZXkuSW5saW5lVGFnc0VudHJ5EhcKD3BsdXJhbF9jYXRlZ29yeRgSIAEoCRIaChJ1bnVzZWRfcGx1cmFsX2Zvcm0YEyABKAgSEAoIdW5saXN0ZWQYFCABKAgSHQoVc291cmNlX3Jldmlld19wZW5kaW5nGBUgASgIGjEKD0lubGluZVRhZ3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIt0DCgdDb21tZW50EgoKAmlkGAEgASgJEg4KBmtleV9pZBgCIAEoCRIOCgZsb2NhbGUYAyABKAkSJgoEdHlwZRgEIAEoDjIYLmhhcm1vbmlhLnYxLkNvbW1lbnRUeXBlEgwKBHRleHQYBSABKAkSFgoOYXV0aG9yX3VzZXJfaWQYBiABKAkSEQoJcGFyZW50X2lkGAcgASgJEhoKEm1lbnRpb25lZF91c2VyX2lkcxgIIAMoCRISCgppc3N1ZV90eXBlGAkgASgJEi8KC3Jlc29sdmVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIbChNyZXNvbHZlZF9ieV91c2VyX2lkGAsgASgJEg8KB3ZlcnNpb24YDCABKAMSLgoKY3JlYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLYXV0aG9yX25hbWUYDyABKAkSGAoQcmVzb2x2ZWRfYnlfbmFtZRgQIAEoCRIOCgZzdGF0dXMYESABKAkSFwoPbGlua2VkX3RvX3F1ZXJ5GBIgASgIIpUBCgtTZWdtZW50TG9jaxIKCgJpZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEhkKEWxvY2tlZF9ieV91c2VyX2lkGAQgASgJEg8KB3ZlcnNpb24YBSABKAMSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAihwEKCUpvYlN0YXR1cxIKCgJpZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSFwoPd29ya2Zsb3dfcnVuX2lkGAMgASgJEhUKDWxhc3RfZXZlbnRfaWQYBCABKAkSLgoKdXBkYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiWgoMUWFTY2FuU3RhdHVzEgoKAmlkGAEgASgJEg4KBnN0YXR1cxgCIAEoCRIuCgp1cGRhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJAChJTb3VyY2VJbXBvcnRTdGF0dXMSCgoCaWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCRINCgVzdGF0ZRgDIAEoCSKtBgoFUXVlcnkSCgoCaWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRISCgppZGVudGlmaWVyGAMgASgJEg4KBm51bWJlchgEIAEoBRINCgV0aXRsZRgFIAEoCRITCgtkZXNjcmlwdGlvbhgGIAEoCRISCgppc3N1ZV90eXBlGAcgASgJEg4KBnN0YXR1cxgIIAEoCRIVCg10YXJnZXRfbG9jYWxlGAkgASgJEhMKC3NvdXJjZV9wYXRoGAogASgJEhIKCnNlZ21lbnRfaWQYCyABKAkSGgoSdHJhbnNsYXRpb25fa2V5X2lkGAwgASgJEhkKEWxpbmtlZF9jb21tZW50X2lkGA0gASgJEhsKE2xpbmtlZF9hZ2VudF9ydW5faWQYDiABKAkSEQoJbGlua19raW5kGA8gASgJEhIKCmxpbmtfbGFiZWwYECABKAkSEAoIbGlua191cmwYESABKAkSFAoMZXh0ZXJuYWxfcmVmGBIgASgJEhQKDHRlbXBsYXRlX2tleRgTIAEoCRIYChByZXBvcnRlcl91c2VyX2lkGBQgASgJEhUKDXJlcG9ydGVyX25hbWUYFSABKAkSGAoQYXNzaWduZWVfdXNlcl9pZBgWIAEoCRIVCg1hc3NpZ25lZV9uYW1lGBcgASgJEhAKCGtleV9uYW1lGBggASgJEhMKC3NvdXJjZV90ZXh0GBkgASgJEhUKDXFhX2NoZWNrX3R5cGUYGiABKAkSLgoGdmFsdWVzGBsgAygLMh4uaGFybW9uaWEudjEuUXVlcnkuVmFsdWVzRW50cnkSLgoKY3JlYXRlZF9hdBgcIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgdIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLcmVzb2x2ZWRfYXQYHiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB3ZlcnNpb24YHyABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKhAwoKUXVlcnlSZXBseRIKCgJpZBgBIAEoCRIQCghxdWVyeV9pZBgCIAEoCRIRCglwYXJlbnRfaWQYAyABKAkSDAoEcGF0aBgEIAEoCRINCgVkZXB0aBgFIAEoBRIMCgRib2R5GAYgASgJEhAKCGJ5X2FnZW50GAcgASgIEhYKDmF1dGhvcl91c2VyX2lkGAggASgJEhMKC2F1dGhvcl9uYW1lGAkgASgJEhkKEWF1dGhvcl9hdmF0YXJfdXJsGAogASgJEhoKEm1lbnRpb25lZF91c2VyX2lkcxgLIAMoCRIbChNtZW50aW9uZWRfcXVlcnlfaWRzGAwgAygJEi4KCmNyZWF0ZWRfYXQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKDGFnZW50X2Fuc3dlchgPIAEoCzIdLmhhcm1vbmlhLnYxLlF1ZXJ5QWdlbnRBbnN3ZXISDwoHdmVyc2lvbhgQIAEoAyJ4ChBRdWVyeUFnZW50QW5zd2VyEg4KBnN0YXR1cxgBIAEoCRISCgplcnJvcl9jb2RlGAIgASgJEhAKCHJlcGx5X2lkGAMgASgJEi4KCnVwZGF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIqgBCg9HbG9zc2FyeUNvbmNlcHQSCgoCaWQYASABKAkSEwoLZ2xvc3NhcnlfaWQYAiABKAkSEAoIcHJpb3JpdHkYAyABKAUSMAoHc291cmNlcxgEIAMoCzIfLmhhcm1vbmlhLnYxLkdsb3NzYXJ5U291cmNlVGVybRIwCgd0YXJnZXRzGAUgAygLMh8uaGFybW9uaWEudjEuR2xvc3NhcnlUYXJnZXRUZXJtImIKEkdsb3NzYXJ5U291cmNlVGVybRIKCgJpZBgBIAEoCRIMCgR0ZXJtGAIgASgJEhYKDmNhc2Vfc2Vuc2l0aXZlGAMgASgIEhoKEmluY2x1ZGVfd29yZF9mb3JtcxgEIAEoCCI1ChJHbG9zc2FyeVRhcmdldFRlcm0SDAoEdGVybRgBIAEoCRIRCglmb3JiaWRkZW4YAiABKAgiiAEKEUxhbmd1YWdlUmVzb3VyY2VzEgoKAmlkGAEgASgJEhUKDXNvdXJjZV9sb2NhbGUYAiABKAkSFgoOYWNjZXB0ZWRfd29yZHMYAyADKAkSHAoUY2FzZV9zZW5zaXRpdmVfd29yZHMYBCADKAkSGgoSZ2xvc3NhcnlfdG9vX2xhcmdlGAUgASgIKu4CCgpFbnRpdHlLaW5kEhsKF0VOVElUWV9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXRU5USVRZX0tJTkRfVFJBTlNMQVRJT04QARITCg9FTlRJVFlfS0lORF9LRVkQAhIXChNFTlRJVFlfS0lORF9DT01NRU5UEAMSHAoYRU5USVRZX0tJTkRfU0VHTUVOVF9MT0NLEAQSGgoWRU5USVRZX0tJTkRfSk9CX1NUQVRVUxAFEh4KGkVOVElUWV9LSU5EX1FBX1NDQU5fU1RBVFVTEAYSJAogRU5USVRZX0tJTkRfU09VUkNFX0lNUE9SVF9TVEFUVVMQBxIVChFFTlRJVFlfS0lORF9RVUVSWRAIEhsKF0VOVElUWV9LSU5EX1FVRVJZX1JFUExZEAkSIAocRU5USVRZX0tJTkRfR0xPU1NBUllfQ09OQ0VQVBAKEiIKHkVOVElUWV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxALKrwBChFUcmFuc2xhdGlvblN0YXR1cxIiCh5UUkFOU0xBVElPTl9TVEFUVVNfVU5TUEVDSUZJRUQQABIcChhUUkFOU0xBVElPTl9TVEFUVVNfRFJBRlQQARIjCh9UUkFOU0xBVElPTl9TVEFUVVNfTkVFRFNfUkVWSUVXEAISHwobVFJBTlNMQVRJT05fU1RBVFVTX0FQUFJPVkVEEAMSHwobVFJBTlNMQVRJT05fU1RBVFVTX1JFSkVDVEVEEAQq4AEKEVRyYW5zbGF0aW9uT3JpZ2luEiIKHlRSQU5TTEFUSU9OX09SSUdJTl9VTlNQRUNJRklFRBAAEh4KGlRSQU5TTEFUSU9OX09SSUdJTl9NQUNISU5FEAESKgomVFJBTlNMQVRJT05fT1JJR0lOX01BQ0hJTkVfUE9TVF9FRElURUQQAhIcChhUUkFOU0xBVElPTl9PUklHSU5fSFVNQU4QAxIeChpUUkFOU0xBVElPTl9PUklHSU5fVU5LTk9XThAEEh0KGVRSQU5TTEFUSU9OX09SSUdJTl9NRU1PUlkQBSpdCgtDb21tZW50VHlwZRIcChhDT01NRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIYChRDT01NRU5UX1RZUEVfQ09NTUVOVBABEhYKEkNPTU1FTlRfVFlQRV9JU1NVRRACQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * Record is one synced row.
@@ -77,6 +77,18 @@ export type Record = Message<"harmonia.v1.Record"> & {
      */
     value: QueryReply;
     case: "queryReply";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.GlossaryConcept glossary_concept = 10;
+     */
+    value: GlossaryConcept;
+    case: "glossaryConcept";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.LanguageResources language_resources = 11;
+     */
+    value: LanguageResources;
+    case: "languageResources";
   } | { case: undefined; value?: undefined };
 };
 
@@ -919,6 +931,159 @@ export const QueryAgentAnswerSchema: GenMessage<QueryAgentAnswer> = /*@__PURE__*
   messageDesc(file_harmonia_v1_entities, 10);
 
 /**
+ * GlossaryConcept is one concept of a glossary that the project uses.
+ *
+ * @generated from message harmonia.v1.GlossaryConcept
+ */
+export type GlossaryConcept = Message<"harmonia.v1.GlossaryConcept"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string glossary_id = 2;
+   */
+  glossaryId: string;
+
+  /**
+   * The glossary's place among the project's glossaries. The lowest comes first.
+   *
+   * @generated from field: int32 priority = 3;
+   */
+  priority: number;
+
+  /**
+   * The terms in the project's source language. Never empty.
+   *
+   * @generated from field: repeated harmonia.v1.GlossarySourceTerm sources = 4;
+   */
+  sources: GlossarySourceTerm[];
+
+  /**
+   * The terms in the scope's locale. Empty when the concept is not translated.
+   *
+   * @generated from field: repeated harmonia.v1.GlossaryTargetTerm targets = 5;
+   */
+  targets: GlossaryTargetTerm[];
+};
+
+/**
+ * Describes the message harmonia.v1.GlossaryConcept.
+ * Use `create(GlossaryConceptSchema)` to create a new message.
+ */
+export const GlossaryConceptSchema: GenMessage<GlossaryConcept> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 11);
+
+/**
+ * @generated from message harmonia.v1.GlossarySourceTerm
+ */
+export type GlossarySourceTerm = Message<"harmonia.v1.GlossarySourceTerm"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string term = 2;
+   */
+  term: string;
+
+  /**
+   * @generated from field: bool case_sensitive = 3;
+   */
+  caseSensitive: boolean;
+
+  /**
+   * Without it only the term as written matches a text.
+   *
+   * @generated from field: bool include_word_forms = 4;
+   */
+  includeWordForms: boolean;
+};
+
+/**
+ * Describes the message harmonia.v1.GlossarySourceTerm.
+ * Use `create(GlossarySourceTermSchema)` to create a new message.
+ */
+export const GlossarySourceTermSchema: GenMessage<GlossarySourceTerm> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 12);
+
+/**
+ * @generated from message harmonia.v1.GlossaryTargetTerm
+ */
+export type GlossaryTargetTerm = Message<"harmonia.v1.GlossaryTargetTerm"> & {
+  /**
+   * @generated from field: string term = 1;
+   */
+  term: string;
+
+  /**
+   * @generated from field: bool forbidden = 2;
+   */
+  forbidden: boolean;
+};
+
+/**
+ * Describes the message harmonia.v1.GlossaryTargetTerm.
+ * Use `create(GlossaryTargetTermSchema)` to create a new message.
+ */
+export const GlossaryTargetTermSchema: GenMessage<GlossaryTargetTerm> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 13);
+
+/**
+ * LanguageResources is the one row that a scope always has.
+ *
+ * @generated from message harmonia.v1.LanguageResources
+ */
+export type LanguageResources = Message<"harmonia.v1.LanguageResources"> & {
+  /**
+   * The scope's locale.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * The language of GlossaryConcept.sources.
+   *
+   * @generated from field: string source_locale = 2;
+   */
+  sourceLocale: string;
+
+  /**
+   * The words that the project's dictionaries accept.
+   *
+   * @generated from field: repeated string accepted_words = 3;
+   */
+  acceptedWords: string[];
+
+  /**
+   * The entries of accepted_words that are accepted only as written.
+   *
+   * @generated from field: repeated string case_sensitive_words = 4;
+   */
+  caseSensitiveWords: string[];
+
+  /**
+   * The project's glossaries hold too many concepts to sync. Look terms up over
+   * REST, and ignore any concepts received. This row is then sent again when a
+   * term changes. When it turns false, subscribe again without a cursor: the
+   * concepts are not sent otherwise.
+   *
+   * @generated from field: bool glossary_too_large = 5;
+   */
+  glossaryTooLarge: boolean;
+};
+
+/**
+ * Describes the message harmonia.v1.LanguageResources.
+ * Use `create(LanguageResourcesSchema)` to create a new message.
+ */
+export const LanguageResourcesSchema: GenMessage<LanguageResources> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_entities, 14);
+
+/**
  * @generated from enum harmonia.v1.EntityKind
  */
 export enum EntityKind {
@@ -971,6 +1136,16 @@ export enum EntityKind {
    * @generated from enum value: ENTITY_KIND_QUERY_REPLY = 9;
    */
   QUERY_REPLY = 9,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_GLOSSARY_CONCEPT = 10;
+   */
+  GLOSSARY_CONCEPT = 10,
+
+  /**
+   * @generated from enum value: ENTITY_KIND_LANGUAGE_RESOURCES = 11;
+   */
+  LANGUAGE_RESOURCES = 11,
 }
 
 /**

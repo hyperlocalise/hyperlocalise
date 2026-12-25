@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 

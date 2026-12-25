@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
@@ -56,7 +57,7 @@ import {
   seedGlossary,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 240_000;
@@ -144,7 +145,10 @@ async function reloadConcept(page: Page) {
 }
 
 function saveChangesButton(page: Page) {
-  return page.getByRole("button", { name: uiText(messages.saveChanges), exact: true });
+  return page.getByRole("button", {
+    name: uiText(glossaryConceptEditorMessages.saveChanges),
+    exact: true,
+  });
 }
 
 /** The part of speech picker of the first term in a locale's box. */
@@ -157,7 +161,9 @@ function partOfSpeechPicker(page: Page, locale: string) {
 
 /** The note of the first term in a locale's box. Open the term's details first. */
 function termNote(page: Page, locale: string) {
-  return localeGroup(page, locale).getByPlaceholder(uiText(messages.termNotePlaceholder));
+  return localeGroup(page, locale).getByPlaceholder(
+    uiText(glossaryConceptEditorMessages.termNotePlaceholder),
+  );
 }
 
 /**
@@ -165,12 +171,12 @@ function termNote(page: Page, locale: string) {
  * not listed must have no box.
  */
 async function expectConceptPage(page: Page, expected: StoredConcept) {
-  expect(await conceptField(page, uiText(messages.subjectLabel)).inputValue()).toBe(
-    expected.subject,
-  );
-  expect(await conceptField(page, uiText(messages.definitionLabel)).inputValue()).toBe(
-    expected.definition,
-  );
+  expect(
+    await conceptField(page, uiText(glossaryConceptEditorMessages.subjectLabel)).inputValue(),
+  ).toBe(expected.subject);
+  expect(
+    await conceptField(page, uiText(glossaryConceptEditorMessages.definitionLabel)).inputValue(),
+  ).toBe(expected.definition);
   expect(await translatableCheckbox(page).getAttribute("aria-checked")).toBe(
     String(expected.translatable),
   );
@@ -225,8 +231,12 @@ describe("glossary concepts and terms", () => {
         "page-glossary-concept",
       );
       await termText(page, SOURCE).fill("cart");
-      await conceptField(page, uiText(messages.subjectLabel)).fill(CART_SUBJECT);
-      await conceptField(page, uiText(messages.definitionLabel)).fill(CART_DEFINITION);
+      await conceptField(page, uiText(glossaryConceptEditorMessages.subjectLabel)).fill(
+        CART_SUBJECT,
+      );
+      await conceptField(page, uiText(glossaryConceptEditorMessages.definitionLabel)).fill(
+        CART_DEFINITION,
+      );
       const translatable = translatableCheckbox(page);
       expect(await translatable.getAttribute("aria-checked")).toBe("true");
       await translatable.click();
@@ -237,7 +247,9 @@ describe("glossary concepts and terms", () => {
       await addTermInLocale(page, GERMAN);
       await termText(page, GERMAN).fill("Warenkorb");
 
-      await page.getByRole("button", { name: uiText(messages.saveTerm), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(glossaryConceptEditorMessages.saveTerm), exact: true })
+        .click();
       await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
         timeout: UI_TIMEOUT_MS,
       });
@@ -257,7 +269,7 @@ describe("glossary concepts and terms", () => {
       const table = page.getByTestId("page-glossary");
       for (const locale of [FRENCH, GERMAN]) {
         await table
-          .getByRole("columnheader", { name: locale, exact: true })
+          .getByRole("columnheader", { name: languageNameText(locale), exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
       const row = table.getByRole("row").filter({ hasText: "panier" });
@@ -330,11 +342,14 @@ describe("glossary concepts and terms", () => {
 
       await expandTerm(localeGroup(page, FRENCH));
       await localeGroup(page, FRENCH)
-        .getByRole("button", { name: uiText(messages.deleteTerm), exact: true })
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.deleteTerm),
+          exact: true,
+        })
         .click();
       // The row stays until Save, with Undo.
       await localeGroup(page, FRENCH)
-        .getByText(uiText(messages.termRemovedOnSave), { exact: true })
+        .getByText(uiText(glossaryConceptEditorMessages.termRemovedOnSave), { exact: true })
         .waitFor({ state: "visible" });
 
       const response = await saveConcept(page, glossary, conceptId);
@@ -353,12 +368,22 @@ describe("glossary concepts and terms", () => {
       await expectConceptPage(page, withoutFrench);
 
       // The concept's delete button asks first.
-      await page.getByRole("button", { name: uiText(messages.deleteConcept), exact: true }).click();
       await page
-        .getByRole("alertdialog", { name: uiPattern(messages.confirmDeleteConceptTitle) })
-        .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.deleteConcept),
+          exact: true,
+        })
         .click();
-      await waitForText(page, uiText(messages.conceptDeleted));
+      await page
+        .getByRole("alertdialog", {
+          name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
+        })
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.deleteConcept),
+          exact: true,
+        })
+        .click();
+      await waitForText(page, uiText(glossaryConceptEditorMessages.conceptDeleted));
       await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.glossaryId}`), {
         timeout: UI_TIMEOUT_MS,
       });
@@ -399,8 +424,13 @@ describe("glossary concepts and terms", () => {
           conceptPath(glossary.slug, glossary.glossaryId, "new"),
           "page-glossary-concept",
         );
-        const save = page.getByRole("button", { name: uiText(messages.saveTerm), exact: true });
-        await conceptField(page, uiText(messages.subjectLabel)).fill(CART_SUBJECT);
+        const save = page.getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.saveTerm),
+          exact: true,
+        });
+        await conceptField(page, uiText(glossaryConceptEditorMessages.subjectLabel)).fill(
+          CART_SUBJECT,
+        );
         await addTermInLocale(page, FRENCH);
         await termText(page, FRENCH).fill("liste de souhaits");
 
@@ -464,11 +494,14 @@ describe("glossary concepts and terms", () => {
         // Take the French term's removal back.
         await expandTerm(localeGroup(page, FRENCH));
         await localeGroup(page, FRENCH)
-          .getByRole("button", { name: uiText(messages.deleteTerm), exact: true })
+          .getByRole("button", {
+            name: uiText(glossaryConceptEditorMessages.deleteTerm),
+            exact: true,
+          })
           .click();
         await localeGroup(page, FRENCH)
           .getByRole("button", {
-            name: uiText(messages.undoRemoveTerm, { term: "panier" }),
+            name: uiText(glossaryConceptEditorMessages.undoRemoveTerm, { term: "panier" }),
             exact: true,
           })
           .click();
@@ -481,10 +514,13 @@ describe("glossary concepts and terms", () => {
 
         // Cancel the concept's deletion.
         await page
-          .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
+          .getByRole("button", {
+            name: uiText(glossaryConceptEditorMessages.deleteConcept),
+            exact: true,
+          })
           .click();
         const confirmConcept = page.getByRole("alertdialog", {
-          name: uiPattern(messages.confirmDeleteConceptTitle),
+          name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
         });
         await confirmConcept
           .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
@@ -526,7 +562,9 @@ describe("glossary concepts and terms", () => {
         ],
       };
 
-      await conceptField(page, uiText(messages.subjectLabel)).fill(edited.subject);
+      await conceptField(page, uiText(glossaryConceptEditorMessages.subjectLabel)).fill(
+        edited.subject,
+      );
       await termText(page, FRENCH).fill("panier d'achat");
       await termText(page, GERMAN).fill("Einkaufswagen");
 

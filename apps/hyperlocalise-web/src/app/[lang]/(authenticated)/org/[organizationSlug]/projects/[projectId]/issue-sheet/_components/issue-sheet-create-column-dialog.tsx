@@ -15,7 +15,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";

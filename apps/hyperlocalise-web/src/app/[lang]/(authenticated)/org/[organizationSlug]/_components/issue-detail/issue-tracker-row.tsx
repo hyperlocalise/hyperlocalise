@@ -27,7 +27,7 @@ import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import type { QueryIssue, TrackerIssue } from "@/lib/go-svc/go-svc-dev-tools-api";
 
-import { IssuePanelLink } from "./issue-panel-link";
+import { IssuePanelLink } from "@/packages/queries/answering-queries/issue-panel-link";
 
 export type IssueTrackerRowProps = {
   organizationSlug: string;

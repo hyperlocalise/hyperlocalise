@@ -24,8 +24,8 @@ const pending = {
 const verified = { ...pending, status: "verified" } as LinkedDomain;
 
 const markets = [
-  { id: "france-fr", label: "French (France)" },
-  { id: "germany-de", label: "German (Germany)" },
+  { id: "france-fr", label: "French (France)", locale: "fr-FR" },
+  { id: "germany-de", label: "German (Germany)", locale: "de-DE" },
 ];
 const france = {
   marketId: "france-fr",
@@ -132,8 +132,7 @@ describe("AddDomainController", () => {
   ] as const)("links the domain with project mode %s", async (mode, project) => {
     const { api, events, store, controller } = setup();
     store.start({ linkedDomain: pending, selectedMarketIds: ["france-fr"] });
-    store.setProjectMode(mode);
-    store.setProjectId("project_acme");
+    store.setProject(mode, mode === "existing" ? "project_acme" : undefined);
     await controller.link();
 
     expect(api.verifyLinkedDomain).toHaveBeenCalledWith("ld_acme", {
@@ -144,17 +143,23 @@ describe("AddDomainController", () => {
     expect(events.onComplete).toHaveBeenCalledWith(verified);
   });
 
-  it("asks for what is missing before it links", async () => {
+  it("asks for a market before it links", async () => {
     const { api, store, controller } = setup();
     store.start({ linkedDomain: pending });
     await controller.link();
     expect(store.error).toEqual({ code: "marketSelectionRequired" });
-
-    store.toggleMarket("france-fr", true);
-    store.setProjectMode("existing");
-    await controller.link();
-    expect(store.error).toEqual({ code: "selectProjectError" });
     expect(api.verifyLinkedDomain).not.toHaveBeenCalled();
+  });
+
+  it("says why the domain can't be added", async () => {
+    const { events, store, controller } = setup({
+      verifyLinkedDomain: () => Promise.reject(new Error("No TXT record")),
+    });
+    store.start({ linkedDomain: pending, selectedMarketIds: ["france-fr"] });
+    await controller.link();
+
+    expect(store.error).toEqual({ code: "addError", reason: "No TXT record" });
+    expect(events.onComplete).not.toHaveBeenCalled();
   });
 
   it("stays open when saving locales fails", async () => {

@@ -28,7 +28,10 @@ import {
 } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
 import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import { IssueDetailPanel } from "./issue-detail-panel";
-import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
+import type {
+  IssueComment,
+  IssueCommentAgentReply,
+} from "@/packages/queries/answering-queries/issue-feed";
 
 const issue = issueSheetIssuesFixture[0];
 

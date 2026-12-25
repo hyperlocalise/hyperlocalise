@@ -117,6 +117,7 @@ export function useContentEditorWorkspaceRuntime({
   const runQaChecks = serviceOverrides?.runQaChecks;
   const lookupSegmentContext = serviceOverrides?.lookupSegmentContext;
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
+  const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
@@ -403,6 +404,7 @@ export function useContentEditorWorkspaceRuntime({
       services: {
         generateAiRecommendation,
         lookupSegmentConcordance,
+        lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
       },
@@ -419,6 +421,7 @@ export function useContentEditorWorkspaceRuntime({
     generateAiRecommendation,
     intelligenceController,
     lookupSegmentConcordance,
+    lookupSyncedGlossaryTerms,
     navigationController,
     onAskQuestion,
     onReviewInSequence,

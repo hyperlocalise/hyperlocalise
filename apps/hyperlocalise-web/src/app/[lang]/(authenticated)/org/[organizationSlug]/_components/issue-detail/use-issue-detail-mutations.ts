@@ -22,8 +22,11 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
 
-import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
-import { type IssueDetailIssue, isIssueDetailIssue } from "./issue-detail-utils";
+import { issueDetailPanelMessages as messages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import {
+  type IssueDetailIssue,
+  isIssueDetailIssue,
+} from "@/packages/queries/answering-queries/issue-detail";
 import {
   patchIssueSheetListCacheForAssignee,
   patchOrganizationIssueListCaches,

@@ -25,6 +25,7 @@ import {
 } from "./content-editor-native-target-context";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useSyncedLanguage } from "@/lib/harmonia/use-synced-language";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
@@ -452,12 +453,18 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
+  const syncedLanguage = useSyncedLanguage({
+    projectId,
+    locale: targetLocale.trim(),
+    enabled: !isExternalProject && !taskScoped,
+  });
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,
     locale: targetLocale,
     canWriteDictionaries,
     enabled: !taskScoped,
+    synced: syncedLanguage,
   });
   const showLocaleSelector = !targetLocaleProp && (targetLocales?.length ?? 0) > 0;
   const [failures] = useState(() => new ContentEditorFailures());
@@ -2176,7 +2183,7 @@ export function ProjectFileContentEditorWorkspace({
       });
 
       if (response.status !== 200) {
-        throw new Error(await readApiError(response, concordanceFallback));
+        throw await readApiResponseError(response, concordanceFallback);
       }
 
       const body = await response.json();
@@ -3010,6 +3017,7 @@ export function ProjectFileContentEditorWorkspace({
                                               ? runGuidelineExplain
                                               : undefined,
                                           lookupSegmentConcordance,
+                                          lookupSyncedGlossaryTerms: syncedLanguage?.lookupTerms,
                                           lookupSegmentContext: taskScoped
                                             ? undefined
                                             : lookupSegmentContext,

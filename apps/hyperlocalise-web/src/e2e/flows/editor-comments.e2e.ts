@@ -15,8 +15,8 @@ import type { Dialog, Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";

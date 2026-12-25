@@ -23,7 +23,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { createTranslationJobDialogMessages as translateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages as downloadMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
-import { importTranslationsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
+import { importTranslationsDialogMessages as importMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";

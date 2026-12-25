@@ -59,3 +59,19 @@ export const Default: Story = {
 };
 
 export const NoProjects: Story = { args: { projects: [], assignable: [] } };
+
+/** The reason shows in the dialog, and the changes stay. */
+export const NotSaved: Story = {
+  args: {
+    onSave: fn(async () => {
+      throw new Error("Help center is archived.");
+    }),
+  },
+  play: async ({ userEvent }) => {
+    const dialog = within(await screen.findByRole("dialog", { name: "Manage projects" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add Help center" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save projects" }));
+    await expect(await dialog.findByText("Help center is archived.")).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Save projects" })).toBeEnabled();
+  },
+};

@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,6 +46,73 @@ func TestMemorySuggestionsAreWrittenTogether(t *testing.T) {
 	require.Equal(t, "Close=1,Open=2", usage())
 	counter.Add(t.Context(), memory.scope.Pool, "cy, menu.close", []string{other})
 	require.Eventually(t, func() bool { return usage() == "Close=2,Open=3" }, 5*time.Second, 10*time.Millisecond)
+}
+
+func postMemorySuggestions(api *editorCatAPI, body, token string) *httptest.ResponseRecorder {
+	mux := http.NewServeMux()
+	api.registerInternalMemoryUsage(mux)
+	req := httptest.NewRequest(http.MethodPost, "/internal/memory/suggestions", strings.NewReader(body))
+	if token != "" {
+		req.Header.Set(serverCallTokenHeader, token)
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestInternalMemorySuggestionsRefusesBadRequests(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
+	const viewer = `"userId":"u","projectId":"p","targetLocale":"fr-FR","sourceText":"Open"`
+	for name, tt := range map[string]struct {
+		body, token string
+		status      int
+	}{
+		"no token":     {`{` + viewer + `,"entryIds":[]}`, "", http.StatusUnauthorized},
+		"not JSON":     {`{`, serverCallToken(), http.StatusBadRequest},
+		"no viewer":    {`{"entryIds":[]}`, serverCallToken(), http.StatusBadRequest},
+		"not an entry": {`{` + viewer + `,"entryIds":["crowdin:1"]}`, serverCallToken(), http.StatusBadRequest},
+		"too many entries": {
+			`{` + viewer + `,"entryIds":["x"` + strings.Repeat(`,"x"`, maxMemorySuggestionEntries) + `]}`,
+			serverCallToken(), http.StatusBadRequest,
+		},
+		"no database": {`{` + viewer + `,"entryIds":["00000000-0000-4000-8000-000000000000"]}`, serverCallToken(), http.StatusServiceUnavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := postMemorySuggestions(&editorCatAPI{}, tt.body, tt.token)
+			require.Equal(t, tt.status, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+func TestMemorySuggestionViewerIsOnePersonAtOneString(t *testing.T) {
+	viewer := memorySuggestionViewer{UserID: "ana", ProjectID: "p", TargetLocale: "fr-FR", Key: "menu.open", SourceText: "Open"}
+	require.Equal(t, viewer.id(), viewer.id())
+	for name, change := range map[string]func(*memorySuggestionViewer){
+		"person":   func(v *memorySuggestionViewer) { v.UserID = "ben" },
+		"project":  func(v *memorySuggestionViewer) { v.ProjectID = "q" },
+		"language": func(v *memorySuggestionViewer) { v.TargetLocale = "de-DE" },
+		"key":      func(v *memorySuggestionViewer) { v.Key = "menu.close" },
+		"text":     func(v *memorySuggestionViewer) { v.SourceText = "Close" },
+	} {
+		other := viewer
+		change(&other)
+		require.NotEqual(t, viewer.id(), other.id(), name)
+	}
+}
+
+func TestInternalMemorySuggestionsAreCounted(t *testing.T) {
+	memory := newMemoryReplaceTest(t, "admin")
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
+	shown := mustMemoryEntry(t, memory.scope, memory.id, "en-US", "fr-FR", "Open", "Ouvrir")
+	api := &editorCatAPI{}
+	api.Pool = memory.scope.Pool
+	rec := postMemorySuggestions(api, `{"userId":"ana","projectId":"p","targetLocale":"fr-FR","key":"menu.open","sourceText":"Open","entryIds":["`+shown+`"]}`, serverCallToken())
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Eventually(t, func() bool {
+		var count int
+		err := memory.scope.Pool.QueryRow(t.Context(), `select suggested_count from memory_entry_usage where memory_entry_id=$1`, shown).Scan(&count)
+		return err == nil && count == 1
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 func TestMemoryEntryUsageAndNeverSuggestedFilter(t *testing.T) {

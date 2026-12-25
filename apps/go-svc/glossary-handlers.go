@@ -428,6 +428,9 @@ func (api *glossaryAPI) createGlossary(r *http.Request, actor glossaryActor) (an
 		if _, err := tx.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,0)`, actor.organizationID, p.id, g.ID); err != nil {
 			return nil, 0, err
 		}
+		if err := actor.languageLog().Projects(ctx, tx, p.id); err != nil {
+			return nil, 0, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
@@ -552,6 +555,11 @@ updated_by_user_id=$10, updated_at=now() where id=$1 and organization_id=$2 retu
 			return nil, 0, err
 		}
 	}
+	if updated.SourceLocale != g.SourceLocale {
+		if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
+			return nil, 0, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -578,10 +586,21 @@ func (api *glossaryAPI) deleteGlossary(ctx context.Context, actor glossaryActor,
 	if err := requireNativeGlossary(g); err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
 	// The projects' links have no foreign key. One left behind blocks saving the project as a template.
-	_, err := api.pool.Exec(ctx, `with deleted as (delete from glossaries where id=$1 and organization_id=$2 and source='native' returning id)
+	_, err = tx.Exec(ctx, `with deleted as (delete from glossaries where id=$1 and organization_id=$2 and source='native' returning id)
 delete from project_glossaries where glossary_id in (select id from deleted)`, g.ID, actor.organizationID)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
 	api.bumpGlossaryCache(ctx, actor, g.ID)

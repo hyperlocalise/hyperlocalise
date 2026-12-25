@@ -15,29 +15,29 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { ImportIcon } from "@/components/ui/app-icons";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Column } from "@/components/ui/layout/column";
+import { List, ListItem } from "@/components/ui/list";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
-import type { MemoryInterchangeAttemptStatus } from "@/lib/go-svc/go-svc-client.types";
+import { Text } from "@/components/ui/typography";
+import type {
+  MemoryInterchangeAttempt,
+  MemoryInterchangeAttemptStatus,
+} from "@/lib/go-svc/go-svc-client.types";
 
 import { TM_IMPORT_STATUS_KINDS } from "./tm-import-status-kind";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
@@ -82,6 +82,80 @@ function ImportStatusBadge({ status }: { status: MemoryInterchangeAttemptStatus 
     <StatusBadge status={TM_IMPORT_STATUS_KINDS[status]}>
       <FormattedMessage {...message} />
     </StatusBadge>
+  );
+}
+
+function ImportAttemptRow({ attempt, href }: { attempt: MemoryInterchangeAttempt; href: string }) {
+  const intl = useIntl();
+  const filename = memoryInterchangeHistoryFilename(attempt);
+  const summary = memoryInterchangeHistorySummary(attempt);
+  const isExport = attempt.operation === "export";
+  const actor = attempt.actorDisplayName || intl.formatMessage(messages.unknownActor);
+  const OperationIcon = isExport ? DownloadSimpleIcon : ImportIcon;
+  return (
+    <ListItem>
+      <Box display="flex" spacing="1.5u" alignX="spaceBetween" collapseBelow="small">
+        <Row spacing="1.5u" alignY="start" width="auto">
+          <FileKindIcon path={filename ?? ""} format={attempt.format} />
+          <Column alignY="start">
+            <Rows spacing="0.5u">
+              <Text size="small" weight="medium" breakBehavior="anywhere">
+                {filename ||
+                  (isExport
+                    ? intl.formatMessage(messages.unnamedExport, {
+                        format: attempt.format.toUpperCase(),
+                      })
+                    : intl.formatMessage(messages.unknownFile))}
+              </Text>
+              <Row
+                spacing="1.5u"
+                spacingY="0.5u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+                textSize="xsmall"
+                textTone="subtle"
+              >
+                <ImportStatusBadge status={attempt.status} />
+                <Row spacing="0.5u" alignY="center" width="auto">
+                  <OperationIcon aria-hidden className="size-3.5 shrink-0" />
+                  <FormattedMessage
+                    {...(isExport ? messages.exportOperation : messages.importOperation)}
+                  />
+                </Row>
+                <Row spacing="0.5u" alignY="center" width="auto">
+                  <PersonAvatar name={actor} size="xs" />
+                  <FormattedMessage
+                    {...messages.attemptMeta}
+                    values={{
+                      actor,
+                      date: intl.formatDate(new Date(attempt.createdAt), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    }}
+                  />
+                </Row>
+              </Row>
+              {summary ? (
+                <Text size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...(summary.kind === "import" ? messages.counts : messages.exportCounts)}
+                    values={summary}
+                  />
+                </Text>
+              ) : null}
+            </Rows>
+          </Column>
+        </Row>
+        <Box flexSize="fixed">
+          <Button size="sm" variant="outline" render={<OrgNavLink href={href} />}>
+            <FormattedMessage {...messages.viewReport} />
+          </Button>
+        </Box>
+      </Box>
+    </ListItem>
   );
 }
 
@@ -151,22 +225,21 @@ export function TmImportHistory({
     [401, 403, 404].includes(attemptsQuery.error.status);
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
+    <>
       {!isControlled ? (
-        <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
+        <Button type="button" variant="outline" size="sm" onClick={() => handleOpenChange(true)}>
           <FormattedMessage {...messages.action} />
-        </DialogTrigger>
+        </Button>
       ) : null}
-      <DialogContent size="2xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
+      <FormDialog
+        size="2xl"
+        open={dialogOpen}
+        onOpenChange={(nextOpen) => handleOpenChange(nextOpen)}
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+        showDescription
+        closeOnly={<FormattedMessage {...messages.close} />}
+      >
         {loading || attemptsQuery.isPending ? (
           <Box
             role="status"
@@ -204,95 +277,31 @@ export function TmImportHistory({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ScrollArea maxHeight="screen">
-            <Box paddingEnd="0.5u" display="flex" flexDirection="column" spacing="1.5u">
-              {attempts.map((attempt) => {
-                const filename = memoryInterchangeHistoryFilename(attempt);
-                const summary = memoryInterchangeHistorySummary(attempt);
-                return (
-                  <Box
-                    key={attempt.id}
-                    display="flex"
-                    spacing="1.5u"
-                    alignY="center"
-                    alignX="spaceBetween"
-                    collapseBelow="small"
-                    border="standard"
-                    borderRadius="panel"
-                    padding="2u"
-                  >
-                    <Rows spacing="0.5u" minWidth="0">
-                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                        <TypographyP lineClamp={1} weight="medium">
-                          {filename ||
-                            (attempt.operation === "export"
-                              ? intl.formatMessage(messages.unnamedExport, {
-                                  format: attempt.format.toUpperCase(),
-                                })
-                              : intl.formatMessage(messages.unknownFile))}
-                        </TypographyP>
-                        <Badge variant="outline">
-                          <FormattedMessage
-                            {...(attempt.operation === "export"
-                              ? messages.exportOperation
-                              : messages.importOperation)}
-                          />
-                        </Badge>
-                        <ImportStatusBadge status={attempt.status} />
-                      </Row>
-                      <TypographyP size="xsmall" tone="subtle">
-                        <FormattedMessage
-                          {...messages.attemptMeta}
-                          values={{
-                            actor:
-                              attempt.actorDisplayName || intl.formatMessage(messages.unknownActor),
-                            date: intl.formatDate(new Date(attempt.createdAt), {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            }),
-                          }}
-                        />
-                      </TypographyP>
-                      {summary?.kind === "import" ? (
-                        <TypographyP size="xsmall" tone="subtle">
-                          <FormattedMessage {...messages.counts} values={summary} />
-                        </TypographyP>
-                      ) : summary?.kind === "export" ? (
-                        <TypographyP size="xsmall" tone="subtle">
-                          <FormattedMessage {...messages.exportCounts} values={summary} />
-                        </TypographyP>
-                      ) : null}
-                    </Rows>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={
-                        <OrgNavLink
-                          href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
-                        />
-                      }
-                    >
-                      <FormattedMessage {...messages.viewReport} />
-                    </Button>
-                  </Box>
-                );
-              })}
-              {attemptsQuery.hasNextPage ? (
-                <Box display="flex" alignX="center" paddingTop="0.5u">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={attemptsQuery.isFetchingNextPage}
-                    onClick={() => attemptsQuery.fetchNextPage()}
-                  >
-                    <FormattedMessage {...messages.loadMore} />
-                  </Button>
-                </Box>
-              ) : null}
-            </Box>
-          </ScrollArea>
+          <>
+            <List variant="divided" frame="outline">
+              {attempts.map((attempt) => (
+                <ImportAttemptRow
+                  key={attempt.id}
+                  attempt={attempt}
+                  href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
+                />
+              ))}
+            </List>
+            {attemptsQuery.hasNextPage ? (
+              <Box display="flex" alignX="center" paddingTop="0.5u">
+                <Button
+                  type="button"
+                  variant="outline"
+                  pending={attemptsQuery.isFetchingNextPage}
+                  onClick={() => void attemptsQuery.fetchNextPage()}
+                >
+                  <FormattedMessage {...messages.loadMore} />
+                </Button>
+              </Box>
+            ) : null}
+          </>
         )}
-      </DialogContent>
-    </Dialog>
+      </FormDialog>
+    </>
   );
 }

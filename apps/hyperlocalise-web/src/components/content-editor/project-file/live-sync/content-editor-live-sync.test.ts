@@ -95,6 +95,8 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    concepts: new Map(),
+    languageResources: new Map(),
     jobs: new Map(),
     scans: new Map(),
     imports: new Map(),
@@ -231,6 +233,7 @@ describe("ContentEditorLiveSync", () => {
         setFocus,
         subscribeToStatus: () => () => {},
         subscribeToQueries: () => () => {},
+        subscribeToLanguage: () => () => {},
         canEditQueries: () => false,
         editQueries: async () => "",
         edit,

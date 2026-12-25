@@ -15,6 +15,7 @@
  * public API: each term keeps its status, its forbidden flag and its review status, and nothing
  * doubles.
  */
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -162,7 +163,11 @@ async function mergeInApp(
   tbx: string | Buffer,
 ) {
   await openPage(page, glossaryPath(organizationSlug, glossaryId), "page-glossary");
-  const { run } = await importFileInApp(page, messages.importModeMerge, tbxUpload(tbx));
+  const { run } = await importFileInApp(
+    page,
+    glossaryImportMessages.importModeMerge,
+    tbxUpload(tbx),
+  );
   expect(run).toMatchObject({ status: "completed", format: "tbx", mode: "merge" });
 }
 
@@ -212,7 +217,7 @@ describe("TBX 2 termbase imports", () => {
       await openPage(page, glossaryPath(identity.organizationSlug, glossary.id), "page-glossary");
       const { preview } = await previewFileInApp(
         page,
-        messages.importModeMerge,
+        glossaryImportMessages.importModeMerge,
         tbxUpload(shopTermbase()),
       );
       expect(preview).toMatchObject({

@@ -18,7 +18,7 @@ import type {
   MarketRecommendation,
 } from "../linked-domain";
 
-export type AddDomainStep = "details" | "connect" | "markets" | "project";
+export type AddDomainStep = "details" | "connect" | "markets";
 export type AddDomainProjectMode = "create" | "existing" | "unassigned";
 
 export type AddDomainError = {
@@ -28,7 +28,7 @@ export type AddDomainError = {
     | "startError"
     | "recommendationsError"
     | "marketSelectionRequired"
-    | "selectProjectError"
+    | "addError"
     | "saveMarketsError";
   /** What the server said, shown instead of the general message. */
   reason?: string;
@@ -94,6 +94,7 @@ export class AddDomainStore {
 
   setDomain(domain: string) {
     this.domain = domain;
+    this.claimDomainSlug = null;
     this.error = null;
   }
 
@@ -102,12 +103,9 @@ export class AddDomainStore {
     this.error = null;
   }
 
-  setProjectMode(mode: AddDomainProjectMode) {
+  /** Where the domain goes. An `existing` project comes with its ID. */
+  setProject(mode: AddDomainProjectMode, projectId = "") {
     this.projectMode = mode;
-    this.error = null;
-  }
-
-  setProjectId(projectId: string) {
     this.projectId = projectId;
     this.error = null;
   }
@@ -115,6 +113,7 @@ export class AddDomainStore {
   toggleMarket(marketId: string, selected: boolean) {
     const others = this.selectedMarketIds.filter((id) => id !== marketId);
     this.selectedMarketIds = selected ? [...others, marketId] : others;
+    this.error = null;
   }
 
   startRequest() {

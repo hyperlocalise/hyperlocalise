@@ -32,7 +32,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
+import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
 import { ProjectFilesIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";

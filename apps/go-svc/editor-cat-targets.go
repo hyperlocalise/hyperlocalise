@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
@@ -288,7 +289,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			if dictErr != nil {
 				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
 			}
-			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.words, acceptedWords.caseSensitive)
+			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.Words, acceptedWords.CaseSensitive)
 			cellWords = make([][]spellcheck.Word, len(localeCells))
 			seenBatchWords := make(map[spellcheck.Word]struct{})
 			batchWords := make([]spellcheck.Word, 0)
@@ -360,12 +361,12 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 	return nil
 }
 
-func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) (resolvedDictionaryWords, error) {
-	rows, err := loadDictionaryRowsForLocale(ctx, db, organizationID, projectID, locale)
+func loadProjectSpellcheckAcceptedWords(ctx context.Context, db dictionaryDB, organizationID, projectID, locale string) (acceptedwords.Resolved, error) {
+	rows, err := acceptedwords.Load(ctx, db, organizationID, projectID, locale)
 	if err != nil {
-		return resolvedDictionaryWords{}, err
+		return acceptedwords.Resolved{}, err
 	}
-	return mergeDictionaryWords(rows), nil
+	return acceptedwords.Merge(rows), nil
 }
 
 // Documents without ingested keys queue on the source-file UUID. Resolve that

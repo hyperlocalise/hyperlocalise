@@ -122,13 +122,15 @@ const METHOD_LABELS = {
 } as const;
 
 /** Picks how to prove who owns the domain, which shows what has to be published. */
-export function chooseMethod(dialog: Locator, method: LinkedDomainVerificationMethod) {
-  // The start of the name: the button that copies the tag has the method's name in its own.
-  const name = new RegExp(`^${uiText(METHOD_LABELS[method])}`);
-  return dialog.getByRole("button", { name }).click();
+export async function chooseMethod(dialog: Locator, method: LinkedDomainVerificationMethod) {
+  await dialog.getByRole("combobox", { name: uiText(addMessages.verificationMethod) }).click();
+  await dialog
+    .page()
+    .getByRole("option", { name: new RegExp(`^${uiText(METHOD_LABELS[method])}`) })
+    .click();
 }
 
-/** Picks how to prove who owns the domain, and the markets. Stops at the choice of a project. */
+/** Picks how to prove who owns the domain, and the markets. Stops before the domain is added. */
 export async function chooseMethodAndMarkets(
   dialog: Locator,
   method: LinkedDomainVerificationMethod,
@@ -137,7 +139,9 @@ export async function chooseMethodAndMarkets(
   await chooseMethod(dialog, method);
   await dialog.getByRole("button", { name: uiText(addMessages.continue), exact: true }).click();
   await dialog
-    .getByRole("heading", { name: uiText(addMessages.marketsTitle), exact: true })
+    .getByRole("list", { name: uiText(addMessages.marketsStep), exact: true })
+    .getByRole("checkbox")
+    .first()
     .waitFor({ state: "visible", timeout: DOMAIN_REQUEST_TIMEOUT_MS });
   for (const checkbox of await dialog.getByRole("checkbox", { checked: true }).all()) {
     await checkbox.uncheck();
@@ -145,14 +149,19 @@ export async function chooseMethodAndMarkets(
   for (const label of marketLabels) {
     await dialog.getByRole("checkbox", { name: label }).check();
   }
+}
+
+/** Picks the project a domain goes to by its name, or "Leave unassigned" for none. */
+export async function chooseDomainProject(dialog: Locator, option: string) {
   await dialog
-    .getByRole("button", { name: uiText(addMessages.continueToProject), exact: true })
+    .getByRole("button", { name: new RegExp(`^${uiText(addMessages.project)}:`) })
     .click();
+  await dialog.page().getByRole("option", { name: option }).click();
 }
 
 /** Presses the last button, which checks the domain, and expects this reason not to link it. */
 export async function expectNotLinked(dialog: Locator, reason: string) {
-  const finish = dialog.getByRole("button", { name: uiText(addMessages.addSelectedMarkets) });
+  const finish = dialog.getByRole("button", { name: uiText(addMessages.addDomain) });
   await finish.click();
   await dialog
     .getByRole("alert")
@@ -163,7 +172,7 @@ export async function expectNotLinked(dialog: Locator, reason: string) {
 
 /** Presses the last button, which checks the domain, and expects the dialog to finish. */
 export async function finishLinking(dialog: Locator) {
-  await dialog.getByRole("button", { name: uiText(addMessages.addSelectedMarkets) }).click();
+  await dialog.getByRole("button", { name: uiText(addMessages.addDomain) }).click();
   await dialog.waitFor({ state: "hidden", timeout: DOMAIN_REQUEST_TIMEOUT_MS });
 }
 

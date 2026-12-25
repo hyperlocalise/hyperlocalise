@@ -60,6 +60,11 @@ export const tmFindReplaceMessages = defineMessages({
     id: "pHo4oAUozU",
     description: "Find and replace option: only match whole words",
   },
+  optionsLabel: {
+    defaultMessage: "Match",
+    id: "mj6M4JrIzY",
+    description: "Label of the find and replace checkboxes, such as Match case and Whole word",
+  },
   onlyFiltered: {
     defaultMessage: "Only entries that match the list’s filters",
     id: "w6B7MMGrgq",

@@ -1160,6 +1160,9 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 	if err := refreshGlossaryLocaleCoverage(ctx, tx, g.ID, g.SourceLocale); err != nil {
 		return nil, nil, nil, "", err
 	}
+	if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
+		return nil, nil, nil, "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, nil, nil, "", err
 	}

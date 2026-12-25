@@ -389,6 +389,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       subscribe: () => () => {},
       subscribeToStatus: () => () => {},
       subscribeToQueries: () => () => {},
+      subscribeToLanguage: () => () => {},
       canEditQueries: () => false,
       editQueries: async () => "",
       setFocus: () => {},

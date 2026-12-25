@@ -20,8 +20,8 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath, organizationProjectsPath } from "../constants";
@@ -132,7 +132,7 @@ async function stringId(projectId: string, key: string) {
 /** A project's row on the Projects page, which must be open. */
 function projectRow(page: Page, name: string) {
   return page
-    .getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) })
+    .getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) })
     .getByRole("row")
     .filter({ has: page.getByRole("link", { name, exact: true }) });
 }

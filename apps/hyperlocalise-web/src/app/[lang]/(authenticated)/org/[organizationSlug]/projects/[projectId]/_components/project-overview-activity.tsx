@@ -47,7 +47,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { jobTitle } from "./project-overview-focus";
 import { projectOverviewPageContentMessages as pageMessages } from "./project-overview-page-content.messages";

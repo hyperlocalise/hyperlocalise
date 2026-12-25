@@ -18,4 +18,9 @@ export const formDialogMessages = defineMessages({
     id: "w4TVtM8zMY",
     description: "Closes a dialog with a form, such as Create glossary, without saving",
   },
+  stepDone: {
+    defaultMessage: "Completed",
+    id: "LaPyBZRvqR",
+    description: "Said by screen readers after a step of a dialog that is done, such as Verify",
+  },
 });

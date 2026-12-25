@@ -21,11 +21,11 @@ import type {
   HyperlabVariant,
 } from "../_components/hyperlab-api";
 import { hyperlabQueryKeys } from "../_components/hyperlab-api";
-import { emptyRuleGroup } from "../_components/hyperlab-criterion";
+import { emptyRuleGroup } from "@/packages/hyperlab/building-audiences/audience-criterion";
 import { createHyperlabAudienceQuerySource } from "../_components/hyperlab-queries";
-import { HyperlabAudienceStore } from "./hyperlab-audience-store";
-import { HyperlabExperimentStore } from "./hyperlab-experiment-store";
-import { HyperlabFlagStore } from "./hyperlab-flag-store";
+import { HyperlabAudienceStore } from "@/packages/hyperlab/building-audiences/audience-store";
+import { HyperlabExperimentStore } from "@/packages/hyperlab/running-experiments/experiment-store";
+import { HyperlabFlagStore } from "@/packages/hyperlab/editing-flags/flag-store";
 import { createHyperlabWorkspace } from "./hyperlab-orchestrator";
 import { HyperlabUiStore } from "./hyperlab-ui-store";
 

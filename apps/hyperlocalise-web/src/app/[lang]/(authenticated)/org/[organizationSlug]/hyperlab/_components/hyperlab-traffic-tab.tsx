@@ -38,9 +38,12 @@ import { HyperlabAudienceSelector } from "./hyperlab-audience-selector";
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
 import { useHyperlabFailure } from "./hyperlab-issues";
-import { HyperlabRolloutControl } from "./hyperlab-rollout-control";
-import { equalVariantRollouts, rolloutToPercent } from "./hyperlab-schedule";
-import { HyperlabScheduleFields } from "./hyperlab-schedule-fields";
+import { HyperlabRolloutControl } from "@/packages/hyperlab/splitting-traffic/rollout-control";
+import {
+  equalVariantRollouts,
+  rolloutToPercent,
+} from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabScheduleFields } from "@/packages/hyperlab/scheduling-experiments/schedule-fields";
 
 const FULL_ROLLOUT = 10_000;
 

@@ -15,7 +15,7 @@
 import { hashKey, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import type { HyperlabAudienceSource } from "../store/hyperlab-audience-store";
+import type { HyperlabAudienceSource } from "@/packages/hyperlab/building-audiences/audience-store";
 import {
   hyperlabQueryKeys,
   readHyperlabJson,
