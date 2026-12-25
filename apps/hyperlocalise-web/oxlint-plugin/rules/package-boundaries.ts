@@ -42,6 +42,8 @@ const FOUNDATION = [
   /^src\/lib\/i18n\/(message-format|interpolation-placeholders|placeholder-patterns)$/,
   // The states of reading an uploaded file.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
+  // What an edit of an image, its text and a video consists of, shared with the server.
+  /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
 ];
 

@@ -1102,11 +1102,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "V04dsqCSZQ",
     description: "Empty state when the CAT target image has not been created",
   },
-  imageEmpty: {
-    defaultMessage: "No image yet",
-    id: "aMf9NbDyem",
-    description: "Fallback empty state when a CAT image preview has no source URL",
-  },
   regenerateVideo: {
     defaultMessage: "Regenerate video",
     id: "PgliwXORHi",
@@ -1126,11 +1121,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "No localized video yet",
     id: "24tcVtmHO9",
     description: "Empty state when the CAT target video has not been created",
-  },
-  videoEmpty: {
-    defaultMessage: "No video yet",
-    id: "0Y2PNYvVoj",
-    description: "Fallback empty state when a CAT video preview has no source URL",
   },
   segmentPosition: {
     defaultMessage: "{position} / {total}",

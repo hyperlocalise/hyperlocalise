@@ -22,8 +22,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
-import { contentEditorDocumentPaneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
-import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { contentEditorDocumentPaneMessages } from "@/packages/content-editor/editing-text-files/document-pane.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { db, schema } from "@/lib/database/client";
@@ -67,7 +67,7 @@ const PARAGRAPHS = [WELCOME, "Read the terms before you start.", THANKS];
 
 const visible = (locator: Locator, options = LIVE) =>
   locator.first().waitFor({ state: "visible", ...options });
-const translatedLabel = uiText(contentEditorFileViewMessages.targetHeading, { locale: FRENCH });
+const translatedLabel = uiText(showingFilesMessages.targetHeading, { locale: FRENCH });
 const htmlBody = (page: Page) =>
   page.frameLocator(`iframe[title="${translatedLabel}"]`).locator("body");
 const documentPane = (page: Page) =>
