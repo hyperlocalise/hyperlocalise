@@ -149,6 +149,7 @@ export function KeyedConnectionRow<Server extends string = never>({
       done={done.markAt()}
       icon={service.logo}
       isConnected={isConnected}
+      state={needsReauthorization ? "key-refused" : isConnected ? "connected" : null}
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={onExpandedChange}

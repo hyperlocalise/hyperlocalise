@@ -32,6 +32,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Language } from "@/components/ui/language";
+import { contentLang } from "@/lib/i18n/content-language";
 import { EditOnly, ViewOnlyFields } from "@/components/ui/view-only-fields";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
@@ -236,6 +237,7 @@ export function ContentEditorVideoInspector({
                   <Textarea
                     id={`${id}-source`}
                     dir="auto"
+                    lang=""
                     maxLength={4000}
                     rows={2}
                     value={selected.text}
@@ -253,6 +255,7 @@ export function ContentEditorVideoInspector({
                   <Textarea
                     id={`${id}-replacement`}
                     dir="auto"
+                    lang={contentLang(targetLocale)}
                     maxLength={4000}
                     rows={2}
                     value={selected.replacement}

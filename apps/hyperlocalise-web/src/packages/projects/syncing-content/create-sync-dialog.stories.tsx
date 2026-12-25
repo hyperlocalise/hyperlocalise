@@ -14,7 +14,12 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { connections } from "./content-sync.fixture";
+import {
+  connections,
+  googleDriveContent,
+  notionContent,
+  zendeskContent,
+} from "./content-sync.fixture";
 import { CreateSyncDialog } from "./create-sync-dialog";
 
 const loaded = { data: connections, isLoaded: true, isPrevious: false, isError: false };
@@ -24,6 +29,7 @@ const meta = {
   component: CreateSyncDialog,
   args: {
     connections: loaded,
+    content: { items: [], isLoading: false, isError: false },
     draft: null,
     renderIntegrationsLink: (props) => <a href="#integrations" {...props} />,
     onDraftChange: fn(),
@@ -103,6 +109,105 @@ export const Contentful: Story = {
   },
 };
 
+/** Zendesk brings in the whole help center until people choose sections. */
+export const Zendesk: Story = {
+  args: { content: zendeskContent },
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Zendesk/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Sections: All sections" }));
+    await userEvent.click(await body.findByRole("option", { name: /First steps/ }));
+    await userEvent.click(body.getByRole("option", { name: /Invoices and refunds/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await dialog.findByRole("checkbox", { name: /published yet/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: "zendesk",
+          connectionId: "help-1",
+          items: [
+            { kind: "section", id: "501", title: "First steps" },
+            { kind: "section", id: "601", title: "Invoices and refunds" },
+          ],
+          includeDrafts: true,
+          publishTranslations: false,
+        }),
+      ),
+    );
+  },
+};
+
+/** Notion asks which pages and databases to bring in. Pages without a title still get a name. */
+export const Notion: Story = {
+  args: { content: notionContent },
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Notion/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await expect(await dialog.findByText("Choose what to bring in.")).toBeInTheDocument();
+    await expect(args.onCreate).not.toHaveBeenCalled();
+    await userEvent.click(dialog.getByRole("button", { name: /^Pages and databases:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Handbook/ }));
+    await expect(body.getByRole("option", { name: /Untitled/ })).toBeInTheDocument();
+    await userEvent.click(body.getByRole("option", { name: /Help articles/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: "notion",
+          items: [
+            { kind: "page", id: "page-1", title: "Handbook" },
+            { kind: "database", id: "db-1", title: "Help articles" },
+          ],
+        }),
+      ),
+    );
+  },
+};
+
+/** The account has to be connected again, which people do in Integrations. */
+export const GoogleDriveNeedsReconnect: Story = {
+  args: { content: { ...googleDriveContent, items: [], isError: true } },
+  play: async () => {
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: /Drive/ }));
+    await expect(await dialog.findByText(/[Cc]onnect .* again/)).toBeInTheDocument();
+    await expect(dialog.getByRole("link", { name: "Open Integrations" })).toBeInTheDocument();
+  },
+};
+
+/** Folders can have the same name, so the menu shows where each one is. */
+export const GoogleDrive: Story = {
+  args: {
+    content: googleDriveContent,
+    connections: {
+      ...loaded,
+      data: {
+        ...connections,
+        services: {
+          ...connections.services,
+          google_drive: { status: "connected", connections: [] },
+        },
+      },
+    },
+  },
+  play: async () => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Drive/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Folders and files:/ }));
+    await expect(await body.findByText("Marketing / Campaigns / Website")).toBeInTheDocument();
+  },
+};
+
 /** Says what is missing once people try to add it. */
 export const NotFilledIn: Story = {
   play: async ({ args }) => {
@@ -124,6 +229,10 @@ export const CreateFails: Story = {
       branch: "release/2026-12-holiday-campaign-and-checkout",
       pathTemplate: "**/{{locale}}/*.json",
       contentTypeIds: [],
+      items: [],
+      includeDrafts: false,
+      publishTranslations: false,
+      includeSubpages: false,
       gitlabConnectionId: "",
       syncOnPush: true,
       importExistingTranslations: true,
@@ -165,6 +274,12 @@ export const NothingConnected: Story = {
         gitlabConnections: [],
         bitbucket: { connected: false, needsReconnect: false, available: false },
         contentful: { connections: [], connectionId: null, contentTypes: null },
+        services: {
+          zendesk: { status: "not_connected", connections: [] },
+          notion: { status: "not_connected", connections: [] },
+          google_drive: { status: "not_connected", connections: [] },
+        },
+        account: null,
       },
     },
   },

@@ -151,6 +151,7 @@ export function PropertyMenu({
   width = "sm",
   optionFromSearch,
   emptyMessage,
+  onSearchChange,
   error,
   open: controlledOpen,
   onOpenChange,
@@ -185,6 +186,11 @@ export function PropertyMenu({
   optionFromSearch?: (query: string) => PropertyMenuOption | null;
   /** Says why there is nothing to choose, when that is so before anything is typed. */
   emptyMessage?: string;
+  /**
+   * What is typed, for a list that is searched somewhere else. The rows are still matched by it, so
+   * a row that is found by something else than its name needs that in its `keywords`.
+   */
+  onSearchChange?: (search: string) => void;
   /** Why some rows are missing, such as people who didn't load. Shown above the rest. */
   error?: string | null;
   /** Leave out `open` when nothing else opens it, such as a shortcut. */
@@ -196,9 +202,13 @@ export function PropertyMenu({
   const [ownOpen, setOwnOpen] = useState(false);
   const [query, setQuery] = useState("");
   const open = controlledOpen ?? ownOpen;
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    onSearchChange?.(next);
+  };
   const changeOpen = (next: boolean) => {
     setOwnOpen(next);
-    if (!next) setQuery("");
+    if (!next) changeQuery("");
     onOpenChange?.(next);
   };
   if (viewOnly) {
@@ -266,7 +276,7 @@ export function PropertyMenu({
         trigger
       )}
       <PopoverContent align="start" width={width} padding="0" sideOffset={4}>
-        <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={setQuery}>
+        <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={changeQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
             trailing={shortcut ? <Shortcut keys={shortcut} /> : null}

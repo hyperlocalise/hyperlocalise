@@ -28,6 +28,8 @@ import {
 export type ContentEditorPluralFormsMode = "forms" | "raw";
 
 export type ContentEditorPluralFormsState = {
+  /** The language of the translation. */
+  locale: string;
   source: PluralSource;
   forms: PluralForm[];
   values: Readonly<Record<string, string>>;
@@ -124,6 +126,7 @@ export function useContentEditorPluralForms({
   );
 
   return {
+    locale,
     source,
     forms,
     values,

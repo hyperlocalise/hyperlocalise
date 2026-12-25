@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useEffect, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -217,7 +218,7 @@ function AddManyForm({
         placeholder={intl.formatMessage(messages.addManyHelp, {
           max: intl.formatNumber(DICTIONARY_ADD_MANY_MAX),
         })}
-        lang={locale}
+        lang={contentLang(locale)}
         autoFocus
         value={text}
         disabled={submitting}

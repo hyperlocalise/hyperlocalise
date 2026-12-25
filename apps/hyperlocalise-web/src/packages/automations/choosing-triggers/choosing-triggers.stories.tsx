@@ -132,7 +132,11 @@ export const Github: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Choose a repository.")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /main$/ }));
-    await userEvent.type(await screen.findByRole("textbox"), "release{Enter}");
+    const field = await screen.findByRole("textbox", { name: "Branch pattern" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.type(field, "release{Enter}hotfix{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Remove hotfix" }));
+    await expect(field).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: /main, release$/ })).toBeVisible(),

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useId, useRef } from "react";
 import { useIntl } from "react-intl";
@@ -105,6 +106,7 @@ function StackedForm({
         id={fieldId}
         ref={fieldRef}
         dir="auto"
+        lang={contentLang(state.locale)}
         rows={1}
         value={value}
         disabled={disabled}

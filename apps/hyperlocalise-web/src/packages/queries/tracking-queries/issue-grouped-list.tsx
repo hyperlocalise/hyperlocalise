@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -149,7 +150,6 @@ function IssueListRow({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
-  const emptyValue = intl.formatMessage(messages.emptyValue);
   const stopPropagation = (event: SyntheticEvent) => {
     event.stopPropagation();
   };
@@ -212,7 +212,7 @@ function IssueListRow({
                 })
               : null}
             <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-              {issue.targetLocale ?? emptyValue}
+              {issue.targetLocale ?? <NoValue />}
             </span>
             <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
               {renderAssignee({ issue, disabled: disableInlineEdits, failure })}

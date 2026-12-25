@@ -10,14 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentSync, SyncConnections, SyncRun } from "./content-sync";
+import type { ContentSync, SyncConnections, SyncContentLoad, SyncRun } from "./content-sync";
 
 const run: SyncRun = {
   id: "run_1",
   provider: "gitlab",
   trigger: "manual",
   status: "succeeded",
-  pulled: { uploaded: 3, skipped: 1, failed: 0, unmatched: 0, remaining: 0 },
+  pulled: {
+    uploaded: 3,
+    skipped: 1,
+    failed: 0,
+    unmatched: 0,
+    remaining: 0,
+    leftOut: 0,
+    limited: false,
+  },
   hiddenKeys: [],
   clashes: [],
   written: 2,
@@ -25,6 +33,7 @@ const run: SyncRun = {
   heldBack: 1,
   listsHeldBack: null,
   conflicts: null,
+  sendFailed: null,
   notSent: null,
   kept: null,
   notReached: null,
@@ -33,6 +42,7 @@ const run: SyncRun = {
   pullRequestUrl: "https://gitlab.com/acme/app/-/merge_requests/7",
   errorCode: null,
   errorMessage: null,
+  cause: null,
   startedAt: "2026-11-04T00:30:00.000Z",
 };
 
@@ -66,6 +76,7 @@ export const contentSync = {
     },
     run,
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** A workspace with GitLab and GitHub, and no Bitbucket. */
@@ -109,6 +120,60 @@ export const connections: SyncConnections = {
       { id: "banner", name: "Seasonal campaign banner with a call to action" },
     ],
   },
+  services: {
+    zendesk: {
+      status: "connected",
+      connections: [
+        { id: "help-1", name: "Acme Support", detail: "acme.zendesk.com" },
+        { id: "help-2", name: "Acme Travel", detail: "acme-travel.zendesk.com" },
+      ],
+    },
+    notion: { status: "connected", connections: [] },
+    google_drive: { status: "needs_reconnect", connections: [] },
+  },
+  account: null,
+};
+
+const loadedContent = { isLoading: false, isError: false };
+
+/** The help center of the first Zendesk connection. */
+export const zendeskContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "section", id: "501", title: "First steps", place: "Getting started" },
+    { kind: "section", id: "502", title: "Invite your team", place: "Getting started" },
+    { kind: "section", id: "601", title: "Invoices and refunds", place: "Billing" },
+    {
+      kind: "section",
+      id: "602",
+      title: "Taxes for companies outside the European Union",
+      place: "Billing",
+    },
+  ],
+};
+
+export const notionContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "page", id: "page-1", title: "Handbook", emoji: "📘" },
+    { kind: "page", id: "page-2", title: "Release notes", emoji: null },
+    { kind: "page", id: "page-3", title: "", emoji: null },
+    { kind: "database", id: "db-1", title: "Help articles", emoji: "🛟" },
+  ],
+};
+
+export const googleDriveContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "folder", id: "folder-1", title: "Website", description: "My Drive / Website" },
+    {
+      kind: "folder",
+      id: "folder-2",
+      title: "Website",
+      description: "Marketing / Campaigns / Website",
+    },
+    { kind: "file", id: "file-1", title: "Price list.xlsx", description: "My Drive" },
+  ],
 };
 
 /** A saved Contentful sync, with a run for each kind of result. */
@@ -134,7 +199,15 @@ export const contentfulSync = {
       id: "contentful_2",
       provider: "contentful",
       trigger: "push",
-      pulled: { uploaded: 4, skipped: 212, failed: 1, unmatched: 0, remaining: 0 },
+      pulled: {
+        uploaded: 4,
+        skipped: 212,
+        failed: 1,
+        unmatched: 0,
+        remaining: 0,
+        leftOut: 0,
+        limited: false,
+      },
       hiddenKeys: [
         {
           path: "contentful/Marketing-site/blogPost/summer-sale.json",
@@ -154,12 +227,85 @@ export const contentfulSync = {
       ...run,
       id: "contentful_1",
       provider: "contentful",
-      pulled: { uploaded: 180, skipped: 0, failed: 0, unmatched: 0, remaining: 33 },
+      pulled: {
+        uploaded: 180,
+        skipped: 0,
+        failed: 0,
+        unmatched: 0,
+        remaining: 33,
+        leftOut: 0,
+        limited: false,
+      },
       written: 0,
       heldBack: null,
       pullRequestUrl: null,
     },
   ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
+} satisfies ContentSync;
+
+/** A saved Notion sync that a colleague set up, with a run for each kind of result. */
+export const notionSync = {
+  sync: {
+    schedule: "daily",
+    nextRunAt: "2026-11-05T00:30:00.000Z",
+    syncConfig: {
+      provider: "notion",
+      connectionId: "user_ada",
+      resourceKey: "Handbook +1",
+      providerFolder: "",
+      projectFolder: "notion",
+      items: [
+        { kind: "page", id: "page-1", title: "Handbook" },
+        { kind: "database", id: "db-1", title: "Help articles" },
+      ],
+      includeSubpages: true,
+    },
+  },
+  runs: [
+    {
+      ...run,
+      id: "notion_3",
+      provider: "notion",
+      trigger: "scheduled",
+      pulled: {
+        uploaded: 12,
+        skipped: 188,
+        failed: 2,
+        unmatched: 0,
+        remaining: 0,
+        leftOut: 3,
+        limited: true,
+      },
+      written: 24,
+      heldBack: 5,
+      kept: 1,
+      notReached: 2,
+      sendFailed: 4,
+      missingLocales: ["vi-VN"],
+      pullRequestUrl: null,
+    },
+    {
+      ...run,
+      id: "notion_2",
+      provider: "notion",
+      pullRequestUrl: null,
+      pushError: { code: "content_sync_service_unavailable", message: "Unavailable" },
+    },
+    {
+      ...run,
+      id: "notion_1",
+      provider: "notion",
+      status: "failed",
+      pulled: null,
+      written: null,
+      heldBack: null,
+      pullRequestUrl: null,
+      errorCode: "content_sync_service_needs_reconnect",
+      errorMessage: "Connect the account again in Integrations, then try again.",
+    },
+  ],
+  lastSyncedAt: "2026-11-04T00:31:00.000Z",
 } satisfies ContentSync;
 
 /** Runs with every kind of result. */
@@ -169,7 +315,15 @@ export const unusualRuns: SyncRun[] = [
     ...run,
     id: "run_5",
     trigger: "push",
-    pulled: { uploaded: 1284, skipped: 0, failed: 0, unmatched: 12, remaining: 0 },
+    pulled: {
+      uploaded: 1284,
+      skipped: 0,
+      failed: 0,
+      unmatched: 12,
+      remaining: 0,
+      leftOut: 0,
+      limited: false,
+    },
     hiddenKeys: [
       { path: "locales/en/checkout.json", keys: ["checkout.pay", "checkout.back"], keyCount: 41 },
     ],

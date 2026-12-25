@@ -55,6 +55,8 @@ export type TranslationSystemCredential = {
   authMode: string;
   baseUrl: string | null;
   oauthExpiresAt: string | null;
+  /** `error` when the system refused the credential at its last test. */
+  validationStatus: string;
 };
 
 /** What people saved. Client ID and secret come together, or not at all to keep the saved ones. */

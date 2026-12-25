@@ -38,6 +38,7 @@ export const INBOX_TYPE_FILTERS = [
   "guidelines",
   "approvals",
   "automations",
+  "workspace",
 ] as const;
 
 export type InboxTypeFilter = (typeof INBOX_TYPE_FILTERS)[number];
@@ -61,6 +62,7 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "guidelines",
   "approvals",
   "automations",
+  "workspace",
 ] as const satisfies readonly InboxTypeFilter[];
 
 const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxTypeFilter> = {
@@ -96,6 +98,12 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   approval_due_soon: "approvals",
   run_failed: "automations",
   guideline_source_failed: "guidelines",
+  project_due_soon: "tasks",
+  project_overdue: "tasks",
+  ai_credit_low: "workspace",
+  ai_credit_used_up: "workspace",
+  webhook_stopped: "workspace",
+  content_sync_failed: "workspace",
 };
 
 export type InboxIndexItem =

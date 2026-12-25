@@ -18,12 +18,12 @@ import { useDomainResearchCatalog } from "./domain-research-context";
 
 export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) {
   const catalog = useDomainResearchCatalog(linkedDomainId);
+  // go-svc doesn't ask AI assistants yet and sends zeros, which are not a result.
+  const isMeasured = Object.values(catalog?.engineMentions ?? {}).some((share) => share > 0);
   return catalog ? (
     <DomainBrand
-      engineMentions={catalog.engineMentions}
+      engineMentions={isMeasured ? catalog.engineMentions : null}
       competitors={catalog.competitors}
-      // Nothing saves competitors yet (HL-2433).
-      onAddCompetitors={() => {}}
     />
   ) : null;
 }

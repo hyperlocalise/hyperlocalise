@@ -18,12 +18,5 @@ import { useDomainResearchCatalog } from "./domain-research-context";
 
 export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }) {
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  return catalog ? (
-    <DomainPrompts
-      prompt={catalog.prompt}
-      answers={catalog.promptResults}
-      // Nothing runs prompts yet (HL-2433).
-      onRun={() => {}}
-    />
-  ) : null;
+  return catalog ? <DomainPrompts prompt={catalog.prompt} answers={catalog.promptResults} /> : null;
 }

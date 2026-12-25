@@ -195,25 +195,6 @@ function DropdownMenuItem({
   );
 }
 
-/**
- * Room for something that isn't a menu item, such as a text field. It keeps its own keys, so
- * typing doesn't move through the items. Prefer a popover when a field is the main content.
- */
-function DropdownMenuPanel({ onKeyDown, ...props }: WithoutStyling<React.ComponentProps<"div">>) {
-  return (
-    <div
-      data-slot="dropdown-menu-panel"
-      {...withoutLayoutOverrides(props)}
-      className="p-2"
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        // Escape still closes the menu.
-        if (event.key !== "Escape") event.stopPropagation();
-      }}
-    />
-  );
-}
-
 function DropdownMenuSub(props: SDK.MenuSubProps) {
   return <SDK.MenuSub {...props} />;
 }
@@ -405,7 +386,6 @@ export {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,
-  DropdownMenuPanel,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,

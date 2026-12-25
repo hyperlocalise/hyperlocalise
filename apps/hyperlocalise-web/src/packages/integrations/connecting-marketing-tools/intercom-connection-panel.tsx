@@ -62,9 +62,6 @@ export function IntercomConnectionPanel({
     >
       <Box padding="1.5u" background="canvas" border="standard" borderRadius="standard">
         <Rows spacing="1u">
-          <TypographyP size="small" weight="medium" tone="content">
-            <FormattedMessage {...messages.connectedStatus} />
-          </TypographyP>
           {apiKeyLast4 ? (
             <TypographyP size="xsmall" tone="subtle">
               <FormattedMessage {...messages.tokenSuffix} values={{ suffix: apiKeyLast4 }} />

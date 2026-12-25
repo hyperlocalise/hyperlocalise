@@ -132,7 +132,6 @@ import {
   DropdownMenuHint,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -1206,8 +1205,6 @@ describe("components without className", () => {
           {/* @ts-expect-error className is not a prop */}
           <DropdownMenuSeparator data-testid="separator" className="p-9" />
           {/* @ts-expect-error className is not a prop */}
-          <DropdownMenuPanel data-testid="panel" className="p-9" />
-          {/* @ts-expect-error className is not a prop */}
           <DropdownMenuCheckboxItem data-testid="checkbox" className="p-9">
             Check
           </DropdownMenuCheckboxItem>
@@ -1239,7 +1236,6 @@ describe("components without className", () => {
       "shortcut",
       "hint",
       "separator",
-      "panel",
       "checkbox",
       "radio-group",
       "radio",

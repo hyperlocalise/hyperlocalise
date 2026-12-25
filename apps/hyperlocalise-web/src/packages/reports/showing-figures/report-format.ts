@@ -37,8 +37,7 @@ export function formatCompact(intl: IntlShape, value: number) {
 }
 
 /** A fixed-point USD amount from the API, such as "1234.50000000". */
-export function formatUsd(intl: IntlShape, value: string | null) {
-  if (value === null) return "—";
+export function formatUsd(intl: IntlShape, value: string) {
   return intl.formatNumber(Number(value), { style: "currency", currency: "USD" });
 }
 
@@ -65,8 +64,7 @@ export function ratePerBasis(intl: IntlShape, rate: string, basis: RateBasis) {
 }
 
 /** A share as a whole percentage, never rounded up to 100% or down to 0% when it is neither. */
-export function formatShare(intl: IntlShape, share: number | null) {
-  if (share === null) return "—";
+export function formatShare(intl: IntlShape, share: number) {
   if (share > 0 && share < 0.005) return intl.formatMessage(messages.belowOnePercent);
   if (share >= 0.995 && share < 1) return intl.formatMessage(messages.aboveNinetyNinePercent);
   return intl.formatNumber(share, { style: "percent", maximumFractionDigits: 0 });

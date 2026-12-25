@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { contentLang } from "@/lib/i18n/content-language";
 import { useRef } from "react";
 import { KeyIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -136,7 +137,7 @@ export function AddMemoryEntryDialog({
           }
           label={intl.formatMessage(messages.sourceTextLabel)}
           placeholder={intl.formatMessage(messages.sourceTextLabel)}
-          lang={entry.sourceLocale || undefined}
+          lang={contentLang(entry.sourceLocale)}
           dir={localeDirection(entry.sourceLocale)}
           autoFocus
           value={entry.sourceText}
@@ -157,7 +158,7 @@ export function AddMemoryEntryDialog({
           }
           label={intl.formatMessage(messages.targetTextLabel)}
           placeholder={intl.formatMessage(messages.targetTextLabel)}
-          lang={entry.targetLocale || undefined}
+          lang={contentLang(entry.targetLocale)}
           dir={localeDirection(entry.targetLocale)}
           ref={targetRef}
           value={entry.targetText}

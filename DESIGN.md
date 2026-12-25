@@ -54,6 +54,32 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: the code font looks larger than the text font at the same size.
   <!-- 2026-12-24: same request as the type pairs -->
 
+- **Text in another language than the page says which: `lang={contentLang(locale)}` on every source and translation, and `lang=""` on text people wrote in any language, such as a name.**
+  Why: the size, the line breaks and the voice of a screen reader all follow `lang`. Without it, a Thai translation on an English page is treated as English.
+  Lint: `hyperlocalise/require-text-language` asks for `lang` wherever text has `dir="auto"`.
+  Example: [`string-row.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-side-by-side/string-row.tsx) and [`content-language.ts`](apps/hyperlocalise-web/src/lib/i18n/content-language.ts).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Scripts with tall or detailed letters, such as Thai, Arabic, Hindi, Chinese, Japanese and Korean, are one pixel larger in small text and in the content editor, with a higher line. Both sides of a row share that line height.**
+  Why: at 12px and 13px their vowels, tones and strokes run together, and translators read them all day. Latin, Cyrillic and Greek letters don't need it, so their rows stay as short as they are.
+  Check: `content-language.test.ts` keeps the list of languages the same in the code and in the styles.
+  Example: [`content-editor-side-by-side-scripts.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side-scripts.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Lines break the way the language does: Korean between words, Japanese between phrases. Never add a hyphen to a source or a translation.**
+  Why: a translator can't tell a hyphen we added from one in the text.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Text that is cut off is cut at its end, never above or below. Use `lineClamp={1}` or `truncate`, not `overflow-hidden` with a tight line.**
+  Why: Vietnamese, Thai and Arabic carry meaning in marks above and below their letters. A mark that is cut makes another word.
+  Not covered: a clamp of two or more lines still hides what is outside its lines, so give it the normal line height.
+  Example: `CutOffKeepsMarks` in [`text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/text.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Capitals, letter spacing and slanted text are for scripts that have them. The styles switch spacing and slant off for the others.**
+  Why: spacing pulls Arabic and Hindi letters apart, and a slanted Chinese or Thai letter is only a bent one.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
 ## Spacing & layout
 
 - **Space shows what belongs together. The space around a group is at least twice the space inside it.**
@@ -185,6 +211,14 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
+- **A sync, or the account it runs with, always says how it is doing with [`SyncState`](apps/hyperlocalise-web/src/components/ui/sync-state.tsx): the status circle, a word, and a quiet second line that says when content last came in. When it stops working, the word names the cause ("Sign-in expired", "Key refused") and the button beside it fixes it ("Reconnect").**
+
+  The words are Not synced yet, Syncing, Synced, Couldn't sync and Paused, and for accounts Connected and Checking. "Synced" and not "Up to date", because a sync that people start by hand can't know that nothing changed since.
+  Why: an expired sign-in once looked like a service that nobody had connected. People need to see what stopped, and how old the content is that they work on.
+  Never: the time of a failed try, because it reads as fresh content. Leave the second line out when the time or the count isn't known. No status on a service that nobody connected, because its Connect button says that.
+  Example: [`sync-state.stories.tsx`](apps/hyperlocalise-web/src/components/ui/sync-state.stories.tsx), and [`integration-row.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integration-row.tsx).
+  <!-- 2026-12-25: chose "Build all of it" from mock-ups of one look for sync state -->
+
 - **Something people can't change has one icon, a filled padlock, and says why. "Locked" is amber: work on a string stopped, and a person can open it again. "View only" is dark: the person's role, or a connected TMS, doesn't let them change it. On a page or in a settings section the reason is one visible line under the title ([`LockedNote`](apps/hyperlocalise-web/src/components/ui/locked.tsx)), and it says who to ask or where to change it: "View only. Ask an admin or localization manager to change these settings."**
   Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Wrap the form in [`ViewOnlyFields`](apps/hyperlocalise-web/src/components/ui/view-only-fields.tsx), which does this for every field, and put the buttons people can't use in `EditOnly`, which leaves them out. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
   Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
@@ -221,6 +255,14 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Not for: shares that are not progress, such as matches in a report.
   Example: the Almost Done And Just Started story in [`meter.stories.tsx`](apps/hyperlocalise-web/src/components/ui/meter.stories.tsx).
   <!-- 2026-12-25: "4 and 5 too" about five suggested patterns, then "Ok approve" about the mock-ups (HL-2443) -->
+
+- **Where there is no value, show [`NoValue`](apps/hyperlocalise-web/src/components/ui/no-value.tsx): a grey "—" that screen readers call "No value", or by what is missing, such as "No due date". Zero is a value and stays 0.**
+  While a value loads, show a `Skeleton`. When it did not load, show `ValueLoadError`: an amber warning, "Couldn't load" and a button to try again.
+  Why: a dash for "none", "still loading" and "failed" alike hides the failure, and a dash with no name is silent in a screen reader.
+  Not for: a place where a word says why there is nothing, such as "Not scanned" or "Not priced", or a field people can fill, which says what to do, such as "Set due date".
+  Lint: `hyperlocalise/no-hand-typed-dash`.
+  Example: the In A Table story in [`no-value.stories.tsx`](apps/hyperlocalise-web/src/components/ui/no-value.stories.tsx).
+  <!-- 2026-12-25: "4 and 5 too", about one way to show numbers, then "Ok approve" about the mock-ups of percent done and no value -->
 
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 

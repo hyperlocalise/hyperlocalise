@@ -40,6 +40,16 @@ export const integrationRowMessages = defineMessages({
     id: "jLjTPaf/u5",
     description: "Button label to start connecting an integration",
   },
+  reconnect: {
+    defaultMessage: "Reconnect",
+    id: "AjE4+js6o2",
+    description: "Button label to connect an integration again after it stopped working",
+  },
+  askAdminToReconnect: {
+    defaultMessage: "Ask an admin to reconnect",
+    id: "9Xpg+bBQzf",
+    description: "Hint on a broken integration for people who may not reconnect it themselves",
+  },
   manage: {
     defaultMessage: "Manage",
     id: "V5IhYqq1Fk",

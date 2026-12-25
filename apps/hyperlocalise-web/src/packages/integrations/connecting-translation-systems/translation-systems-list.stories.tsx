@@ -27,6 +27,7 @@ const credential = {
   authMode: "oauth",
   baseUrl: null,
   oauthExpiresAt: null,
+  validationStatus: "connected",
 };
 
 const meta = {
@@ -98,3 +99,14 @@ export const NothingConnected: Story = {
 export const ReadOnly: Story = { args: { canManage: false } };
 
 export const Loading: Story = { args: { systems: [crowdin], activeKind: null, isLoading: true } };
+
+/** The system refused the sign-in when it was last tested. */
+export const SignInExpired: Story = {
+  args: {
+    systems: [{ ...crowdin, credential: { ...credential, validationStatus: "error" } }],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Sign-in expired")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  },
+};

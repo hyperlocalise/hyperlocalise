@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { FailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
@@ -65,10 +66,10 @@ import type { IssueDetailIssue } from "./issue-detail";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
 import type { IssueDetailDraftStore } from "./issue-detail-draft-store";
 
-function ReadOnlyValue({ value, empty }: { value: string | null; empty: string }) {
+function ReadOnlyValue({ value }: { value: string | null }) {
   return (
     <TypographyP size="small" tone="content">
-      {value?.trim() ? value : empty}
+      {value?.trim() ? value : <NoValue />}
     </TypographyP>
   );
 }
@@ -152,7 +153,6 @@ export const IssueDetailView = observer(function IssueDetailView({
     if (await copy(identifier)) done.show(intl.formatMessage(messages.copiedIssueId), "title");
   };
   const sidebarId = useId();
-  const emptyValue = intl.formatMessage(messages.emptyValue);
   const { titleDraft, descriptionDraft, ownerNoteDraft, customColumnDrafts, isDeleteOpen } =
     draftStore;
   const mainColumns = columns.filter(isMainContentCustomColumn);
@@ -382,7 +382,6 @@ export const IssueDetailView = observer(function IssueDetailView({
                       column={column}
                       value={issue.values[column.key]}
                       draft={customColumnDrafts[column.key] ?? ""}
-                      emptyValue={emptyValue}
                       disabled={isSaving}
                       readOnly={!canEdit}
                       variant="main"
@@ -413,22 +412,22 @@ export const IssueDetailView = observer(function IssueDetailView({
                 <Box display="grid" spacing="1.5u">
                   {issue.key ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
-                      <ReadOnlyValue value={issue.key} empty={emptyValue} />
+                      <ReadOnlyValue value={issue.key} />
                     </LinkedContextRow>
                   ) : null}
                   {issue.segmentId ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldSegmentId} />}>
-                      <ReadOnlyValue value={issue.segmentId} empty={emptyValue} />
+                      <ReadOnlyValue value={issue.segmentId} />
                     </LinkedContextRow>
                   ) : null}
                   {issue.sourceText ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldSourceText} />}>
-                      <ReadOnlyValue value={issue.sourceText} empty={emptyValue} />
+                      <ReadOnlyValue value={issue.sourceText} />
                     </LinkedContextRow>
                   ) : null}
                   {linkKind ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldLink} />}>
-                      <ReadOnlyValue value={linkKindLabel(intl, linkKind)} empty={emptyValue} />
+                      <ReadOnlyValue value={linkKindLabel(intl, linkKind)} />
                     </LinkedContextRow>
                   ) : null}
                 </Box>
@@ -486,7 +485,6 @@ export const IssueDetailView = observer(function IssueDetailView({
                               column={column}
                               value={issue.values[column.key]}
                               draft={customColumnDrafts[column.key] ?? ""}
-                              emptyValue={emptyValue}
                               disabled={isSaving}
                               readOnly={!canEdit}
                               variant="sidebar"

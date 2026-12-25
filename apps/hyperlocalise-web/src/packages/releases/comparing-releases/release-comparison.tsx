@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
 import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
@@ -474,7 +475,7 @@ function PublishedValue({ change, side }: { change: ComparedChange; side: "befor
       tagName="span"
       display="block"
       dir="auto"
-      lang={change.locale}
+      lang={contentLang(change.locale)}
       breakBehavior="word"
       preserveWhitespace
       size="inherit"

@@ -118,6 +118,15 @@ export function ContentConnectionRow<Connection extends ContentConnection>({
       done={done.markAt()}
       icon={service.logo}
       isConnected={isConnected}
+      state={
+        isConnected
+          ? "connected"
+          : connection?.validationStatus === "invalid"
+            ? "key-refused"
+            : connection?.validationStatus === "needs_reauthorization"
+              ? "sign-in-expired"
+              : null
+      }
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={setExpanded}

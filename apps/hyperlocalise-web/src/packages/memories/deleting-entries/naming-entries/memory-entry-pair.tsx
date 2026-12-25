@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { FormattedMessage } from "react-intl";
 
 import { Text } from "@/components/ui/typography";
@@ -24,7 +25,8 @@ import { memoryEntryPairMessages as messages } from "./memory-entry-pair.message
 export function MemoryEntryPair({
   entry,
 }: {
-  entry: Pick<MemoryEntry, "sourceText" | "targetText">;
+  entry: Pick<MemoryEntry, "sourceText" | "targetText"> &
+    Partial<Pick<MemoryEntry, "sourceLocale" | "targetLocale">>;
 }) {
   return (
     <Text tagName="span" size="inherit" lineClamp={2}>
@@ -32,11 +34,21 @@ export function MemoryEntryPair({
         {...messages.deletePreviewPair}
         values={{
           sourceText: (
-            <Text tagName="span" weight="medium" size="inherit">
+            <Text
+              tagName="span"
+              weight="medium"
+              size="inherit"
+              dir="auto"
+              lang={contentLang(entry.sourceLocale)}
+            >
               <MessageText text={entry.sourceText} />
             </Text>
           ),
-          targetText: <MessageText text={entry.targetText} />,
+          targetText: (
+            <Text tagName="span" size="inherit" dir="auto" lang={contentLang(entry.targetLocale)}>
+              <MessageText text={entry.targetText} />
+            </Text>
+          ),
         }}
       />
     </Text>

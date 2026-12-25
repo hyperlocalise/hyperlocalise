@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -149,9 +150,7 @@ export function NavUser({
               width="auto"
               minWidth="0"
             >
-              <Text tagName="span" size="inherit" aria-hidden="true">
-                {getAppLocaleFlagEmoji(activeLocale)}
-              </Text>
+              <FlagEmoji>{getAppLocaleFlagEmoji(activeLocale)}</FlagEmoji>
               <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>
                 {getNativeLocaleDisplayName(activeLocale)}
               </Text>

@@ -35,9 +35,9 @@ import { TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
-import type { ContentSync, SyncDraft } from "./content-sync";
+import type { ContentSync, SyncContentLoad, SyncDraft } from "./content-sync";
 import { projectContentSyncPanelMessages as messages } from "./content-sync-panel.messages";
-import { ContentSyncRuns, RunStatus } from "./following-runs/content-sync-runs";
+import { ContentSyncRuns, LatestSyncState } from "./following-runs/content-sync-runs";
 import { syncForm, type SyncConnectionsLoad } from "./sync-form";
 import { SyncOptions, type RenderIntegrationsLink } from "./choosing-options/sync-options";
 
@@ -45,13 +45,14 @@ const SYNC_NOW_HINT_ID = "project-sync-now-hint";
 
 /**
  * The page of a saved repository sync: what it syncs, when, and how the last runs went. The app
- * keeps the draft, because the GitLab connection chosen in it decides which repositories to load.
+ * keeps the draft, because what is chosen in it decides what to load.
  */
 export function ContentSyncPage({
   contentSync,
   isLoading,
   loadError,
   connections,
+  content,
   draft,
   canManage,
   backLink,
@@ -68,6 +69,7 @@ export function ContentSyncPage({
   isLoading: boolean;
   loadError: string | null;
   connections: SyncConnectionsLoad;
+  content: SyncContentLoad;
   /** What people changed and did not save, or null. */
   draft: SyncDraft | null;
   canManage: boolean;
@@ -90,7 +92,7 @@ export function ContentSyncPage({
   const saved = contentSync?.sync ?? null;
   const runs = contentSync?.runs ?? [];
   const isRunning = runs[0]?.status === "running";
-  const form = syncForm({ saved, draft, connections, canManage, onDraftChange });
+  const form = syncForm({ saved, draft, connections, content, canManage, onDraftChange });
   const { isDirty } = form;
 
   useEffect(() => {
@@ -143,7 +145,15 @@ export function ContentSyncPage({
         titleVisibility="visible"
         title={saved?.syncConfig?.resourceKey ?? intl.formatMessage(messages.title)}
         back={{ label: <FormattedMessage {...messages.backToSync} />, link: backLink }}
-        badge={runs[0] ? <RunStatus run={runs[0]} /> : null}
+        badge={
+          saved ? (
+            <LatestSyncState
+              sync={saved}
+              runs={runs}
+              lastSyncedAt={contentSync?.lastSyncedAt ?? null}
+            />
+          ) : null
+        }
         description={
           !canManage && contentSync && !saved ? <FormattedMessage {...messages.notSetUp} /> : null
         }

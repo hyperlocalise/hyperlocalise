@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { Column } from "@/components/ui/layout/column";
 import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
@@ -310,6 +311,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 <Text
                   tagName="span"
                   dir="auto"
+                  lang={text ? contentLang(locale) : undefined}
                   display="block"
                   size="inherit"
                   minWidth="0"

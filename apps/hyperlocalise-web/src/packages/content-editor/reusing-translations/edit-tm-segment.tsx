@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useState, type ReactNode } from "react";
@@ -283,7 +284,7 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
             <FormDialogTextFrame
               heading={<RecordLanguage locale={segment.source.locale} />}
               label={formatLocaleDisplayName(intl, segment.source.locale)}
-              lang={segment.source.locale}
+              lang={contentLang(segment.source.locale)}
               dir={localeDirection(segment.source.locale)}
               error={
                 triedToSave && !sourceText.trim()
@@ -313,7 +314,7 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
                   )
                 }
                 label={formatLocaleDisplayName(intl, pickedRecord.locale)}
-                lang={pickedRecord.locale}
+                lang={contentLang(pickedRecord.locale)}
                 dir={localeDirection(pickedRecord.locale)}
                 autoFocus
                 placeholder={intl.formatMessage(editTmSegmentMessages.editTmSegmentTranslation)}

@@ -55,9 +55,4 @@ export const memoryListMessages = defineMessages({
     id: "kpy1Ud5wFG",
     description: "Capability label for live provider translation memories that cannot be edited",
   },
-  unavailableTimestamp: {
-    defaultMessage: "—",
-    id: "SKXgzqqNy+",
-    description: "Placeholder when a translation memory timestamp is unavailable",
-  },
 });
