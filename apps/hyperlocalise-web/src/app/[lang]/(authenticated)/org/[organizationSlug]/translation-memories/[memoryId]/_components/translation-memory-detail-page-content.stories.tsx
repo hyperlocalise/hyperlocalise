@@ -532,9 +532,10 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
-    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Find" }), "Acme Pay");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Replace with" }), "Nova");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Look in" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
     // The new name is marked in both texts of the first entry, and in the second translation.
     await expect(await dialog.findAllByRole("insertion")).toHaveLength(3);
