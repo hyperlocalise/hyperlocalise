@@ -23,7 +23,7 @@ import { type IntlShape, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
+import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { organizationImages } from "@/lib/files/organization-images";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { PeopleMenuChoice } from "@/components/people-menu/people-menu";

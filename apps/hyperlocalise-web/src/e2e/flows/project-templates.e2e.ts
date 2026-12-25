@@ -20,8 +20,8 @@ import { projectLocalePickerMessages } from "@/packages/projects/editing-project
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { saveAsTemplateDialogMessages } from "@/packages/projects/editing-projects/save-as-template-dialog.messages";
-import { projectTemplateDialogMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
-import { projectTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { projectTemplateDialogMessages as templateMessages } from "@/packages/projects/setting-up-project-templates/project-template-dialog.messages";
+import { projectTemplatesPageContentMessages as pageMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";

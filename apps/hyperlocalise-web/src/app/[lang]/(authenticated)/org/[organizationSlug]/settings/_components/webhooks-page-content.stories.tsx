@@ -15,7 +15,10 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, within, waitFor } from "storybook/test";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
-import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+import {
+  webhookDeliveriesFixture,
+  webhookEndpointsFixture,
+} from "@/packages/workspace/sending-webhooks/webhooks.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug/webhook-endpoints";
 

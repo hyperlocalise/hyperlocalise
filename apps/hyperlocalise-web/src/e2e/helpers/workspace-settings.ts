@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 
-import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
