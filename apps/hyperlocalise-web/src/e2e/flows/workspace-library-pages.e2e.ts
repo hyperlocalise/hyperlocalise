@@ -19,7 +19,7 @@ import { inboxListMessages } from "@/packages/inbox/browsing-inbox/inbox-list.me
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { webhooksPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
-import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { translationMemoriesPageViewMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

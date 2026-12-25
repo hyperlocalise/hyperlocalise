@@ -69,6 +69,11 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // Which placeholders two texts of an entry share, and what changed between two texts.
+  /^src\/lib\/translation\/(adapt-memory-translation|compare-memory-placeholders)$/,
+  /^src\/components\/content-editor\/activity-log\/content-editor-revision-diff-text$/,
+  // The files a translation memory can be imported from or made from, and the name a file suggests.
+  /^src\/lib\/memory\/(interchange-formats|decode-import-file|align-files)$/,
   // The name of the team every workspace starts with.
   /^src\/lib\/teams\/default-workspace-team-constants$/,
   // Which term names a glossary concept, by the same rules as the server.

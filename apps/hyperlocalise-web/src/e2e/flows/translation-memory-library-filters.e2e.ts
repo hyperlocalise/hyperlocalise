@@ -20,9 +20,9 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { memoryLibraryFiltersMessages as filterMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-library-filters.messages";
-import { memoryLibraryTotalsMessages as totalsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/memory-library-totals.messages";
-import { translationMemoriesPageViewMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { memoryLibraryFiltersMessages as filterMessages } from "@/packages/memories/browsing-memories/filtering-memories/memory-library-filters.messages";
+import { memoryLibraryTotalsMessages as totalsMessages } from "@/packages/memories/browsing-memories/totalling-memories/memory-library-totals.messages";
+import { translationMemoriesPageViewMessages as pageMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 import { db, schema } from "@/lib/database/client";

@@ -12,8 +12,8 @@
  */
 import type { Locator, Page } from "playwright";
 
-import { tmProjectsDialogMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { memoryProjectsDialogMessages as messages } from "@/packages/memories/assigning-memories/memory-projects-dialog.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 
 import { openDialog } from "../fixtures/browser";
 import { uiText } from "./ui-text";
@@ -27,7 +27,7 @@ export function openMemoryProjects(page: Page, memoryName: string, count: number
   return openDialog(
     page,
     page.getByTestId("page-translation-memory").getByRole("button", {
-      name: uiText(translationMemoryDetailPageContentMessages.projectUsageCount, { count }),
+      name: uiText(memoryHeaderMessages.projectUsageCount, { count }),
     }),
     uiText(messages.title, { memoryName }),
   );

@@ -12,8 +12,8 @@
  */
 import type { Locator, Page } from "playwright";
 
-import { createMemoryDialogMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
-import { translationMemoriesPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { createMemoryDialogMessages as messages } from "@/packages/memories/browsing-memories/create-memory-dialog.messages";
+import { translationMemoriesPageViewMessages as listMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openDialog, openPage } from "../fixtures/browser";

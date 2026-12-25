@@ -12,6 +12,9 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { MemoryCleanupKind } from "@/packages/memories/deleting-entries/memory-cleanup-submenu";
+import type { NewMemoryEntry } from "@/packages/memories/editing-entries/memory-entry-details";
+
 import {
   readTmEntryCursorStack,
   writeTmEntryCursorStack,
@@ -20,22 +23,12 @@ import {
 
 /** A Clean up action waiting for the user to confirm it. */
 export type TmEntryCleanupRequest = {
-  kind: "rejected" | "sameAsSource";
+  kind: MemoryCleanupKind;
   filters: TmEntryBulkFilters;
   count: number;
 };
 
-export type TmEntryForm = {
-  sourceLocale: string;
-  targetLocale: string;
-  sourceText: string;
-  targetText: string;
-  /** The key of the string the entry belongs to, or empty. */
-  key: string;
-  reviewStatus: "approved" | "pending";
-};
-
-export function emptyTmEntryForm(): TmEntryForm {
+export function emptyTmEntryForm(): NewMemoryEntry {
   return {
     sourceLocale: "en-US",
     targetLocale: "",
@@ -73,13 +66,15 @@ export function newTmEntryLocales(input: {
 export type TranslationMemoryDialog =
   | "add-entry"
   | "projects"
+  | "import"
   | "import-history"
+  | "export"
   | "find-replace"
   | "details"
   | "delete";
 
 export class TranslationMemoryDetailStore {
-  entryForm: TmEntryForm = emptyTmEntryForm();
+  entryForm: NewMemoryEntry = emptyTmEntryForm();
   sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
   dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
@@ -95,20 +90,11 @@ export class TranslationMemoryDetailStore {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  get canSubmitEntry() {
-    return (
-      this.entryForm.sourceText.trim().length > 0 &&
-      this.entryForm.targetText.trim().length > 0 &&
-      this.entryForm.sourceLocale.trim().length > 0 &&
-      this.entryForm.targetLocale.trim().length > 0
-    );
-  }
-
-  setEntryForm(entryForm: TmEntryForm) {
+  setEntryForm(entryForm: NewMemoryEntry) {
     this.entryForm = entryForm;
   }
 
-  patchEntryForm(patch: Partial<TmEntryForm>) {
+  patchEntryForm(patch: Partial<NewMemoryEntry>) {
     this.entryForm = { ...this.entryForm, ...patch };
     if (patch.sourceLocale !== undefined) {
       this.sourceLocaleOrigin = null;

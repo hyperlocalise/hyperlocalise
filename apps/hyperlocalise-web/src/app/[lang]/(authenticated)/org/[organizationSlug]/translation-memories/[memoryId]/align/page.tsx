@@ -13,7 +13,7 @@
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
-import { TmAlignPageContent } from "./_components/tm-align-page-content";
+import { WorkspaceAlignFilesPage } from "./_components/workspace-align-files-page";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "translationMemoryAlign");
@@ -35,5 +35,5 @@ async function TranslationMemoryAlignPageLoader({
   const { organizationSlug, memoryId } = await params;
   await requireAppAuthContext({ organizationSlug });
 
-  return <TmAlignPageContent organizationSlug={organizationSlug} memoryId={memoryId} />;
+  return <WorkspaceAlignFilesPage organizationSlug={organizationSlug} memoryId={memoryId} />;
 }
