@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveCatLinkedIssueTranslationKeyId } from "./content-editor-linked-issue-translation-key";
+import { resolveCatLinkedIssueTranslationKeyId } from "./linkable-strings";
 
 describe("resolveCatLinkedIssueTranslationKeyId", () => {
   it("uses the segment id for native text segments", () => {
