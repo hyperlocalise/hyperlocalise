@@ -23,16 +23,16 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { replaceVisualContextScreenshotImage } from "@/lib/translation/upload-native-visual-context";
-import type { ProjectScreenshotMarker } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 
-import { projectScreenshotEditModeMessages as messages } from "./project-screenshot-edit-mode.messages";
-import { ProjectScreenshotEditModeView } from "./project-screenshot-edit-mode-view";
+import { screenshotEditorMessages as messages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { ScreenshotEditor } from "@/packages/screenshots/marking-screenshots/screenshot-editor";
 import {
   matchScopeBody,
-  ProjectScreenshotsMatchDialog,
+  MatchStringsDialog,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
-} from "./project-screenshots-match-dialog";
+} from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
 const MATCH_POLL_MS = 3000;
 // Arrow-key nudges arrive in bursts; save the box once they stop.
@@ -347,7 +347,7 @@ export function ProjectScreenshotEditMode({
 
   return (
     <>
-      <ProjectScreenshotEditModeView
+      <ScreenshotEditor
         open={Boolean(screenshotId)}
         onOpenChange={(open) => {
           if (!open) onClose();
@@ -382,7 +382,7 @@ export function ProjectScreenshotEditMode({
         isReplacing={isReplacing}
       />
       {matchDialogOpen ? (
-        <ProjectScreenshotsMatchDialog
+        <MatchStringsDialog
           open={matchDialogOpen}
           mode="match"
           screenshotCount={1}

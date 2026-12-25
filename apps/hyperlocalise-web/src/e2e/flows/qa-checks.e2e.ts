@@ -20,13 +20,17 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
-import { qaCustomChecksMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-custom-checks.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/packages/qa/setting-checks/adding-checks/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
-import type { TranslationQaCheckType, TranslationQaSeverity } from "@/lib/qa/types";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -258,13 +262,13 @@ describe("QA checks", () => {
       for (const { key, checkType } of MISTAKES) {
         // The pinned release also lists the only-spaces string as untranslated.
         if (checkType === "not_localized") continue;
-        await filterFindings(page, "check", uiText(qaMessages[checkType]));
+        await filterFindings(page, "check", uiText(qaCheckMessages[checkType]));
         await expectListedFindings(page, [key]);
       }
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
         await chooseQaLevel(
-          qaLevelField(dialog, uiText(qaMessages.character_case_mismatch)),
+          qaLevelField(dialog, uiText(qaCheckMessages.character_case_mismatch)),
           qaSettingsDialogMessages.levelWarning,
         );
       });

@@ -20,7 +20,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { issueWatchControlMessages as messages } from "./issue-watch-control.messages";
-import { type IssueDetailIssue } from "./issue-detail-utils";
+import type { IssueDetailIssue } from "./issue-detail-utils";
 import { issueDetailQueryKey } from "./use-issue-detail-query";
 import { issueSubscribersQueryKey } from "./use-issue-subscribers-query";
 

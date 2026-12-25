@@ -12,96 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { DomainPrompts } from "@/packages/domains/researching-domains/domain-prompts";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Grid } from "@/components/ui/layout/grid";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
 import { useDomainResearchCatalog } from "./domain-research-context";
 
-import { DomainResearchEmpty } from "./domain-research-empty";
-import { formatBrandEngine } from "./domain-research-format";
-import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
-import { domainPromptsViewMessages as messages } from "./domain-prompts-view.messages";
-
 export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }) {
-  const intl = useIntl();
-  const promptId = useId();
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  const done = useDoneMark();
-  const [prompt, setPrompt] = useState(catalog?.prompt ?? "");
-
-  if (!catalog) {
-    return null;
-  }
-
-  if (catalog.promptResults.length === 0) {
-    return (
-      <DomainResearchEmpty
-        firstUse
-        title={<FormattedMessage {...messages.emptyTitle} />}
-        description={<FormattedMessage {...messages.emptyDescription} />}
-      />
-    );
-  }
-
-  return (
-    <Box display="grid" spacing="3u">
-      <form
-        className="grid gap-3 rounded-lg border border-border p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          done.show(intl.formatMessage(doneMarkMessages.updated));
-        }}
-      >
-        <Field>
-          <FieldLabel htmlFor={promptId}>
-            <FormattedMessage {...messages.promptLabel} />
-          </FieldLabel>
-          <Textarea
-            id={promptId}
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            minHeight="medium"
-          />
-        </Field>
-        <Row spacing="0" alignX="end" width="auto">
-          <Button type="submit" size="sm" done={done.labelAt()}>
-            <FormattedMessage {...messages.run} />
-          </Button>
-        </Row>
-      </form>
-
-      <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
-        {catalog.promptResults.map((result) => (
-          <Card key={result.engine} size="sm" background="muted">
-            <CardHeader>
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-                <CardTitle>{formatBrandEngine(intl, result.engine)}</CardTitle>
-                <Badge variant={result.mentioned ? "success" : "outline"}>
-                  <FormattedMessage
-                    {...(result.mentioned ? sharedMessages.mentioned : sharedMessages.notMentioned)}
-                  />
-                </Badge>
-              </Row>
-            </CardHeader>
-            <CardContent>
-              <TypographyP size="small" tone="subtle">
-                {result.excerpt}
-              </TypographyP>
-            </CardContent>
-          </Card>
-        ))}
-      </Grid>
-    </Box>
-  );
+  return catalog ? (
+    <DomainPrompts
+      prompt={catalog.prompt}
+      answers={catalog.promptResults}
+      // Nothing runs prompts yet (HL-2433).
+      onRun={() => {}}
+    />
+  ) : null;
 }

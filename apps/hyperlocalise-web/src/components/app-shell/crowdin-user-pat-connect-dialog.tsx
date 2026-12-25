@@ -39,6 +39,8 @@ type CrowdinUserPatConnectDialogProps = {
   providerDisplayName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Once the page knows about the connection. */
+  onConnected: () => void;
 };
 
 export function CrowdinUserPatConnectDialog({
@@ -46,6 +48,7 @@ export function CrowdinUserPatConnectDialog({
   providerDisplayName = "Crowdin",
   open,
   onOpenChange,
+  onConnected,
 }: CrowdinUserPatConnectDialogProps) {
   const intl = useIntl();
   const tokenFieldId = useId();
@@ -94,11 +97,7 @@ export function CrowdinUserPatConnectDialog({
 
       setPersonalAccessToken("");
       onOpenChange(false);
-      toast.success(
-        intl.formatMessage(crowdinUserPatConnectDialogMessages.connected, {
-          provider: providerDisplayName,
-        }),
-      );
+      onConnected();
     } catch (error) {
       toast.error(
         error instanceof Error

@@ -19,9 +19,9 @@ import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
-import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/packages/content-editor/editing-text-files/document-pane.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
 import { documentEditorMessages as editorMessages } from "@/packages/documents/editing-documents/document-editor.messages";
 import { markdownSelectionAiMessages as aiMessages } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.messages";
 
@@ -137,7 +137,7 @@ const seesSuggestion = (page: Page, text: string) =>
 /** The translated side, which a person who may not edit sees too. */
 const targetRegion = (page: Page) =>
   page.getByRole("region", {
-    name: uiText(fileViewMessages.targetHeading, { locale: FRENCH }),
+    name: uiText(showingFilesMessages.targetHeading, { locale: FRENCH }),
     exact: true,
   });
 

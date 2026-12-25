@@ -78,7 +78,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { glossaryFindTermsMessages as messages } from "./glossary-find-terms.messages";
 import { GlossaryIgnoredTermsDialog } from "./glossary-ignored-terms-dialog";
-import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 
 const ALL_PROJECTS = "all";

@@ -18,7 +18,11 @@ import {
   type AttachedProjectMemories,
 } from "@/lib/memory/ensure-default-native-project-memory";
 import { countSourceCharacters, countSourceWords, matchBucket } from "./word-analysis";
-import { OPEN_TASK_STATUSES, type CompletionSource, type ReportStep } from "./report-units";
+import {
+  OPEN_TASK_STATUSES,
+  type CompletionSource,
+  type ReportStep,
+} from "@/packages/reports/measuring-work/report-units";
 import { sourceSimilarity } from "./memory-match-index";
 import {
   findBestMemoryMatches,

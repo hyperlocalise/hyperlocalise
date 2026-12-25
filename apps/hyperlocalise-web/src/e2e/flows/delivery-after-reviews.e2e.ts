@@ -22,7 +22,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { downloadTranslationsDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectContentEditorBehaviorMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 

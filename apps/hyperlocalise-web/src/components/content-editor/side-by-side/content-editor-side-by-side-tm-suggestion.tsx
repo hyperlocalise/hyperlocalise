@@ -27,7 +27,7 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";

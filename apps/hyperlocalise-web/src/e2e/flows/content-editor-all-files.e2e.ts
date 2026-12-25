@@ -22,11 +22,11 @@ import { projectFileCatWorkspaceMessages } from "@/components/content-editor/pro
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
-  contentEditorOutsideTaskMessages,
   contentEditorQueuePanelMessages as queueMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";

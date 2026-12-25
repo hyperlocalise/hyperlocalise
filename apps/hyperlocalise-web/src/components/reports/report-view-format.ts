@@ -15,14 +15,14 @@ import {
   savedViewSearchParams,
 } from "@/packages/workspace/saving-views/saved-view";
 
-import { REPORT_EMAIL_KEYS } from "./report-email-view";
+import { REPORT_EMAIL_KEYS } from "@/packages/reports/emailing-reports/report-email-view";
 import {
   buildReportsSearchParams,
   DEFAULT_REPORTS_STATE,
   parseReportsSearchParams,
   type ReportsTab,
   type ReportsUrlState,
-} from "./reports-url-state";
+} from "@/packages/reports/filtering-reports/reports-url-state";
 
 const DATES = ["range", "from", "to"] as const;
 

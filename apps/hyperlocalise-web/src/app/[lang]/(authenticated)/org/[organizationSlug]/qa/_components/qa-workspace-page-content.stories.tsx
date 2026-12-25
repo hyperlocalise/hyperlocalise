@@ -15,7 +15,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
-import { qaOrganizationSlug } from "@/components/qa/qa.fixture";
+import { qaOrganizationSlug } from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 import {
   createQaMswHandlers,
   qaDemoMswHandlers,

@@ -25,8 +25,11 @@ import { TypographyP } from "@/components/ui/typography";
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
 import { bilingualUploadOption, ProjectFilesPageContentView } from "./project-files-page-content";
-import { projectFilesSample, TYPICAL_FILES } from "./project-files-samples.fixture";
-import { ProjectFilesTable } from "./project-files-table";
+import {
+  projectFilesSample,
+  TYPICAL_FILES,
+} from "@/packages/files/browsing-files/project-files-samples.fixture";
+import { ProjectFilesTable } from "@/packages/files/browsing-files/project-files-table";
 import {
   createProjectFileRecord,
   nativeProjectBranchesFixture,

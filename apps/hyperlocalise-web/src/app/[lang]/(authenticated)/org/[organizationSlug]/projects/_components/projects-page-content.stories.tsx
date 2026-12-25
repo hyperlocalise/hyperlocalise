@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, within } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 import { ProjectsPageContent } from "./projects-page-content";
 import { recordRecentProjectVisit } from "./recent-projects";
 
@@ -158,5 +158,95 @@ export const SearchAndFilter: Story = {
     await expect(table.queryByRole("link", { name: "Marketing Site" })).not.toBeInTheDocument();
     await userEvent.clear(canvas.getByRole("searchbox", { name: "Search" }));
     await userEvent.click(canvas.getByRole("tab", { name: "All" }));
+  },
+};
+
+/** Keeps what people change, so the list that is fetched again has it. */
+function changingHandlers() {
+  let native = projects.filter((project) => project.source === "native");
+  return [
+    http.get("*/v1/orgs/:organizationSlug/projects", () => HttpResponse.json({ projects: native })),
+    http.get("*/v1/orgs/:organizationSlug/project-templates", () =>
+      HttpResponse.json({ projectTemplates: [] }),
+    ),
+    http.post("*/v1/orgs/:organizationSlug/project-templates", () =>
+      HttpResponse.json({ projectTemplate: { id: "template_1" } }, { status: 201 }),
+    ),
+    http.post("*/v1/orgs/:organizationSlug/projects", () => {
+      const project = { ...native[0]!, id: "copy", name: "Copy of Marketing Site" };
+      native = [project, ...native];
+      return HttpResponse.json({ project }, { status: 201 });
+    }),
+    http.patch("*/v1/orgs/:organizationSlug/projects/:projectId", ({ params }) =>
+      HttpResponse.json({ project: native.find(({ id }) => id === params.projectId) }),
+    ),
+    http.delete("*/v1/orgs/:organizationSlug/projects/:projectId", ({ params }) => {
+      native = native.filter(({ id }) => id !== params.projectId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ];
+}
+
+type PlayContext = Parameters<NonNullable<Story["play"]>>[0];
+
+async function chooseFromMenu({ canvas, userEvent }: PlayContext, name: string, item: string) {
+  await userEvent.click(await canvas.findByRole("button", { name: `Actions for ${name}` }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: `${item}...` }));
+}
+
+async function expectInRow(canvas: PlayContext["canvas"], name: string, mark: string) {
+  const text = await canvas.findByText(mark);
+  await waitFor(() => expect(text).toBeVisible());
+  await expect(text.closest("tr")).toHaveTextContent(name);
+}
+
+const changing = () => ({
+  msw: { handlers: [...changingHandlers(), ...meta.parameters.msw.handlers] },
+});
+
+/** The new row is tinted. */
+export const Copied: Story = {
+  parameters: changing(),
+  play: async (context) => {
+    await chooseFromMenu(context, "Marketing Site", "Copy project");
+    const dialog = await screen.findByRole("dialog");
+    await context.userEvent.click(within(dialog).getByRole("button", { name: "Create project" }));
+    await expectInRow(context.canvas, "Copy of Marketing Site", "Created");
+  },
+};
+
+export const Edited: Story = {
+  parameters: changing(),
+  play: async (context) => {
+    await chooseFromMenu(context, "Product Docs", "Edit project");
+    const dialog = await screen.findByRole("dialog");
+    await context.userEvent.click(within(dialog).getByRole("button", { name: "Save project" }));
+    await expectInRow(context.canvas, "Product Docs", "Saved");
+  },
+};
+
+export const SavedAsTemplate: Story = {
+  args: { canManageTemplates: true },
+  parameters: changing(),
+  play: async (context) => {
+    await chooseFromMenu(context, "Product Docs", "Save as template");
+    const dialog = await screen.findByRole("dialog");
+    await context.userEvent.click(within(dialog).getByRole("button", { name: "Save template" }));
+    await expectInRow(context.canvas, "Product Docs", "Template saved");
+  },
+};
+
+/** The row says so where it was, and then goes. */
+export const Deleted: Story = {
+  parameters: changing(),
+  play: async (context) => {
+    await chooseFromMenu(context, "Product Docs", "Delete project");
+    const dialog = await screen.findByRole("alertdialog");
+    await context.userEvent.type(within(dialog).getByRole("textbox"), "Product Docs");
+    await context.userEvent.click(within(dialog).getByRole("button", { name: "Delete project" }));
+    await expectInRow(context.canvas, "Product Docs", "Deleted");
+    await expect(
+      context.canvas.queryByRole("button", { name: "Actions for Product Docs" }),
+    ).toBeNull();
   },
 };

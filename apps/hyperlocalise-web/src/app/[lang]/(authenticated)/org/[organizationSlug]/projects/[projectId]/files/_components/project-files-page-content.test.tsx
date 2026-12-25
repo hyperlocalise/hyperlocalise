@@ -484,7 +484,10 @@ describe("ProjectFilesPageContent for a role that cannot upload source files", (
           canUploadSources={canUploadSources}
         />,
       );
-      const names = screen.getByLabelText("File actions").textContent!.split(" ");
+      const names = screen
+        .getByLabelText("File actions")
+        .textContent!.split(" ")
+        .filter((name) => name.startsWith("on"));
       unmount();
       return names;
     };

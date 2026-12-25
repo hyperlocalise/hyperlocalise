@@ -17,7 +17,7 @@ import {
   contentEditorSegmentsFixture,
   contentEditorIntelligenceFixture,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
 import { ContentEditorGlossaryGuidance } from "./content-editor-glossary-guidance";

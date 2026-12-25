@@ -55,11 +55,8 @@ const ContentEditorFilesView = observer(function ContentEditorFilesView() {
         }
         onSelectFile={actions.onSelectFile}
         fileActions={
-          actions.onSetFileHidden && page.organizationSlug && page.projectId
+          actions.onSetFileHidden
             ? {
-                organizationSlug: page.organizationSlug,
-                projectId: page.projectId,
-                highlightLocale: page.targetLocale || null,
                 onSetFileHidden: (file, hidden) =>
                   actions.onSetFileHidden?.(file.sourcePath, hidden),
               }

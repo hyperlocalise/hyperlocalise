@@ -30,6 +30,7 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { waitForDone } from "../helpers/done-mark";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
+import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import {
   addWebhookEndpoint,
@@ -99,11 +100,20 @@ describe("outgoing webhooks", () => {
 
       const dialog = await openAddEndpointDialog(page, owner);
       await dialog.getByLabel(uiText(messages.urlLabel), { exact: true }).fill(inbox.url);
-      await dialog.getByRole("combobox").click();
-      await page.getByRole("option", { name: project.projectName, exact: true }).click();
-      await dialog
-        .getByRole("checkbox", { name: uiText(messages.eventStatusChanged), exact: true })
-        .check();
+      await chooseProperty(dialog, uiText(messages.projectLabel), project.projectName);
+      await setProperties(
+        dialog,
+        uiText(messages.eventsLabel),
+        [
+          messages.eventCreated,
+          messages.eventStatusChanged,
+          messages.eventAssigneeChanged,
+          messages.eventDueDateChanged,
+          messages.eventUrgencyChanged,
+          messages.eventDetailsChanged,
+        ].map((message) => uiText(message)),
+        [uiText(messages.eventStatusChanged)],
+      );
       await dialog.getByRole("button", { name: uiText(messages.create), exact: true }).click();
       const secret = await takeShownSecret(page);
       const [endpoint] = await readWebhookEndpoints(project.organizationId);

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { PreviewSegmentCandidate } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
+import type { PreviewSegmentCandidate } from "@/packages/strings/describing-strings/string-in-page";
 
 /** A row of the file, with what was last saved for it. Typing does not change it. */
 export type SavedSegmentTranslation = {

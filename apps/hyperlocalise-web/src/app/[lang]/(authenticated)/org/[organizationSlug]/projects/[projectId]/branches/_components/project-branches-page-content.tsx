@@ -27,8 +27,9 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { projectProviderBranchesQueryKey } from "../../files/_components/project-files-branch-filter";
-import { projectBranchesPageContentMessages as messages } from "./project-branches-page-content.messages";
-import { ProjectBranchesPageContentView } from "./project-branches-page-content-view";
+import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
+import type { ProjectBranch } from "@/packages/projects/managing-branches/project-branch";
+import { BranchesPage } from "@/packages/projects/managing-branches/branches-page";
 
 function projectBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-branches", organizationSlug, projectId] as const;
@@ -57,7 +58,7 @@ export function ProjectBranchesPageContent({
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [baseBranchName, setBaseBranchName] = useState(DEFAULT_PROJECT_BRANCH_NAME);
-  const [mergeBranch, setMergeBranch] = useState<ProjectBranchRecord | null>(null);
+  const [mergeBranch, setMergeBranch] = useState<ProjectBranch | null>(null);
   const [mergeStrategy, setMergeStrategy] = useState<"use_branch" | "use_base">("use_base");
   const [propagateRemovals, setPropagateRemovals] = useState(false);
   const [syncBranchName, setSyncBranchName] = useState<string | null>(null);
@@ -195,7 +196,7 @@ export function ProjectBranchesPageContent({
   }, [mergePreviewQuery.data]);
 
   return (
-    <ProjectBranchesPageContentView
+    <BranchesPage
       // A project shared with the person may let them read branches but not change them.
       canManage={canManage && branchesQuery.data?.canManage !== false}
       isProviderProject={isProviderProject}

@@ -49,8 +49,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
 import { isIntercomRestEndpoint, type IntercomRestEndpoint } from "@/lib/intercom/constants";
-import type { IntercomExistingTranslationPolicy } from "@/lib/intercom/intercom-existing-translation-policy";
 import { resolveIntercomLocaleKey } from "@/lib/intercom/intercom-locale";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { uniqueLocales } from "@/packages/automations/choosing-content/source-language-field";
+
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const INTERCOM_REGION_MESSAGES: Record<IntercomRestEndpoint, MessageDescriptor> = {
@@ -58,29 +60,6 @@ const INTERCOM_REGION_MESSAGES: Record<IntercomRestEndpoint, MessageDescriptor> 
   eu: connectorSettingsMessages.regionEurope,
   au: connectorSettingsMessages.regionAustralia,
 };
-
-const INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS: Record<
-  IntercomExistingTranslationPolicy,
-  MessageDescriptor
-> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
-
-function uniqueLocales(values: Array<string | null | undefined>): string[] {
-  const locales: string[] = [];
-  const seen = new Set<string>();
-  for (const value of values) {
-    const locale = value?.trim();
-    if (!locale || seen.has(locale)) {
-      continue;
-    }
-    seen.add(locale);
-    locales.push(locale);
-  }
-  return locales;
-}
 
 function resolveIntercomFormLocales(input: {
   helpCenterLocales: readonly string[];
@@ -533,46 +512,13 @@ export function WorkspaceAutomationIntercomSettings({
         <FormattedMessage {...connectorSettingsMessages.includeDraftArticles} />
       </label>
 
-      <Rows spacing="1u">
-        <Label htmlFor="intercom-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingIntercomTranslations} />
-        </Label>
-        <Select
-          value={form.intercomExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, intercomExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="intercom-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS[form.intercomExistingTranslationPolicy],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [IntercomExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingIntercomTranslationsHint} />
-        </Text>
-      </Rows>
+      <ExistingTranslationsField
+        id="intercom-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingIntercomTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingIntercomTranslationsHint} />}
+        value={form.intercomExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, intercomExistingTranslationPolicy: policy })}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

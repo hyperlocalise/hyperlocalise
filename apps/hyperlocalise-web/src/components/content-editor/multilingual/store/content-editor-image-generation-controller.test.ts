@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { ApiResponseError } from "@/lib/api-error";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
 import { ContentEditorImageGenerationController } from "./content-editor-image-generation-controller";
 import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 

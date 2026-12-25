@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { err, ok } from "@/lib/primitives/result/results";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import type { QaPageSegment } from "./qa-validate-report";
 
 const { invokeLambda } = vi.hoisted(() => ({ invokeLambda: vi.fn() }));

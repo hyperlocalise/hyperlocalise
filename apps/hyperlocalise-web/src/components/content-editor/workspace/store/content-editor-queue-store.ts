@@ -20,7 +20,7 @@ import {
   readCatQueueSelectionModePreference,
   writeCatQueueSelectionModePreference,
 } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
-import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorRowSelectGesture = "toggle" | "range";
 

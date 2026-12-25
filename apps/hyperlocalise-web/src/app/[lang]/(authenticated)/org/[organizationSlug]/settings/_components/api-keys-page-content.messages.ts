@@ -15,6 +15,67 @@
 import { defineMessages } from "react-intl";
 
 export const apiKeysPageContentMessages = defineMessages({
+  editDescription: {
+    defaultMessage: "Saved changes apply at once to requests that use this key.",
+    id: "2OzLclG2Jz",
+    description: "Beside the buttons of the dialog that edits an API key",
+  },
+  createDialogDescription: {
+    defaultMessage: "Creates a key with a name and permissions.",
+    id: "ytuP5en0ub",
+    description: "Read out to screen readers when the dialog that creates an API key opens",
+  },
+  keyNamePlaceholder: {
+    defaultMessage: "Key name, such as Production CI",
+    id: "3MDV+CMAyx",
+    description: "Placeholder of the name of a new API key",
+  },
+  keyNameMissing: {
+    defaultMessage: "Enter a key name.",
+    id: "bek1DcBjEo",
+    description: "Error under the name of a new API key",
+  },
+  permissionsMissing: {
+    defaultMessage: "Choose at least one permission.",
+    id: "2MjQS9qjlh",
+    description:
+      "Error in the dialog that creates or edits an API key, when no permission is ticked",
+  },
+  permissionsLimited: {
+    defaultMessage: "Your role can't give the permissions that are greyed out.",
+    id: "F1MWTfagn8",
+    description: "Under the permissions of an API key, when the person may not grant some of them",
+  },
+  createdDialogDescription: {
+    defaultMessage: "Scripts and apps send it with each request to the Hyperlocalise API.",
+    id: "Ob6A5oslcK",
+    description: "What a new API key is for",
+  },
+  copyKey: {
+    defaultMessage: "Copy key",
+    id: "6xaH0+8LtH",
+    description: "Button that copies a new API key",
+  },
+  revokeDialogTitle: {
+    defaultMessage: "Revoke {name}?",
+    id: "fMj6fKzU49",
+    description: "Question before an API key stops working. The name is the key's own",
+  },
+  keyPrefix: {
+    defaultMessage: "Prefix",
+    id: "G/V4GnLE4p",
+    description: "Label of the first characters of an API key",
+  },
+  keyLastUsed: {
+    defaultMessage: "Last used",
+    id: "w3e6pKcnLv",
+    description: "Label of when an API key was last used",
+  },
+  keyOwner: {
+    defaultMessage: "Created by",
+    id: "sSDyOJhJ5K",
+    description: "Label of the person who created an API key",
+  },
   pageDescriptionWithHyperlab: {
     defaultMessage: "Manage personal access tokens and workspace keys for Hyperlab.",
     id: "DckHy9vSgO",
@@ -45,42 +106,21 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "TnIYP+cqC4",
     description: "Heading for API key scopes",
   },
-  permissionsHelp: {
-    defaultMessage:
-      "Choose the permissions this key needs. Available permissions are limited by your role.",
-    id: "22jS+NfVfD",
-    description: "Guidance for selecting API key scopes",
-  },
   edit: { defaultMessage: "Edit", id: "x/vkxMV/Vq", description: "Action to edit an API key" },
   editTitle: {
     defaultMessage: "Edit API key permissions",
     id: "ZWR/fWAsY9",
     description: "Title of the permission editor",
   },
-  editDescription: {
-    defaultMessage: "Changes apply immediately to requests using this key.",
-    id: "PeGLZAAOWE",
-    description: "Explains when permission changes take effect",
-  },
   save: {
     defaultMessage: "Save changes",
     id: "+G/1td2sKB",
     description: "Submit permission changes",
   },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "jPCdUY5rUE",
-    description: "Permission update in progress",
-  },
   updateFailed: {
     defaultMessage: "Couldn't update the API key permissions",
     id: "yYi8XAoIT2",
     description: "Error when updating permissions fails",
-  },
-  resource: {
-    defaultMessage: "Resource",
-    id: "/ta9XWp7ot",
-    description: "Resource column in permission selector",
   },
   read: { defaultMessage: "Read", id: "icNctPiVts", description: "Read permission column" },
   write: { defaultMessage: "Write", id: "ZjtUnX8kZC", description: "Write permission column" },
@@ -128,11 +168,6 @@ export const apiKeysPageContentMessages = defineMessages({
     defaultMessage: "Revoked",
     id: "acaSYFWdXq",
     description: "Shown for two seconds beside an API key after it was revoked",
-  },
-  copyFailedToast: {
-    defaultMessage: "Couldn't copy this to the clipboard",
-    id: "NQNZf8rZTL",
-    description: "Error toast when clipboard copy fails",
   },
   pageTitle: {
     defaultMessage: "API keys",
@@ -220,81 +255,31 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "IJDgzVk+ER",
     description: "Title of the create API key dialog before the key is generated",
   },
-  createdKeyName: {
-    defaultMessage: "New API key",
-    id: "fpQQ6gwfNt",
-    description: "Name for screen readers of the read-only field that shows a new API key once",
-  },
   createdDialogTitle: {
     defaultMessage: "API key created",
     id: "0+lekb0oBh",
     description: "Title of the create API key dialog after the key is generated",
-  },
-  createDialogDescription: {
-    defaultMessage: "Give your key a name so you can identify it later.",
-    id: "ScpiJIZOJM",
-    description: "Description in the create API key dialog before generation",
-  },
-  createdDialogDescription: {
-    defaultMessage: "Copy this key now. You will not be able to see it again.",
-    id: "HZrRUnuo70",
-    description: "Warning shown after an API key is created",
-  },
-  copied: {
-    defaultMessage: "Copied",
-    id: "++VvL4EEbo",
-    description: "Copy button label after the API key was copied",
-  },
-  copy: {
-    defaultMessage: "Copy",
-    id: "5eoi21fmqC",
-    description: "Button to copy the newly created API key",
   },
   keyNameLabel: {
     defaultMessage: "Key name",
     id: "ZuaK6pQTdl",
     description: "Label for the API key name field",
   },
-  keyNamePlaceholder: {
-    defaultMessage: "e.g. Production CI",
-    id: "9uVn8mc+mK",
-    description: "Placeholder for the API key name field",
-  },
-  done: {
-    defaultMessage: "Done",
-    id: "jh2RfUdWl3",
-    description: "Button to close the create API key dialog after copying the key",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "whnz/Xptx4",
     description: "Cancel button in API key dialogs",
-  },
-  creating: {
-    defaultMessage: "Creating...",
-    id: "d4ixdVNgC5",
-    description: "Create API key button label while the request is pending",
   },
   createKey: {
     defaultMessage: "Create key",
     id: "pwrS5bq0q7",
     description: "Submit button to create an API key",
   },
-  revokeDialogTitle: {
-    defaultMessage: "Revoke API key",
-    id: "DSm/l7fomX",
-    description: "Title of the revoke API key confirmation dialog",
-  },
   revokeDialogDescription: {
     defaultMessage:
       "This key will immediately lose access to the workspace API. Any integrations using it will stop working.",
     id: "sishbO9DCq",
     description: "Description in the revoke API key confirmation dialog",
-  },
-  revoking: {
-    defaultMessage: "Revoking...",
-    id: "zMB0hQFeRq",
-    description: "Revoke API key button label while the request is pending",
   },
   revokeKey: {
     defaultMessage: "Revoke key",

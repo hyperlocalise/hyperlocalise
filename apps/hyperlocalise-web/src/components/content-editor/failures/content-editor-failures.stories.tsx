@@ -22,7 +22,10 @@ import { writeContentEditorDensity } from "@/components/content-editor/workspace
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 
-import { ContentEditorFailures, ContentEditorFailuresContext } from "./content-editor-failures";
+import {
+  ContentEditorFailures,
+  ContentEditorFailuresContext,
+} from "@/packages/content-editor/showing-failures/failures";
 
 /** Failures in the open editor, in its default view: side by side with Compact rows. */
 const meta = {

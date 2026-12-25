@@ -18,6 +18,7 @@ import { contentEditorAdvancedFilterMessages } from "@/components/content-editor
 import { projectFileCatWorkspaceMessages as messages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringCheckboxMessages } from "../../packages/content-editor/changing-strings/string-checkbox.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -381,7 +382,7 @@ describe("bulk actions in the editor", () => {
         for (const key of keys) {
           await page
             .getByRole("checkbox", {
-              name: uiText(queueMessages.selectSegmentAria, { key }),
+              name: uiText(stringCheckboxMessages.selectSegmentAria, { key }),
               exact: true,
             })
             .check();

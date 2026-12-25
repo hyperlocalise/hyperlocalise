@@ -41,11 +41,6 @@ export const saveAsTemplateDialogMessages = defineMessages({
     id: "FdrveAianf",
     description: "Validation error when the template name is too long",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "V26cwAwSbN",
-    description: "Button that closes the save as template dialog",
-  },
   save: {
     defaultMessage: "Save template",
     id: "S+EhEWSUFI",

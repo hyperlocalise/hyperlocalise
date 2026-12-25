@@ -24,7 +24,7 @@ import { contentEditorIntelligencePanelMessages } from "@/components/content-edi
 import type {
   ContentEditorTmSegmentRef,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

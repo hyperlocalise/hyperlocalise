@@ -20,7 +20,10 @@ import {
 } from "@/components/app-shell/app-shell.stories.fixture";
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
-import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
+import {
+  qaOrganizationSlug,
+  qaWebsiteProjectId,
+} from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
   createQaMswHandlers,

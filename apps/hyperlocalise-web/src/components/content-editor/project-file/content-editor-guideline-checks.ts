@@ -11,13 +11,13 @@
  * Version 2.0 or later.
  */
 
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type {
   GuidelineCheckFinding,
   GuidelineCheckResult,
 } from "@/lib/go-svc/go-svc-guidelines-api";
-import { isQaCheckDismissible, type QaCheckSetting } from "@/lib/qa/qa-policy";
+import { isQaCheckDismissible, type QaCheckSetting } from "@/packages/qa/setting-checks/qa-policy";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;

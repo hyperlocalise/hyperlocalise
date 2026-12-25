@@ -24,7 +24,7 @@ import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-connection-panel.messages";
@@ -141,16 +141,19 @@ describe("setting up an automation", () => {
       await startNewAutomation(page, project, name);
       await chooseFormMenuItem(
         page,
-        uiText(triggerMessages.manual),
-        uiText(triggerMessages.scheduled),
+        uiText(choosingTriggersMessages.manual),
+        uiText(choosingTriggersMessages.scheduled),
       );
       await chooseOption(
         page,
-        page.getByRole("combobox", { name: uiText(triggerMessages.cadenceAriaLabel), exact: true }),
-        uiText(triggerMessages.cadenceDay),
+        page.getByRole("combobox", {
+          name: uiText(choosingTriggersMessages.cadenceAriaLabel),
+          exact: true,
+        }),
+        uiText(choosingTriggersMessages.cadenceDay),
       );
       const hour = page.getByRole("combobox", {
-        name: uiText(triggerMessages.hourAriaLabel),
+        name: uiText(choosingTriggersMessages.hourAriaLabel),
         exact: true,
       });
       await hour.click();
@@ -358,7 +361,7 @@ describe("setting up an automation", () => {
         .getByRole("button", { name: uiText(assistantUndoStepsMessages.undoConfirm), exact: true })
         .click();
       await expect.poll(() => nameField(page).inputValue()).toBe("Untitled");
-      await formButton(page, uiText(triggerMessages.manual)).waitFor({ state: "visible" });
+      await formButton(page, uiText(choosingTriggersMessages.manual)).waitFor({ state: "visible" });
       await inHistory(uiText(undoMessages.redo)).click();
       await expect.poll(() => nameField(page).inputValue()).toBe(name);
 

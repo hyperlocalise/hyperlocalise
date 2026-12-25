@@ -18,9 +18,9 @@ import type {
   GoSvcRequestOptions,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
-import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/lib/qa/mqm";
-import type { QaCustomCheck } from "@/lib/qa/qa-policy";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
+import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/packages/qa/setting-checks/mqm";
+import type { QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
 import type { QaSegmentHistoryPage } from "@/lib/qa/segment-history";
 
 export class GoSvcQaReportApi {

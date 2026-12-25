@@ -30,7 +30,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 
-import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../link-dialog";
+import { promptMarkdownEditorLink } from "../link-dialog";
 import { formattingMessages } from "./formatting.messages";
 
 function BubbleMenuButton({
@@ -136,7 +136,7 @@ export function SelectionToolbar({
             const previousUrl = editor.getAttributes("link").href;
             onLinkPromptOpenChange?.(true);
             void promptMarkdownEditorLink(
-              getMarkdownEditorLinkLabels(intl),
+              intl,
               typeof previousUrl === "string" ? previousUrl : undefined,
             ).then((url) => {
               if (editor.isDestroyed) return;

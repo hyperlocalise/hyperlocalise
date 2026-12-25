@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryProposalsMessages = defineMessages({
-  tab: {
-    defaultMessage: "Proposals",
-    id: "uazE9i2kJD",
-    description: "Glossary detail tab that lists the terms waiting for review",
-  },
   heading: {
     defaultMessage: "Proposed terms",
     id: "EnQaAhESZW",

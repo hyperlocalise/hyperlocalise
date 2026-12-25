@@ -1,0 +1,152 @@
+// @vitest-environment happy-dom
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { ContentEditorConflictsStore } from "./conflicts-store";
+import { ContentEditorRefusedSaves, ContentEditorRefusedSavesContext } from "./refused-saves";
+import type { ContentEditorCellNotice } from "./conflicts-store";
+import type { ContentEditorLiveEditing } from "./live-editing";
+import { ContentEditorLiveEditingContext } from "./live-editing";
+import { renderWithIntl } from "@/packages/render-with-intl";
+import { ContentEditorConflictNotice } from "./conflict-notice";
+
+const cell = { sourcePath: "en.json", targetLocale: "fr", segmentId: "a" };
+const keepMine = vi.fn(() => Promise.resolve(true));
+const takeTheirs = vi.fn();
+const writeText = vi.fn((_text: string) => Promise.resolve());
+let edits: { conflicts: ContentEditorConflictsStore };
+let mine: string | undefined;
+
+function show(notice: ContentEditorCellNotice) {
+  renderWithIntl(
+    <ContentEditorLiveEditingContext.Provider
+      value={{ edits, keepMine, takeTheirs } as unknown as ContentEditorLiveEditing}
+    >
+      <ContentEditorConflictNotice segmentIds={["a"]} targetLocale="fr" />
+    </ContentEditorLiveEditingContext.Provider>,
+  );
+  act(() => edits.conflicts.show(notice));
+}
+const press = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+
+describe("ContentEditorConflictNotice", () => {
+  beforeEach(() => {
+    mine = "Salut";
+    vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
+    edits = { conflicts: new ContentEditorConflictsStore() };
+    edits.conflicts.setDrafts({
+      isDirty: () => true,
+      subscribe: () => () => {},
+      unsavedText: () => mine,
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows the other text and who wrote it when a save is refused", async () => {
+    const notice = {
+      ...cell,
+      kind: "conflict",
+      theirs: "Coucou",
+      changedBy: "Grace Hopper",
+      approve: false,
+    } as const;
+    show(notice);
+    expect(screen.getByRole("alert").textContent).toContain("Grace Hopper changed");
+    expect(screen.getByText("Coucou")).toBeTruthy();
+    await press("Keep mine");
+    expect(keepMine).toHaveBeenCalledExactlyOnceWith(notice);
+    await press("Take theirs");
+    expect(takeTheirs).toHaveBeenCalledExactlyOnceWith(notice);
+  });
+
+  it("says why the checks stop the text, and lets the person try again", async () => {
+    keepMine.mockRejectedValueOnce(new Error("Fix the glossary term first"));
+    show({ ...cell, kind: "conflict", theirs: "Coucou", changedBy: "", approve: false });
+    await press("Keep mine");
+    expect(screen.getByText("Fix the glossary term first")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Keep mine" })).toHaveProperty("disabled", false);
+  });
+
+  it("shows the newer text without live sync, until the row is saved or the text is taken", async () => {
+    const refusedSaves = new ContentEditorRefusedSaves();
+    const discard = vi.fn();
+    let isDirty = true;
+    let settle = () => {};
+    refusedSaves.attachDrafts({
+      isDirty: () => isDirty,
+      subscribe: (listener) => {
+        settle = listener;
+        return () => {};
+      },
+      discard,
+    });
+    renderWithIntl(
+      <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
+        <ContentEditorConflictNotice segmentIds={["a"]} targetLocale="fr" />
+      </ContentEditorRefusedSavesContext.Provider>,
+    );
+
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    expect(screen.getByRole("alert").textContent).toContain("Save again to replace");
+    expect(screen.getByText("Coucou")).toBeTruthy();
+    // The editor's own save does this, with its checks.
+    expect(screen.queryByRole("button", { name: "Keep mine" })).toBeNull();
+    act(() => settle());
+    expect(screen.queryByRole("alert")).toBeTruthy();
+    isDirty = false;
+    act(() => settle());
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    // A row with no unsaved text shows the newer text itself.
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    isDirty = true;
+    act(() => refusedSaves.show(cell, "Coucou", false));
+    await press("Take theirs");
+    expect(discard).toHaveBeenCalledExactlyOnceWith({ ...cell, savedText: "Coucou" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the new text out of the way until it is asked for", async () => {
+    show({ ...cell, kind: "changed", theirs: "Coucou" });
+    expect(screen.getByRole("status").textContent).toContain("Your unsaved text is still here");
+    expect(screen.queryByText("Coucou")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take theirs" })).toBeNull();
+    await press("View the new text");
+    expect(screen.getByText("Coucou")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take theirs" })).toBeTruthy();
+  });
+
+  it("lets the text of a deleted string be copied", async () => {
+    show({ ...cell, kind: "deleted" });
+    expect(screen.getByRole("alert").textContent).toContain("your text can't be saved");
+    await press("Copy my text");
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("Salut");
+  });
+
+  it("only says so when a deleted string had no unsaved text", () => {
+    mine = undefined;
+    show({ ...cell, kind: "deleted" });
+    expect(screen.getByRole("alert").textContent).toContain("This string was deleted");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
