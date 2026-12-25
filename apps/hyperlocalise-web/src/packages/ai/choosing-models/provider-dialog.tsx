@@ -12,25 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LinkBreakIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, KeyIcon, LinkBreakIcon, PlugIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow } from "@/components/ui/option-row";
 import { PasswordInput } from "@/components/ui/password-input";
+
+import { Text } from "@/components/ui/typography";
 
 import { providerDialogMessages as m } from "./provider-dialog.messages";
 import { ProviderLogo, type ModelProvider } from "./provider-logo";
@@ -71,6 +68,7 @@ export function ProviderDialog<Id extends ModelProvider>({
   const [replace, setReplace] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState<"idle" | "busy" | "failed" | "saved">("idle");
+  const [showErrors, setShowErrors] = useState(false);
   const id = useId();
   const provider = providers.find((item) => item.id === providerId);
   const busy = status === "busy";
@@ -82,7 +80,12 @@ export function ProviderDialog<Id extends ModelProvider>({
     if (!busy) onClose();
   };
   const save = async () => {
-    if (!provider || !key.trim() || busy) return;
+    if (!provider || busy) return;
+    if (!key.trim()) {
+      setStatus("idle");
+      setShowErrors(true);
+      return;
+    }
     setStatus("busy");
     try {
       await onSave(provider.id, key.trim());
@@ -130,142 +133,137 @@ export function ProviderDialog<Id extends ModelProvider>({
         onConfirm={() => void remove()}
       />
     );
+  const inUse = !!provider?.usedBy.length;
+  const missing = showErrors && !key.trim();
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
-    >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle icon={provider ? <ProviderLogo provider={provider.id} large /> : undefined}>
-            {provider
-              ? t(
-                  saved
-                    ? m.connectedTitle
-                    : manage
-                      ? m.manageTitle
-                      : replace
-                        ? m.replace
-                        : m.connectTitle,
-                  { provider: name },
-                )
-              : t(m.chooseProvider)}
-          </DialogTitle>
-          <DialogDescription>
-            {!provider
-              ? t(m.providersHint)
-              : saved
-                ? t(m.success)
-                : manage && provider.usedBy.length
-                  ? t(m.blocked, { tasks: formatList(provider.usedBy) })
-                  : t(m.keyInfo, { provider: name })}
-          </DialogDescription>
-        </DialogHeader>
-        {!provider ? (
-          <Rows spacing="0.5u">
-            {providers.map((item) => (
-              <Button
-                key={item.id}
-                variant="ghost"
-                align="start"
-                onClick={() => setProviderId(item.id)}
-              >
-                <ProviderLogo provider={item.id} />
-                {item.name}
-              </Button>
-            ))}
-          </Rows>
-        ) : manage || saved ? (
-          <>
-            <Box
-              borderRadius="medium"
-              border="standard"
-              background="muted"
-              paddingX="1.5u"
-              paddingY="1u"
-              textSize="small"
-            >
-              {provider.connection?.keyHint}
-            </Box>
-            <DialogFooter>
-              {saved ? (
-                <>
-                  <Button variant="outline" onClick={close}>
-                    {t(m.done)}
-                  </Button>
-                  <Button onClick={() => onClose(true)}>{t(m.choose)}</Button>
-                </>
-              ) : (
-                <>
-                  {!provider.usedBy.length && (
-                    <Button variant="destructive" onClick={() => setConfirm(true)}>
-                      {t(m.remove)}
-                    </Button>
-                  )}
-                  <Button variant="outline" onClick={() => setReplace(true)}>
-                    {t(m.replace)}
-                  </Button>
-                  {provider.usedBy.length > 0 && (
-                    <Button onClick={() => onClose(true)}>{t(m.preferences)}</Button>
-                  )}
-                </>
-              )}
-            </DialogFooter>
-          </>
+      size="lg"
+      title={
+        provider ? (
+          <Row tagName="span" spacing="1u" alignY="center" width="auto">
+            <ProviderLogo provider={provider.id} large />
+            {t(
+              saved
+                ? m.connectedTitle
+                : manage
+                  ? m.manageTitle
+                  : replace
+                    ? m.replaceTitle
+                    : m.connectTitle,
+              { provider: name },
+            )}
+            {saved ? (
+              <CheckCircleIcon aria-hidden weight="fill" className="size-5 shrink-0 text-success" />
+            ) : null}
+          </Row>
         ) : (
-          <form
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void save();
+          t(m.chooseProvider)
+        )
+      }
+      description={
+        !provider
+          ? t(m.providersHint)
+          : saved
+            ? t(m.success)
+            : manage && inUse
+              ? t(m.blocked, { tasks: formatList(provider.usedBy) })
+              : t(m.keyInfo, { provider: name })
+      }
+      showDescription
+      closeOnly={saved ? t(m.done) : provider ? undefined : t(m.cancel)}
+      otherAction={
+        saved ? (
+          <Button variant="outline" onClick={() => onClose(true)}>
+            {t(m.choose)}
+          </Button>
+        ) : !manage ? null : inUse ? (
+          <Button variant="outline" onClick={() => onClose(true)}>
+            {t(m.preferences)}
+          </Button>
+        ) : (
+          <Button variant="destructive" onClick={() => setConfirm(true)}>
+            <LinkBreakIcon data-icon="inline-start" />
+            {t(m.remove)}
+          </Button>
+        )
+      }
+      submitIcon={
+        manage ? <KeyIcon data-icon="inline-start" /> : <PlugIcon data-icon="inline-start" />
+      }
+      submitLabel={t(manage ? m.replace : m.validate)}
+      pending={busy}
+      onSubmit={() => {
+        if (manage) setReplace(true);
+        else void save();
+      }}
+    >
+      {!provider ? (
+        <Rows spacing="0.5u">
+          {providers.map((item) => (
+            <Button
+              key={item.id}
+              variant="ghost"
+              align="start"
+              onClick={() => setProviderId(item.id)}
+            >
+              <ProviderLogo provider={item.id} />
+              {item.name}
+              {item.connection ? (
+                <CheckCircleIcon
+                  weight="fill"
+                  className="text-success"
+                  aria-label={t(m.connected)}
+                />
+              ) : null}
+            </Button>
+          ))}
+        </Rows>
+      ) : manage || saved ? (
+        <OptionRow label={t(m.apiKey)}>
+          <Box paddingStart="1u">
+            <Row spacing="1u" alignY="center" width="auto">
+              <KeyIcon aria-hidden className="size-4 shrink-0" />
+              <Text font="mono">{provider.connection?.keyHint}</Text>
+            </Row>
+          </Box>
+        </OptionRow>
+      ) : (
+        <Field invalid={failed || missing}>
+          <FieldLabel htmlFor={id}>{t(m.apiKey)}</FieldLabel>
+          <PasswordInput
+            id={id}
+            autoFocus
+            autoComplete="off"
+            icon={<KeyIcon aria-hidden />}
+            value={key}
+            disabled={busy}
+            aria-invalid={failed || missing || undefined}
+            onChange={(e) => {
+              setKey(e.target.value);
+              if (failed) setStatus("idle");
             }}
-          >
-            <Field>
-              <FieldLabel htmlFor={id}>{t(m.apiKey)}</FieldLabel>
-              <PasswordInput
-                id={id}
-                autoComplete="off"
-                size="lg"
-                value={key}
-                disabled={busy}
-                onChange={(e) => {
-                  setKey(e.target.value);
-                  if (failed) setStatus("idle");
-                }}
-                placeholder={t(m.placeholder, { provider: name })}
-                showLabel={t(m.showKey)}
-                hideLabel={t(m.hideKey)}
-              />
-              {failed ? (
-                <FieldError>{t(provider.checkedWith ? m.keyError : m.keyErrorNoModel)}</FieldError>
-              ) : (
-                <FieldDescription>
-                  {provider.keyHelp ??
-                    (provider.checkedWith
-                      ? t(m.validationHint, { model: provider.checkedWith })
-                      : null)}
-                </FieldDescription>
-              )}
-            </Field>
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={close}>
-                {t(m.cancel)}
-              </Button>
-              <Button
-                type="submit"
-                pending={busy}
-                pendingLabel={t(m.validating)}
-                disabled={!key.trim()}
-              >
-                {t(m.validate)}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+            placeholder={t(m.placeholder, { provider: name })}
+            showLabel={t(m.showKey)}
+            hideLabel={t(m.hideKey)}
+          />
+          {missing ? (
+            <FieldError>{t(m.keyRequired)}</FieldError>
+          ) : failed ? (
+            <FieldError>{t(provider.checkedWith ? m.keyError : m.keyErrorNoModel)}</FieldError>
+          ) : (
+            <FieldDescription>
+              {provider.keyHelp ??
+                (provider.checkedWith
+                  ? t(m.validationHint, { model: provider.checkedWith })
+                  : null)}
+            </FieldDescription>
+          )}
+        </Field>
+      )}
+    </FormDialog>
   );
 }
