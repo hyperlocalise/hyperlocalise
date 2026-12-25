@@ -369,16 +369,19 @@ export class GoSvcProjectApi {
     });
   }
 
-  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
+  /**
+   * Per-file progress on one branch, the default branch when `branch` is omitted. It is for one
+   * locale, or for all target locales added up when `locale` is null.
+   */
   fileProgress(
     organizationSlug: string,
     projectId: string,
-    locale: string,
+    locale: string | null,
     { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale, branch: branch?.trim() || undefined }, ...options },
+      { query: { locale: locale ?? undefined, branch: branch?.trim() || undefined }, ...options },
     );
   }
 

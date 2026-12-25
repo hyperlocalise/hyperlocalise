@@ -73,9 +73,19 @@ export const WORST_FILES: readonly SampleFile[] = [
 ];
 
 /** The files and how much of each is translated, for a story. */
+const WORDS_IN_STRING = 7;
+
+const countIn = (times: number, total: number, translated: number, approved: number) => ({
+  total: total * times,
+  translated: translated * times,
+  approved: approved * times,
+});
+
 export function projectFilesSample(
   samples: readonly SampleFile[],
   overrides: Readonly<Record<string, Partial<BrowsedFile>>> = {},
+  /** More than one adds the work of that many languages up. */
+  languages = 1,
 ) {
   return {
     files: samples.map(([sourcePath]) =>
@@ -92,7 +102,9 @@ export function projectFilesSample(
       sourcePath,
       translationProgress: Math.floor((translated / total) * 100),
       approvalProgress: Math.floor((approved / total) * 100),
-      phrases: { total, translated, approved },
+      phrases: countIn(languages, total, translated, approved),
+      words: countIn(languages * WORDS_IN_STRING, total, translated, approved),
+      ...(languages > 1 ? { source: { phrases: total, words: total * WORDS_IN_STRING } } : {}),
     })),
     selectedSourcePath: samples[0]?.[0] ?? null,
   };
