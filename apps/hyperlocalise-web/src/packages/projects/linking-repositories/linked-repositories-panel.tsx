@@ -12,18 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Column } from "@/components/ui/layout/column";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  GitBranchIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -54,7 +49,6 @@ import {
   type ChatRepositoryProvider,
 } from "@/packages/inbox/following-conversations/chat-repository";
 import { RepositoryProviderIcon } from "@/packages/inbox/following-conversations/repository-provider-icon";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { projectRepositoriesPanelMessages as messages } from "./linked-repositories-panel.messages";
 
@@ -207,10 +201,9 @@ export function LinkedRepositoriesPanel({
   const workspaceFallback = linked?.source === "workspace" ? linked.repositories : [];
 
   return (
-    <Rows tagName="section" spacing="3u">
-      <ProjectSettingsSectionHeading
-        icon={GitBranchIcon}
-        tone="spruce"
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         actions={
@@ -311,18 +304,10 @@ export function LinkedRepositoriesPanel({
           </EmptyHeader>
         </Empty>
       ) : (
-        <List ordered spacing="1u">
+        <List ordered variant="divided">
           {rows.map((repository, index) => (
             <ListItem key={draftKey(repository)}>
-              <Box
-                display="flex"
-                flexDirection="column"
-                spacing="1u"
-                borderRadius="medium"
-                border="standard"
-                background="canvas"
-                padding="1.5u"
-              >
+              <Box display="flex" flexDirection="column" spacing="1u">
                 <Row spacing="1u" alignY="center">
                   <Column
                     tagName="span"

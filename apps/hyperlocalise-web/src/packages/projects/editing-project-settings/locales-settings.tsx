@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { TranslateIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
+import { FormattedMessage } from "react-intl";
 
 import { LockedNote } from "@/components/ui/locked";
 import { Language, LanguageList } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
+import { NoValue } from "@/components/ui/no-value";
+import { SettingsItem } from "@/components/settings/settings-item";
 import {
   ProjectSourceLocalePicker,
   ProjectTargetLocalesPicker,
@@ -26,11 +27,9 @@ import {
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import type { ProjectSettingsSectionProps } from "./project-settings-section";
 import { ProjectTargetLocaleRemovalDialog } from "./project-target-locale-removal-dialog";
 import { SectionSave } from "./saving-sections/section-save";
-import { DetailRow } from "./showing-details/detail-row";
 
 /** The languages of a project. It asks before a save that removes some of them. */
 export function LocalesSettings({
@@ -56,27 +55,16 @@ export function LocalesSettings({
   onCancelRemoval: () => void;
   onConfirmRemoval: () => void;
 }) {
-  const intl = useIntl();
-
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.localesTitle} />}
+        description={
+          localesEditable ? <FormattedMessage {...messages.localesEditableDescription} /> : null
+        }
+      />
       <form onSubmit={onSubmit} className="grid gap-4">
-        <ProjectSettingsSectionHeading
-          icon={TranslateIcon}
-          tone="spruce"
-          title={<FormattedMessage {...messages.localesTitle} />}
-          description={
-            localesEditable ? <FormattedMessage {...messages.localesEditableDescription} /> : null
-          }
-        />
         {localesEditable ? null : (
           <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.localesReadOnlyDescription} />
@@ -116,22 +104,26 @@ export function LocalesSettings({
             {failure}
           </>
         ) : (
-          <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
-            <DetailRow
-              label={intl.formatMessage(messages.sourceLocaleDetail)}
-              value={project.sourceLocale ? <Language locale={project.sourceLocale} /> : null}
-            />
-            <DetailRow
-              label={intl.formatMessage(messages.targetLocalesDetail)}
-              value={
-                project.targetLocales?.length > 0 ? (
-                  <LanguageList locales={project.targetLocales} limit={4} />
-                ) : null
-              }
-            />
-          </Grid>
+          <Rows spacing="0">
+            <SettingsItem
+              control="select"
+              label={<FormattedMessage {...messages.sourceLocaleDetail} />}
+            >
+              {project.sourceLocale ? <Language locale={project.sourceLocale} /> : <NoValue />}
+            </SettingsItem>
+            <SettingsItem
+              control="select"
+              label={<FormattedMessage {...messages.targetLocalesDetail} />}
+            >
+              {project.targetLocales?.length > 0 ? (
+                <LanguageList locales={project.targetLocales} limit={4} />
+              ) : (
+                <NoValue />
+              )}
+            </SettingsItem>
+          </Rows>
         )}
       </form>
-    </Box>
+    </Rows>
   );
 }

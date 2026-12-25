@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { UsersThreeIcon } from "@phosphor-icons/react";
+import { Section } from "@/components/ui/section";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -32,7 +32,6 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { ProjectAccessLanguages, ProjectAccessPathList } from "./project-access-path";
 import type { ProjectAccessPerson } from "./project-sharing";
@@ -57,28 +56,17 @@ export function ProjectAccessPeopleSection({
 }) {
   const intl = useIntl();
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
+    <Section
+      title={<FormattedMessage {...messages.everyoneTitle} />}
+      description={<FormattedMessage {...messages.everyoneDescription} />}
+      actions={
+        people ? (
+          <Badge variant="secondary">
+            <FormattedMessage {...messages.everyoneCount} values={{ count: people.length }} />
+          </Badge>
+        ) : undefined
+      }
     >
-      <ProjectSettingsSectionHeading
-        icon={UsersThreeIcon}
-        tone="grove"
-        title={<FormattedMessage {...messages.everyoneTitle} />}
-        description={<FormattedMessage {...messages.everyoneDescription} />}
-        actions={
-          people ? (
-            <Badge variant="secondary">
-              <FormattedMessage {...messages.everyoneCount} values={{ count: people.length }} />
-            </Badge>
-          ) : undefined
-        }
-      />
       {isPending ? (
         <Box display="flex" alignX="center" paddingY="3u">
           <Spinner />
@@ -142,6 +130,6 @@ export function ProjectAccessPeopleSection({
           </TableBody>
         </Table>
       )}
-    </Box>
+    </Section>
   );
 }

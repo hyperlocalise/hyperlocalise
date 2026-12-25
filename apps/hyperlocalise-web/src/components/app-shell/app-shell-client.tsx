@@ -130,7 +130,9 @@ export function AppShellClient({
   // The editor uses the same keys to find context, so there the menu opens from its button.
   const commandMenuShortcut = isContentEditorWorkspaceRoute ? null : COMMAND_MENU_SHORTCUT;
   const knowledgeEnabled = workspaceFeatureFlags.knowledge;
-  const isOrgSettingsRoute = isOrganizationSettingsPath(pathname);
+  // Settings pages bring their own menu, padding and scrolling.
+  const isSettingsRoute =
+    isOrganizationSettingsPath(pathname) || projectRoute?.section === "settings";
   const tmsUserConnectQuery = useTmsUserConnectCta(organizationSlug, {
     enabled: Boolean(organizationSlug),
     initialData: tmsUserConnectCta,
@@ -240,7 +242,7 @@ export function AppShellClient({
                 <div
                   className={cn(
                     "flex min-h-0 min-w-0 flex-1 flex-col",
-                    isOrgSettingsRoute
+                    isSettingsRoute
                       ? "overflow-hidden"
                       : // Room for the bar of selected rows, so focus never lands behind it.
                         "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",

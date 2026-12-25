@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsSection } from "@/components/settings/settings-section";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -24,7 +24,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { projectContentEditorBehaviorMessages } from "./editor-behavior-settings.messages";
 import { PretranslationFields } from "./pretranslation-fields";
@@ -58,25 +57,16 @@ export function PretranslationSettings({
   });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
+    <SettingsSection
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
     >
-      <ProjectSettingsSectionHeading
-        icon={TranslationMemoriesIcon}
-        tone="beam"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
       {canManage ? null : (
-        <LockedNote kind="viewOnly">
-          <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
-        </LockedNote>
+        <Box paddingBottom="2u">
+          <LockedNote kind="viewOnly">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
+          </LockedNote>
+        </Box>
       )}
       {isLoading || !policy ? (
         isError ? null : (
@@ -94,6 +84,6 @@ export function PretranslationSettings({
         </ViewOnlyFields>
       )}
       {failure.notice}
-    </Box>
+    </SettingsSection>
   );
 }

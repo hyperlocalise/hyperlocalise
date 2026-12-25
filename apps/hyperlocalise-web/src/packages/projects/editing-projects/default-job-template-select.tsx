@@ -12,12 +12,12 @@
  */
 "use client";
 
+import { SettingsItem } from "@/components/settings/settings-item";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Row } from "@/components/ui/layout/row";
+import { FieldError } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -40,6 +40,7 @@ export function DefaultJobTemplateSelect({
   disabled,
   description,
   error,
+  failure,
   done,
   onChange,
 }: {
@@ -48,6 +49,8 @@ export function DefaultJobTemplateSelect({
   disabled?: boolean;
   description?: ReactNode;
   error?: string;
+  /** The `notice` of `useFailureNotice`, under the description. */
+  failure?: ReactNode;
   /** "Saved" beside the label, where a choice saves by itself. */
   done?: ReactNode;
   onChange: (value: string | null) => void;
@@ -63,13 +66,21 @@ export function DefaultJobTemplateSelect({
   }
 
   return (
-    <Field density="compact">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <FieldLabel htmlFor={fieldId}>
-          <FormattedMessage {...messages.label} />
-        </FieldLabel>
-        {done}
-      </Row>
+    <SettingsItem
+      control="select"
+      htmlFor={fieldId}
+      label={<FormattedMessage {...messages.label} />}
+      done={done}
+      description={description}
+      note={
+        error || failure ? (
+          <>
+            <FieldError errors={error ? [{ message: error }] : undefined} />
+            {failure}
+          </>
+        ) : null
+      }
+    >
       <Select
         value={value ?? NONE_VALUE}
         items={items}
@@ -80,7 +91,7 @@ export function DefaultJobTemplateSelect({
           }
         }}
       >
-        <SelectTrigger id={fieldId}>
+        <SelectTrigger id={fieldId} variant="ghost" tone="subtle">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -91,8 +102,6 @@ export function DefaultJobTemplateSelect({
           ))}
         </SelectContent>
       </Select>
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      <FieldError errors={error ? [{ message: error }] : undefined} />
-    </Field>
+    </SettingsItem>
   );
 }

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import {
   ArrowCounterClockwiseIcon,
@@ -34,11 +36,11 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { OwningTeamLanguagesDialog } from "./choosing-access/owning-team-languages-dialog";
 import { ProjectGrantDialog } from "./choosing-access/project-grant-dialog";
@@ -215,18 +217,9 @@ export function ProjectSharingPanel({
   }, [choices.people, data]);
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={UsersThreeIcon}
-        tone="grove"
+    <Rows spacing="4u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         actions={
@@ -252,10 +245,10 @@ export function ProjectSharingPanel({
       ) : data ? (
         <>
           {data.owningTeam ? (
-            <Box display="grid" spacing="0.5u">
-              <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-                <FormattedMessage {...messages.owningTeamLabel} />
-              </Text>
+            <Section
+              title={<FormattedMessage {...messages.owningTeamLabel} />}
+              description={<FormattedMessage {...messages.owningTeamHint} />}
+            >
               <Row
                 spacing="1.5u"
                 alignY="center"
@@ -297,22 +290,16 @@ export function ProjectSharingPanel({
                   </Button>
                 </Row>
               </Row>
-              <Text tagName="span" size="small" tone="subtle">
-                <FormattedMessage {...messages.owningTeamHint} />
-              </Text>
-            </Box>
+            </Section>
           ) : null}
 
-          <Box display="grid" spacing="1u">
-            <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-              <FormattedMessage {...messages.sharedWithLabel} />
-            </Text>
+          <Section title={<FormattedMessage {...messages.sharedWithLabel} />}>
             {removedGrant.rows.length === 0 ? (
               <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.empty} />
               </Text>
             ) : (
-              <List variant="divided" density="compact" frame="outline">
+              <List variant="divided">
                 {removedGrant.rows.map((grant) => (
                   <ListItem
                     key={grant.id}
@@ -415,7 +402,7 @@ export function ProjectSharingPanel({
               </List>
             )}
             {accessFailure.notice}
-          </Box>
+          </Section>
         </>
       ) : null}
 
@@ -480,7 +467,7 @@ export function ProjectSharingPanel({
           if (removingOwnGrant) removeGrant.start(removingOwnGrant);
         }}
       />
-    </Box>
+    </Rows>
   );
 }
 

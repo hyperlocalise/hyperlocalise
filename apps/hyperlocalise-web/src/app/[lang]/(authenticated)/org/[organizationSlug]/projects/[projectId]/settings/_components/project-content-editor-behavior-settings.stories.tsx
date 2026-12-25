@@ -95,7 +95,7 @@ export const SettingSaved: Story = {
     );
     const mark = await canvas.findByText("Saved");
     await expect(mark.parentElement).toHaveTextContent(
-      "Review source text before translation Saved",
+      "Review source text before translationSaved",
     );
   },
 };
@@ -110,9 +110,9 @@ export const WorstCase: Story = {
     ),
   ],
   play: async ({ canvas }) => {
-    const setting = await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
-    const section = setting.closest("section")!;
-    await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+    await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
   },
 };
 

@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsItem } from "@/components/settings/settings-item";
+import { Rows } from "@/components/ui/layout/rows";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { ReactNode } from "react";
 
-import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Text, TypographyP } from "@/components/ui/typography";
 import {
   MAX_PRETRANSLATION_MEMORY_THRESHOLD,
   PRETRANSLATION_MEMORY_THRESHOLD_OPTIONS,
@@ -66,9 +66,10 @@ export function PretranslationFields({
   const threshold = String(value.memoryThreshold);
 
   return (
-    <Box display="grid" spacing="1.5u">
-      <Row
-        id={`${idPrefix}-threshold`}
+    <Rows spacing="0">
+      <SettingsItem
+        control="select"
+        htmlFor={`${idPrefix}-threshold`}
         done={markAt?.("memoryThreshold")}
         label={<FormattedMessage {...pretranslationFieldsMessages.thresholdLabel} />}
         description={<FormattedMessage {...pretranslationFieldsMessages.thresholdDescription} />}
@@ -81,7 +82,7 @@ export function PretranslationFields({
             if (next && next !== threshold) onChange({ memoryThreshold: Number(next) });
           }}
         >
-          <SelectTrigger id={`${idPrefix}-threshold`} width="sm">
+          <SelectTrigger id={`${idPrefix}-threshold`} variant="ghost" tone="subtle">
             <SelectValue>
               {thresholdOptions.find((option) => option.value === threshold)?.label ??
                 `${value.memoryThreshold}%`}
@@ -95,11 +96,11 @@ export function PretranslationFields({
             ))}
           </SelectContent>
         </Select>
-      </Row>
+      </SettingsItem>
       {hideExactMatchApproval ? null : (
         <>
-          <Row
-            id={`${idPrefix}-confirm`}
+          <SettingsItem
+            htmlFor={`${idPrefix}-confirm`}
             done={markAt?.("confirmExactMatches")}
             label={<FormattedMessage {...pretranslationFieldsMessages.confirmLabel} />}
             description={<FormattedMessage {...pretranslationFieldsMessages.confirmDescription} />}
@@ -116,9 +117,9 @@ export function PretranslationFields({
                 )
               }
             />
-          </Row>
-          <Row
-            id={`${idPrefix}-lock`}
+          </SettingsItem>
+          <SettingsItem
+            htmlFor={`${idPrefix}-lock`}
             done={markAt?.("lockExactMatches")}
             label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
             description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
@@ -129,11 +130,11 @@ export function PretranslationFields({
               disabled={disabled || !value.confirmExactMatches}
               onCheckedChange={(checked) => onChange({ lockExactMatches: checked })}
             />
-          </Row>
+          </SettingsItem>
         </>
       )}
-      <Row
-        id={`${idPrefix}-ai-fill`}
+      <SettingsItem
+        htmlFor={`${idPrefix}-ai-fill`}
         done={markAt?.("aiFill")}
         label={<FormattedMessage {...pretranslationFieldsMessages.aiFillLabel} />}
         description={<FormattedMessage {...pretranslationFieldsMessages.aiFillDescription} />}
@@ -144,9 +145,9 @@ export function PretranslationFields({
           disabled={disabled}
           onCheckedChange={(checked) => onChange({ aiFill: checked })}
         />
-      </Row>
-      <Row
-        id={`${idPrefix}-memory-examples`}
+      </SettingsItem>
+      <SettingsItem
+        htmlFor={`${idPrefix}-memory-examples`}
         done={markAt?.("memoryExamples")}
         label={<FormattedMessage {...pretranslationFieldsMessages.memoryExamplesLabel} />}
         description={
@@ -159,9 +160,9 @@ export function PretranslationFields({
           disabled={disabled || !value.aiFill}
           onCheckedChange={(checked) => onChange({ memoryExamples: checked })}
         />
-      </Row>
-      <Row
-        id={`${idPrefix}-strict-terminology`}
+      </SettingsItem>
+      <SettingsItem
+        htmlFor={`${idPrefix}-strict-terminology`}
         done={markAt?.("strictTerminology")}
         label={<FormattedMessage {...pretranslationFieldsMessages.strictTerminologyLabel} />}
         description={
@@ -174,50 +175,7 @@ export function PretranslationFields({
           disabled={disabled}
           onCheckedChange={(checked) => onChange({ strictTerminology: checked })}
         />
-      </Row>
-    </Box>
-  );
-}
-
-function Row({
-  id,
-  label,
-  done,
-  description,
-  children,
-}: {
-  id: string;
-  label: ReactNode;
-  done?: ReactNode;
-  description: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Box
-      display="flex"
-      alignX="spaceBetween"
-      alignY="start"
-      spacing="2u"
-      collapseBelow="small"
-      borderRadius="standard"
-      border="standard"
-      background="canvas"
-      padding="2u"
-    >
-      <Box minWidth="0">
-        <Text tagName="div" size="small">
-          <label htmlFor={id} className="text-sm font-medium">
-            {label}
-          </label>{" "}
-          {done}
-        </Text>
-        <Box paddingTop="0.5u">
-          <TypographyP maxWidth="42rem" size="small" tone="subtle">
-            {description}
-          </TypographyP>
-        </Box>
-      </Box>
-      {children}
-    </Box>
+      </SettingsItem>
+    </Rows>
   );
 }

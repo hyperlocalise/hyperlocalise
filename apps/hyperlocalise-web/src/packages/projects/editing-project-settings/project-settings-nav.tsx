@@ -12,11 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { StatusDot } from "@/components/ui/status-dot";
+import {
+  CodeIcon,
+  PenNibIcon,
+  TableIcon,
+  TerminalWindowIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
-import { Text } from "@/components/ui/typography";
+import { SettingsMenu } from "@/components/settings/settings-menu";
+import {
+  ContentEditorIcon,
+  MembersIcon,
+  ProjectsIcon,
+  QueriesIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import { StatusDot } from "@/components/ui/status-dot";
 
 import { projectSettingsNavMessages as messages } from "./project-settings-nav.messages";
 
@@ -65,6 +78,20 @@ const itemMessages = {
   cli: messages.cli,
 } as const satisfies Record<ProjectSettingsNavItemId, typeof messages.general>;
 
+const itemIcons = {
+  general: ProjectsIcon,
+  "style-guide": PenNibIcon,
+  locales: TranslateIcon,
+  people: MembersIcon,
+  "issue-templates": QueriesIcon,
+  "issue-columns": TableIcon,
+  "content-editor": ContentEditorIcon,
+  "translation-memories": TranslationMemoriesIcon,
+  repositories: CodeIcon,
+  cli: TerminalWindowIcon,
+} as const satisfies Record<ProjectSettingsNavItemId, typeof CodeIcon>;
+
+/** The menu of a project's settings, with a mark on what is not saved yet. */
 export function ProjectSettingsNav({
   visibleItems,
   activeItem,
@@ -79,53 +106,29 @@ export function ProjectSettingsNav({
   const intl = useIntl();
 
   return (
-    <nav
+    <SettingsMenu
       aria-label={intl.formatMessage(messages.navAriaLabel)}
-      className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:sticky md:top-4 md:mx-0 md:w-52 md:shrink-0 md:flex-col md:gap-4 md:overflow-visible md:px-0 md:pb-0"
-    >
-      {PROJECT_SETTINGS_NAV_GROUPS.map((group) => {
-        const items = group.items.filter((item) => visibleItems.has(item));
-        if (items.length === 0) {
-          return null;
-        }
-
-        return (
-          <div key={group.id} className="flex gap-1 md:flex-col md:gap-0.5">
-            <span className="hidden px-2.5 pb-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase md:block">
-              <FormattedMessage {...groupMessages[group.id]} />
-            </span>
-            {items.map((item) => {
-              const isActive = item === activeItem;
-
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => onSelect(item)}
-                  className={cn(
-                    "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-start text-sm whitespace-nowrap",
-                    isActive
-                      ? "bg-secondary font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
-                  )}
-                >
-                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                    <FormattedMessage {...itemMessages[item]} />
-                  </Text>
-                  {dirtyItems.has(item) ? (
-                    <StatusDot
-                      tone="primary"
-                      size="small"
-                      label={intl.formatMessage(messages.unsavedChanges)}
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
-    </nav>
+      phoneLayout="strip"
+      groups={PROJECT_SETTINGS_NAV_GROUPS.map((group) => ({
+        id: group.id,
+        label: <FormattedMessage {...groupMessages[group.id]} />,
+        items: group.items
+          .filter((id) => visibleItems.has(id))
+          .map((id) => ({
+            id,
+            icon: itemIcons[id],
+            label: <FormattedMessage {...itemMessages[id]} />,
+            mark: dirtyItems.has(id) ? (
+              <StatusDot
+                tone="primary"
+                size="small"
+                label={intl.formatMessage(messages.unsavedChanges)}
+              />
+            ) : null,
+          })),
+      })).filter((group) => group.items.length > 0)}
+      activeItem={activeItem}
+      renderItem={(id, props) => <button type="button" onClick={() => onSelect(id)} {...props} />}
+    />
   );
 }

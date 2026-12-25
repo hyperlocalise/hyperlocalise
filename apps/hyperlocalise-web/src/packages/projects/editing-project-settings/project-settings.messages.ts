@@ -71,6 +71,12 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "anx6vfTB7A",
     description: "Description for the general project settings section",
   },
+  projectDetailsTitle: {
+    defaultMessage: "Project details",
+    id: "Pu5vbqPiKe",
+    description:
+      "Heading of the name, identifier and description on the general page of a project's settings",
+  },
   nameAndDescriptionViewOnly: {
     defaultMessage: "The name and description are view only.",
     id: "FFeVDzO24e",

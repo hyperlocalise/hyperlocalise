@@ -12,19 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LinkIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { NoValue } from "@/components/ui/no-value";
+import { Text } from "@/components/ui/typography";
+import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
-import { DetailRow } from "./showing-details/detail-row";
 
 /** The project of a connected TMS that this one mirrors. Nothing for a project of our own. */
 export function ProjectSourceDetails({
@@ -35,8 +34,6 @@ export function ProjectSourceDetails({
   /** The name of the TMS, such as Crowdin. */
   providerName: string | null;
 }) {
-  const intl = useIntl();
-
   if (project.source === "native") {
     return null;
   }
@@ -44,30 +41,16 @@ export function ProjectSourceDetails({
   const providerUrl = sanitizeExternalUrl(project.externalProjectUrl);
 
   return (
-    <Box tagName="section" borderRadius="medium" border="standard" background="muted" padding="2u">
-      <ProjectSettingsSectionHeading
-        icon={LinkIcon}
-        tone="beam"
-        title={<FormattedMessage {...messages.sourceConnectionTitle} />}
-        description={<FormattedMessage {...messages.sourceConnectionDescription} />}
-        actions={providerName ? <Badge variant="outline">{providerName}</Badge> : null}
-      />
-      <Box paddingTop="2u">
-        <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
-          <DetailRow
-            label={intl.formatMessage(messages.externalProjectId)}
-            value={project.externalProjectId}
-          />
-          <DetailRow
-            label={intl.formatMessage(messages.providerProjectStatus)}
-            value={intl.formatMessage(
-              project.isActive ? messages.providerProjectActive : messages.providerProjectInactive,
-            )}
-          />
-        </Grid>
-      </Box>
-      {providerUrl ? (
-        <Box paddingTop="2u">
+    <SettingsSection
+      title={<FormattedMessage {...messages.sourceConnectionTitle} />}
+      description={<FormattedMessage {...messages.sourceConnectionDescription} />}
+      actions={providerName ? <Badge variant="outline">{providerName}</Badge> : null}
+    >
+      <SettingsItem label={<FormattedMessage {...messages.externalProjectId} />}>
+        <Text tagName="span" size="small" tone="subtle">
+          {project.externalProjectId ?? <NoValue />}
+        </Text>
+        {providerUrl ? (
           <Button
             type="button"
             variant="outline"
@@ -76,8 +59,17 @@ export function ProjectSourceDetails({
           >
             <FormattedMessage {...messages.openInProvider} />
           </Button>
-        </Box>
-      ) : null}
-    </Box>
+        ) : null}
+      </SettingsItem>
+      <SettingsItem label={<FormattedMessage {...messages.providerProjectStatus} />}>
+        <Text tagName="span" size="small" tone="subtle">
+          <FormattedMessage
+            {...(project.isActive
+              ? messages.providerProjectActive
+              : messages.providerProjectInactive)}
+          />
+        </Text>
+      </SettingsItem>
+    </SettingsSection>
   );
 }
