@@ -26,6 +26,7 @@ import {
   provisionWorkspaceIdentity,
 } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
 
 export const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
@@ -72,15 +73,7 @@ export async function createApiKey(
     .getByRole("button", { name: uiText(apiKeysPageContentMessages.createKey) })
     .click();
 
-  const createdDialog = page.getByRole("dialog", {
-    name: uiText(apiKeysPageContentMessages.createdDialogTitle),
-  });
-  await createdDialog.waitFor({ state: "visible", timeout: 30_000 });
-  const secret = await createdDialog.locator("input").first().inputValue();
-  await createdDialog
-    .getByRole("button", { name: uiText(apiKeysPageContentMessages.done) })
-    .click();
-  await createdDialog.waitFor({ state: "hidden" });
+  const secret = await takeShownOnce(page, uiText(apiKeysPageContentMessages.createdDialogTitle));
   return { keyName, secret };
 }
 
@@ -101,11 +94,10 @@ export async function editApiKeyScopes(page: Page, keyName: string, scopes: read
 /** Revokes the key with this name on the settings page, which must be open. */
 export async function revokeApiKey(page: Page, keyName: string) {
   const row = page.getByRole("row").filter({ hasText: keyName });
-  const confirm = await openDialog(
-    page,
-    row.getByRole("button", { name: uiText(apiKeysPageContentMessages.revoke) }),
-    uiText(apiKeysPageContentMessages.revokeDialogTitle),
-  );
+  await row.getByRole("button", { name: uiText(apiKeysPageContentMessages.revoke) }).click();
+  const confirm = page.getByRole("alertdialog", {
+    name: uiText(apiKeysPageContentMessages.revokeDialogTitle, { name: keyName }),
+  });
   await confirm.getByRole("button", { name: uiText(apiKeysPageContentMessages.revokeKey) }).click();
   // The dialog closes once the key is revoked. Until then it hides the page behind it from role
   // lookups, so the row already counts as hidden.
