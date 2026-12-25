@@ -60,6 +60,8 @@ type UserPreferencesContextValue = {
   retry: () => void;
   isSaving: boolean;
   preferences: UserPreferences;
+  /** When the person signed up, or null when that is not known. */
+  joinedAt: Date | null;
   update: (patch: Partial<UserPreferences>) => Promise<void>;
   /** Null until the session's token is ready. */
   editorLayouts: UserEditorLayoutsApi | null;
@@ -217,6 +219,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [client, clientLoading],
   );
 
+  const createdAt = query.data?.createdAt;
   const value = useMemo(
     (): UserPreferencesContextValue => ({
       isLoading: query.isLoading || clientLoading,
@@ -225,11 +228,13 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       retry: () => void refetch(),
       isSaving: saveMutation.isPending,
       preferences,
+      joinedAt: createdAt ? new Date(createdAt) : null,
       update,
       editorLayouts,
     }),
     [
       clientLoading,
+      createdAt,
       editorLayouts,
       preferences,
       query.isFetching,

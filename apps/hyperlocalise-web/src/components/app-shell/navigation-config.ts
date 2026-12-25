@@ -71,6 +71,8 @@ export type NavigationItem = {
   icon: NavigationIcon;
   description?: string;
   badge?: string;
+  /** The page's section, when it can carry a New mark (`whats-new/product-updates.ts`). */
+  newPage?: string;
   /** Keys that open the page from anywhere: `"g>i"` is G, then I. */
   shortcut?: string;
   /** When true, only the exact href is active (not nested paths). */
@@ -384,6 +386,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for what feeds the project",
     }),
     href: project("sync"),
+    newPage: "sync",
     icon: SyncIcon,
   };
   const contentEditor: NavigationItem = {

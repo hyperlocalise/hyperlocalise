@@ -42,6 +42,7 @@ async function OrganizationDashboardPageContent({
   return (
     <DashboardPageContent
       organizationSlug={organizationSlug}
+      userId={auth.user.localUserId}
       automationsEnabled={flags.automations && isWorkspaceOperatorRole(role)}
       queriesEnabled={flags.queriesBoard}
       viewer={{

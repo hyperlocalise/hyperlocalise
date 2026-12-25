@@ -52,8 +52,9 @@ type userAppearancePreferences struct {
 	HourCycle     string `json:"hourCycle"`
 	EditorDensity string `json:"editorDensity"`
 	EditorOneLine bool   `json:"editorOneLine"`
-	// EditorTipsSeen lists the content editor tips and tours already shown, so
-	// they don't repeat in another browser.
+	// EditorTipsSeen lists what the person has already been shown, so it doesn't
+	// repeat in another browser: content editor tips, and product news such as
+	// "news:2026-12-26".
 	EditorTipsSeen []string `json:"editorTipsSeen"`
 }
 

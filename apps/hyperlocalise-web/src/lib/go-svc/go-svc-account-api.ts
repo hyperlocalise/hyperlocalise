@@ -24,6 +24,8 @@ export type SessionAccount = {
   lastName: string | null;
   notificationPreferences: UserNotificationPreferences;
   preferences: UserPreferences | null;
+  /** When the person signed up. Missing from a service that is a version behind. */
+  createdAt?: string;
 };
 
 export type UpdateSessionProfileBody = {

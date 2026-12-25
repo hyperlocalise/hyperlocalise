@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { PageShell } from "@/components/ui/page-shell";
 import { PageHeader } from "@/components/ui/page-header";
@@ -68,5 +68,18 @@ export const Narrow: Story = {
     await waitFor(() => expect(canvas.queryByText("Acme Localization")).not.toBeVisible());
     await userEvent.hover(canvas.getByRole("link", { name: "My Team" }));
     await expect(await screen.findByRole("tooltip")).toHaveTextContent("My Team");
+  },
+};
+
+/** Vendors have no bottom bar, so their account menu opens the list. */
+export const WhatsNew: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Open account menu/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "What's new" }));
+    const list = await screen.findByRole("dialog", { name: "What's new" });
+    // Their tasks are the only page they can open.
+    for (const link of within(list).getAllByRole("link", { description: "Open My Jobs" })) {
+      await expect(link).toHaveAttribute("href", "/org/acme/my-jobs");
+    }
   },
 };
