@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -120,6 +120,7 @@ async function automationExists(organizationId: string, automationId: string) {
       and(
         eq(schema.workspaceAutomations.id, automationId),
         eq(schema.workspaceAutomations.organizationId, organizationId),
+        isNull(schema.workspaceAutomations.projectContentSyncId),
       ),
     )
     .limit(1);

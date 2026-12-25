@@ -2656,6 +2656,27 @@ export async function pauseWorkspaceAutomation(input: {
   });
 }
 
+/** Leaves out the automations that belong to a sync of a project, which only that sync runs. */
+const isOwnAutomation = isNull(schema.workspaceAutomations.projectContentSyncId);
+
+/** The automation that holds the settings and the import state of a project's sync. */
+export async function getProjectContentSyncAutomation(input: {
+  organizationId: string;
+  syncId: string;
+}): Promise<WorkspaceAutomationRecord | null> {
+  const [row] = await db
+    .select()
+    .from(schema.workspaceAutomations)
+    .where(
+      and(
+        eq(schema.workspaceAutomations.projectContentSyncId, input.syncId),
+        eq(schema.workspaceAutomations.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  return row ? serializeAutomation(row) : null;
+}
+
 export async function getWorkspaceAutomationById(input: {
   automationId: string;
   organizationId: string;
@@ -2668,6 +2689,7 @@ export async function getWorkspaceAutomationById(input: {
       and(
         eq(schema.workspaceAutomations.id, input.automationId),
         eq(schema.workspaceAutomations.organizationId, input.organizationId),
+        isOwnAutomation,
       ),
     )
     .limit(1);
@@ -2706,6 +2728,7 @@ export async function listWorkspaceAutomations(input: {
 
   const conditions = [
     eq(schema.workspaceAutomations.organizationId, input.organizationId),
+    isOwnAutomation,
     ...(input.projectId ? [workspaceAutomationMatchesProjectId(input.projectId)] : []),
     ...(input.status ? [eq(schema.workspaceAutomations.status, input.status)] : []),
     ...(input.contentfulWebhookConnectionId

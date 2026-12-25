@@ -32,9 +32,11 @@ import {
 } from "@/api/routes/project/project.shared";
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import {
+  isServiceSyncProvider,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
+  type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer";
 import { getBitbucketRepository, listBitbucketRepositories } from "@/lib/bitbucket/client";
@@ -75,6 +77,11 @@ import {
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
 import { getProjectContentSources } from "@/lib/projects/content-sync/project-content-sources";
+import {
+  listSyncServices,
+  loadServiceSyncAccount,
+  resolveServiceSync,
+} from "@/lib/projects/content-sync/service-sync";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 import { createProjectContentSyncQueue } from "@/workflows/adapters";
 
@@ -180,7 +187,7 @@ function readPushError(pushed: unknown): { code: string; message: string } | nul
   return typeof code === "string" && typeof message === "string" ? { code, message } : null;
 }
 
-/** The project's languages that the Contentful space has no locale for. */
+/** The project's languages that the service has no place for. */
 function readMissingLocales(pushed: unknown): string[] {
   return pushed &&
     typeof pushed === "object" &&
@@ -234,11 +241,15 @@ function readHiddenKeys(pulled: unknown) {
   });
 }
 
-type SyncProvider = "github" | "gitlab" | "bitbucket" | "contentful";
+type SyncProvider = "github" | "gitlab" | "bitbucket" | "contentful" | ServiceSyncProvider;
 
 function isSyncProvider(value: unknown): value is SyncProvider {
   return (
-    value === "github" || value === "gitlab" || value === "bitbucket" || value === "contentful"
+    value === "github" ||
+    value === "gitlab" ||
+    value === "bitbucket" ||
+    value === "contentful" ||
+    isServiceSyncProvider(value)
   );
 }
 
@@ -289,6 +300,8 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: SyncProvider)
           failed: readSummaryCount(pulled, "failed"),
           unmatched: readSummaryCount(pulled, "unmatched"),
           remaining: readSummaryCount(pulled, "remaining"),
+          leftOut: readSummaryCount(pulled, "leftOut"),
+          limited: typeof pulled === "object" && "limited" in pulled && pulled.limited === true,
         }
       : null,
     hiddenKeys: readHiddenKeys(pulled).slice(0, HIDDEN_KEY_FILE_LIMIT),
@@ -300,6 +313,7 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: SyncProvider)
     notSent: pushed
       ? readSummaryCount(pushed, "unsupported") + readSummaryCount(pushed, "unreadable")
       : null,
+    sendFailed: pushed ? readSummaryCount(pushed, "failed") : null,
     conflicts: pushed ? readSummaryCount(pushed, "conflicts") : null,
     kept: pushed ? readSummaryCount(pushed, "kept") : null,
     notReached: pushed ? readSummaryCount(pushed, "remaining") : null,
@@ -616,12 +630,19 @@ async function loadContentfulContentTypes(
 async function resolveSyncConnection(input: {
   organizationId: string;
   syncConfig: ContentSyncConfig;
+  /** The sync's settings until now, or null for a new sync. */
+  previous: ContentSyncConfig | null;
+  workosUserId: string;
 }): Promise<Result<ContentSyncConfig, SyncConnectionError>> {
   const validated = validateContentSyncConfig(input.syncConfig, PROJECT_CONTENT_SYNC_PROVIDERS);
   if (isErr(validated)) {
     return validated;
   }
   const config = validated.value;
+  const { provider } = config;
+  if (isServiceSyncProvider(provider)) {
+    return resolveServiceSync({ ...input, config: { ...config, provider } });
+  }
 
   switch (config.provider) {
     case "github": {
@@ -784,7 +805,7 @@ async function saveSync(input: {
   project: { id: string; organizationId: string };
   body: z.infer<typeof saveProjectContentSyncBodySchema>;
   existing: ProjectContentSyncRow | null;
-  userId: string;
+  user: { localUserId: string; workosUserId: string };
   origin: string;
 }): Promise<Result<ProjectContentSyncRow, SaveError>> {
   const { existing, body } = input;
@@ -793,6 +814,8 @@ async function saveSync(input: {
   const config = await resolveSyncConnection({
     organizationId: owner.organizationId,
     syncConfig: body.syncConfig,
+    previous,
+    workosUserId: input.user.workosUserId,
   });
   if (isErr(config)) {
     return config;
@@ -848,7 +871,7 @@ async function saveSync(input: {
     syncId: existing?.id,
     syncConfig: withWebhook.value ?? config.value,
     schedule: body.schedule,
-    userId: input.userId,
+    userId: input.user.localUserId,
   });
   if (!isErr(saved)) {
     return saved;
@@ -861,6 +884,8 @@ async function saveSync(input: {
 const CLASH_MESSAGES: Record<ContentSyncClash["code"], string> = {
   content_sync_content_types_taken:
     "Another sync of this project already brings in one of these content types. Change that sync, or choose other content types.",
+  content_sync_items_taken:
+    "Another sync of this project already brings in some of this content. Change that sync, or choose other content.",
   content_sync_folder_taken:
     "Another sync of this project uses this project folder, one inside it or one around it. Choose a separate folder.",
   content_sync_repository_taken:
@@ -874,6 +899,7 @@ function saveErrorResponse(c: JsonContext, error: SaveError) {
     case "content_sync_folder_taken":
     case "content_sync_repository_taken":
     case "content_sync_content_types_taken":
+    case "content_sync_items_taken":
       return conflictResponse(c, error.code, error.message);
     case "content_sync_automation_overlap":
       return conflictResponse(
@@ -1005,22 +1031,29 @@ export function createProjectContentSyncRoutes(
         typeof saved.syncConfig.connectionId === "string"
           ? saved.syncConfig.connectionId
           : (contentfulConnections[0]?.id ?? null));
-      const [contentTypes, gitlab, gitlabConnections, bitbucket] = await Promise.all([
-        contentfulConnectionId
-          ? loadContentfulContentTypes(resolved.project.organizationId, contentfulConnectionId)
-          : null,
-        listGitLabSyncConnections(
-          resolved.project.organizationId,
-          askedConnectionId,
-          // The saved project is only looked up on the connection it was saved with.
-          askedConnectionId === savedConnectionId ? savedGitLabProject(saved) : undefined,
-        ),
-        listGitLabConnections({ organizationId: resolved.project.organizationId }),
-        listBitbucketSyncConnections(
-          resolved.project.organizationId,
-          savedBitbucketRepository(saved),
-        ),
-      ]);
+      const { workosUserId } = c.var.auth.user;
+      const [contentTypes, gitlab, gitlabConnections, bitbucket, services, account] =
+        await Promise.all([
+          contentfulConnectionId
+            ? loadContentfulContentTypes(resolved.project.organizationId, contentfulConnectionId)
+            : null,
+          listGitLabSyncConnections(
+            resolved.project.organizationId,
+            askedConnectionId,
+            // The saved project is only looked up on the connection it was saved with.
+            askedConnectionId === savedConnectionId ? savedGitLabProject(saved) : undefined,
+          ),
+          listGitLabConnections({ organizationId: resolved.project.organizationId }),
+          listBitbucketSyncConnections(
+            resolved.project.organizationId,
+            savedBitbucketRepository(saved),
+          ),
+          listSyncServices({ organizationId: resolved.project.organizationId, workosUserId }),
+          loadServiceSyncAccount({
+            config: saved ? normalizeContentSyncConfig(saved.syncConfig) : null,
+            workosUserId,
+          }),
+        ]);
 
       const connections: SyncConnectionOption[] = [
         ...repositories.map((repository) => ({
@@ -1060,6 +1093,9 @@ export function createProjectContentSyncRoutes(
             contentTypes:
               contentTypes && !isErr(contentTypes) ? contentTypes.value.contentTypes : null,
           },
+          services,
+          /** Whose account the saved sync runs with; null for a shared connection. */
+          account,
         },
         200,
       );
@@ -1076,7 +1112,7 @@ export function createProjectContentSyncRoutes(
         project: resolved.project,
         body: c.req.valid("json"),
         existing: null,
-        userId: c.var.auth.user.localUserId,
+        user: c.var.auth.user,
         origin: publicOrigin(c.req.url),
       });
       if (isErr(saved)) {
@@ -1106,7 +1142,7 @@ export function createProjectContentSyncRoutes(
         project: resolved.project,
         body: c.req.valid("json"),
         existing,
-        userId: c.var.auth.user.localUserId,
+        user: c.var.auth.user,
         origin: publicOrigin(c.req.url),
       });
       if (isErr(saved)) {
