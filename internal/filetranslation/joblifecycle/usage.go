@@ -102,7 +102,7 @@ type BYOKModel struct {
 }
 
 // WithBillingMetadata ports withCliBillingMetadata: usage billed as the workspace's own model, or
-// as the gateway model when byok is nil.
+// as the gateway model it names, or else the default one, when byok is nil.
 func WithBillingMetadata(usage *TokenUsage, byok *BYOKModel) *TokenUsage {
 	if usage == nil {
 		return nil
@@ -112,7 +112,7 @@ func WithBillingMetadata(usage *TokenUsage, byok *BYOKModel) *TokenUsage {
 		billed.ModelID = GatewayModelID(byok.Provider, byok.Model)
 		billed.CredentialSource = CredentialSourceBYOK
 	} else {
-		billed.ModelID = sandboxGatewayModelID
+		billed.ModelID = firstNonEmpty(usage.ModelID, sandboxGatewayModelID)
 		billed.CredentialSource = CredentialSourceGateway
 	}
 	return &billed
@@ -394,6 +394,8 @@ func (s *Store) TrackUsageEvent(ctx context.Context, db DB, operationKey string)
 type AICreditInput struct {
 	OrganizationID     string
 	ParentOperationKey string
+	// OperationKeySuffix keeps the charges of one operation on several models apart.
+	OperationKeySuffix string
 	TokenUsage         TokenUsage
 	Source             string
 	ModelID            string
@@ -411,6 +413,9 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		return TrackAlreadyTracked, nil
 	}
 	operationKey := input.ParentOperationKey + ":ai_tokens"
+	if input.OperationKeySuffix != "" {
+		operationKey += ":" + input.OperationKeySuffix
+	}
 	if input.ModelID == "" {
 		return "", fmt.Errorf("%w: AI credit pricing is not configured for %s", ErrAICreditPricingNotDefined, input.Source)
 	}
@@ -545,9 +550,11 @@ type BillableUsageInput struct {
 	Unit string
 	// TokenUsage, when it has tokens, is charged as AI credit. Its ModelID and CredentialSource
 	// say what it is billed as.
-	TokenUsage    *TokenUsage
-	JobID         string
-	InteractionID string
+	TokenUsage *TokenUsage
+	// OtherModelUsage is the tokens of the other models, each charged apart.
+	OtherModelUsage []TokenUsage
+	JobID           string
+	InteractionID   string
 	// AICreditSource is the AI credit row's source. Empty means ai_token_usage.
 	AICreditSource string
 	Dimensions     map[string]any
@@ -557,9 +564,18 @@ type BillableUsageInput struct {
 // succeeded (quantity 1) and tracked in Autumn by feature_id, and the tokens are charged as AI
 // credit. An AI credit failure is returned after the feature usage was tracked.
 func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input BillableUsageInput) (string, error) {
-	var tokens *TokenUsage
+	type charge struct {
+		usage  TokenUsage
+		suffix string
+	}
+	var charges []charge
 	if input.TokenUsage != nil && input.TokenUsage.TotalTokens > 0 {
-		tokens = input.TokenUsage
+		charges = append(charges, charge{usage: *input.TokenUsage})
+	}
+	for _, usage := range input.OtherModelUsage {
+		if usage.TotalTokens > 0 {
+			charges = append(charges, charge{usage: usage, suffix: modelUsageKeySuffix(usage)})
+		}
 	}
 	unit := input.Unit
 	if unit == "" {
@@ -573,36 +589,53 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 	dimensions["unit"] = unit
 	dimensions["input_tokens"] = nil
 	dimensions["output_tokens"] = nil
-	if tokens != nil {
+	if len(charges) > 0 {
+		inputTokens, outputTokens := 0, 0
+		for _, charge := range charges {
+			inputTokens += charge.usage.InputTokens
+			outputTokens += charge.usage.OutputTokens
+		}
 		dimensions["unit"] = "model_tokens"
-		dimensions["input_tokens"] = tokens.InputTokens
-		dimensions["output_tokens"] = tokens.OutputTokens
+		dimensions["input_tokens"] = inputTokens
+		dimensions["output_tokens"] = outputTokens
 	}
 	if err := markUsageEventSucceeded(ctx, db, input.OperationKey, 1, dimensions); err != nil {
 		return "", err
 	}
 	status, trackErr := s.TrackUsageEvent(ctx, db, input.OperationKey)
-	if tokens != nil {
-		source := input.AICreditSource
-		if source == "" {
-			source = "ai_token_usage"
-		}
+	source := input.AICreditSource
+	if source == "" {
+		source = "ai_token_usage"
+	}
+	// A charge that fails must not stop the ones for the other models.
+	var chargeErr error
+	for _, charge := range charges {
 		if _, err := s.TrackAICredit(ctx, db, AICreditInput{
 			OrganizationID:     input.OrganizationID,
 			ParentOperationKey: input.OperationKey,
-			TokenUsage:         *tokens,
+			OperationKeySuffix: charge.suffix,
+			TokenUsage:         charge.usage,
 			Source:             source,
-			ModelID:            tokens.ModelID,
-			CredentialSource:   tokens.CredentialSource,
+			ModelID:            charge.usage.ModelID,
+			CredentialSource:   charge.usage.CredentialSource,
 			JobID:              input.JobID,
 			InteractionID:      input.InteractionID,
 		}); err != nil {
 			s.logger().ErrorContext(ctx, "ai_credit_tracking_failed", "organization_id", input.OrganizationID,
 				"operation_key", input.OperationKey, "error", err)
-			return "", err
+			chargeErr = errors.Join(chargeErr, err)
 		}
 	}
+	if chargeErr != nil {
+		return "", chargeErr
+	}
 	return status, trackErr
+}
+
+// modelUsageKeySuffix ports modelUsageKeySuffix: it tells the charges of one operation on several
+// models apart.
+func modelUsageKeySuffix(usage TokenUsage) string {
+	return firstNonEmpty(usage.CredentialSource, CredentialSourceGateway) + ":" + firstNonEmpty(usage.ModelID, "unknown")
 }
 
 func firstNonEmpty(values ...string) string {

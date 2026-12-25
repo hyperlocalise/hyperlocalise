@@ -119,12 +119,11 @@ export const modelMessages = defineMessages({
     id: "9K0GPXNq96",
     description: "AI engine and job model selection · noAccess",
   },
-  languagesOnOwnModel: {
-    defaultMessage:
-      "{count, plural, one {{languages} has its own model on the AI engine page: {model}.} other {{languages} have their own model on the AI engine page: {model}.}}",
-    id: "+URbVc8lcf",
+  modelsByLanguage: {
+    defaultMessage: "Models by language",
+    id: "L/fFWar45J",
     description:
-      "Beside the model of a new job: languages of the job that don't use the translation default. {languages} is a list of languages, {model} the name of an AI model or translation engine",
+      "Above the languages of a new job that have a model of their own, each with the name of its AI model or translation engine",
   },
   unavailable: {
     defaultMessage: "Model selection is unavailable. This job will use the translation default.",

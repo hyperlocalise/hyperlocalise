@@ -41,7 +41,8 @@ function Example({
   };
   return (
     <LanguageModels
-      languages={Object.keys(models).map((locale) => ({ locale }))}
+      locales={Object.keys(models)}
+      defaultModel="GPT-6 Luna"
       canManage={canManage}
       onAdd={(locale) => save(locale, "luna")}
       onChange={(locale, model: string) => save(locale, model)}
@@ -49,6 +50,8 @@ function Example({
       renderPicker={({ locale, label }, { isSaving, onChange }) => (
         <ModelPicker
           label={label}
+          variant="pill"
+          showCaret
           value={MODELS.find(({ key }) => key === models[locale]) ?? MODELS[0]!}
           groups={[{ key: "managed", label: "Managed · Workspace credits", models: MODELS }]}
           disabled={!canManage || isSaving}
@@ -64,7 +67,17 @@ const meta = {
   component: Example,
   tags: ["autodocs"],
   args: {
-    initial: { "ja-JP": "sonnet", fr: "luna", "ar-SA": "sonnet" },
+    initial: {
+      "ja-JP": "sonnet",
+      fr: "luna",
+      "ar-SA": "sonnet",
+      "de-DE": "luna",
+      "ko-KR": "sonnet",
+      "pt-BR": "luna",
+      "th-TH": "sonnet",
+      "vi-VN": "sonnet",
+      "zh-Hant-TW": "sonnet",
+    },
     onSave: fn(async () => {}),
   },
 } satisfies Meta<typeof Example>;

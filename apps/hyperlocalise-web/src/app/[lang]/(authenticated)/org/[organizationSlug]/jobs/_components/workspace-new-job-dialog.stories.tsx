@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { Editor } from "@tiptap/core";
 import { delay, http, HttpResponse } from "msw";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
 import { createProjectFileRecord } from "../../projects/[projectId]/files/_components/project-files.fixture";
@@ -166,7 +166,9 @@ export const LanguagesWithOwnModel: Story = {
     await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await waitFor(() =>
       expect(
-        screen.getByText(/Japanese \(Japan\) has its own model on the AI engine page/),
+        within(screen.getByRole("group", { name: "Models by language" })).getByText(
+          "Claude Sonnet 4.6",
+        ),
       ).toBeVisible(),
     );
     await expect(screen.getByText(/billed per source character/)).toBeInTheDocument();
@@ -176,7 +178,7 @@ export const LanguagesWithOwnModel: Story = {
     await userEvent.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await userEvent.click(await screen.findByRole("option", { name: "GPT-6 Astra" }));
     await waitFor(() =>
-      expect(screen.queryByText(/has its own model on the AI engine page/)).toBeNull(),
+      expect(screen.queryByRole("group", { name: "Models by language" })).toBeNull(),
     );
     await userEvent.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Use translation default/ }));

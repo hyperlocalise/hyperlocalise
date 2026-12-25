@@ -24,7 +24,7 @@ export function SettingsItem({
   children,
   className,
 }: {
-  label: ReactNode;
+  label: string;
   /** The `markAt()` of `useDoneMark`, beside the label so that the control keeps its width. */
   done?: ReactNode;
   description?: string;

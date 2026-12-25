@@ -12,12 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { SettingsItem } from "@/components/settings/settings-item";
-import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -31,8 +29,17 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Language } from "@/components/ui/language";
-import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Section } from "@/components/ui/section";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAction } from "@/hooks/use-action";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -41,17 +48,20 @@ import { canonicalizeLocale, COMMON_LOCALES } from "@/lib/i18n/locales";
 import { defaultModelsMessages } from "./default-models.messages";
 import { languageModelsMessages as messages } from "./language-models.messages";
 
-/** Languages that translate on a model of their own, instead of the one for translation. */
+/** Languages that translate on a model of their own, and the one that all others use. */
 export function LanguageModels<Choice>({
-  languages,
+  locales,
+  defaultModel,
   canManage,
   onAdd,
   onChange,
   onRemove,
   renderPicker,
 }: {
-  /** The languages with their own model, and what to know about it. */
-  languages: readonly { locale: string; description?: string }[];
+  /** The languages with their own model. */
+  locales: readonly string[];
+  /** The model for translation, which the other languages use. */
+  defaultModel: ReactNode;
   canManage: boolean;
   /** Gives the language a model of its own, to start with the one it uses now. */
   onAdd: (locale: string) => Promise<unknown>;
@@ -76,62 +86,103 @@ export function LanguageModels<Choice>({
     onFail: () =>
       failure.show(t(defaultModelsMessages.saveFailed), t(defaultModelsMessages.saveFailedFix)),
   });
-  const named = languages
-    .map((language) => ({ ...language, name: formatLocaleDisplayName(intl, language.locale) }))
+  const languages = locales
+    .map((locale) => ({ locale, name: formatLocaleDisplayName(intl, locale) }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <SettingsSection title={t(messages.title)} description={t(messages.description)}>
-      {named.map(({ locale, name, description }) => {
-        const removeLabel = t(messages.remove, { language: name });
-        return (
-          <SettingsItem
-            key={locale}
-            label={<Language locale={locale} />}
-            done={done.markAt(locale)}
-            description={description}
-            className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
-          >
-            {renderPicker(
-              { locale, label: t(messages.model, { language: name }) },
-              {
-                isSaving: save.isPending,
-                onChange: (choice) => save.start({ locale, write: () => onChange(locale, choice) }),
-              },
-            )}
-            {canManage ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={removeLabel}
-                      disabled={save.isPending}
-                      onClick={() => save.start({ locale, write: () => onRemove(locale) })}
-                    />
-                  }
-                >
-                  <TrashIcon aria-hidden />
-                </TooltipTrigger>
-                <TooltipContent>{removeLabel}</TooltipContent>
-              </Tooltip>
-            ) : null}
-          </SettingsItem>
-        );
-      })}
-      <Rows spacing="2u" align="start">
-        {failure.notice}
-        {canManage ? (
+    <Section
+      title={t(messages.title)}
+      description={t(messages.description)}
+      actions={
+        canManage ? (
           <AddLanguage
-            taken={languages.map(({ locale }) => locale)}
+            taken={locales}
             disabled={save.isPending}
             onAdd={(locale) => save.start({ locale, write: () => onAdd(locale) })}
           />
-        ) : null}
-      </Rows>
-    </SettingsSection>
+        ) : null
+      }
+    >
+      {failure.notice}
+      <Table aria-label={t(messages.title)} density="compact" frame="card" layout="fixed">
+        <TableHeader background="muted">
+          <TableRow>
+            <TableHead width="third">{t(messages.language)}</TableHead>
+            <TableHead>
+              <Box paddingX="1u">{t(messages.modelColumn)}</Box>
+            </TableHead>
+            <TableHead width="icon" hideLabel>
+              {t(messages.actions)}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {languages.map(({ locale, name }) => {
+            const removeLabel = t(messages.remove, { language: name });
+            return (
+              <TableRow key={locale}>
+                <TableCell weight="medium">
+                  <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+                    <Box hideBelow="small">
+                      <Language locale={locale} />
+                    </Box>
+                    {/* A phone has room for the code and the whole name of the model. */}
+                    <Box hideAbove="small">
+                      <Language locale={locale} show="code" />
+                    </Box>
+                    {done.markAt(locale)}
+                  </Box>
+                </TableCell>
+                <TableCell>
+                  {renderPicker(
+                    { locale, label: t(messages.model, { language: name }) },
+                    {
+                      isSaving: save.isPending,
+                      onChange: (choice) =>
+                        save.start({ locale, write: () => onChange(locale, choice) }),
+                    },
+                  )}
+                </TableCell>
+                <TableCell align="end">
+                  {canManage ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            tone="muted"
+                            aria-label={removeLabel}
+                            disabled={save.isPending}
+                            onClick={() => save.start({ locale, write: () => onRemove(locale) })}
+                          />
+                        }
+                      >
+                        <XIcon aria-hidden />
+                      </TooltipTrigger>
+                      <TooltipContent>{removeLabel}</TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+          <TableRow>
+            <TableCell tone="subtle">
+              {t(languages.length > 0 ? messages.otherLanguages : messages.allLanguages)}
+            </TableCell>
+            <TableCell tone="subtle">
+              <Box display="flex" alignY="center" paddingX="1u">
+                {defaultModel}
+              </Box>
+            </TableCell>
+            <TableCell />
+          </TableRow>
+        </TableBody>
+      </Table>
+    </Section>
   );
 }
 
@@ -189,7 +240,7 @@ function AddLanguage({
         <PlusIcon aria-hidden />
         {intl.formatMessage(messages.add)}
       </PopoverTrigger>
-      <PopoverContent align="start" padding="0" width="lg" sideOffset={6}>
+      <PopoverContent align="end" padding="0" width="lg" sideOffset={6}>
         <Command filter={false} query={query} onQueryChange={setQuery}>
           <CommandInput placeholder={intl.formatMessage(messages.search)} />
           <CommandList>
@@ -204,7 +255,13 @@ function AddLanguage({
                       close();
                     }}
                   >
-                    <Language locale={locale} />
+                    <Box hideBelow="small">
+                      <Language locale={locale} />
+                    </Box>
+                    {/* A phone has room for the code and the whole name of the model. */}
+                    <Box hideAbove="small">
+                      <Language locale={locale} show="code" />
+                    </Box>
                   </CommandItem>
                 ))}
               </CommandGroup>

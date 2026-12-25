@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { engineNote } from "@/components/model-picker/engine-note";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
+import { ModelName } from "@/components/model-picker/model-name";
 import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
 import {
@@ -164,14 +165,8 @@ export function AiEnginePageContent({
             )}
           />
           <LanguageModels
-            languages={Object.entries(settings.preferences.translationByLocale).map(
-              ([locale, choice]) => ({
-                locale,
-                description: isMachineTranslationChoice(choice)
-                  ? engineNote(t, [choice])
-                  : undefined,
-              }),
-            )}
+            locales={Object.keys(settings.preferences.translationByLocale)}
+            defaultModel={<ModelName model={settings.preferences.translation} />}
             canManage={settings.canManage}
             onAdd={async (locale) => {
               const choice = translationModelFor(settings.preferences, locale);
@@ -189,6 +184,8 @@ export function AiEnginePageContent({
                 organizationSlug={organizationSlug}
                 settings={settings}
                 machineTranslation
+                variant="pill"
+                showCaret
                 label={label}
                 value={translationModelFor(settings.preferences, locale)}
                 disabled={!settings.canManage || isSaving}

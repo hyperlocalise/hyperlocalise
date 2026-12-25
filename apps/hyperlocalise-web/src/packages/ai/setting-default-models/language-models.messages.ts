@@ -22,8 +22,8 @@ export const languageModelsMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Each of these languages uses its own model, even in a job with other languages. French also covers French (Canada), unless that has a model of its own. A model picked for a job is used for all its languages.",
-    id: "F0NEjkHJfm",
+      "Pick the best model for a language. A job with several languages uses each one’s model.",
+    id: "qlH/DgMmmi",
     description: "Explains the settings for languages that translate on a model of their own",
   },
   model: {
@@ -36,6 +36,31 @@ export const languageModelsMessages = defineMessages({
     id: "zcvJjwclc5",
     description:
       "Button that removes the model of one language, so it goes back to the default for translation",
+  },
+  language: {
+    defaultMessage: "Language",
+    id: "mXm/5mCsC/",
+    description: "Column of the languages that have a translation model of their own",
+  },
+  modelColumn: {
+    defaultMessage: "Model",
+    id: "RvG6omZh5R",
+    description: "Column with the AI model or translation engine that each language uses",
+  },
+  actions: {
+    defaultMessage: "Remove",
+    id: "pnI3XbgUcK",
+    description: "Name for screen readers of the column with a button to remove a language",
+  },
+  otherLanguages: {
+    defaultMessage: "All other languages",
+    id: "Oxe3zdpOmx",
+    description: "Last row of a table of languages and their models: the languages not in it",
+  },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "kgp3krhR1m",
+    description: "The only row of a table of languages and their models, when none has its own",
   },
   add: {
     defaultMessage: "Add language",

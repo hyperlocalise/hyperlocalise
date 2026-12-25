@@ -15,10 +15,11 @@
 import { Fragment } from "react";
 import { useIntl } from "react-intl";
 
+import { Badge } from "@/components/ui/badge";
+import { LanguageList } from "@/components/ui/language";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
-import { formatModelName } from "@/lib/models/format-model-name";
 import {
   choiceKey,
   isMachineTranslationChoice,
@@ -32,6 +33,7 @@ import {
   MachineTranslationCost,
   type MachineTranslationEstimateJob,
 } from "./machine-translation-estimate";
+import { ModelName } from "./model-name";
 import { modelMessages as m } from "./model-picker.messages";
 import { useModelSettings } from "./use-model-settings";
 
@@ -80,8 +82,7 @@ export function useJobModel({
   showCaret?: boolean;
   disabled?: boolean;
 }) {
-  const intl = useIntl();
-  const { formatMessage } = intl;
+  const { formatMessage } = useIntl();
   const query = useModelSettings(organizationSlug, enabled);
   const settings = query.data;
   const locales = [...new Set(jobs.flatMap((job) => jobInput(job).targetLocales))];
@@ -139,16 +140,24 @@ export function useJobModel({
     error: keyMissing ? formatMessage(m.missing) : undefined,
     note:
       ownGroups.length > 0 || engineNotes.size > 0 ? (
-        <Rows spacing="1u">
-          {ownGroups.map(({ model, locales: ownLocales }) => (
-            <Text key={choiceKey(model)} size="small" tone="subtle">
-              {formatMessage(m.languagesOnOwnModel, {
-                languages: formatLocaleNameList(intl, ownLocales),
-                count: ownLocales.length,
-                model: formatModelName(model.id),
-              })}
-            </Text>
-          ))}
+        <Rows spacing="2u">
+          {ownGroups.length > 0 ? (
+            <Rows spacing="1u" role="group" aria-label={formatMessage(m.modelsByLanguage)}>
+              <Text size="small" weight="medium">
+                {formatMessage(m.modelsByLanguage)}
+              </Text>
+              <Box display="flex" flexWrap="wrap" spacing="1u">
+                {ownGroups.map(({ model, locales: ownLocales }) => (
+                  <Badge key={choiceKey(model)} variant="outline" weight="regular">
+                    <Box tagName="span" display="inline-flex" alignY="center" spacing="1.5u">
+                      <LanguageList locales={ownLocales} show="code" limit={4} />
+                      <ModelName model={model} />
+                    </Box>
+                  </Badge>
+                ))}
+              </Box>
+            </Rows>
+          ) : null}
           {[...engineNotes].map((note) => (
             <Text key={note} size="small" tone="subtle">
               {note}

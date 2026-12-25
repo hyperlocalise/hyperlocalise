@@ -123,7 +123,8 @@ import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
-import { jobModelConnection, JobLanguageModels, JobModelName } from "./job-language-models";
+import { ModelName } from "@/components/model-picker/model-name";
+import { jobModelConnection, JobLanguageModels } from "./job-language-models";
 import { readJobLanguageModels, readJobModel } from "./job-model";
 import {
   canCancelJob,
@@ -748,7 +749,7 @@ export function NativeJobDetailContent({
           id: "model",
           icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
-          value: <JobModelName model={model} />,
+          value: <ModelName model={model} />,
         },
         {
           id: "connection",
