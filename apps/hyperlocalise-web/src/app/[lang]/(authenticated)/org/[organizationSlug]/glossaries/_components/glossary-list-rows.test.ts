@@ -112,7 +112,7 @@ describe("glossary-list", () => {
     expect(provider.resourceTypeLabel).toBe("Term base");
     expect(provider.termCountLabel).toBe("4.2k");
     expect(provider.projectLinkId).toBe("project-1");
-    expect(provider.providerLogoSrc).toBe("/images/tms/phrase.png");
+    expect(provider.providerLogoSrc).toBe("/images/tms/phrase-mark.png");
     expect(externalProjectLookupKey("phrase", "phrase-project-9")).toBe("phrase:phrase-project-9");
   });
 

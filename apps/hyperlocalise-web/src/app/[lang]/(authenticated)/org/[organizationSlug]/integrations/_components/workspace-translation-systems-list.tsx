@@ -83,13 +83,6 @@ async function saveCredential(
   }
 }
 
-/** Only the mark, because a name is too small to read on a logo tile. */
-const LOGOMARKS: Partial<Record<TranslationSystem["kind"], string>> = {
-  lokalise: "/images/tms/lokalise-mark.png",
-  phrase: "/images/tms/phrase-mark.png",
-  smartling: "/images/tms/smartling-mark.png",
-};
-
 export function WorkspaceTranslationSystemsList({
   organizationSlug,
   disabled = false,
@@ -136,7 +129,7 @@ export function WorkspaceTranslationSystemsList({
       logo: config.icon ? (
         <SimpleBrandIcon icon={config.icon} colored />
       ) : (
-        <IntegrationLogo src={LOGOMARKS[kind] ?? config.logo} />
+        <IntegrationLogo src={config.logo} />
       ),
       comingSoon: config.comingSoon,
       credential,

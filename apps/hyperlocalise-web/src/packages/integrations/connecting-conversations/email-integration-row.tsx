@@ -12,11 +12,10 @@
  */
 "use client";
 
+import { EnvelopeIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { siGmail } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -87,7 +86,7 @@ export function EmailIntegrationRow({
     <IntegrationRow
       name={intl.formatMessage(emailIntegrationRowMessages.name)}
       description={description}
-      icon={<SimpleBrandIcon icon={siGmail} colored />}
+      icon={<EnvelopeIcon size={20} />}
       state={emailAgent?.enabled ? "connected" : hasAddress ? "off" : null}
       action={action}
       failure={failure.notice}
