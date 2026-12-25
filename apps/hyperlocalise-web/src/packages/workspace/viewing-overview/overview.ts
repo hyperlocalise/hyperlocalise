@@ -97,13 +97,29 @@ export type OverviewOpenWork = {
   nextDueAt: string | null;
 };
 
+/** Which first steps the workspace has done. An older service leaves out the optional ones. */
+export type OverviewSetup = {
+  hasProject: boolean;
+  hasContent: boolean;
+  hasTeammates: boolean;
+  /** Source files, counted up to a limit. */
+  fileCount?: number;
+  /** A glossary or an imported translation memory. */
+  hasLanguageAssets?: boolean;
+  hasJob?: boolean;
+  /** Translations have left the workspace: a release, a download or a sync. */
+  hasDelivery?: boolean;
+  /** Older workspaces found their way without the first steps. */
+  isNew?: boolean;
+};
+
 export type OverviewSummary = {
   native: OverviewOpenWork;
   connected: OverviewOpenWork;
   /** Capped by the service; `projectCount` is every project. */
   projectIds: string[];
   projectCount: number;
-  setup: { hasProject: boolean; hasContent: boolean; hasTeammates: boolean };
+  setup: OverviewSetup;
   /** Automations whose latest run failed; null when the reader may not see automations. */
   failedAutomations: number | null;
   resolvedIssues: number;

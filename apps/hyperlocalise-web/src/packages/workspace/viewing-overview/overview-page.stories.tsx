@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ChatCircleIcon } from "@phosphor-icons/react";
-import { expect } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
@@ -30,6 +30,8 @@ import {
   overviewLinksFixture,
   overviewPersonalStateFixture,
   overviewRiskFixture,
+  overviewGettingStartedSnapshotFixture,
+  overviewGettingStartedStateFixture,
   overviewSetupStateFixture,
 } from "./viewing-overview.fixture";
 import type { OverviewMode } from "./overview-mode";
@@ -149,9 +151,62 @@ export const NewWorkspace: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("0 of 3 complete")).toBeInTheDocument();
+    await expect(canvas.getByText("0 of 6 done")).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Connect your agent" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "New request" })).not.toBeInTheDocument();
+  },
+};
+
+/** After the first upload the steps go on, above the usual page. */
+export const GettingStarted: Story = {
+  args: {
+    adaptive: overviewGettingStartedStateFixture,
+    overview: overviewGettingStartedSnapshotFixture,
+    onHideGetStarted: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText("2 of 6 done")).toBeInTheDocument();
+    await expect(canvas.getByText("3 files")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /^New job/ })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_website/jobs?create=1",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Hide" }));
+    await expect(args.onHideGetStarted).toHaveBeenCalled();
+  },
+};
+
+/** A team without a glossary or memory of its own goes on after its first job. */
+export const GettingStartedAfterFirstJob: Story = {
+  args: {
+    ...GettingStarted.args,
+    adaptive: {
+      ...overviewGettingStartedStateFixture,
+      getStarted: {
+        ...overviewGettingStartedStateFixture.getStarted!,
+        steps: overviewGettingStartedStateFixture.getStarted!.steps.map((step) =>
+          step.id === "job" ? { ...step, done: true } : step,
+        ),
+        nextStep: "teammates",
+      },
+    },
+  },
+};
+
+/** Import asks which of the two to bring. */
+export const GettingStartedImport: Story = {
+  args: GettingStarted.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Import/ }));
+    const menu = within(document.body);
+    await expect(await menu.findByRole("menuitem", { name: "Translation memory" })).toHaveAttribute(
+      "href",
+      "/org/acme/translation-memories?create=1",
+    );
+    await expect(menu.getByRole("menuitem", { name: "Glossary" })).toHaveAttribute(
+      "href",
+      "/org/acme/glossaries?create=1",
+    );
   },
 };
 

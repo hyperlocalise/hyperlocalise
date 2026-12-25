@@ -17,6 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
+import { buildCreateHref } from "@/hooks/use-open-create-from-url";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { recordRecentProjectVisit } from "@/packages/projects/tracking-projects/recent-projects";
 import type {
@@ -44,9 +45,14 @@ function overviewLinks(organizationSlug: string): OverviewLinks {
     projects: `${orgHref}/projects`,
     queries: `${orgHref}/issues`,
     automations: `${orgHref}/automations`,
-    createProject: `${orgHref}/projects?create=1`,
+    createProject: buildCreateHref(`${orgHref}/projects`),
     inviteTeammates: `${orgHref}/settings/members`,
     files: (projectId) => `${orgHref}/projects/${encodeURIComponent(projectId)}/files`,
+    sync: (projectId) => `${orgHref}/projects/${encodeURIComponent(projectId)}/sync`,
+    newJob: (projectId) =>
+      buildCreateHref(`${orgHref}/projects/${encodeURIComponent(projectId)}/jobs`),
+    importMemory: buildCreateHref(`${orgHref}/translation-memories`),
+    importGlossary: buildCreateHref(`${orgHref}/glossaries`),
   };
 }
 

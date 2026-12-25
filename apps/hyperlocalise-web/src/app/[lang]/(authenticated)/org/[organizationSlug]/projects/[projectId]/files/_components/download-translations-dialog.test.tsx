@@ -30,6 +30,16 @@ vi.mock("@/lib/projects/files/translation-build-client", () => ({
   translationBuildDownloadHref: () => "/zip",
 }));
 
+const updatePreferences = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => ({
+    isLoading: false,
+    preferences: { editorTipsSeen: [] },
+    update: updatePreferences,
+  }),
+}));
+
 function renderDialog(ui: ReactElement) {
   return render(
     <IntlProvider locale="en" messages={{}}>
@@ -108,6 +118,10 @@ describe("DownloadTranslationsDialog", () => {
       "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=marketing%2Fhome.json&locale=fr-FR",
     );
     expect(clickSpy).toHaveBeenCalled();
+    // Ends Get started on Overview: the service has no record of a single file.
+    expect(updatePreferences).toHaveBeenCalledWith({
+      editorTipsSeen: ["getstarted:downloaded:acme"],
+    });
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 0);
     expect(revokeObjectUrlMock).not.toHaveBeenCalled();
 

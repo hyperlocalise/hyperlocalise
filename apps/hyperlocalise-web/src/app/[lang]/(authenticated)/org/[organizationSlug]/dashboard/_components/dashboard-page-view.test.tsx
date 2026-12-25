@@ -323,7 +323,7 @@ describe("DashboardPageView states", () => {
       overview: overviewEmptyFixture,
     });
 
-    expect(screen.getByText("0 of 3 complete")).toBeInTheDocument();
+    expect(screen.getByText("0 of 6 done")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Create project: Create your first project" }),
     ).toHaveAttribute("href", "/org/acme/projects?create=1");

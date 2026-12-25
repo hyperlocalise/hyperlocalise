@@ -32,6 +32,11 @@ export type OverviewLinks = {
   createProject: string;
   inviteTeammates: string;
   files: (projectId: string) => string;
+  sync: (projectId: string) => string;
+  /** Opens the New job dialog of a project. */
+  newJob: (projectId: string) => string;
+  importMemory: string;
+  importGlossary: string;
 };
 
 /** What a job is called, in the words the rest of the app uses for jobs. */
