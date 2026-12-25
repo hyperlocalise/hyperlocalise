@@ -49,7 +49,7 @@ import {
   seedDestination,
   SOURCE_PATH,
 } from "../helpers/releases-fixture";
-import { toggleProperties } from "../helpers/property-menu";
+import { chooseProperty, toggleProperties } from "../helpers/property-menu";
 import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 120_000;
@@ -85,7 +85,9 @@ describe("Releases: publishing", () => {
 
       const first = await openReview(page, "Mobile app", { isFirst: true });
       await first.getByText(uiText(reviewMessages.firstRelease)).waitFor();
-      await first.getByText(uiText(reviewMessages.summaryAdded, { count: 2 })).waitFor();
+      await first
+        .getByRole("button", { name: `${uiText(reviewMessages.filterAdded)} 2` })
+        .waitFor();
       await first
         .getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) })
         .click();
@@ -114,10 +116,9 @@ describe("Releases: publishing", () => {
       await changeTranslation(project, "farewell", { status: "needs_review" });
       const second = await openReview(page, "Mobile app");
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();
-      await second.getByText(uiText(reviewMessages.summaryRemoved, { count: 1 })).waitFor();
-      await second.getByText(uiText(reviewMessages.summaryLostApproval, { count: 1 })).waitFor();
+      await second.getByText(uiText(reviewMessages.lostApprovalWarning, { count: 1 })).waitFor();
       await second
-        .getByRole("button", { name: uiText(reviewMessages.filterRemoved), exact: true })
+        .getByRole("button", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
         .click();
       const removed = second.getByRole("listitem").filter({ hasText: "farewell" });
       await removed.getByText("Au revoir").waitFor();
@@ -282,7 +283,7 @@ describe("Releases: moving a distribution", () => {
         page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
         uiText(changeMessages.moveTitle, { name: "Stays" }),
       );
-      await move.getByRole("radio", { name: "Private bucket" }).click();
+      await chooseProperty(move, uiText(changeMessages.moveTo), "Private bucket");
       await move.getByRole("button", { name: uiText(changeMessages.moveConfirm) }).click();
       const failure = errorAlerts(page).filter({ hasText: uiText(changeMessages.failedTitle) });
       await failure.waitFor({ timeout: RELEASE_TIMEOUT_MS });
@@ -314,19 +315,18 @@ describe("Releases: moving a distribution", () => {
         page.getByRole("button", { name: uiText(detailMessages.move), exact: true }),
         uiText(changeMessages.moveTitle, { name: "Moves" }),
       );
-      await move.getByRole("radio", { name: uiText(tabMessages.hostedCdn) }).click();
+      await chooseProperty(move, uiText(changeMessages.moveTo), uiText(tabMessages.hostedCdn));
       await move.getByRole("button", { name: uiText(changeMessages.moveConfirm) }).click();
-      await move
-        .getByText(uiText(changeMessages.movedTitle))
-        .waitFor({ timeout: RELEASE_TIMEOUT_MS });
-      const urls = await move.getByText(/\/manifest\.json$/).allTextContents();
+      const moved = page.getByRole("dialog", { name: uiText(changeMessages.movedTitle) });
+      await moved.waitFor({ timeout: RELEASE_TIMEOUT_MS });
+      const urls = await moved.getByText(/\/manifest\.json$/).allTextContents();
       const newUrl = urls.find((url) => url !== oldUrl)!;
       expect(urls).toContain(oldUrl);
-      await move
+      await moved
         .getByRole("button", { name: uiText(changeMessages.close), exact: true })
         .last()
         .click();
-      await move.waitFor({ state: "hidden" });
+      await moved.waitFor({ state: "hidden" });
 
       const live = { greeting: "Bonjour", farewell: "Au revoir" };
       expect(await readLiveStrings(newUrl)).toEqual(live);

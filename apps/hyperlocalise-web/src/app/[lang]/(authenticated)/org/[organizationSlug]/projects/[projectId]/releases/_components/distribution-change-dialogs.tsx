@@ -14,28 +14,33 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  CloudIcon,
+  FlaskIcon,
+  GlobeIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog, type ConfirmDialogProps } from "@/components/ui/confirm-dialog";
 import { CopyField } from "@/components/ui/copy-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 
 import { distributionChangeDialogsMessages as messages } from "./distribution-change-dialogs.messages";
 import {
@@ -113,44 +118,60 @@ function useDistributionChange<T>(run: () => Promise<T>, onSettled: () => Promis
   return { state, start };
 }
 
-function ChangeDialog({
+/** Nothing is left to do here: it worked, or trying again from this dialog can't help. */
+function isOver(state: ChangeState<unknown>) {
+  return state.kind === "done" || state.kind === "unconfirmed" || state.kind === "outdated";
+}
+
+function DoneTitle({ message }: { message: MessageDescriptor }) {
+  return (
+    <Row tagName="span" spacing="1u" alignY="center" width="auto">
+      <CheckCircleIcon aria-hidden weight="fill" className="size-5 shrink-0 text-success" />
+      <FormattedMessage {...message} />
+    </Row>
+  );
+}
+
+/** Asks before a change, then shows in the same place how it went. */
+function ChangeQuestion({
+  state,
   title,
   description,
-  isBusy,
+  confirm,
+  liveManifestUrl,
   onClose,
-  footer,
   children,
-  testId,
-}: {
-  title: ReactNode;
-  description: ReactNode;
-  isBusy: boolean;
+  ...props
+}: Pick<
+  ConfirmDialogProps,
+  "title" | "description" | "warning" | "icon" | "destructive" | "confirmDisabled" | "onConfirm"
+> & {
+  state: ChangeState<unknown>;
+  confirm: MessageDescriptor;
+  liveManifestUrl: string | null;
   onClose: () => void;
-  footer: ReactNode;
   children: ReactNode;
-  testId: string;
 }) {
+  const over = isOver(state);
   return (
-    <Dialog
+    <ConfirmDialog
+      {...props}
       open
       onOpenChange={(open) => {
-        // Kept open while a change runs, so its outcome has somewhere to show.
-        if (!open && !isBusy) {
-          onClose();
-        }
+        if (!open) onClose();
       }}
+      title={title}
+      description={description}
+      warning={over ? undefined : props.warning}
+      // Kept open while a change runs, so its outcome has somewhere to show.
+      pending={state.kind === "running"}
+      failure={<ChangeProblem state={state} liveManifestUrl={liveManifestUrl} />}
+      confirmLabel={<FormattedMessage {...(state.kind === "failed" ? messages.retry : confirm)} />}
+      cancelLabel={<FormattedMessage {...(over ? messages.close : tabMessages.cancel)} />}
+      insteadOfConfirm={over ? null : undefined}
     >
-      <DialogContent size="xl" scroll="content" data-testid={testId}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          {children}
-        </Box>
-        <DialogFooter>{footer}</DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {children}
+    </ConfirmDialog>
   );
 }
 
@@ -250,28 +271,46 @@ export function AffectedExperiments({
           <FormattedMessage {...messages.noExperiments} />
         </TypographyP>
       ) : (
-        <List spacing="0.5u" size="small">
-          {experiments.map((experiment) => (
-            <ListItem key={experiment.id}>
-              <Link
-                className="font-medium underline-offset-4 hover:underline"
-                href={buildHyperlabPath(scope.organizationSlug, `experiments/${experiment.id}`)}
-              >
-                {experiment.name}
-              </Link>{" "}
-              <Text tagName="span" tone="subtle" size="inherit">
-                <FormattedMessage
-                  {...(experiment.status === "active"
-                    ? messages.experimentActive
-                    : messages.experimentDraft)}
-                  values={{
-                    variants: intl.formatList(experiment.variantKeys, { type: "conjunction" }),
-                  }}
-                />
-              </Text>
-            </ListItem>
-          ))}
-        </List>
+        <ScrollArea maxHeight="medium" frame="outline">
+          <Box padding="1.5u">
+            <List spacing="1.5u" size="small">
+              {experiments.map((experiment) => (
+                <ListItem key={experiment.id}>
+                  <Row spacing="1u" alignY="start">
+                    <FlaskIcon
+                      aria-hidden
+                      className="mt-0.5 size-4 shrink-0 text-subtle-foreground"
+                    />
+                    <Rows spacing="0.25u" minWidth="0">
+                      <Row
+                        spacing="1u"
+                        spacingY="0.25u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Link
+                          className="font-medium wrap-anywhere underline-offset-4 hover:underline"
+                          href={buildHyperlabPath(
+                            scope.organizationSlug,
+                            `experiments/${experiment.id}`,
+                          )}
+                        >
+                          {experiment.name}
+                        </Link>
+                        <HyperlabStatusBadge experiment={experiment} />
+                      </Row>
+                      <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+                        {intl.formatList(experiment.variantKeys, { type: "unit" })}
+                      </Text>
+                    </Rows>
+                  </Row>
+                </ListItem>
+              ))}
+            </List>
+          </Box>
+        </ScrollArea>
       )}
     </Box>
   );
@@ -323,62 +362,6 @@ function CleanupNotice({ cleanup }: { cleanup: CleanupStatus }) {
   ) : null;
 }
 
-function DoneNotice({ message }: { message: MessageDescriptor }) {
-  return (
-    <Alert announce="polite" intent="success">
-      <CheckCircleIcon />
-      <AlertTitle>
-        <FormattedMessage {...message} />
-      </AlertTitle>
-    </Alert>
-  );
-}
-
-function ChangeFooter({
-  state,
-  confirm,
-  running,
-  isDestructive,
-  isDisabled,
-  onClose,
-  onConfirm,
-}: {
-  state: ChangeState<unknown>;
-  confirm: MessageDescriptor;
-  running: MessageDescriptor;
-  isDestructive?: boolean;
-  isDisabled: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  if (state.kind === "done" || state.kind === "unconfirmed" || state.kind === "outdated") {
-    return (
-      <Button type="button" onClick={onClose}>
-        <FormattedMessage {...messages.close} />
-      </Button>
-    );
-  }
-  const isRunning = state.kind === "running";
-  return (
-    <>
-      <Button type="button" variant="outline" disabled={isRunning} onClick={onClose}>
-        <FormattedMessage {...tabMessages.cancel} />
-      </Button>
-      <Button
-        type="button"
-        variant={isDestructive ? "destructive" : "default"}
-        pending={isRunning}
-        pendingLabel={<FormattedMessage {...running} />}
-        disabled={isDisabled}
-
-        onClick={onConfirm}
-      >
-        <FormattedMessage {...(state.kind === "failed" ? messages.retry : confirm)} />
-      </Button>
-    </>
-  );
-}
-
 type ChangeDialogProps = {
   scope: DistributionsScope;
   distribution: OtaDistributionView;
@@ -408,59 +391,57 @@ export function RotateHashDialog({ scope, distribution, onClose, onChanged }: Ch
     return (await response.json()) as ChangedBody;
   }, onChanged);
 
+  const rotated = state.kind === "done" ? state.result.distribution : null;
   return (
-    <ChangeDialog
-      testId="rotate-hash-dialog"
-      isBusy={state.kind === "running"}
+    <ChangeQuestion
+      state={state}
+      icon={ArrowsClockwiseIcon}
+      confirm={tabMessages.rotate}
+      confirmDisabled={!impact.isSuccess}
+      liveManifestUrl={current.manifestUrl}
       onClose={onClose}
-      title={<FormattedMessage {...messages.rotateTitle} />}
+      onConfirm={() => void start()}
+      title={
+        rotated ? (
+          <DoneTitle message={messages.rotatedTitle} />
+        ) : (
+          <FormattedMessage {...messages.rotateTitle} />
+        )
+      }
       description={
-        current.manifestUrl ? (
+        rotated ? (
+          rotated.manifestUrl ? (
+            <FormattedMessage {...messages.rotatedNextStep} />
+          ) : null
+        ) : current.manifestUrl ? (
           <FormattedMessage {...messages.rotateDescription} />
         ) : (
           <FormattedMessage {...messages.rotateUnreleasedDescription} />
         )
       }
-      footer={
-        <ChangeFooter
-          state={state}
-          confirm={tabMessages.rotate}
-          running={messages.rotating}
-          isDisabled={!impact.isSuccess}
-          onClose={onClose}
-          onConfirm={() => void start()}
-        />
-      }
     >
       {state.kind === "done" ? (
         <>
-          <DoneNotice message={messages.rotatedTitle} />
           <CopyField
             label={intl.formatMessage(messages.newHash)}
             value={state.result.distribution.publicHash}
           />
           {state.result.distribution.manifestUrl ? (
-            <>
-              <CopyField
-                label={intl.formatMessage(messages.newManifest)}
-                value={state.result.distribution.manifestUrl}
-              />
-              <TypographyP size="small">
-                <FormattedMessage {...messages.rotatedNextStep} />
-              </TypographyP>
-            </>
+            <CopyField
+              label={intl.formatMessage(messages.newManifest)}
+              value={state.result.distribution.manifestUrl}
+            />
           ) : null}
           <CleanupNotice cleanup={state.result.cleanup} />
           <CacheNotice cachePurge={state.result.cachePurge} />
         </>
       ) : (
         <>
-          <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
           <CopyField label={intl.formatMessage(messages.currentHash)} value={current.publicHash} />
           <AffectedExperiments scope={scope} query={impact} />
         </>
       )}
-    </ChangeDialog>
+    </ChangeQuestion>
   );
 }
 
@@ -483,37 +464,37 @@ export function RevokeDistributionDialog({
     return (await response.json()) as ChangedBody;
   }, onChanged);
 
+  const isRevoked = state.kind === "done";
   return (
-    <ChangeDialog
-      testId="revoke-distribution-dialog"
-      isBusy={state.kind === "running"}
+    <ChangeQuestion
+      state={state}
+      destructive
+      confirm={messages.revokeConfirm}
+      confirmDisabled={!impact.isSuccess}
+      liveManifestUrl={current.manifestUrl}
       onClose={onClose}
-      title={<FormattedMessage {...messages.revokeTitle} values={{ name: current.name }} />}
-      description={<FormattedMessage {...messages.revokeDescription} />}
-      footer={
-        <ChangeFooter
-          state={state}
-          confirm={messages.revokeConfirm}
-          running={messages.revoking}
-          isDestructive
-          isDisabled={!impact.isSuccess}
-          onClose={onClose}
-          onConfirm={() => void start()}
+      onConfirm={() => void start()}
+      title={
+        isRevoked ? (
+          <DoneTitle message={messages.revokedTitle} />
+        ) : (
+          <FormattedMessage {...messages.revokeTitle} values={{ name: current.name }} />
+        )
+      }
+      description={
+        <FormattedMessage
+          {...(isRevoked ? messages.revokedDescription : messages.revokeDescription)}
         />
       }
+      warning={<FormattedMessage {...messages.revokeWarning} />}
     >
       {state.kind === "done" ? (
         <>
-          <DoneNotice message={messages.revokedTitle} />
-          <TypographyP size="small">
-            <FormattedMessage {...messages.revokedDescription} />
-          </TypographyP>
           <CleanupNotice cleanup={state.result.cleanup} />
           <CacheNotice cachePurge={state.result.cachePurge} />
         </>
       ) : (
         <>
-          <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
           {current.manifestUrl ? (
             <CopyField
               label={intl.formatMessage(messages.currentManifest)}
@@ -523,7 +504,7 @@ export function RevokeDistributionDialog({
           <AffectedExperiments scope={scope} query={impact} />
         </>
       )}
-    </ChangeDialog>
+    </ChangeQuestion>
   );
 }
 
@@ -551,6 +532,7 @@ export function MoveDistributionDialog({
   const intl = useIntl();
   const [current] = useState(distribution);
   const [target, setTarget] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
   const impact = useDistributionImpactQuery(scope, current.id);
   const { state, start } = useDistributionChange(
     async (): Promise<MovedBody> => {
@@ -590,30 +572,60 @@ export function MoveDistributionDialog({
         publicBaseUrl: destination.publicBaseUrl,
       })),
   ];
-  const proposedBaseUrl = options.find((option) => option.value === target)?.publicBaseUrl;
+  const chosen = options.find((option) => option.value === target);
+  const placeIcon = (value: string) =>
+    value === HOSTED ? <GlobeIcon className="size-4" /> : <CloudIcon className="size-4" />;
   const isRunning = state.kind === "running";
 
+  const over = isOver(state);
+  const hasProblem = over || state.kind === "failed";
+
   return (
-    <ChangeDialog
-      testId="move-distribution-dialog"
-      isBusy={isRunning}
-      onClose={onClose}
-      title={<FormattedMessage {...messages.moveTitle} values={{ name: current.name }} />}
-      description={<FormattedMessage {...messages.moveDescription} />}
-      footer={
-        <ChangeFooter
-          state={state}
-          confirm={messages.moveConfirm}
-          running={messages.moving}
-          isDisabled={target === null || !impact.isSuccess || impact.isFetching}
-          onClose={onClose}
-          onConfirm={() => void start()}
+    <FormDialog
+      open
+      onOpenChange={(open) => {
+        // Kept open while a change runs, so its outcome has somewhere to show.
+        if (!open && !isRunning) onClose();
+      }}
+      title={
+        state.kind === "done" ? (
+          <DoneTitle message={messages.movedTitle} />
+        ) : (
+          <FormattedMessage {...messages.moveTitle} values={{ name: current.name }} />
+        )
+      }
+      description={
+        <FormattedMessage
+          {...(state.kind === "done" ? messages.movedNextStep : messages.moveDescription)}
         />
       }
+      showDescription
+      warning={
+        over || options.length === 0 ? undefined : (
+          <FormattedMessage {...messages.appChangesDescription} />
+        )
+      }
+      failure={
+        hasProblem && state.kind !== "done" ? (
+          <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
+        ) : undefined
+      }
+      closeOnly={
+        over || options.length === 0 ? <FormattedMessage {...messages.close} /> : undefined
+      }
+      submitLabel={
+        <FormattedMessage {...(state.kind === "failed" ? messages.retry : messages.moveConfirm)} />
+      }
+      submitDisabled={!impact.isSuccess || impact.isFetching}
+      pending={isRunning}
+      note={isRunning ? <FormattedMessage {...messages.moving} /> : undefined}
+      onSubmit={() => {
+        setAttempted(true);
+        if (target !== null) void start();
+      }}
     >
       {state.kind === "done" ? (
         <>
-          <DoneNotice message={messages.movedTitle} />
           {state.result.distribution.manifestUrl ? (
             <CopyField
               label={intl.formatMessage(messages.newManifest)}
@@ -624,32 +636,47 @@ export function MoveDistributionDialog({
             label={intl.formatMessage(messages.oldManifest)}
             value={state.result.previousManifestUrl}
           />
-          <TypographyP size="small">
-            <FormattedMessage {...messages.movedNextStep} />
-          </TypographyP>
           <CacheNotice cachePurge={state.result.cachePurge} />
         </>
       ) : (
         <>
-          <ChangeProblem state={state} liveManifestUrl={current.manifestUrl} />
           {options.length === 0 ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.noDestinations} />
             </TypographyP>
           ) : (
-            <RadioGroup
+            <OptionRow
               label={<FormattedMessage {...messages.moveTo} />}
-              variant="card"
-              disabled={isRunning}
-              value={target}
-              onValueChange={setTarget}
+              error={
+                attempted && target === null
+                  ? intl.formatMessage(messages.moveToRequired)
+                  : undefined
+              }
             >
-              {options.map((option) => (
-                <RadioGroupItem key={option.value} value={option.value}>
-                  {option.name}
-                </RadioGroupItem>
-              ))}
-            </RadioGroup>
+              <PropertyMenu
+                showCaret
+                width="lg"
+                name={intl.formatMessage(messages.moveTo)}
+                icon={chosen ? placeIcon(chosen.value) : <CloudIcon />}
+                empty={!chosen}
+                value={chosen?.name ?? intl.formatMessage(messages.moveToPlaceholder)}
+                searchPlaceholder={intl.formatMessage(messages.moveToPlaceholder)}
+                disabled={isRunning}
+                groups={[
+                  {
+                    id: "destinations",
+                    options: options.map((option) => ({
+                      value: option.value,
+                      label: option.name,
+                      description: option.publicBaseUrl,
+                      icon: placeIcon(option.value),
+                      checked: option.value === target,
+                      onSelect: () => setTarget(option.value),
+                    })),
+                  },
+                ]}
+              />
+            </OptionRow>
           )}
           {current.manifestUrl ? (
             <CopyField
@@ -657,23 +684,15 @@ export function MoveDistributionDialog({
               value={current.manifestUrl}
             />
           ) : null}
-          {proposedBaseUrl ? (
+          {chosen?.publicBaseUrl ? (
             <CopyField
               label={intl.formatMessage(messages.proposedManifest)}
-              value={manifestUrlAt(proposedBaseUrl, current.publicHash)}
+              value={manifestUrlAt(chosen.publicBaseUrl, current.publicHash)}
             />
           ) : null}
-          <Alert announce="static" intent="info">
-            <AlertTitle>
-              <FormattedMessage {...messages.appChangesTitle} />
-            </AlertTitle>
-            <AlertDescription>
-              <FormattedMessage {...messages.appChangesDescription} />
-            </AlertDescription>
-          </Alert>
           <AffectedExperiments scope={scope} query={impact} />
         </>
       )}
-    </ChangeDialog>
+    </FormDialog>
   );
 }

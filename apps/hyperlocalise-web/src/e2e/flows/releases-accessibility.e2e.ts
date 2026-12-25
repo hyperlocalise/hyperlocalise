@@ -27,6 +27,7 @@ import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(au
 import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import type { AppLocale } from "@/lib/app-i18n/locales";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -161,7 +162,7 @@ describe("Releases: keyboard and announcements", () => {
     await page.unroute(reviewing);
     await failed.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
     await page
-      .getByRole("list", { name: uiText(reviewMessages.summaryLabel) })
+      .getByRole("group", { name: uiText(reviewMessages.changeFilterLabel) })
       .waitFor({ timeout: RELEASE_TIMEOUT_MS });
   });
 });
@@ -243,7 +244,7 @@ describe("Releases: layout", () => {
       review,
       review.getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) }),
     );
-    await review.getByRole("button", { name: uiText(reviewMessages.cancel) }).click();
+    await review.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
     await review.waitFor({ state: "hidden" });
 
     await page
@@ -276,7 +277,7 @@ describe("Releases: layout", () => {
       review.getByRole("heading", { name: uiText(reviewMessages.title, { name: "Dark" }) }),
       review.getByText("Salut", { exact: true }),
       review.getByText("Bonjour", { exact: true }),
-      review.getByText(uiText(reviewMessages.summaryUpdated, { count: 1 })),
+      review.getByText(uiText(reviewMessages.badgeUpdated), { exact: true }).last(),
       review.getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) }),
     ]) {
       expect((await textContrast(text)).ratio).toBeGreaterThanOrEqual(MIN_CONTRAST);
@@ -306,7 +307,7 @@ describe("Releases: layout", () => {
       const review = await openReview(page, "Arabic");
       expect(await directionOf(review)).toBe("ltr");
       expect(await directionOf(review.getByText("أهلا وسهلا", { exact: true }))).toBe("rtl");
-      await review.getByRole("button", { name: uiText(reviewMessages.cancel) }).click();
+      await review.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
       await review.waitFor({ state: "hidden" });
 
       // The app has no right-to-left language yet, so the test turns the page around itself.

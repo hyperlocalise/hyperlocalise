@@ -66,16 +66,6 @@ export const distributionChangeDialogsMessages = defineMessages({
     id: "DqLaF+qrF+",
     description: "Shown when no experiment delivers a distribution",
   },
-  experimentActive: {
-    defaultMessage: "Active · {variants}",
-    id: "NI/Khai/Vn",
-    description: "Status of an affected experiment and the variants that deliver the distribution",
-  },
-  experimentDraft: {
-    defaultMessage: "Draft · {variants}",
-    id: "Zvf/EwizoL",
-    description: "Status of an affected experiment and the variants that deliver the distribution",
-  },
   cachePurged: {
     defaultMessage:
       "The CDN cache was cleared. Apps and browsers may keep their own copies for longer.",
@@ -113,11 +103,6 @@ export const distributionChangeDialogsMessages = defineMessages({
     defaultMessage: "Nothing is published yet, so no app is affected.",
     id: "pWiAMuNX1s",
     description: "Explains rotating the hash of a distribution with no release",
-  },
-  rotating: {
-    defaultMessage: "Rotating…",
-    id: "DGVUVjLkov",
-    description: "Button label while a hash rotation runs",
   },
   rotatedTitle: {
     defaultMessage: "Hash rotated",
@@ -167,19 +152,14 @@ export const distributionChangeDialogsMessages = defineMessages({
   },
   revokeDescription: {
     defaultMessage:
-      "This permanently stops publishing and public delivery. Apps may keep using cached or bundled translations. The history stays available.",
-    id: "Zedx7GbwW0",
+      "Publishing and public delivery stop. Apps may keep using cached or bundled translations. The history stays available.",
+    id: "4fDKRxZFs2",
     description: "Explains what revoking a distribution does",
   },
   revokeConfirm: {
     defaultMessage: "Revoke distribution",
     id: "3G/2JInarY",
     description: "Button that revokes the distribution",
-  },
-  revoking: {
-    defaultMessage: "Revoking…",
-    id: "hnFJFqy5QS",
-    description: "Button label while a revoke runs",
   },
   revokedTitle: {
     defaultMessage: "Distribution revoked",
@@ -234,15 +214,25 @@ export const distributionChangeDialogsMessages = defineMessages({
     id: "yqpBkM+Vj/",
     description: "Shown when there is nowhere to move a distribution to",
   },
-  appChangesTitle: {
-    defaultMessage: "Your apps need the new URL",
-    id: "ApB5RPSMEH",
-    description: "Title of the notice about app changes a move needs",
-  },
   appChangesDescription: {
     defaultMessage:
-      "The hash stays the same, but the address in front of it changes. Set the new base URL in every SDK and HTTP client, and release your apps. Until then, they stay on the release that is live now.",
-    id: "iyxg3INw9e",
+      "Your apps need the new URL. Set the new base URL in every SDK and HTTP client, and release your apps. Until then, they stay on the release that is live now.",
+    id: "Gqgg/knIB9",
     description: "Explains the app changes a move to another destination needs",
+  },
+  revokeWarning: {
+    defaultMessage: "You can't turn it on again. To publish later, create a new distribution.",
+    id: "C/Ns94u4xX",
+    description: "Warning before a CDN distribution is revoked for good",
+  },
+  moveToPlaceholder: {
+    defaultMessage: "Choose a destination",
+    id: "ksMWynPi2q",
+    description: "Empty value of the field for where a CDN distribution moves to",
+  },
+  moveToRequired: {
+    defaultMessage: "Choose where to move it",
+    id: "qpNqRp9QvV",
+    description: "Error when a CDN distribution is moved without a destination",
   },
 });

@@ -19,21 +19,13 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,7 +48,7 @@ import {
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
 import { List, ListItem } from "@/components/ui/list";
-import { Language } from "@/components/ui/language";
+import { Language, LanguageFlag } from "@/components/ui/language";
 
 import {
   deliveryQueryKey,
@@ -475,66 +467,52 @@ function TurnOffDialog({
   const impact = useDistributionImpactQuery(scope, distribution.id);
   const live = delivery.locales.find((item) => item.locale === locale);
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent size="lg" scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.disableTitle} values={{ language }} />
-          </DialogTitle>
-          <DialogDescription>
-            {delivery.live && live?.isInLiveRelease ? (
+    <ConfirmDialog
+      open
+      destructive
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={<FormattedMessage {...messages.disableTitle} values={{ language }} />}
+      description={
+        delivery.live && live?.isInLiveRelease ? (
+          <FormattedMessage
+            {...messages.disableLive}
+            values={{
+              distribution: distribution.name,
+              language,
+              count: live.publishedStrings ?? 0,
+              release: delivery.live.sequence,
+            }}
+          />
+        ) : (
+          <FormattedMessage {...messages.disableNotLive} values={{ language }} />
+        )
+      }
+      confirmDisabled={!impact.isSuccess}
+      confirmLabel={<FormattedMessage {...messages.disableConfirm} values={{ language }} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      onConfirm={onConfirm}
+    >
+      <Box tagName="section" display="grid" spacing="0.5u" textSize="small">
+        <Title tagName="h3" typographyRole="group-title">
+          <FormattedMessage {...messages.affectedRequests} />
+        </Title>
+        <List spacing="0.5u">
+          {requestsAffectedByTurningOff(delivery, locale).map((request) => (
+            <ListItem key={request.requested}>
+              <LanguageFlag locale={request.requested} />{" "}
               <FormattedMessage
-                {...messages.disableLive}
+                {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
                 values={{
-                  distribution: distribution.name,
-                  language,
-                  count: live.publishedStrings ?? 0,
-                  release: delivery.live.sequence,
+                  requested: request.requested,
+                  locale: request.locale ? <Language locale={request.locale} show="code" /> : null,
                 }}
               />
-            ) : (
-              <FormattedMessage {...messages.disableNotLive} values={{ language }} />
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u" textSize="small">
-          <Box tagName="section" display="grid" spacing="0.5u">
-            <Title tagName="h3" typographyRole="group-title">
-              <FormattedMessage {...messages.affectedRequests} />
-            </Title>
-            <List spacing="0.5u">
-              {requestsAffectedByTurningOff(delivery, locale).map((request) => (
-                <ListItem key={request.requested}>
-                  <FormattedMessage
-                    {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
-                    values={{
-                      requested: request.requested,
-                      locale: request.locale ? (
-                        <Language locale={request.locale} show="code" />
-                      ) : null,
-                    }}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </Box>
-          <AffectedExperiments scope={scope} query={impact} />
-        </Box>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!impact.isSuccess}
-            onClick={onConfirm}
-          >
-            <FormattedMessage {...messages.disableConfirm} values={{ language }} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </ListItem>
+          ))}
+        </List>
+      </Box>
+      <AffectedExperiments scope={scope} query={impact} />
+    </ConfirmDialog>
   );
 }
 
@@ -569,65 +547,44 @@ function DisplayNameDialog({
     },
   });
   return (
-    <Dialog open onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}>
-      <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate();
+    <FormDialog
+      open
+      size="lg"
+      onOpenChange={(open) => (open || save.isPending ? undefined : onClose())}
+      title={<FormattedMessage {...messages.nameTitle} />}
+      description={
+        <FormattedMessage
+          {...messages.nameDescription}
+          values={{
+            locale: <Language locale={locale.locale} show="code" />,
+            distribution: distributionName,
           }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.nameTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage
-                {...messages.nameDescription}
-                values={{
-                  locale: <Language locale={locale.locale} show="code" />,
-                  distribution: distributionName,
-                }}
-              />
-            </DialogDescription>
-          </DialogHeader>
-          <Field density="compact">
-            <FieldLabel htmlFor="locale-display-name">
-              <FormattedMessage {...messages.nameLabel} />
-            </FieldLabel>
-            <Input
-              id="locale-display-name"
-              dir="auto"
-              value={name}
-              maxLength={OTA_MAX_DISPLAY_NAME_LENGTH}
-              onChange={(event) => setName(event.target.value)}
-            />
-            <FieldDescription>
-              <FormattedMessage {...messages.nameHint} />
-            </FieldDescription>
-            {save.isError ? (
-              <FieldError>
-                {save.error instanceof DistributionRequestError
-                  ? save.error.message
-                  : intl.formatMessage(messages.saveFailed)}
-              </FieldError>
-            ) : null}
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={save.isPending}
-              pendingLabel={<FormattedMessage {...messages.saving} />}
-            >
-              <FormattedMessage {...messages.save} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        />
+      }
+      showDescription
+      failure={
+        save.isError ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.saveFailed)}
+            reason={save.error instanceof DistributionRequestError ? save.error.message : undefined}
+          />
+        ) : undefined
+      }
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={save.isPending}
+      onSubmit={() => save.mutate()}
+    >
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={getLocaleLabel(locale.locale)}
+        value={name}
+        maxLength={OTA_MAX_DISPLAY_NAME_LENGTH}
+        disabled={save.isPending}
+        onValueChange={setName}
+      />
+      <TypographyP size="small" tone="subtle">
+        <FormattedMessage {...messages.nameHint} />
+      </TypographyP>
+    </FormDialog>
   );
 }

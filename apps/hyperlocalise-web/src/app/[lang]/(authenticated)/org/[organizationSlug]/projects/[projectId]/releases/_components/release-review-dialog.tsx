@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowsClockwiseIcon,
@@ -21,6 +21,7 @@ import {
   CircleDashedIcon,
   ClockIcon,
   FlaskIcon,
+  TranslateIcon,
   type Icon,
   UsersIcon,
   WarningIcon,
@@ -30,34 +31,22 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FileLabel } from "@/components/ui/file-label";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text, TypographyP, Title } from "@/components/ui/typography";
+import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -89,13 +78,38 @@ import {
   type ReviewFilters,
 } from "./release-review-model";
 
-const CHANGE_FILTER_MESSAGES = {
-  all: messages.filterAll,
-  added: messages.filterAdded,
-  updated: messages.filterUpdated,
-  removed: messages.filterRemoved,
-  excluded: messages.filterExcluded,
-} as const satisfies Record<ReviewChangeFilter, MessageDescriptor>;
+/** The filters say how much there is of each, so that nobody has to choose one to find out. */
+const CHANGE_FILTERS = {
+  all: { message: messages.filterAll, count: null, intent: null },
+  added: {
+    message: messages.filterAdded,
+    count: (totals) => totals.added,
+    intent: "success",
+  },
+  updated: {
+    message: messages.filterUpdated,
+    count: (totals) => totals.updated,
+    intent: "info",
+  },
+  removed: {
+    message: messages.filterRemoved,
+    count: (totals) => totals.removed,
+    intent: "destructive",
+  },
+  excluded: {
+    message: messages.filterExcluded,
+    count: (totals) => totals.excludedNeverPublished,
+    intent: "warning",
+  },
+} as const satisfies Record<
+  ReviewChangeFilter,
+  | { message: MessageDescriptor; count: null; intent: null }
+  | {
+      message: MessageDescriptor;
+      count: (totals: ReleaseReview["totals"]) => number;
+      intent: "success" | "info" | "destructive" | "warning";
+    }
+>;
 
 const CHANGE_BADGES = {
   added: { message: messages.badgeAdded, intent: "success" },
@@ -350,128 +364,244 @@ export function ReleaseReviewDialog({
   const destinationLabel =
     distribution.destinationName ?? intl.formatMessage(messages.customDestination);
 
+  const isPublished = phase.kind === "published";
+  const isUnconfirmed = phase.kind === "unconfirmed";
+
   return (
-    <Dialog
+    <FormDialog
       open
+      size="5xl"
       onOpenChange={(open) => {
         // Keep the dialog while a publish is unsettled, so its outcome has somewhere to show.
         if (!open && !busy) {
           onClose();
         }
       }}
+      title={<FormattedMessage {...messages.title} values={{ name: distribution.name }} />}
+      description={
+        review?.baseline ? (
+          <FormattedMessage
+            {...messages.comparedWithLive}
+            values={{
+              sequence: review.baseline.sequence,
+              releasedAt: intl.formatDate(review.baseline.releasedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            }}
+          />
+        ) : review ? (
+          <FormattedMessage {...messages.firstRelease} />
+        ) : (
+          <FormattedMessage {...messages.loading} />
+        )
+      }
+      showDescription
+      top={
+        review && !isPublished ? (
+          <ReviewToolbar review={review} filters={filters} onFiltersChange={onFiltersChange} />
+        ) : undefined
+      }
+      progress={busy ? <PublishStatus phase={phase} destination={destinationLabel} /> : undefined}
+      failure={
+        phase.kind === "failed" || phase.kind === "stale" || isUnconfirmed ? (
+          <PublishStatus phase={phase} destination={destinationLabel} />
+        ) : undefined
+      }
+      warning={
+        review && !isPublished && review.totals.lostApproval > 0 ? (
+          <FormattedMessage
+            {...messages.lostApprovalWarning}
+            values={{ count: review.totals.lostApproval }}
+          />
+        ) : undefined
+      }
+      note={
+        review && !isPublished && !busy ? (
+          <FormattedMessage
+            {...messages.summaryPublishes}
+            values={{
+              strings: intl.formatMessage(messages.summaryStrings, {
+                count: review.totals.publishedEntries,
+              }),
+              files: intl.formatMessage(messages.summaryFiles, {
+                count: review.totals.publishedFiles,
+              }),
+            }}
+          />
+        ) : undefined
+      }
+      closeOnly={
+        isPublished ? (
+          <FormattedMessage {...messages.done} />
+        ) : canPublish ? undefined : (
+          <FormattedMessage {...messages.close} />
+        )
+      }
+      submitLabel={
+        busy ? (
+          <FormattedMessage {...messages.publishing} />
+        ) : isUnconfirmed ? (
+          <FormattedMessage {...messages.checkStatus} />
+        ) : phase.kind === "failed" ? (
+          <FormattedMessage {...messages.publishAgain} />
+        ) : (
+          <FormattedMessage
+            {...messages.publish}
+            values={{ count: review?.totals.publishedEntries ?? 0 }}
+          />
+        )
+      }
+      submitDisabled={!canSubmit && !isUnconfirmed && !busy}
+      pending={busy}
+      onSubmit={() => {
+        if (phase.kind === "unconfirmed") void checkStatus(phase.previewId);
+        else if (review) void publish(review);
+      }}
     >
-      <DialogContent size="5xl" scroll="body" spacing="2u" data-testid="release-review-dialog">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} values={{ name: distribution.name }} />
-          </DialogTitle>
-          <DialogDescription>
-            {review?.baseline ? (
-              <FormattedMessage
-                {...messages.comparedWithLive}
-                values={{
-                  sequence: review.baseline.sequence,
-                  releasedAt: intl.formatDate(review.baseline.releasedAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }),
-                }}
-              />
-            ) : review ? (
-              <FormattedMessage {...messages.firstRelease} />
-            ) : (
-              <FormattedMessage {...messages.loading} />
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
-        <ScrollArea overscroll="contain" bleed="3u" height="fill">
-          <Box display="flex" flexDirection="column" spacing="2u">
-            {phase.kind === "published" ? (
-              <ReleaseReceiptView
-                receipt={phase.receipt}
-                cachePurge={phase.cachePurge}
-                alreadyPublished={phase.alreadyPublished}
-              />
-            ) : (
-              <>
-                <PublishStatus phase={phase} destination={destinationLabel} />
-                {reviewQuery.isPending ? (
-                  <Box display="grid" spacing="1u" aria-busy="true">
-                    <Skeleton height={8} width="full" />
-                    <Skeleton height={24} width="full" />
-                    <Skeleton height={24} width="full" />
-                  </Box>
-                ) : reviewQuery.isError ? (
-                  <LoadError
-                    title={<FormattedMessage {...messages.loadFailed} />}
-                    description={reviewQuery.error.message}
-                    onRetry={() => void reviewQuery.refetch()}
-                  />
-                ) : (
-                  <ReviewBody
-                    review={reviewQuery.data}
-                    filters={filters}
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    branchName={distribution.branchName}
-                    acknowledged={acknowledged}
-                    onAcknowledgedChange={(checked) =>
-                      setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
-                    }
-                    onFiltersChange={onFiltersChange}
-                  />
-                )}
-              </>
-            )}
-          </Box>
-        </ScrollArea>
-
-        <DialogFooter>
-          {phase.kind === "published" ? (
-            <Button type="button" onClick={onClose}>
-              <FormattedMessage {...messages.done} />
-            </Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-              {canPublish && phase.kind === "unconfirmed" ? (
-                <Button type="button" onClick={() => void checkStatus(phase.previewId)}>
-                  <FormattedMessage {...messages.checkStatus} />
-                </Button>
-              ) : canPublish ? (
-                <Button
-                  type="button"
-                  pending={busy}
-                  pendingLabel={<FormattedMessage {...messages.publishing} />}
-                  disabled={!canSubmit}
-                  onClick={() => {
-                    if (review) {
-                      void publish(review);
-                    }
-                  }}
-                >
-                  {phase.kind === "failed" ? (
-                    <FormattedMessage {...messages.publishAgain} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.publish}
-                      values={{ count: review?.totals.publishedEntries ?? 0 }}
-                    />
-                  )}
-                </Button>
-              ) : null}
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {phase.kind === "published" ? (
+        <ReleaseReceiptView
+          receipt={phase.receipt}
+          cachePurge={phase.cachePurge}
+          alreadyPublished={phase.alreadyPublished}
+        />
+      ) : reviewQuery.isPending ? (
+        <Box display="grid" spacing="1u" aria-busy="true">
+          <Skeleton height={8} width="full" />
+          <Skeleton height={24} width="full" />
+          <Skeleton height={24} width="full" />
+        </Box>
+      ) : reviewQuery.isError ? (
+        <LoadError
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={reviewQuery.error.message}
+          onRetry={() => void reviewQuery.refetch()}
+        />
+      ) : (
+        <Rows spacing="2u">
+          <ReviewBody
+            review={reviewQuery.data}
+            filters={filters}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            branchName={distribution.branchName}
+            acknowledged={acknowledged}
+            onAcknowledgedChange={(checked) =>
+              setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
+            }
+            onFiltersChange={onFiltersChange}
+          />
+        </Rows>
+      )}
+    </FormDialog>
   );
 }
 
-/** Where an unfinished or failed publish stands, above the comparison. */
+/** Which changes the list shows. The release publishes everything, whatever is chosen here. */
+function ReviewToolbar({
+  review,
+  filters,
+  onFiltersChange,
+}: {
+  review: ReleaseReview;
+  filters: ReviewFilters;
+  onFiltersChange: (filters: ReviewFilters) => void;
+}) {
+  const intl = useIntl();
+  const chosen = review.locales.find((locale) => locale.locale === filters.locale);
+  const allLocales = intl.formatMessage(messages.allLocales);
+
+  return (
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+      <ToggleGroup<ReviewChangeFilter>
+        size="sm"
+        value={[filters.change]}
+        aria-label={intl.formatMessage(messages.changeFilterLabel)}
+        onValueChange={(next) => {
+          const [choice] = next;
+          if (choice) {
+            onFiltersChange({ ...filters, change: choice });
+          }
+        }}
+      >
+        {REVIEW_CHANGE_FILTERS.map((filter) => {
+          const { message, count, intent } = CHANGE_FILTERS[filter];
+          return (
+            <ToggleGroupItem<ReviewChangeFilter> key={filter} value={filter}>
+              <FormattedMessage {...message} />
+              {count ? (
+                <>
+                  {" "}
+                  <Badge
+                    intent={count(review.totals) > 0 ? intent : "neutral"}
+                    appearance="muted"
+                    size="sm"
+                  >
+                    {intl.formatNumber(count(review.totals))}
+                  </Badge>
+                </>
+              ) : null}
+            </ToggleGroupItem>
+          );
+        })}
+      </ToggleGroup>
+      <PropertyMenu
+        showCaret
+        width="lg"
+        name={intl.formatMessage(messages.localeFilterLabel)}
+        icon={chosen ? <LanguageFlag locale={chosen.locale} /> : <TranslateIcon />}
+        value={chosen?.locale ?? allLocales}
+        searchPlaceholder={intl.formatMessage(messages.searchLocales)}
+        firstNumber={0}
+        groups={[
+          {
+            id: "all",
+            options: [
+              {
+                value: ALL_REVIEW_LOCALES,
+                label: allLocales,
+                icon: <TranslateIcon className="size-4" />,
+                checked: !chosen,
+                onSelect: () => onFiltersChange({ ...filters, locale: ALL_REVIEW_LOCALES }),
+              },
+            ],
+          },
+          {
+            id: "locales",
+            options: review.locales.map((locale) => ({
+              value: locale.locale,
+              label: getLocaleLabel(locale.locale),
+              keywords: [locale.locale],
+              icon: <LanguageFlag locale={locale.locale} />,
+              description: locale.isSource
+                ? intl.formatMessage(messages.sourceLocale, { locale: locale.locale })
+                : locale.locale,
+              detail: intl.formatMessage(messages.localeChanges, {
+                count: locale.added + locale.updated + locale.removed,
+              }),
+              checked: locale === chosen,
+              onSelect: () => onFiltersChange({ ...filters, locale: locale.locale }),
+            })),
+          },
+        ]}
+      />
+      <SearchField
+        size="compact"
+        width="small"
+        value={filters.query}
+        onValueChange={(query) => onFiltersChange({ ...filters, query })}
+        // Enter in a form submits it, and searching must never publish.
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
+    </Row>
+  );
+}
+
+/** Where an unfinished or failed publish stands, above the buttons. */
 function PublishStatus({ phase, destination }: { phase: PublishPhase; destination: string }) {
   const intl = useIntl();
   switch (phase.kind) {
@@ -726,87 +856,8 @@ function ReviewBody({
     .map((locale) => locale.locale);
   const groups = groupReviewRows(review, filters);
   const listFormat = (values: string[]) => intl.formatList(values, { type: "conjunction" });
-  const localeSummary = review.locales.find((locale) => locale.locale === filters.locale);
-
-  function localeLabel(locale: ReleaseReview["locales"][number]) {
-    return intl.formatMessage(messages.localeOption, {
-      locale: locale.isSource
-        ? intl.formatMessage(messages.sourceLocale, { locale: locale.locale })
-        : locale.locale,
-      count: locale.added + locale.updated + locale.removed,
-    });
-  }
-
   return (
     <>
-      {/* Totals stay unfiltered: the release publishes everything, whatever the filters show. */}
-      <Row
-        tagName="ul"
-        role="list"
-        aria-label={intl.formatMessage(messages.summaryLabel)}
-        spacing="1u"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-        textSize="small"
-      >
-        <Text tagName="li" weight="medium" size="inherit">
-          <FormattedMessage
-            {...messages.summaryPublishes}
-            values={{
-              strings: intl.formatMessage(messages.summaryStrings, {
-                count: review.totals.publishedEntries,
-              }),
-              files: intl.formatMessage(messages.summaryFiles, {
-                count: review.totals.publishedFiles,
-              }),
-            }}
-          />
-        </Text>
-        <Box tagName="li">
-          <Badge intent="success" appearance="muted">
-            <FormattedMessage {...messages.summaryAdded} values={{ count: review.totals.added }} />
-          </Badge>
-        </Box>
-        <Box tagName="li">
-          <Badge intent="info" appearance="muted">
-            <FormattedMessage
-              {...messages.summaryUpdated}
-              values={{ count: review.totals.updated }}
-            />
-          </Badge>
-        </Box>
-        <Box tagName="li">
-          <Badge intent="destructive" appearance="muted">
-            <FormattedMessage
-              {...messages.summaryRemoved}
-              values={{ count: review.totals.removed }}
-            />
-          </Badge>
-        </Box>
-        {review.totals.lostApproval > 0 ? (
-          <Box tagName="li">
-            <Badge intent="warning" appearance="muted">
-              <FormattedMessage
-                {...messages.summaryLostApproval}
-                values={{ count: review.totals.lostApproval }}
-              />
-            </Badge>
-          </Box>
-        ) : null}
-        {review.totals.excludedNeverPublished > 0 ? (
-          <Box tagName="li">
-            <Badge variant="outline">
-              <FormattedMessage
-                {...messages.summaryExcluded}
-                values={{ count: review.totals.excludedNeverPublished }}
-              />
-            </Badge>
-          </Box>
-        ) : null}
-      </Row>
-
       {review.blockers.length > 0 ? (
         <Alert announce="static" intent="neutral">
           <AlertTitle>
@@ -890,63 +941,6 @@ function ReviewBody({
         </Alert>
       ) : null}
 
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Select
-          value={filters.locale}
-          onValueChange={(value) =>
-            onFiltersChange({ ...filters, locale: value ? String(value) : ALL_REVIEW_LOCALES })
-          }
-        >
-          <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.localeFilterLabel)}>
-            <SelectValue>
-              {localeSummary ? (
-                <>
-                  <LanguageFlag locale={localeSummary.locale} /> {localeLabel(localeSummary)}
-                </>
-              ) : (
-                intl.formatMessage(messages.allLocales)
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_REVIEW_LOCALES}>
-              <FormattedMessage {...messages.allLocales} />
-            </SelectItem>
-            {review.locales.map((locale) => (
-              <SelectItem key={locale.locale} value={locale.locale}>
-                <LanguageFlag locale={locale.locale} />
-                {localeLabel(locale)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <ToggleGroup<ReviewChangeFilter>
-          size="sm"
-          value={[filters.change]}
-          aria-label={intl.formatMessage(messages.changeFilterLabel)}
-          onValueChange={(next) => {
-            const [choice] = next;
-            if (choice) {
-              onFiltersChange({ ...filters, change: choice });
-            }
-          }}
-        >
-          {REVIEW_CHANGE_FILTERS.map((filter) => (
-            <ToggleGroupItem<ReviewChangeFilter> key={filter} value={filter}>
-              <FormattedMessage {...CHANGE_FILTER_MESSAGES[filter]} />
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <SearchField
-          size="compact"
-          width="small"
-          value={filters.query}
-          onValueChange={(query) => onFiltersChange({ ...filters, query })}
-          label={intl.formatMessage(messages.searchLabel)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-        />
-      </Row>
-
       {(filters.change === "excluded" ? review.exclusionsTruncated : review.changesTruncated) ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage
@@ -987,18 +981,15 @@ function ReviewBody({
             spacing="1u"
             aria-label={group.sourcePath ?? group.exportPath}
           >
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <Title tagName="h3" typographyRole="group-title" breakBehavior="all">
-                <Text tagName="span" font="mono" size="xsmall">
-                  {group.sourcePath ?? group.exportPath}
-                </Text>
-              </Title>
-              {group.sourcePath === null ? (
-                <Badge variant="outline">
-                  <FormattedMessage {...messages.fileRemoved} />
-                </Badge>
-              ) : null}
-            </Row>
+            <Title tagName="h3" typographyRole="group-title">
+              <FileLabel path={group.sourcePath ?? group.exportPath}>
+                {group.sourcePath === null ? (
+                  <Badge variant="outline">
+                    <FormattedMessage {...messages.fileRemoved} />
+                  </Badge>
+                ) : null}
+              </FileLabel>
+            </Title>
             <List variant="divided" frame="outline">
               {group.rows.map((row) => {
                 const editorHref = (locale: string, keyId: string | null) =>
@@ -1042,30 +1033,34 @@ function RowHeader({
   keyName: string;
   locale: string;
   editorHref: string | null;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const intl = useIntl();
   return (
-    <Row
-      spacing="1u"
-      alignY="center"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-      minWidth="0"
-    >
-      <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
-        {keyName}
-      </Text>
-      <Badge variant="outline">
-        <Language locale={locale} show="code" />
-      </Badge>
-      {children}
+    <Row spacing="1u" alignY="start">
+      <Box flexSize="grow" minWidth="0">
+        <Row
+          spacing="1u"
+          spacingY="0.5u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
+          <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
+            {keyName}
+          </Text>
+          <Badge variant="outline">
+            <Language locale={locale} show="code" />
+          </Badge>
+          {children}
+        </Row>
+      </Box>
       {editorHref ? (
         <Button
           size="icon-sm"
           variant="ghost"
-          selfAlign="end"
           aria-label={intl.formatMessage(messages.openInEditor, { key: keyName })}
           render={<Link href={editorHref} />}
         >
