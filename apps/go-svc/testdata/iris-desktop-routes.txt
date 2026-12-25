@@ -3,6 +3,9 @@ GET /v1/invitations
 POST /v1/invitations/{}/accept
 GET /v1/me
 PATCH /v1/me
+DELETE /v1/me/availability/{}
+GET /v1/me/availability
+POST /v1/me/availability
 GET /v1/me/editor-layouts/{}
 PUT /v1/me/editor-layouts/{}
 PATCH /v1/me/notification-preferences
