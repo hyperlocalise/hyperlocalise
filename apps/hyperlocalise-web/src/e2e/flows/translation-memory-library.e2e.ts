@@ -24,7 +24,7 @@ import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";

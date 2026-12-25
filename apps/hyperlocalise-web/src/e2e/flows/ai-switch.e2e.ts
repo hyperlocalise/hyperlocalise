@@ -19,7 +19,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
-import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
+import { aiSwitchMessages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 
 import { waitForDone } from "../helpers/done-mark";

@@ -58,7 +58,7 @@ import {
 } from "../helpers/library-fixture";
 import { memoryProjectRow, saveMemoryProjects } from "../helpers/memory-projects-dialog";
 import { uiText } from "../helpers/ui-text";
-import { memoryRoleSelectMessages as roleMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { memoryRoleSelectMessages as roleMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 
 const pageMessages = translationMemoryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 300_000;
