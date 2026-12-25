@@ -18,6 +18,7 @@ import type { BrowsedFile, FileProgress } from "../browsed-file";
 
 import { fileKindOf } from "@/components/ui/file-kind";
 import { fileKindMessages } from "@/components/ui/file-kind.messages";
+import { formatPercentDone, percentDone } from "@/lib/primitives/percent-done";
 
 import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
 import { projectFilesTreeMessages as messages } from "../project-files-tree.messages";
@@ -91,8 +92,10 @@ export function projectFileWorkLeft(
   const detail = intl.formatMessage(
     progress.source ? messages.allLanguagesProgressTitle : messages.progressTitle,
     {
-      translated: projectFileTranslatedShare(progress),
-      approved: progress.approvalProgress,
+      translated: percentDone(projectFileTranslatedShare(progress)),
+      approved: percentDone(
+        approved < total ? Math.min(99, progress.approvalProgress) : progress.approvalProgress,
+      ),
       total,
     },
   );
@@ -225,9 +228,7 @@ function progressParts(progress: FileProgress | null, intl: IntlShape) {
   const words = progress?.source?.words ?? progress?.words?.total;
   return [
     {
-      text: hasStrings
-        ? intl.formatNumber(projectFileTranslatedShare(progress) / 100, { style: "percent" })
-        : "",
+      text: hasStrings ? formatPercentDone(intl, projectFileTranslatedShare(progress)) : "",
       color: MUTED_COLOR,
     },
     {

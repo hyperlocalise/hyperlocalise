@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { QaAttention } from "@/packages/qa/following-scans/qa-attention";
+import { percentOf } from "@/lib/primitives/percent-done";
 
 import type {
   OverviewOpenWork,
@@ -170,11 +171,23 @@ export type OverviewProgressState =
   | { status: "unavailable" }
   | { status: "ready"; progress: OverviewProgress };
 
-/** A whole percent that says 0 or 100 only when that is exact. */
-function wholePercent(count: number, total: number) {
-  if (count <= 0) return 0;
-  if (count >= total) return 100;
-  return Math.min(99, Math.max(1, Math.round((count / total) * 100)));
+/** Stands for "<1%": there is some, but less than one whole percent. */
+const UNDER_ONE_PERCENT = 0.5;
+
+/**
+ * The three parts of the work in whole percents that add up to 100. What is done rounds down, and
+ * the rest goes to what is left. A part that is not empty never reads as 0.
+ */
+function progressPercents(counts: { approved: number; translated: number; total: number }) {
+  const approved = Math.floor(percentOf(counts.approved, counts.total));
+  const translated = Math.floor(percentOf(counts.translated, counts.total));
+  const shown = (percent: number, count: number) =>
+    percent === 0 && count > 0 ? UNDER_ONE_PERCENT : percent;
+  return {
+    approvedPercent: shown(approved, counts.approved),
+    awaitingPercent: shown(translated - approved, counts.translated - counts.approved),
+    untranslatedPercent: 100 - translated,
+  };
 }
 
 /** Null when nothing was counted: no strings, or a provider that reports none. */
@@ -208,9 +221,7 @@ export function summarizeOverviewProgress(
   if (total === 0) return null;
 
   return {
-    approvedPercent: wholePercent(approved, total),
-    awaitingPercent: wholePercent(translated - approved, total),
-    untranslatedPercent: wholePercent(total - translated, total),
+    ...progressPercents({ approved, translated, total }),
     locales: rows.map((row) => row.locale),
     awaitingLanguageCount,
     lastActivityAt:

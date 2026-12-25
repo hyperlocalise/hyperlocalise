@@ -30,6 +30,7 @@ import { mqmDimensions } from "@/packages/qa/setting-checks/mqm";
 import type { ProjectQaReport } from "./qa-report";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { formatPercentDone } from "@/lib/primitives/percent-done";
 
 import { qaTrendReports } from "./graphing-results/qa-project-trend";
 import { qaOverviewMessages } from "./qa-overview.messages";
@@ -83,7 +84,7 @@ export function QaProjectOverview({
         completion == null
           ? null
           : intl.formatMessage(qaOverviewMessages.completionDetail, {
-              percent: Math.floor(completion * 1000) / 1000,
+              percent: formatPercentDone(intl, completion * 100),
             }),
       ]
         .filter(Boolean)
