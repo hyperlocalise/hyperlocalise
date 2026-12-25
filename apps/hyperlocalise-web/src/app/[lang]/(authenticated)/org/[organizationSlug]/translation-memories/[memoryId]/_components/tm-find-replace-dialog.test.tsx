@@ -78,8 +78,8 @@ function renderDialog() {
 }
 
 async function find() {
-  await userEvent.type(screen.getByLabelText("Find"), "panier");
-  await userEvent.type(screen.getByLabelText("Replace with"), "sac");
+  await userEvent.type(screen.getByRole("textbox", { name: "Find" }), "panier");
+  await userEvent.type(screen.getByRole("textbox", { name: "Replace with" }), "sac");
   await userEvent.click(screen.getByRole("button", { name: "Find" }));
 }
 
@@ -156,7 +156,8 @@ describe("TmFindReplaceDialog", () => {
       }),
     );
     renderDialog();
-    await userEvent.click(screen.getByRole("button", { name: "Both" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Look in" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Both" }));
     await find();
     expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", {
       ...request,
@@ -173,9 +174,9 @@ describe("TmFindReplaceDialog", () => {
     renderDialog();
     await find();
     expect(await screen.findByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
-    await userEvent.type(screen.getByLabelText("Replace with"), "s");
+    await userEvent.type(screen.getByRole("textbox", { name: "Replace with" }), "s");
     expect(screen.queryByText("sac")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Replace/ })).not.toBeInTheDocument();
   });
 
   it("stops between batches and says how many changed", async () => {
@@ -211,6 +212,6 @@ describe("TmFindReplaceDialog", () => {
     renderDialog();
     await find();
     expect(await screen.findByText("No entry would change.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Replace/ })).not.toBeInTheDocument();
   });
 });

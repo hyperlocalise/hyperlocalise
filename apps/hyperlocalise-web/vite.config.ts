@@ -267,7 +267,7 @@ export default defineConfig({
         files: [
           // Icons people pick for themselves, saved by name.
           "src/packages/projects/choosing-project-icons/**",
-          "src/components/issue-column-icon/**",
+          "src/packages/queries/customizing-columns/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",

@@ -22,7 +22,7 @@ import { eq } from "drizzle-orm";
 import JSZip from "jszip";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";

@@ -66,6 +66,11 @@ export const tmImportHistoryMessages = defineMessages({
     id: "MM0m7VaEfu",
     description: "Import and export history unauthorized state description",
   },
+  close: {
+    defaultMessage: "Close",
+    id: "XPrBmHqSOj",
+    description: "Closes the import and export history of a translation memory",
+  },
   loadMore: {
     defaultMessage: "Load more",
     id: "ELUkide5r6",
