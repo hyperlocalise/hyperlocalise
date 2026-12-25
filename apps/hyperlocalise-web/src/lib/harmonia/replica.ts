@@ -141,15 +141,21 @@ export function scopeKey(scope: Scope) {
   return JSON.stringify(parts);
 }
 
-const SIGNAL_KINDS: readonly ScopeKind[] = [
+/** The server compares these every second or two, and tells only those on a WebSocket. */
+const WEBSOCKET_KINDS: readonly ScopeKind[] = [
   ScopeKind.PROJECT_STATUS,
   ScopeKind.WORKSPACE_PROJECTS,
   ScopeKind.PROJECT_FILES,
   ScopeKind.WORKSPACE_TASKS,
   ScopeKind.PERSON_TASKS,
   ScopeKind.WORKSPACE_GUIDELINES,
-  ScopeKind.PROJECT_PROGRESS,
 ];
+
+/** Whether a scope can only be followed over a WebSocket, and not over the HTTP fallback. */
+export const needsWebSocket = ({ kind }: Scope) => WEBSOCKET_KINDS.includes(kind);
+
+/** Progress comes from the change log, so unlike the other signals it also works over HTTP. */
+const SIGNAL_KINDS: readonly ScopeKind[] = [...WEBSOCKET_KINDS, ScopeKind.PROJECT_PROGRESS];
 
 /** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
 export const isStored = ({ kind }: Scope) => !SIGNAL_KINDS.includes(kind);
@@ -218,6 +224,26 @@ export function changedQueryId({ mutation: { intent } }: Pending) {
     intent.case === "setQueryValue"
     ? intent.value.queryId
     : undefined;
+}
+
+/** The ids of the row an edit adds, and of the row it goes away with. */
+function addedIds({ mutation: { intent } }: Pending) {
+  switch (intent.case) {
+    case "addComment":
+      return [intent.value.commentId, intent.value.keyId];
+    case "createQuery":
+      return [intent.value.queryId];
+    case "addQueryReply":
+      return [intent.value.replyId, intent.value.queryId];
+    default:
+      return [];
+  }
+}
+
+/** Whether a delta says that the row an edit adds is deleted already. */
+export function deletesAddedRow({ changes }: Delta, edit: Pending) {
+  const ids = addedIds(edit);
+  return changes.some(({ change }) => change.case === "tombstone" && ids.includes(change.value.id));
 }
 
 /** Whether a refused edit waits for the person: it holds their own text, or their decision. */
