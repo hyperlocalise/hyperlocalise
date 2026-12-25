@@ -21,12 +21,12 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { keywordScreenMessages as keywordMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-keyword-screen.messages";
-import { domainKeywordsViewMessages as ideaMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-keywords-view.messages";
-import { domainOverviewViewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-overview-view.messages";
-import { domainRanksViewMessages as rankMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-ranks-view.messages";
+import { keywordScreenMessages as keywordMessages } from "@/packages/domains/researching-keywords/keyword-screen.messages";
+import { keywordResearchMessages as ideaMessages } from "@/packages/domains/researching-keywords/keyword-research.messages";
+import { domainOverviewMessages as overviewMessages } from "@/packages/domains/researching-domains/domain-overview.messages";
+import { keywordRanksMessages as rankMessages } from "@/packages/domains/researching-keywords/keyword-ranks.messages";
 import { domainResearchSharedMessages as sharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-research-shared.messages";
-import { domainSearchConsoleViewMessages as consoleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-search-console-view.messages";
+import { searchConsoleMessages as consoleMessages } from "@/packages/domains/following-search/search-console.messages";
 import { db, schema } from "@/lib/database/client";
 import { getResearchMarket } from "@/lib/domains/research-prototype";
 
