@@ -228,7 +228,7 @@ import {
 import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
 import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
 import { useCatScanFindings } from "./use-cat-scan-findings";
-import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
+import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/packages/content-editor/showing-checks/mark-error-section.messages";
 import {
   qaMqmAnnotationBody,
   type QaMqmFormValues,

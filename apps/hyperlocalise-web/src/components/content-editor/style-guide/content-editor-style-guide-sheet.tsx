@@ -12,27 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GearIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useContentEditorGuidance } from "@/components/content-editor/guideline/use-content-editor-guidance";
-import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { TypographyP } from "@/components/ui/typography";
+import { StyleGuideSheet } from "@/packages/content-editor/reading-guidelines/style-guide-sheet";
 
-import { contentEditorStyleGuideSheetMessages as messages } from "./content-editor-style-guide-sheet.messages";
-
+/** The style guide of the project that is open in the editor. */
 export function ContentEditorStyleGuideSheet({
   organizationSlug,
   projectId,
@@ -46,64 +32,25 @@ export function ContentEditorStyleGuideSheet({
   onOpenChange: (open: boolean) => void;
   canWriteProjects?: boolean;
 }) {
-  const intl = useIntl();
   const guidance = useContentEditorGuidance({
     organizationSlug,
     projectId,
     open,
     withDocuments: false,
   });
-  const { content, isNative, isPending, isError } = guidance.styleGuide;
-  const canEdit = canWriteProjects && !guidance.taskScoped && isNative;
-  const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
+  const canEdit = canWriteProjects && !guidance.taskScoped && guidance.styleGuide.isNative;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent size="xl" aria-busy={guidance.isFetching}>
-        <SheetHeader>
-          <SheetTitle>
-            <FormattedMessage {...messages.title} />
-          </SheetTitle>
-          <SheetDescription>
-            <FormattedMessage {...messages.description} />
-          </SheetDescription>
-        </SheetHeader>
-
-        <SheetBody>
-          {isPending ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.loading} />
-            </TypographyP>
-          ) : null}
-
-          {isError ? (
-            <TypographyP tone="critical" size="small">
-              <FormattedMessage {...messages.loadError} />
-            </TypographyP>
-          ) : null}
-
-          {!isPending && !isError ? (
-            <MarkdownPreview
-              value={content}
-              emptyMessage={intl.formatMessage(messages.empty)}
-              className="border-border bg-transparent"
-            />
-          ) : null}
-        </SheetBody>
-
-        {canEdit ? (
-          <SheetFooter>
-            <Button
-              variant="outline"
-              render={<Link href={settingsHref} />}
-              onClick={() => onOpenChange(false)}
-            >
-              <GearIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.editInSettings} />
-            </Button>
-          </SheetFooter>
-        ) : null}
-      </SheetContent>
-    </Sheet>
+    <StyleGuideSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      isRefreshing={guidance.isFetching}
+      styleGuide={guidance.styleGuide}
+      settingsLink={
+        canEdit ? (
+          <Link href={buildProjectPath(organizationSlug, projectId, "settings")} />
+        ) : undefined
+      }
+    />
   );
 }

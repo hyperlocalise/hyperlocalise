@@ -10,8 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { TranslationRevisionQaCheck } from "./revision-qa-check";
-import type { TranslationQaRunSource } from "./types";
+
+/** What started a scan. */
+export type QaRunSource = "manual" | "scheduled" | "workflow" | "agent";
+
+type QaSaveCheckFailure = { id: string; status: "fail" | "warn" };
+
+/** The checks that ran when a translation was saved. */
+export type QaSaveCheck = {
+  checkedBy?: "server" | "job";
+  failed: QaSaveCheckFailure[];
+  editorReported?: QaSaveCheckFailure[];
+  overridden?: boolean;
+};
 
 /** A finding one scan left on the string. Matches `qaSegmentHistoryFinding` in go-svc. */
 export type QaSegmentHistoryFinding = {
@@ -36,7 +47,7 @@ export type QaSegmentHistoryNotCheckedReason = "out_of_scope" | "could_not_check
 /** One published scan as it saw the string. Matches `qaSegmentHistoryRun` in go-svc. */
 export type QaSegmentHistoryRun = {
   id: string;
-  source: TranslationQaRunSource;
+  source: QaRunSource;
   sourceRef: string | null;
   startedAt: string;
   completedAt: string | null;
@@ -56,7 +67,7 @@ export type QaSegmentHistoryRevision = {
   actor: string | null;
   jobId: string | null;
   createdAt: string;
-  qaCheck: TranslationRevisionQaCheck | null;
+  qaCheck: QaSaveCheck | null;
 };
 
 export type QaSegmentHistoryPage = {

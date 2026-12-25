@@ -23,7 +23,8 @@ import { create } from "@bufbuild/protobuf";
 import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorSegmentStore } from "../workspace/store/content-editor-segment-store";
-import { ContentEditorSyncStatus, UNSYNCED_NOTICE_DELAY_MS } from "./content-editor-sync-status";
+import { UNSYNCED_NOTICE_DELAY_MS } from "@/packages/content-editor/showing-unsent-edits/unsent-edits";
+import { ContentEditorSyncStatus } from "./content-editor-sync-status";
 
 const dismiss = vi.fn(() => Promise.resolve());
 let edits: ContentEditorEditsStore | null;
