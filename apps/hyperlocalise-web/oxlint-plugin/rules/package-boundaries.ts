@@ -35,13 +35,22 @@ const FOUNDATION = [
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/components\/people-menu\//,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
   /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
+  // Which columns of a query people can delete, by the same rules as the server.
+  /^src\/lib\/projects\/issue-sheet\/issue-sheet-column-guards$/,
+  // How a job fills strings before people translate, shared with the server.
+  /^src\/lib\/projects\/pretranslation-policy$/,
+  // Which folders and language file paths a content sync takes, by the same rules as the server.
+  /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
+  // Which addresses from outside are safe to link to.
+  /^src\/lib\/security\/safe-external-url$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What the short code of a project, such as WEB in WEB-12, can be.
@@ -75,6 +84,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
   // The extra parts of an assistant's message, such as a question with options, as the server sends them.
   /^src\/lib\/agent-contracts\/inbox-chat-message$/,
+  // Which format a file has, by its name.
+  /^src\/lib\/translation\/file-formats$/,
   // How close a memory match is, by the same rules as the server.
   /^src\/lib\/translation\/memory-match-score$/,
   // What a string's preview shows: a captured page, a video's captions or an animation.

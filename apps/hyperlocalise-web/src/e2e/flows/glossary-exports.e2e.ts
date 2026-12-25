@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
-import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
@@ -24,7 +24,7 @@ import {
   countDownloads,
   downloadExport,
   exportInApp,
-  exportScopeButton,
+  exportScopeField,
   exportStartButton,
   failGoSvcRequests,
   fixtureTermSets,
@@ -273,15 +273,17 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
       await openGlossary(page, glossary);
 
       const dialog = await openExportDialog(page);
-      expect(await exportScopeButton(dialog, "filtered").isDisabled()).toBe(true);
-      expect(await exportScopeButton(dialog, "complete").isEnabled()).toBe(true);
+      expect(await exportScopeField(dialog).isDisabled()).toBe(true);
+      expect(await exportScopeField(dialog).innerText()).toContain(
+        uiText(exportGlossaryDialogMessages.exportScopeComplete),
+      );
       await dialog
         .getByText(uiText(exportGlossaryDialogMessages.exportFilteredHint), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
 
       await dialog
         .getByRole("button", {
-          name: uiText(glossaryConceptEditorMessages.cancelEdit),
+          name: uiText(formDialogMessages.cancel),
           exact: true,
         })
         .click();

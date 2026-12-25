@@ -54,6 +54,9 @@ describe("useAction", () => {
     await waitFor(() => expect(result.current.isPending).toBe(false));
     expect(onFail).toHaveBeenCalledWith("a", error);
     expect(onDone).not.toHaveBeenCalled();
+    expect(result.current.error).toBe(error);
+    act(() => result.current.clearError());
+    expect(result.current.error).toBeNull();
   });
 
   it("follows the last one when it is started twice", async () => {

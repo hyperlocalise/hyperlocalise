@@ -28,6 +28,11 @@ import {
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useAfterReload } from "@/hooks/use-after-reload";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import type { ContentEditorTmSegmentChange } from "@/packages/content-editor/reusing-translations/edit-tm-segment";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -189,6 +194,8 @@ export function useContentEditorDetailsSectionVisibility(
   };
 }
 
+const matchKey = (match: ContentEditorTranslationMemoryMatch) => match.id;
+
 function ConcordanceSkeleton() {
   return (
     <div className="space-y-3 p-3.5">
@@ -225,13 +232,37 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   });
 
   const canUseMatches = canEditTranslations && !isTranslationLocked;
-  const tmMatchList = tmMatchesForDisplay(props);
+  const scope = sectionKey(props);
+  const saved = useDoneMark();
+  const loadedMatches = tmMatchesForDisplay(props);
+  // An edited entry loads all matches again. Until then the old ones stay, instead of a skeleton.
+  const reload = useAfterReload<{
+    matchId: string;
+    change: ContentEditorTmSegmentChange;
+    matches: ContentEditorTranslationMemoryMatch[];
+    fragments: ReturnType<typeof tmFragmentsForDisplay>;
+  }>({
+    isLoading: isConcordanceLoading,
+    scope,
+    onLoaded: ({ matchId, change }) => {
+      if (change !== "saved") return;
+      // A new source text can make the entry match no longer.
+      const place = loadedMatches.some(({ id }) => id === matchId) ? matchId : "";
+      saved.show(intl.formatMessage(doneMarkMessages.saved), place);
+    },
+  });
+  const shownMatches = reload.change?.matches ?? loadedMatches;
+  const removed = useRemovedRow(shownMatches, matchKey, scope);
+  const tmMatchList = removed.rows;
   const hasTmMatches = tmMatchList.length > 0;
-  const fragments = tmFragmentsForDisplay(props);
-  const showTmSection = isConcordanceLoading || hasTmMatches || fragments.length > 0;
+  const fragments = reload.change?.fragments ?? tmFragmentsForDisplay(props);
+  const isFirstLoad = isConcordanceLoading && !reload.change;
+  const savedElsewhere = saved.markAt();
+  const showTmSection =
+    isConcordanceLoading || hasTmMatches || fragments.length > 0 || savedElsewhere !== null;
   const tmMatchCountLabel = intl.formatMessage(
     contentEditorIntelligencePanelMessages.translationMemoryMatchCount,
-    { count: tmMatchList.length },
+    { count: shownMatches.length },
   );
 
   return (
@@ -243,7 +274,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           icon={TranslationMemoriesIcon}
           padded={false}
           badge={
-            hasTmMatches ? (
+            shownMatches.length > 0 ? (
               // Just the number, so the section title keeps the room in a narrow panel.
               <Tooltip>
                 <TooltipTrigger
@@ -257,17 +288,22 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                     />
                   }
                 >
-                  {tmMatchList.length}
+                  {shownMatches.length}
                 </TooltipTrigger>
                 <TooltipContent>{tmMatchCountLabel}</TooltipContent>
               </Tooltip>
             ) : null
           }
         >
-          {isConcordanceLoading ? <ConcordanceSkeleton /> : null}
+          {isFirstLoad ? <ConcordanceSkeleton /> : null}
+          {savedElsewhere ? (
+            <Box paddingX="1.5u" paddingY="1u">
+              {savedElsewhere}
+            </Box>
+          ) : null}
           {hasTmMatches ? (
             <ContentEditorTmMatchList
-              key={sectionKey(props)}
+              key={scope}
               matches={tmMatchList}
               currentSourceText={sourceText}
               pluralTarget={
@@ -287,7 +323,20 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                     )
                   : undefined
               }
-              onTmSegmentMutated={onTmSegmentMutated}
+              onTmSegmentMutated={(match, change) => {
+                if (change === "deleted") {
+                  removed.remove(match, intl.formatMessage(doneMarkMessages.deleted));
+                }
+                reload.start({
+                  matchId: match.id,
+                  change,
+                  matches: loadedMatches,
+                  fragments: tmFragmentsForDisplay(props),
+                });
+                onTmSegmentMutated?.();
+              }}
+              markAt={(id) => removed.markAt(id) ?? saved.markAt(id)}
+              removedMatchId={tmMatchList.find(({ id }) => removed.markAt(id))?.id}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />
           ) : null}
@@ -415,6 +464,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
   const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
   const limit = showLimit ? (
     <ContentEditorSegmentMaxLengthEditor
+      scope={sectionKey(props)}
       maxLength={intelligence.maxLength}
       canEdit={canEditMaxLength}
       isSaving={isMaxLengthSaving}

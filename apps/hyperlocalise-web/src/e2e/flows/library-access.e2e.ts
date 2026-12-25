@@ -68,6 +68,7 @@ import {
   waitForPathId,
 } from "../helpers/library-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { chooseExportFormat } from "../helpers/glossary-interchange-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -480,8 +481,7 @@ describe("glossary write permissions and protected downloads", () => {
         name: uiText(exportGlossaryDialogMessages.exportGlossaryTitle),
       });
       await dialog.waitFor({ state: "visible" });
-      // The format buttons show the format's code, which is not a translated message.
-      await dialog.getByRole("button", { name: "CSV", exact: true }).click();
+      await chooseExportFormat(dialog, "csv");
       await dialog
         .getByRole("button", {
           name: uiText(exportGlossaryDialogMessages.exportStart),

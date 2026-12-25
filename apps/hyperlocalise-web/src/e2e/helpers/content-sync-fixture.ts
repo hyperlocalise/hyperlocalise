@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
+import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";

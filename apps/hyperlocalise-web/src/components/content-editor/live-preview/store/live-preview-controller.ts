@@ -18,7 +18,10 @@ import {
   type LivePreviewConnectMessage,
   type LivePreviewEditorMessage,
 } from "@/lib/visual-context/live-preview-protocol";
-import { livePreviewNamesLocale, livePreviewUrl } from "@/lib/visual-context/live-preview-sites";
+import {
+  livePreviewNamesLocale,
+  livePreviewUrl,
+} from "@/packages/projects/setting-editor-behavior/live-preview-sites";
 
 import type { LivePreviewStore } from "./live-preview-store";
 

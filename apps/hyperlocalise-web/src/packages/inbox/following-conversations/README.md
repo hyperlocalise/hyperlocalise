@@ -7,6 +7,7 @@ A conversation with the assistant: its messages, the box to answer in and what t
 - `conversation-message-list.tsx`: `ConversationMessageList`, what was said, with the assistant's steps and sources
 - `reply-composer.tsx`: `ReplyComposer`, the message box, with messages that wait for the assistant's turn to end
 - `project-selector.tsx`, `repository-selector.tsx`: the project and the code to work on
+- `repository-provider-icon.tsx`: `RepositoryProviderIcon`, the mark of GitHub, GitLab or Bitbucket
 
 ```tsx
 <ConversationPanel

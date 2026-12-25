@@ -42,7 +42,7 @@ vi.mock("@tanstack/react-virtual", async (importOriginal) => {
   };
 });
 
-vi.mock("../editor/content-editor-target-editor", () => ({
+vi.mock("@/packages/content-editor/writing-translations/translation-field", () => ({
   ContentEditorTargetEditor: ({
     value,
     onChange,

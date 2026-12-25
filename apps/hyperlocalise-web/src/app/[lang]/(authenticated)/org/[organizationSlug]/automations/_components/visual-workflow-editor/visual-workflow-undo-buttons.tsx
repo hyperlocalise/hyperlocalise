@@ -81,6 +81,7 @@ export function useVisualWorkflowUndoNotice() {
     undoTitle,
     redoTitle,
     notifyUndo: (step: VisualWorkflowUndoStep, redo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
       toast.message(undoTitle(step), {
         id: VISUAL_WORKFLOW_UNDO_TOAST_ID,
         description: intl.formatMessage(automationUndoMessages.redoHint, { shortcut: redoText }),
@@ -88,6 +89,7 @@ export function useVisualWorkflowUndoNotice() {
       });
     },
     notifyRedo: (step: VisualWorkflowUndoStep, undo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
       toast.message(redoTitle(step), {
         id: VISUAL_WORKFLOW_UNDO_TOAST_ID,
         description: intl.formatMessage(automationUndoMessages.undoHint, { shortcut: undoText }),

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { LoadError } from "@/components/ui/load-error";
@@ -44,6 +45,7 @@ import { GlossaryPageSkeleton } from "@/packages/glossaries/editing-glossaries/g
 import type { GlossaryProjectChanges } from "@/packages/glossaries/editing-glossaries/glossary-project";
 import { GlossaryTabs } from "@/packages/glossaries/editing-glossaries/glossary-tabs";
 import { ExportGlossaryDialog } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog";
+import { exportGlossaryDialogMessages as exportMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
 import { glossaryHeaderMessages as headerMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
@@ -269,7 +271,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     (project) => !glossary?.sourceLocale || project.sourceLocale === glossary.sourceLocale,
   );
 
+  const exportFailure = useFailureNotice();
   const exportGlossary = useMutation({
+    onMutate: exportFailure.clear,
     mutationFn: async (input: {
       format: "csv" | "tbx" | "xlsx";
       scope: "complete" | "filtered";
@@ -300,7 +304,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.setExportDialogOpen(false);
       router.push(`${glossaryHref}/imports/${encodeURIComponent(reportId)}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => exportFailure.show(intl.formatMessage(exportMessages.exportFailed), error),
   });
 
   const projectsMark = useDoneMark();
@@ -332,6 +336,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
         queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
       ]);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.glossaryDeleted));
       store.setDeleteGlossaryDialogOpen(false);
       router.push(`/org/${organizationSlug}/glossaries`);
@@ -578,7 +583,11 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
 
       <ExportGlossaryDialog
         open={canManage && store.exportDialogOpen}
-        onOpenChange={(open) => store.setExportDialogOpen(open)}
+        onOpenChange={(open) => {
+          exportFailure.clear();
+          store.setExportDialogOpen(open);
+        }}
+        failure={exportFailure.notice}
         format={store.exportFormat}
         onFormatChange={(format) => store.setExportFormat(format)}
         scope={store.exportScope}

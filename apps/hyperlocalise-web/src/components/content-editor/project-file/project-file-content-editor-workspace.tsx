@@ -127,7 +127,7 @@ import {
   fetchEditorGuidelineExplain,
   qaSaveBlockingChecks,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
+import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 
 import {
   resolveAvailableCatQueueFilters,
@@ -222,10 +222,8 @@ import {
   CAT_SEGMENT_SPELLING_MODE,
   fetchCatSegmentValidation,
 } from "./project-file-content-editor-validation";
-import {
-  SpellcheckDictionaryProvider,
-  useProjectSpellcheckDictionary,
-} from "./spellcheck-dictionary-context";
+import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
+import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
 import { useCatScanFindings } from "./use-cat-scan-findings";
 import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
 import {

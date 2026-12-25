@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { providerJobDescriptionFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.messages";
+import { jobDescriptionFieldMessages } from "@/packages/jobs/editing-jobs/job-description-field.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
@@ -32,7 +32,7 @@ import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-r
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -166,7 +166,7 @@ describe("the job page", () => {
       await page.keyboard.type("Keep prices in euros.");
       await page
         .getByRole("button", {
-          name: uiText(providerJobDescriptionFieldMessages.saveDescription),
+          name: uiText(jobDescriptionFieldMessages.saveDescription),
           exact: true,
         })
         .click();

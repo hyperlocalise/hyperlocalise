@@ -10,21 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage } from "react-intl";
+import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
+import { Text } from "@/components/ui/typography";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import { glossaryConceptEditorMessages as messages } from "../glossary-concept-editor.messages";
+
+/** A list this short is quicker to read than to search. */
+const SHORT_LIST = 8;
 
 /** Asks which language a new term is in. */
 export function TermLanguageDialog({
@@ -38,33 +38,66 @@ export function TermLanguageDialog({
   locales: readonly string[];
   onPick: (locale: string) => void;
 }) {
+  const intl = useIntl();
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase(intl.locale);
+  const found = locales.filter((locale) =>
+    `${formatLocaleDisplayName(intl, locale)} ${locale}`
+      .toLocaleLowerCase(intl.locale)
+      .includes(query),
+  );
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.chooseTermLanguage} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.chooseTermLanguageDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea maxHeight="large">
-          <Box display="grid" spacing="1u" paddingEnd="0.5u">
-            {locales.map((locale) => (
-              <Button
-                key={locale}
-                type="button"
-                variant="outline"
-                align="between"
-                onClick={() => onPick(locale)}
-              >
-                <Language locale={locale} />
-              </Button>
-            ))}
-          </Box>
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setSearch("");
+        onOpenChange(nextOpen);
+      }}
+      size="md"
+      title={<FormattedMessage {...messages.chooseTermLanguage} />}
+      description={<FormattedMessage {...messages.chooseTermLanguageDescription} />}
+      top={
+        locales.length > SHORT_LIST ? (
+          <SearchField
+            autoFocus
+            label={intl.formatMessage(messages.searchTermLanguage)}
+            placeholder={intl.formatMessage(messages.searchTermLanguage)}
+            value={search}
+            onValueChange={setSearch}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              if (query && found[0]) {
+                setSearch("");
+                onPick(found[0]);
+              }
+            }}
+          />
+        ) : undefined
+      }
+      closeOnly={<FormattedMessage {...messages.cancelTermLanguage} />}
+    >
+      {found.length > 0 ? (
+        <Rows spacing="0.25u">
+          {found.map((locale) => (
+            <Button
+              key={locale}
+              variant="ghost"
+              align="start"
+              onClick={() => {
+                setSearch("");
+                onPick(locale);
+              }}
+            >
+              <Language locale={locale} />
+            </Button>
+          ))}
+        </Rows>
+      ) : (
+        <Text role="status" size="small" tone="subtle">
+          <FormattedMessage {...messages.noTermLanguage} />
+        </Text>
+      )}
+    </FormDialog>
   );
 }

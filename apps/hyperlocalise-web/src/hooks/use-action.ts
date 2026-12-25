@@ -28,6 +28,7 @@ type ActionOptions<Input, Result> = {
  */
 export function useAction<Input, Result = unknown>(options: ActionOptions<Input, Result>) {
   const [current, setCurrent] = useState<{ input: Input } | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   // What happens at the end uses what is on screen then, not what was there at the start.
   const optionsRef = useRef(options);
   useEffect(() => {
@@ -37,20 +38,33 @@ export function useAction<Input, Result = unknown>(options: ActionOptions<Input,
   const start = (input: Input) => {
     const call = { input };
     setCurrent(call);
+    setError(null);
     optionsRef.current.onStart?.();
-    void runAction(() => optionsRef.current, input).then(() =>
+    void runAction(() => optionsRef.current, input, setError).then(() =>
       setCurrent((latest) => (latest === call ? null : latest)),
     );
   };
 
-  return { start, isPending: current !== null, input: current?.input };
+  return {
+    start,
+    isPending: current !== null,
+    input: current?.input,
+    /** Why the last one failed, until it starts again. */
+    error,
+    clearError: () => setError(null),
+  };
 }
 
-async function runAction<Input, Result>(options: () => ActionOptions<Input, Result>, input: Input) {
+async function runAction<Input, Result>(
+  options: () => ActionOptions<Input, Result>,
+  input: Input,
+  setError: (error: Error) => void,
+) {
   try {
     const result = await options().run(input);
     await options().onDone?.(result, input);
   } catch (error) {
+    setError(error instanceof Error ? error : new Error(String(error)));
     options().onFail?.(input, error);
   }
 }

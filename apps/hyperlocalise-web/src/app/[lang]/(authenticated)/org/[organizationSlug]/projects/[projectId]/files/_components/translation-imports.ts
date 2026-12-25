@@ -104,6 +104,7 @@ export function watchTranslationImportsInBackground(input: {
       pending.delete(importId);
       const values = { locale: started.locale, filename: basename(started.sourcePath) };
       if (record.state.status === "imported") {
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The import ran in the background, and people may be on another page.
         toast.success(
           input.intl.formatMessage(messages.notifyImported, {
             ...values,

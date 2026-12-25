@@ -140,21 +140,6 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "i9AXt26Xuu",
     description: "Copies the full path of the code file a string appears in",
   },
-  tagRemoved: {
-    defaultMessage: "Tag removed.",
-    id: "LxYgrzvB+f",
-    description: "Toast after removing a tag from a string",
-  },
-  designUrlRemoved: {
-    defaultMessage: "Design link removed.",
-    id: "2Ox1qtpxdn",
-    description: "Toast after removing a string's design link",
-  },
-  contextRemoved: {
-    defaultMessage: "Context removed.",
-    id: "7YaYNoaIOB",
-    description: "Toast after removing the note that tells translators where a string is used",
-  },
   askQuestion: {
     defaultMessage: "New query",
     id: "EDrgwa0eKV",

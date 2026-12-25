@@ -17,9 +17,9 @@ import { expect, screen } from "storybook/test";
 
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 
-import { deliveryNeedsMessages } from "../../_components/delivery-needs.messages";
+import { deliveryNeedsMessages } from "@/packages/projects/setting-editor-behavior/delivery-needs.messages";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
-import { projectContentEditorBehaviorMessages as messages } from "./project-content-editor-behavior-settings.messages";
+import { projectContentEditorBehaviorMessages as messages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 
 const PATH = "*/v1/orgs/acme/projects/project_1/content-editor-behavior";
 
