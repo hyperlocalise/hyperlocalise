@@ -1,5 +1,5 @@
 {
-  "id": "d9bed010-f8f0-492b-a7ab-6086e8cb6d92",
+  "id": "43c79bbd-9f7f-43a3-a9cc-cb34ab4ea5c3",
   "prevId": "8a1db1cd-8452-404b-ba26-272c362f3e45",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -24743,6 +24736,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "project_content_sync_id": {
+          "name": "project_content_sync_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "config_version": {
           "name": "config_version",
           "type": "integer",
@@ -24850,6 +24849,21 @@
           "method": "btree",
           "with": {}
         },
+        "workspace_automations_project_content_sync_key": {
+          "name": "workspace_automations_project_content_sync_key",
+          "columns": [
+            {
+              "expression": "project_content_sync_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "workspace_automations_content_sync_fingerprint_key": {
           "name": "workspace_automations_content_sync_fingerprint_key",
           "columns": [
@@ -24930,6 +24944,19 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_automations_project_content_sync_id_project_content_syncs_id_fk": {
+          "name": "workspace_automations_project_content_sync_id_project_content_syncs_id_fk",
+          "tableFrom": "workspace_automations",
+          "tableTo": "project_content_syncs",
+          "columnsFrom": [
+            "project_content_sync_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

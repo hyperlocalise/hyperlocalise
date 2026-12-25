@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { MatchScore } from "@/components/ui/match-score";
 import { Badge } from "@/components/ui/badge";
@@ -135,7 +136,12 @@ function TranslationMemoryRow({
   onTmSegmentMutated,
   mark,
   isRemoved,
+  sourceLocale,
+  targetLocale,
 }: {
+  /** The languages of the string and of its translation. */
+  sourceLocale?: string;
+  targetLocale?: string;
   match: ContentEditorTranslationMemoryMatch;
   currentSourceText?: string;
   pluralTarget?: ContentEditorPluralSuggestionTarget;
@@ -243,6 +249,8 @@ function TranslationMemoryRow({
             lineClamp={clamp ? 2 : undefined}
             size="small"
             tone="content"
+            dir="auto"
+            lang={contentLang(match.matchLocale ?? targetLocale)}
           >
             <MessageText text={match.targetText} />
           </Text>
@@ -258,6 +266,8 @@ function TranslationMemoryRow({
             lineClamp={clamp ? 2 : undefined}
             size="small"
             tone="content"
+            dir="auto"
+            lang={contentLang(sourceLocale)}
           >
             {sourceNode}
           </Text>
@@ -295,7 +305,12 @@ export function ContentEditorTmMatchList({
   markAt,
   removedMatchId,
   pluralTarget,
+  sourceLocale,
+  targetLocale,
 }: {
+  /** The languages of the string and of its translation. */
+  sourceLocale?: string;
+  targetLocale?: string;
   matches: ContentEditorTranslationMemoryMatch[];
   /** The plural the matches are for, to say which forms each fills. */
   pluralTarget?: ContentEditorPluralSuggestionTarget;
@@ -323,6 +338,8 @@ export function ContentEditorTmMatchList({
           <TranslationMemoryRow
             key={match.id}
             match={match}
+            sourceLocale={sourceLocale}
+            targetLocale={targetLocale}
             currentSourceText={currentSourceText}
             pluralTarget={pluralTarget}
             onUse={onUse}

@@ -23,7 +23,8 @@ export type ProjectContentSyncRunStatus = "running" | "succeeded" | "failed";
 /**
  * A project's built-in content syncs, each in the settings shape `executeContentSyncConfig` takes.
  * A project can have several, and no two of them share a project folder: a run hides the files
- * under its folder that its repository no longer has. Not workspace automations.
+ * under its folder that its repository no longer has. Not workspace automations, though a sync with
+ * a connected service, such as Notion, keeps one of its own that is never listed.
  */
 export const projectContentSyncs = pgTable(
   "project_content_syncs",

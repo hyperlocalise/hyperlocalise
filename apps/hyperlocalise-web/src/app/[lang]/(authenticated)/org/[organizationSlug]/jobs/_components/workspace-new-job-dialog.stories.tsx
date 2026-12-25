@@ -13,10 +13,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { Editor } from "@tiptap/core";
 import { delay, http, HttpResponse } from "msw";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
 import { createProjectFileRecord } from "../../projects/[projectId]/files/_components/project-files.fixture";
+import {
+  initialPreferences,
+  managedMachineTranslationEngines,
+} from "@/lib/providers/shared/model-preferences";
 import { longJobContext } from "@/packages/jobs/editing-jobs/long-job-context.fixture";
 import {
   createJobDialogMswHandlers,
@@ -110,6 +114,74 @@ export const LaraSelected: Story = {
     await userEvent.type(screen.getByLabelText("Title"), "Release notes");
     await userEvent.click(await screen.findByRole("button", { name: "about $12.30" }));
     await waitFor(() => expect(screen.getByText(/20,500 words/)).toBeVisible());
+  },
+};
+
+/** Japanese and German have a model of their own, so the job uses three. */
+export const LanguagesWithOwnModel: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
+          HttpResponse.json({
+            models: {
+              canManage: false,
+              connections: [],
+              engineConnections: [],
+              preferences: {
+                ...initialPreferences(),
+                translationByLocale: {
+                  ja: { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" },
+                  de: { source: "managed", provider: "lara", id: "lara" },
+                },
+              },
+              machineTranslationEngines: managedMachineTranslationEngines,
+            },
+          }),
+        ),
+        http.post(
+          "/api/orgs/:organizationSlug/projects/:projectId/machine-translation-estimates",
+          async ({ request }) => {
+            const { jobs } = (await request.json()) as {
+              jobs: { fileInput: { targetLocales: string[] } }[];
+            };
+            const languages = jobs.flatMap((job) => job.fileInput.targetLocales).length;
+            return HttpResponse.json({
+              estimate: {
+                characters: 41_000 * languages,
+                words: 6_800 * languages,
+                costUsd: 4.1 * languages,
+                memory: "excluded",
+                uncountedFiles: 0,
+              },
+            });
+          },
+        ),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("group", { name: "Models by language" })).getByText(
+          "Claude Sonnet 4.6",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(screen.getByText(/billed per source character/)).toBeInTheDocument();
+    // Only German is on Lara.
+    await expect(await screen.findByRole("button", { name: "about $4.10" })).toBeInTheDocument();
+    // A model picked for the job is used for all its languages.
+    await userEvent.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "GPT-6 Astra" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("group", { name: "Models by language" })).toBeNull(),
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: /Model for this job/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Use translation default/ }));
   },
 };
 

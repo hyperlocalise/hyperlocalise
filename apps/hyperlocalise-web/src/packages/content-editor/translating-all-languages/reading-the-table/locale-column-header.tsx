@@ -23,6 +23,7 @@ import { multilingualMessages as messages } from "../all-languages.messages";
 import { Meter } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
+import { formatPercentDone } from "@/lib/primitives/percent-done";
 
 /** A language above its column, with how much of the project is done in it. */
 export function LocaleColumnHeader({
@@ -39,8 +40,8 @@ export function LocaleColumnHeader({
   const approved = progress ? Math.min(progress.approved, progress.translated) : 0;
   const progressLabel = progress
     ? intl.formatMessage(messages.localeProgress, {
-        translated: intl.formatNumber(progress.translated / 100, { style: "percent" }),
-        approved: intl.formatNumber(progress.approved / 100, { style: "percent" }),
+        translated: formatPercentDone(intl, progress.translated),
+        approved: formatPercentDone(intl, progress.approved),
       })
     : null;
   return (
@@ -76,10 +77,7 @@ export function LocaleColumnHeader({
               tone="subtle"
               numeric="tabular"
             >
-              {intl.formatNumber(progress.translated / 100, {
-                style: "percent",
-                maximumFractionDigits: 0,
-              })}
+              {formatPercentDone(intl, progress.translated)}
             </Text>
           </TooltipTrigger>
           <TooltipContent>{progressLabel}</TooltipContent>

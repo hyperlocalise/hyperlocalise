@@ -23,8 +23,26 @@ export const contentSyncProviderSchema = z.enum([
   "bitbucket",
   "contentful",
   "intercom",
+  "zendesk",
+  "notion",
+  "google_drive",
 ]);
 export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
+
+/**
+ * The connected services whose sync runs the same import and push as an automation of that service.
+ * People choose what comes in as `items`, and the service names the files.
+ */
+export const SERVICE_SYNC_PROVIDERS = [
+  "zendesk",
+  "notion",
+  "google_drive",
+] as const satisfies readonly ContentSyncProvider[];
+export type ServiceSyncProvider = (typeof SERVICE_SYNC_PROVIDERS)[number];
+
+export function isServiceSyncProvider(value: unknown): value is ServiceSyncProvider {
+  return SERVICE_SYNC_PROVIDERS.some((provider) => provider === value);
+}
 
 /**
  * The providers a content sync automation or workflow step can run with. The others would fail on
@@ -40,6 +58,7 @@ export const RUNNABLE_CONTENT_SYNC_PROVIDERS: ReadonlySet<ContentSyncProvider> =
 export const PROJECT_CONTENT_SYNC_PROVIDERS: ReadonlySet<ContentSyncProvider> = new Set([
   ...RUNNABLE_CONTENT_SYNC_PROVIDERS,
   "contentful",
+  ...SERVICE_SYNC_PROVIDERS,
 ]);
 
 /** The upload surfaces of source file versions a GitLab or Bitbucket sync stores. */
@@ -59,6 +78,21 @@ const folderPathSchema = z
   .max(512)
   .regex(/^[^\\:*?"<>|]*$/, "invalid_folder_path");
 
+/**
+ * The most sections, pages or folders of a service that one sync brings in. No higher than what an
+ * automation of any of the services can hold, because the sync runs through one.
+ */
+export const CONTENT_SYNC_MAX_ITEMS = 50;
+
+/** Something people choose in a connected service: a Zendesk section, a Notion page. */
+export const contentSyncItemSchema = z.object({
+  kind: z.enum(["section", "page", "database", "folder", "file"]),
+  id: z.string().trim().min(1).max(128),
+  /** As it was when it was chosen, to name it when the service doesn't answer. */
+  title: z.string().trim().max(500).default(""),
+});
+export type ContentSyncItem = z.infer<typeof contentSyncItemSchema>;
+
 export const contentSyncConfigSchema = z.object({
   provider: contentSyncProviderSchema,
   connectionId: z.string().trim().min(1).max(256),
@@ -67,6 +101,14 @@ export const contentSyncConfigSchema = z.object({
   projectFolder: folderPathSchema.min(1),
   /** Contentful: the content types whose entries come in. */
   contentTypeIds: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
+  /** Connected services: what comes in. Zendesk brings in the whole help center when empty. */
+  items: z.array(contentSyncItemSchema).max(CONTENT_SYNC_MAX_ITEMS).optional(),
+  /** Zendesk: bring in articles that aren't published yet. */
+  includeDrafts: z.boolean().optional(),
+  /** Zendesk: publish translations right away, instead of saving them as drafts. */
+  publishTranslations: z.boolean().optional(),
+  /** Notion: bring in the pages inside the chosen ones too. */
+  includeSubpages: z.boolean().optional(),
   /** Git providers: the branch to read; the repository's default branch when empty. */
   branch: z.string().trim().max(256).optional(),
   /**

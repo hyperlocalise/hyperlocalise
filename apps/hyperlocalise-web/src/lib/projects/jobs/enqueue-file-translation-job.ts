@@ -389,6 +389,7 @@ export async function createFileTranslationJob(
     organizationId: input.organizationId,
     projectId: input.projectId,
     metadata: input.metadata,
+    targetLocales: input.targetLocales,
   });
   if (!aiFeatures.ok) {
     return {
@@ -617,12 +618,27 @@ export async function createFileTranslationJob(
 
 class WorkflowTranslationJobIdempotencyRaceError extends Error {}
 
-function storedJobMetadata(inputPayload: unknown): Record<string, unknown> | null {
-  if (!inputPayload || typeof inputPayload !== "object") return null;
-  const { metadata } = inputPayload as { metadata?: unknown };
-  return metadata && typeof metadata === "object" && !Array.isArray(metadata)
-    ? (metadata as Record<string, unknown>)
-    : null;
+/** What decides which models a stored job translates on: its metadata and its languages. */
+function storedJobModelInput(inputPayload: unknown): {
+  metadata: Record<string, unknown> | null;
+  targetLocales: string[];
+} {
+  if (!inputPayload || typeof inputPayload !== "object") {
+    return { metadata: null, targetLocales: [] };
+  }
+  const { metadata, targetLocales } = inputPayload as {
+    metadata?: unknown;
+    targetLocales?: unknown;
+  };
+  return {
+    metadata:
+      metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? (metadata as Record<string, unknown>)
+        : null,
+    targetLocales: Array.isArray(targetLocales)
+      ? targetLocales.filter((locale) => typeof locale === "string")
+      : [],
+  };
 }
 
 export async function enqueueExistingFileTranslationJob(
@@ -685,7 +701,7 @@ export async function enqueueExistingFileTranslationJob(
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
     projectId: job.projectId,
-    metadata: storedJobMetadata(job.inputPayload),
+    ...storedJobModelInput(job.inputPayload),
   });
   if (!aiFeatures.ok) {
     return {

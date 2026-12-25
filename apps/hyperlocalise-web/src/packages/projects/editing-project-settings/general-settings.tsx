@@ -16,11 +16,12 @@ import type { ReactNode } from "react";
 import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { LockedIcon, LockedNote } from "@/components/ui/locked";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
@@ -64,27 +65,35 @@ export function GeneralSettings({
           tone="dew"
           title={<FormattedMessage {...messages.generalTitle} />}
           description={<FormattedMessage {...messages.generalDescription} />}
-          actions={
-            !metadataEditable ? (
-              <Badge variant="outline">
-                <FormattedMessage {...messages.readOnly} />
-              </Badge>
-            ) : null
-          }
         />
+        {metadataEditable ? null : (
+          <LockedNote
+            kind="viewOnly"
+            title={<FormattedMessage {...messages.nameAndDescriptionViewOnly} />}
+          >
+            <FormattedMessage {...messages.changeInTms} />
+          </LockedNote>
+        )}
         <Field density="compact">
           <FieldLabel htmlFor="project-name">
             <FormattedMessage {...messages.nameLabel} />
+            {metadataEditable ? null : <LockedIcon kind="viewOnly" size="sm" />}
           </FieldLabel>
           <Row spacing="1u" alignY="center" width="auto">
             {icon}
-            <Input
-              id="project-name"
-              value={values.name}
-              disabled={isSaving || !metadataEditable}
-              onChange={(event) => onChange("name", event.target.value)}
-              aria-invalid={Boolean(errors.name)}
-            />
+            {metadataEditable ? (
+              <Input
+                id="project-name"
+                value={values.name}
+                disabled={isSaving}
+                onChange={(event) => onChange("name", event.target.value)}
+                aria-invalid={Boolean(errors.name)}
+              />
+            ) : (
+              <Text size="small" weight="medium" wrapStyle="pretty">
+                {values.name}
+              </Text>
+            )}
           </Row>
           <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
           {iconFailure}
@@ -109,15 +118,22 @@ export function GeneralSettings({
         <Field density="compact">
           <FieldLabel htmlFor="project-description">
             <FormattedMessage {...messages.descriptionLabel} />
+            {metadataEditable ? null : <LockedIcon kind="viewOnly" size="sm" />}
           </FieldLabel>
-          <Textarea
-            id="project-description"
-            value={values.description}
-            disabled={isSaving || !metadataEditable}
-            onChange={(event) => onChange("description", event.target.value)}
-            aria-invalid={Boolean(errors.description)}
-            minHeight="medium"
-          />
+          {metadataEditable ? (
+            <Textarea
+              id="project-description"
+              value={values.description}
+              disabled={isSaving}
+              onChange={(event) => onChange("description", event.target.value)}
+              aria-invalid={Boolean(errors.description)}
+              minHeight="medium"
+            />
+          ) : (
+            <Text size="small" weight="medium" wrapStyle="pretty">
+              {values.description}
+            </Text>
+          )}
           <FieldDescription>
             <FormattedMessage {...messages.descriptionHelp} />
           </FieldDescription>

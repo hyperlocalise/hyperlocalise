@@ -30,6 +30,12 @@ import (
 
 var hashedHTMLSegmentKey = regexp.MustCompile(`^html\.[0-9a-f]{16}(?:\.\d+)?(?:#srx\.\d+)?$`)
 
+// editorCatSegmentLockedBy names the member who locked a string, and when.
+type editorCatSegmentLockedBy struct {
+	Name string `json:"name"`
+	At   string `json:"at"`
+}
+
 type editorCatSegment struct {
 	ExternalStringID string  `json:"externalStringId"`
 	Key              string  `json:"key"`
@@ -42,6 +48,8 @@ type editorCatSegment struct {
 	DesignURL *string  `json:"designUrl,omitempty"`
 	IsHidden  *bool    `json:"isHidden,omitempty"`
 	IsLocked  *bool    `json:"isLocked,omitempty"`
+	// Who locked the string. Not set for a lock without a member, such as one from an import.
+	LockedBy *editorCatSegmentLockedBy `json:"lockedBy,omitempty"`
 	// Set for a translator on a string that no open task of theirs covers in the queue's
 	// language: they can read it, and a save to it is refused (outside_assigned_task).
 	OutsideTask *bool `json:"outsideTask,omitempty"`
@@ -1709,20 +1717,30 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 		ids = append(ids, segment.ExternalStringID)
 	}
 	rows, err := api.Pool.Query(r.Context(), `
-        select external_string_id from project_cat_segment_locks
-        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id = any($4::text[])`,
+        select l.external_string_id, l.updated_at, u.first_name, u.last_name, u.email
+        from project_cat_segment_locks l
+        left join users u on u.id = l.locked_by_user_id
+        where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$3 and l.external_string_id = any($4::text[])`,
 		actor.OrganizationID, project.ID, queue.TargetLocale, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	locked := map[string]bool{}
+	locked := map[string]*editorCatSegmentLockedBy{}
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err != nil {
+		var lockedAt time.Time
+		var firstName, lastName, email *string
+		if err := rows.Scan(&id, &lockedAt, &firstName, &lastName, &email); err != nil {
 			return err
 		}
-		locked[id] = true
+		locked[id] = nil
+		if email != nil {
+			locked[id] = &editorCatSegmentLockedBy{
+				Name: activityLogPersonName(firstName, lastName, email),
+				At:   lockedAt.UTC().Format(time.RFC3339),
+			}
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -1731,9 +1749,10 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 		return nil
 	}
 	for i, segment := range queue.Segments {
-		if locked[segment.ExternalStringID] {
+		if lockedBy, ok := locked[segment.ExternalStringID]; ok {
 			value := true
 			queue.Segments[i].IsLocked = &value
+			queue.Segments[i].LockedBy = lockedBy
 		}
 	}
 	return nil

@@ -110,6 +110,7 @@ export function UnsentEdits({
                       <Rows spacing="0.5u">
                         <Text
                           dir="auto"
+                          lang=""
                           lineClamp={4}
                           breakBehavior="word"
                           preserveWhitespace

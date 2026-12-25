@@ -533,7 +533,7 @@ function EventInspector({
       <dt className="text-muted-foreground">
         <FormattedMessage {...label} />
       </dt>
-      <dd className="min-w-0 font-mono text-xs leading-5 wrap-anywhere" dir="auto">
+      <dd className="min-w-0 font-mono text-xs leading-5 wrap-anywhere" dir="auto" lang="">
         {value}
       </dd>
     </Grid>

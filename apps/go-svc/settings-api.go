@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
 
@@ -22,7 +23,7 @@ const (
 )
 
 // settingsAPI serves the workspace settings pages the web app keeps under /settings: job
-// templates, webhook endpoints and CDN destinations. Each route ports the matching Hono route and
+// templates, webhook endpoints, CDN destinations and company sign-in. Each route ports the matching Hono route and
 // checks the same capability. It also serves the views people save of their lists.
 type settingsAPI struct {
 	pool           dictionaryPool
@@ -32,6 +33,9 @@ type settingsAPI struct {
 	// cdnWorkflow runs a CDN destination create or update in the web app, which holds the
 	// credential encryption key and the bucket check. Nil uses callWebWorkflow.
 	cdnWorkflow func(ctx context.Context, action string, payload map[string]any) (any, int, error)
+	// signIn reads and opens the setup of SSO and user sync. Nil when WorkOS is not configured.
+	signIn signInProvider
+	autumn *autumn.Client
 }
 
 type settingsError struct {
@@ -64,6 +68,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
 	api.registerSavedViews(route)
+	api.registerSignIn(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.

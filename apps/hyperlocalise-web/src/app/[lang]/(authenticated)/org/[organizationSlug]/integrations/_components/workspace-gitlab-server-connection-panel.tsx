@@ -13,7 +13,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import { createApiClient } from "@/lib/api-client";
@@ -21,6 +21,7 @@ import { readApiError } from "@/lib/api-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   GitLabConnectionStatus,
+  type GitLabConnectionCheck,
   type WorkingGitLabConnection,
 } from "@/packages/integrations/connecting-repositories/gitlab-connection-status";
 import { GitLabEgressAddresses } from "@/packages/integrations/connecting-repositories/gitlab-egress-addresses";
@@ -44,47 +45,41 @@ function checkQueryKey(
 }
 
 /**
- * One connection's live check. Asked when the row opens, because a token can stop working at
- * any time after it was saved; kept while the row stays open and dropped when it closes.
+ * The live check of each connection. Asked when the row opens, because a token can stop working at
+ * any time after it was saved. The answers stay after the row closes, and opening it asks again.
  */
-function WorkspaceGitLabConnectionStatus({
-  organizationSlug,
-  connection,
-  expanded,
-}: {
-  organizationSlug: string;
-  connection: SavedConnection;
-  expanded: boolean;
-}) {
+function useConnectionChecks(
+  organizationSlug: string,
+  connections: readonly SavedConnection[],
+  expanded: boolean,
+) {
   const queryClient = useQueryClient();
-  const check = useQuery({
-    queryKey: checkQueryKey(organizationSlug, connection),
-    enabled: expanded,
-    staleTime: Number.POSITIVE_INFINITY,
-    queryFn: async ({ signal }) => {
-      const response = await connectionsApi[":connectionId"].check.$get(
-        { param: { organizationSlug, connectionId: connection.id } },
-        { init: { signal } },
-      );
-      if (response.status === 404) {
-        // Removed elsewhere since this page loaded.
-        await queryClient.invalidateQueries({
-          queryKey: gitlabConnectionsQueryKey(organizationSlug),
-        });
-        return null;
-      }
-      if (!response.ok) {
-        throw new Error("gitlab_connection_check_failed");
-      }
-      return response.json();
-    },
+  const checks = useQueries({
+    queries: connections.map((connection) => ({
+      queryKey: checkQueryKey(organizationSlug, connection),
+      enabled: expanded,
+      staleTime: Number.POSITIVE_INFINITY,
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const response = await connectionsApi[":connectionId"].check.$get(
+          { param: { organizationSlug, connectionId: connection.id } },
+          { init: { signal } },
+        );
+        if (response.status === 404) {
+          // Removed elsewhere since this page loaded.
+          await queryClient.invalidateQueries({
+            queryKey: gitlabConnectionsQueryKey(organizationSlug),
+          });
+          return null;
+        }
+        if (!response.ok) {
+          throw new Error("gitlab_connection_check_failed");
+        }
+        return response.json();
+      },
+    })),
   });
-
-  return (
-    <GitLabConnectionStatus
-      check={check.isFetching ? "checking" : check.isError ? "unavailable" : (check.data ?? null)}
-      maskedTokenSuffix={connection.maskedTokenSuffix}
-    />
+  return checks.map((check): GitLabConnectionCheck | null =>
+    check.isFetching ? "checking" : check.isError ? "unavailable" : (check.data ?? null),
   );
 }
 
@@ -129,6 +124,10 @@ export function WorkspaceGitLabServerConnectionPanel({
   const [expanded, setExpanded] = useState(false);
   const connectionsQuery = useGitLabConnections(organizationSlug);
   const connections = connectionsQuery.data ?? [];
+  const checks = useConnectionChecks(organizationSlug, connections, expanded);
+  const isRefused = checks.some(
+    (check) => check !== null && typeof check === "object" && !check.working,
+  );
 
   return (
     <GitLabServerConnectionPanel
@@ -140,20 +139,21 @@ export function WorkspaceGitLabServerConnectionPanel({
       onExpandedChange={(open) => {
         setExpanded(open);
         if (!open) {
-          // Stops checks still waiting on the servers; their answers would be thrown away anyway.
+          // Stops checks still waiting on the servers, and asks again when the row next opens.
           const queryKey = checksQueryKey(organizationSlug);
           void queryClient.cancelQueries({ queryKey });
-          queryClient.removeQueries({ queryKey });
+          void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
         }
       }}
       outgoingAddresses={<WorkspaceGitLabEgressAddresses organizationSlug={organizationSlug} />}
+      state={checks.includes("checking") ? "checking" : isRefused ? "key-refused" : null}
       renderStatus={({ id }) => {
-        const connection = connections.find((item) => item.id === id);
+        const index = connections.findIndex((item) => item.id === id);
+        const connection = connections[index];
         return connection ? (
-          <WorkspaceGitLabConnectionStatus
-            organizationSlug={organizationSlug}
-            connection={connection}
-            expanded={expanded}
+          <GitLabConnectionStatus
+            check={checks[index] ?? null}
+            maskedTokenSuffix={connection.maskedTokenSuffix}
           />
         ) : null;
       }}

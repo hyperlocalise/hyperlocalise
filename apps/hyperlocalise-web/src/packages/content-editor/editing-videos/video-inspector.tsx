@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
@@ -226,6 +227,7 @@ export function ContentEditorVideoInspector({
                 <Textarea
                   id={`${id}-source`}
                   dir="auto"
+                  lang=""
                   maxLength={4000}
                   rows={2}
                   value={selected.text}
@@ -243,6 +245,7 @@ export function ContentEditorVideoInspector({
                 <Textarea
                   id={`${id}-replacement`}
                   dir="auto"
+                  lang={contentLang(targetLocale)}
                   maxLength={4000}
                   rows={2}
                   value={selected.replacement}

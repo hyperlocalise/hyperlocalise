@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import {
   ColumnsIcon,
@@ -413,7 +414,9 @@ export function ReplaceInMemoryDialog({
                               key={text}
                               size="small"
                               dir="auto"
-                              lang={text === "source" ? sample.sourceLocale : sample.targetLocale}
+                              lang={contentLang(
+                                text === "source" ? sample.sourceLocale : sample.targetLocale,
+                              )}
                               breakBehavior="anywhere"
                             >
                               <RevisionDiffText

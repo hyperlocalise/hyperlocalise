@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { needsLargerText } from "@/lib/i18n/content-language";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -181,6 +182,12 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-density={density}
+      data-larger-text={
+        needsLargerText(selectedSegment.sourceLocale) ||
+        needsLargerText(selectedSegment.targetLocale)
+          ? ""
+          : undefined
+      }
       data-one-line={oneLine}
       className={workspaceClassName}
     >

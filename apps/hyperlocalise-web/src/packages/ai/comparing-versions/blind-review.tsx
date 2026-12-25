@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -114,7 +115,12 @@ export function BlindReview({
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.source} />
             </Text>
-            <Text size="large" lang={testSet?.sourceLocale} dir="auto" breakBehavior="anywhere">
+            <Text
+              size="large"
+              lang={contentLang(testSet?.sourceLocale)}
+              dir="auto"
+              breakBehavior="anywhere"
+            >
               <MessageText text={pair.sourceText} />
             </Text>
           </Rows>
@@ -127,7 +133,7 @@ export function BlindReview({
                   </Text>
                   <Text
                     size="large"
-                    lang={testSet?.targetLocale}
+                    lang={contentLang(testSet?.targetLocale)}
                     dir="auto"
                     breakBehavior="anywhere"
                   >

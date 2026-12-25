@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedNote } from "@/components/ui/locked";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -30,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
+import { Switch, SwitchValue } from "@/components/ui/switch";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
@@ -213,6 +214,11 @@ export function EditorBehaviorSettings({
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
+      {!canManage ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.managerOnly} />
+        </LockedNote>
+      ) : null}
       {isError ? (
         <Box borderRadius="standard" background="canvas">
           <LoadError
@@ -248,6 +254,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage && !isError ? (
+          <SwitchValue checked={behavior?.automaticallyGroupIdenticalStrings ?? false} />
         ) : (
           <Switch
             id="automatic-identical-string-grouping"
@@ -283,6 +291,10 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage && !isError ? (
+          <Text size="small" weight="medium">
+            {sourceChangeOptions.find((option) => option.value === sourceChange)?.label}
+          </Text>
         ) : (
           <Select
             value={sourceChange}
@@ -340,6 +352,10 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage && !isError ? (
+          <Text size="small" weight="medium">
+            {deliveryOptions.find((option) => option.value === delivery)?.label}
+          </Text>
         ) : (
           <Select
             value={delivery}
@@ -396,6 +412,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage && !isError ? (
+          <SwitchValue checked={behavior?.sourceReviewRequired ?? false} />
         ) : (
           <Switch
             id="source-review-required"
@@ -430,6 +448,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage && !isError ? (
+          <SwitchValue checked={behavior?.sourceTextEditable ?? false} />
         ) : (
           <Switch
             id="source-text-editable"
@@ -439,11 +459,6 @@ export function EditorBehaviorSettings({
           />
         )}
       </Box>
-      {!canManage ? (
-        <TypographyP size="xsmall" tone="subtle">
-          <FormattedMessage {...messages.managerOnly} />
-        </TypographyP>
-      ) : null}
       <ConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {

@@ -57,6 +57,25 @@ export const Manage: Story = {
   },
 };
 
+/** An account that stopped working never looks like a service that nobody connected. */
+export const SignInExpired: Story = {
+  args: { state: "sign-in-expired", onConnect: fn() },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.getByText("Sign-in expired")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
+    await expect(args.onConnect).toHaveBeenCalled();
+  },
+};
+
+export const SignInExpiredViewOnly: Story = {
+  args: { action: "view-only", state: "sign-in-expired" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Ask an admin to reconnect")).toBeVisible();
+  },
+};
+
+export const ConnectedViewOnly: Story = { args: { action: "view-only", state: "connected" } };
+
 export const Open: Story = {
   args: { action: "open", openLink: <a href="#hyperlab" /> },
   play: async ({ canvas }) => {

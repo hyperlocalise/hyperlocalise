@@ -299,6 +299,23 @@ where job_id = $1 and workflow_run_id = $2 and type = 'locale_retrying' and loca
 	}
 }
 
+func TestLoadChunkUsesTheModelOfItsLanguage(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	for plan, want := range map[string]string{
+		`{}`: "openai/test",
+		`{"localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}`: "openai/test",
+		`{"localeModels":{"fr-FR":"anthropic/claude-sonnet-4.6"}}`: "anthropic/claude-sonnet-4.6",
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(context.Background(), job.chunkA)
+		if err != nil || !found || work.Model != want {
+			t.Fatalf("plan %s: model %q, found %v, err %v; want %q", plan, work.Model, found, err, want)
+		}
+	}
+}
+
 func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
 	pool := integrationPool(t)
 	job := seedJob(t, pool)

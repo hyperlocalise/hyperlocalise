@@ -17,6 +17,7 @@ import {
   CONTENT_SYNC_LOCALE_PLACEHOLDER,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
+  isServiceSyncProvider,
   RUNNABLE_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
   type ContentSyncProvider,
@@ -139,6 +140,17 @@ export function validateContentSyncConfig(
     return err({
       code: "content_sync_content_types_required",
       message: "Choose which content types to bring in.",
+    });
+  }
+  // Without sections, a Zendesk sync brings in the whole help center.
+  if (
+    isServiceSyncProvider(normalized.provider) &&
+    normalized.provider !== "zendesk" &&
+    !normalized.items?.length
+  ) {
+    return err({
+      code: "content_sync_items_required",
+      message: "Choose what to bring in.",
     });
   }
   if (contentSyncNeedsPathTemplate(normalized.provider)) {

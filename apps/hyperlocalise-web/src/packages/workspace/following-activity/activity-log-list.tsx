@@ -20,6 +20,7 @@ import {
   GuidelineIcon,
   IntegrationsIcon,
   JobsIcon,
+  PadlockIcon,
   MembersIcon,
   ProjectFilesIcon,
   ProjectsIcon,
@@ -41,7 +42,6 @@ import {
   EyeSlashIcon,
   GlobeIcon,
   KeyIcon,
-  LockSimpleIcon,
   PencilSimpleIcon,
   TextTIcon,
 } from "@phosphor-icons/react";
@@ -245,7 +245,7 @@ type ActivityVisual = {
 const EDITED: ActivityVisual = { icon: PencilSimpleIcon, tone: "subtle" };
 const APPROVED: ActivityVisual = { icon: CheckCircleIcon, tone: "success" };
 const SENT_BACK: ActivityVisual = { icon: ArrowUUpLeftIcon, tone: "warning" };
-const LOCKED: ActivityVisual = { icon: LockSimpleIcon, tone: "content" };
+const LOCKED: ActivityVisual = { icon: PadlockIcon, tone: "content" };
 const HIDDEN: ActivityVisual = { icon: EyeSlashIcon, tone: "content" };
 const QA: ActivityVisual = { icon: QaIcon, tone: "info" };
 

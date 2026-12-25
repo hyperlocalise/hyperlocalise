@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import {
   useEffect,
   useId,
@@ -739,7 +740,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 text={qaExcerpt(target, tokens)}
                 source={compared ? source : undefined}
                 {...text}
-                lang={finding.targetLocale}
+                lang={contentLang(finding.targetLocale)}
               />
             </div>
           </Grid>
@@ -1006,6 +1007,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           {annotating ? (
             <QaMqmSelectableText
               text={finding.targetText}
+              locale={finding.targetLocale}
               selection={selection}
               className="-mx-1 rounded-md bg-background px-1"
             />
@@ -1015,7 +1017,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               source={tone === "settled" ? undefined : source}
               tokens={tokens}
               tone={tone}
-              lang={finding.targetLocale}
+              lang={contentLang(finding.targetLocale)}
               visibleWhitespace={showWhitespace}
             />
           )}
@@ -1024,6 +1026,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           <QaMqmErrorForm
             mode="classify"
             targetText={finding.targetText}
+            locale={finding.targetLocale}
             initial={{
               dimension: mqm.dimension ?? "accuracy",
               subcategory: mqm.subcategory,
@@ -1048,6 +1051,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           <QaMqmErrorForm
             mode="annotate"
             targetText={finding.targetText}
+            locale={finding.targetLocale}
             selection={selection}
             pending={annotate.isPending}
             onCancel={() => store.closeMqmForms()}

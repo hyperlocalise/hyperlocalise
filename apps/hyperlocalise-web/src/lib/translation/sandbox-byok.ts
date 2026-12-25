@@ -25,10 +25,10 @@ import { sandboxCliRunsLara } from "./sandbox-cli-version";
 import type { SandboxByokCredential, SandboxMachineTranslation } from "./sandbox-llm";
 import {
   MACHINE_TRANSLATION_NOT_SUPPORTED,
-  readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
 } from "./translation-model-choice";
+import { loadTranslationModelGroups } from "./translation-model-groups";
 
 /**
  * The engine a job runs on: Lara, or a failure while the pinned sandbox CLI cannot run it, or
@@ -84,6 +84,7 @@ export async function loadSandboxByokCredential(
   return { ...loaded.credential, model: choice.id };
 }
 
+/** The model key of a job that translates into one language, such as an emailed file. */
 export async function loadSandboxByokCredentialForJob(
   jobId: string,
 ): Promise<SandboxByokCredential | null> {
@@ -97,9 +98,14 @@ export async function loadSandboxByokCredentialForJob(
     return null;
   }
 
-  const payload = job.inputPayload as { metadata?: Record<string, unknown> } | null;
-  return loadSandboxByokCredential(
-    job.organizationId,
-    readTranslationModelChoice(payload?.metadata),
-  );
+  const payload = job.inputPayload as {
+    metadata?: Record<string, unknown>;
+    targetLocales?: string[];
+  } | null;
+  const [group] = await loadTranslationModelGroups({
+    organizationId: job.organizationId,
+    metadata: payload?.metadata,
+    targetLocales: payload?.targetLocales ?? [],
+  });
+  return loadSandboxByokCredential(job.organizationId, group?.model);
 }

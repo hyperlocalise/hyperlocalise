@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretUpDownIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -57,7 +58,7 @@ function ChannelName({ channel }: { channel: SlackChannelOption }) {
         {slackChannelLabel(channel.name)}
       </Text>
       {channel.isPrivate ? (
-        <LockSimpleIcon
+        <PadlockIcon
           className="size-3.5 shrink-0 text-muted-foreground"
           aria-label={intl.formatMessage(messages.privateChannel)}
         />

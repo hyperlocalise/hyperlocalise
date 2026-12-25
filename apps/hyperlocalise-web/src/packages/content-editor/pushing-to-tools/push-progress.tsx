@@ -25,6 +25,7 @@ import { Text } from "@/components/ui/typography";
 import { Meter, MeterSwatch } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import { contentEditorPushProgressMessages as messages } from "./push-progress.messages";
 
@@ -51,8 +52,8 @@ function ContentEditorPushProgressBar({
     <Meter
       label={intl.formatMessage(messages.progressBarLabel, {
         locale,
-        translated,
-        approved,
+        translated: percentDone(translated),
+        approved: percentDone(approved),
       })}
       segments={[
         { value: approved, tone: "positive" },
@@ -78,8 +79,8 @@ export function ContentEditorPushProgressPercents({
             role="img"
             className="inline-flex items-center gap-1 font-mono tabular-nums"
             aria-label={intl.formatMessage(messages.progressLabel, {
-              translated: translationProgress,
-              approved: approvalProgress,
+              translated: percentDone(translationProgress),
+              approved: percentDone(approvalProgress),
             })}
           />
         }
@@ -87,20 +88,23 @@ export function ContentEditorPushProgressPercents({
         <span className={cn("inline-block w-[4.5ch] text-end", TRANSLATED_TEXT_CLASS)}>
           <FormattedMessage
             {...messages.translationPercent}
-            values={{ percent: translationProgress }}
+            values={{ percent: percentDone(translationProgress) }}
           />
         </span>
         <Text tagName="span" size="inherit" aria-hidden>
           ·
         </Text>
         <span className={cn("inline-block w-[4.5ch] text-end", APPROVED_TEXT_CLASS)}>
-          <FormattedMessage {...messages.approvalPercent} values={{ percent: approvalProgress }} />
+          <FormattedMessage
+            {...messages.approvalPercent}
+            values={{ percent: percentDone(approvalProgress) }}
+          />
         </span>
       </TooltipTrigger>
       <TooltipContent>
         {intl.formatMessage(messages.progressLabel, {
-          translated: translationProgress,
-          approved: approvalProgress,
+          translated: percentDone(translationProgress),
+          approved: percentDone(approvalProgress),
         })}
       </TooltipContent>
     </Tooltip>

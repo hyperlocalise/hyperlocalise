@@ -14,15 +14,15 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { LockedLabel } from "@/components/ui/locked";
 
 import { contentEditorOutsideTaskMessages } from "@/packages/strings/describing-strings/outside-task-badge.messages";
 
 /** A translator's string that no open task of theirs covers in this language. */
-export function ContentEditorOutsideTaskBadge({ size }: { size?: BadgeProps["size"] }) {
+export function ContentEditorOutsideTaskBadge({ size }: { size?: "sm" | "default" }) {
   return (
-    <Badge intent="neutral" appearance="outline" weight="regular" size={size}>
+    <LockedLabel kind="locked" size={size}>
       <FormattedMessage {...contentEditorOutsideTaskMessages.badge} />
-    </Badge>
+    </LockedLabel>
   );
 }

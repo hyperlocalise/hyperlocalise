@@ -25,9 +25,19 @@ import {
   llmProviderContentEditoralog,
 } from "@/lib/providers/shared/catalog";
 
-/** Only translation can be set to a machine translation engine. */
+/** Only translation, of all languages or of one, can be set to a machine translation engine. */
 export const preferenceSchema = z.discriminatedUnion("capability", [
   z.object({ capability: z.literal("translation"), choice: modelChoiceSchema }),
+  z.object({
+    capability: z.literal("translationByLocale"),
+    locale: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8})*$/)
+      .max(32),
+    /** Null goes back to the workspace's translation model. */
+    choice: modelChoiceSchema.nullable(),
+  }),
   z.object({ capability: z.enum(llmCapabilities), choice: llmModelChoiceSchema }),
 ]) satisfies z.ZodType<ModelPreferenceUpdate>;
 

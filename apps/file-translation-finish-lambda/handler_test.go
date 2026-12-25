@@ -29,8 +29,7 @@ type fakeStore struct {
 	persist   map[string][]persistRow
 	render    map[string][]renderRow
 	renderErr error
-	input     int
-	output    int
+	tokens    map[string]tokenCount
 	events    []outcomeEvent
 	marked    []string
 }
@@ -69,8 +68,8 @@ func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]render
 	return s.render[locale], s.renderErr
 }
 
-func (s *fakeStore) TokenUsage(context.Context, string) (int, int, error) {
-	return s.input, s.output, nil
+func (s *fakeStore) TokenUsage(context.Context, string) (map[string]tokenCount, error) {
+	return s.tokens, nil
 }
 
 func (s *fakeStore) OutcomeEvents(context.Context, string, string) ([]outcomeEvent, error) {
@@ -223,7 +222,7 @@ func newHarness() *harness {
 				"fr-FR": {{Key: "a", Value: "Bonjour", SourceText: "Hello"}, {Key: "b", Value: "Au revoir", SourceText: "Goodbye"}},
 				"de-DE": {{Key: "a", Value: "Hallo", SourceText: "Hello"}, {Key: "b", Value: "Goodbye", SourceText: "Goodbye"}},
 			},
-			input: 100, output: 40,
+			tokens: map[string]tokenCount{"fr-FR": {Input: 60, Output: 30}, "de-DE": {Input: 40, Output: 10}},
 		},
 		results: &fakeResults{found: true, matched: 2},
 		files:   &fakeFiles{source: sourceFile{Filename: "messages.json", ContentType: "application/json", SHA256: "abc", Content: []byte(sourceJSON)}},
@@ -255,6 +254,24 @@ func deliver(handler *finishHandler, record events.SQSMessage) bool {
 }
 
 const finishBody = `{"version":1,"jobId":"job_1","runId":"ftp_1"}`
+
+func TestFinishBillsEachModelApart(t *testing.T) {
+	h := newHarness()
+	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry || len(h.jobs.completed) != 1 {
+		t.Fatalf("retry %v, completed %d", retry, len(h.jobs.completed))
+	}
+	done := h.jobs.completed[0]
+	if usage := *done.TokenUsage; usage.ModelID != "openai/gpt-test" || usage.InputTokens != 65 || usage.OutputTokens != 31 || usage.TotalTokens != 96 {
+		t.Fatalf("own model: %+v", usage)
+	}
+	if len(done.OtherModelUsage) != 1 {
+		t.Fatalf("other models: %+v", done.OtherModelUsage)
+	}
+	if usage := done.OtherModelUsage[0]; usage.ModelID != "anthropic/claude-sonnet-4.6" || usage.InputTokens != 40 || usage.TotalTokens != 50 || usage.CredentialSource != joblifecycle.CredentialSourceGateway {
+		t.Fatalf("other model: %+v", usage)
+	}
+}
 
 func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	h := newHarness()
@@ -331,6 +348,7 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 
 func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	h := newHarness()
+	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
 	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
 	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
@@ -344,7 +362,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 		t.Fatalf("follow-up: %+v", h.jobs.followUps)
 	}
 	if len(h.queue.bodies) != 1 || h.queue.groups[0] != "org_1" ||
-		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new"}` {
+		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new","localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}` {
 		t.Fatalf("prepare message: %v %v", h.queue.groups, h.queue.bodies)
 	}
 	done := h.jobs.completed[0]

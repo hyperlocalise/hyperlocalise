@@ -593,10 +593,10 @@ export class LokaliseTmsProvider extends TmsProvider {
 
   /** Maps a single Lokalise task language progress value into readiness metadata. */
   mapTaskLanguageProgressToReadiness(input: { languageIso: string; progress: number }) {
-    const rounded = Math.max(0, Math.min(100, Math.round(input.progress)));
+    const progress = Math.max(0, Math.min(100, input.progress));
     return {
-      translationProgress: rounded,
-      approvalProgress: rounded,
+      translationProgress: progress,
+      approvalProgress: progress,
     };
   }
 }

@@ -186,7 +186,7 @@ describe("WorkspaceSanityConnectionPanel", () => {
     const user = userEvent.setup();
 
     renderPanel();
-    await user.click(screen.getByRole("button", { name: "Manage" }));
+    await user.click(screen.getByRole("button", { name: "Reconnect" }));
     const apiTokenInput = await screen.findByTestId("sanity-api-token-input");
     await user.type(apiTokenInput, "sk-sanity-test-token");
 

@@ -66,6 +66,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
 import { LanguageFlag } from "@/components/ui/language";
+import { percentDone } from "@/lib/primitives/percent-done";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
@@ -385,10 +386,16 @@ function LanguageRow({
           />
         </TableCell>
         <TableCell numeric>
-          <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
+          <FormattedMessage
+            {...messages.percent}
+            values={{ percent: percentDone(row.translationProgress) }}
+          />
         </TableCell>
         <TableCell numeric>
-          <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
+          <FormattedMessage
+            {...messages.percent}
+            values={{ percent: percentDone(row.approvalProgress) }}
+          />
         </TableCell>
         <TableCell overflow="nowrap">
           <StatusBadge status={languageStatusKind(status)}>
@@ -451,8 +458,8 @@ function MobileLanguageRow({
           <FormattedMessage
             {...messages.mobileProgress}
             values={{
-              translated: model.row.translationProgress,
-              approved: model.row.approvalProgress,
+              translated: percentDone(model.row.translationProgress),
+              approved: percentDone(model.row.approvalProgress),
             }}
           />
         </Text>

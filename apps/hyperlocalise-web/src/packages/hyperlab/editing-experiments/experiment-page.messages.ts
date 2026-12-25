@@ -54,15 +54,21 @@ export const experimentPageMessages = defineMessages({
     description: "Tab on an experiment",
   },
   archivedNotice: {
-    defaultMessage: "This experiment is archived. Restore it to make changes.",
-    id: "eu/Jt+jpGD",
-    description: "Shown on an archived experiment",
+    defaultMessage: "Restore this experiment to change it.",
+    id: "dcHMC1eJLs",
+    description: "Follows 'Archived.' under the title of an archived experiment",
+  },
+  archivedNoticeTitle: {
+    defaultMessage: "Archived.",
+    id: "Vxt/VeGzHY",
+    description:
+      "Bold start of the line under the title of an archived experiment, which can't be changed",
   },
   readOnlyNotice: {
-    defaultMessage:
-      "You can view this experiment and test visitors. Ask a workspace admin for access to change it.",
-    id: "N+xIjQWvdx",
-    description: "Shown to members who cannot edit experiments",
+    defaultMessage: "Ask a workspace admin to change this experiment.",
+    id: "1VSuLWsmqU",
+    description:
+      "Follows 'View only.' under the title of an experiment, for members who can't edit it",
   },
   discardChanges: {
     defaultMessage: "Discard",

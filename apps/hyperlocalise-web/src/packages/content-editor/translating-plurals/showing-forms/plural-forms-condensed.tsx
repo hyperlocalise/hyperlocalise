@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -204,6 +205,7 @@ export function ContentEditorPluralFormsCondensed({
                 <textarea
                   {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
                   dir="auto"
+                  lang={contentLang(state.locale)}
                   rows={1}
                   value={value}
                   disabled={disabled}

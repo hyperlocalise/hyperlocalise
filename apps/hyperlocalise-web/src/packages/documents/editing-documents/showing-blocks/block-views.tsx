@@ -16,7 +16,6 @@ import {
   BracketsAngleIcon,
   InfoIcon,
   LightbulbIcon,
-  LockSimpleIcon,
   MegaphoneIcon,
   PencilSimpleIcon,
   WarningIcon,
@@ -32,6 +31,7 @@ import {
 import { createElement, useState, type ReactElement } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -220,7 +220,7 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
       )}
     >
       <Row contentEditable={false} spacing="1u" alignY="start" width="auto">
-        <LockSimpleIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <PadlockIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-5 whitespace-pre-wrap text-muted-foreground">
           {value}
         </pre>

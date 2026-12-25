@@ -2217,6 +2217,8 @@ export function ProjectFileContentEditorWorkspace({
       taskScoped || !targetLocale || !isNativeProject || !catGoSvcClient
         ? null
         : {
+            sourceLocale,
+            targetLocale,
             search: async ({ query, scope, signal }) => {
               return catGoSvcClient.cat.concordanceSearch(
                 organizationSlug,

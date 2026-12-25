@@ -40,8 +40,8 @@ describe("hyperlocalise/one-icon-per-meaning", () => {
     expect(
       lint(
         "one-icon-per-meaning",
-        `import { LightningIcon, TicketIcon, CircleHalfIcon } from "@phosphor-icons/react";`,
+        `import { LightningIcon, LockKeyIcon, TicketIcon, CircleHalfIcon } from "@phosphor-icons/react";`,
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
   });
 });

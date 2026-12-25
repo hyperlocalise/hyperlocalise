@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockSimpleOpenIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { contentEditorLockedStringMessages as messages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export function ContentEditorSegmentLockToggle({
   const failures = useContentEditorFailures();
   const [isPending, setIsPending] = useState(false);
   const label = intl.formatMessage(isLocked ? messages.unlockTooltip : messages.lockTooltip);
-  const Icon = isLocked ? LockSimpleIcon : LockSimpleOpenIcon;
+  const Icon = isLocked ? PadlockIcon : OpenPadlockIcon;
 
   const handleClick = async () => {
     if (isPending) {

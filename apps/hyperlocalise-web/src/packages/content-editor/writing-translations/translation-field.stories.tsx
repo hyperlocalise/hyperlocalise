@@ -36,6 +36,7 @@ function Example({
 const meta = {
   title: "CAT/Translation Field",
   component: Example,
+  args: { locale: "de-DE" },
 } satisfies Meta<typeof Example>;
 
 export default meta;

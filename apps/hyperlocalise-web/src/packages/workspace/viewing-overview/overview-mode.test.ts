@@ -285,6 +285,18 @@ describe("project progress", () => {
     });
   });
 
+  it("splits the work into percents that add up to 100", () => {
+    const split = (translated: number, approved: number) => {
+      const progress = summarizeOverviewProgress([row("de", 1000, translated, approved)])!;
+      return [progress.approvedPercent, progress.awaitingPercent, progress.untranslatedPercent];
+    };
+    expect(split(910, 615)).toEqual([61, 30, 9]);
+    expect(split(996, 0)).toEqual([0, 99, 1]);
+    // Half a percent stands for "<1%".
+    expect(split(4, 0)).toEqual([0, 0.5, 100]);
+    expect(split(619, 612)).toEqual([61, 0.5, 39]);
+  });
+
   it("is not complete while a string without words is not reviewed", () => {
     const words = { total: 1, translated: 1, approved: 1 };
     const summarize = (approved: number) =>

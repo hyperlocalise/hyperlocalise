@@ -89,6 +89,7 @@ export function EmailIntegrationRow({
       description={description}
       icon={<SimpleBrandIcon icon={siGmail} colored={hasAddress} />}
       iconMuted={!hasAddress}
+      state={emailAgent?.enabled ? "connected" : hasAddress ? "off" : null}
       action={action}
       failure={failure.notice}
       // Turning it off can close the row, and takes the switch away with it.
