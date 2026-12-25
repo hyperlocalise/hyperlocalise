@@ -13,10 +13,10 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
-import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
+import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
+import { segmentationDialogMessages as segmentationMessages } from "@/packages/files/changing-files/segmentation-dialog.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {

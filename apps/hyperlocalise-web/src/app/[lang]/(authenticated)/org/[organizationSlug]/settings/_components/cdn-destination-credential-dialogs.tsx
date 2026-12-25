@@ -12,25 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useState, type FormEvent } from "react";
-import { CheckCircleIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Box } from "@/components/ui/layout/box";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { ResultList } from "@/components/ui/result-list";
+import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import type { CdnDestination } from "@/lib/go-svc/go-svc-settings-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
 import { CredentialFields, DestinationFailure } from "./cdn-destination-fields";
@@ -56,7 +49,6 @@ export function ReplaceCredentialsDialog({
   onReplaced: () => Promise<void>;
 }) {
   const { client } = useGoSvcClient();
-  const formId = useId();
   const [draft, setDraft] = useState(EMPTY_CREDENTIALS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const replace = useMutation({
@@ -68,14 +60,9 @@ export function ReplaceCredentialsDialog({
       ),
     onSuccess: onReplaced,
   });
-  const canSubmit =
-    !replace.isPending && draft.accessKeyId.trim() !== "" && draft.secretAccessKey.trim() !== "";
+  const canSubmit = draft.accessKeyId.trim() !== "" && draft.secretAccessKey.trim() !== "";
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!canSubmit) {
-      return;
-    }
+  function submit() {
     const found = credentialErrors(draft);
     setErrors(found);
     if (Object.keys(found).length === 0) {
@@ -84,57 +71,45 @@ export function ReplaceCredentialsDialog({
   }
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open && !replace.isPending) {
           onClose();
         }
       }}
+      title={
+        <FormattedMessage {...formMessages.replaceTitle} values={{ name: destination.name }} />
+      }
+      description={
+        <FormattedMessage
+          {...formMessages.replaceDescription}
+          values={{ count: destination.activeDistributionCount ?? 0 }}
+        />
+      }
+      showDescription
+      failure={replace.isError ? <DestinationFailure error={replace.error} /> : null}
+      note={replace.isPending ? <FormattedMessage {...formMessages.testing} /> : null}
+      submitLabel={
+        <FormattedMessage
+          {...(replace.isError ? formMessages.retry : formMessages.verifyAndReplace)}
+        />
+      }
+      submitDisabled={!canSubmit}
+      pending={replace.isPending}
+      onSubmit={submit}
     >
-      <DialogContent scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...formMessages.replaceTitle} values={{ name: destination.name }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...formMessages.replaceDescription}
-              values={{ count: destination.activeDistributionCount ?? 0 }}
-            />
-          </DialogDescription>
-        </DialogHeader>
-        <form id={formId} noValidate className="grid gap-4" onSubmit={submit}>
-          <CredentialFields
-            draft={draft}
-            errors={errors}
-            disabled={replace.isPending}
-            onChange={(next) => {
-              setDraft((current) => ({ ...current, ...next }));
-              setErrors({});
-              replace.reset();
-            }}
-          />
-          {replace.isError ? <DestinationFailure error={replace.error} /> : null}
-        </form>
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={replace.isPending} onClick={onClose}>
-            <FormattedMessage {...formMessages.cancel} />
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            pending={replace.isPending}
-            pendingLabel={<FormattedMessage {...formMessages.verifying} />}
-            disabled={!canSubmit}
-          >
-            <FormattedMessage
-              {...(replace.isError ? formMessages.retry : formMessages.verifyAndReplace)}
-            />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <CredentialFields
+        draft={draft}
+        errors={errors}
+        disabled={replace.isPending}
+        onChange={(next) => {
+          setDraft((current) => ({ ...current, ...next }));
+          setErrors({});
+          replace.reset();
+        }}
+      />
+    </FormDialog>
   );
 }
 
@@ -163,58 +138,57 @@ export function TestConnectionDialog({
   const isRunning = !test.isSuccess && !test.isError;
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage
-              {...(test.isSuccess
-                ? messages.testPassedTitle
-                : test.isError
-                  ? messages.testFailedTitle
-                  : messages.testRunningTitle)}
-            />
-          </DialogTitle>
-          <DialogDescription>
-            {destination.name} · {destination.bucket}
-          </DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u" aria-live="polite" aria-busy={isRunning}>
-          {isRunning ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...formMessages.testing} />
-            </Text>
-          ) : test.isError ? (
-            <DestinationFailure error={test.error} />
-          ) : (
-            <>
-              <List spacing="1u" size="small">
-                {CHECKS.map((check) => (
-                  <ListItem key={check.id}>
-                    <Row spacing="1u" alignY="center">
-                      <CheckCircleIcon aria-hidden className="size-4 shrink-0 text-success" />
-                      <FormattedMessage {...check} />
-                    </Row>
-                  </ListItem>
-                ))}
-              </List>
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.publicUrlNotTested} />
-              </Text>
-            </>
-          )}
-        </Box>
-        <DialogFooter>
-          {test.isError ? (
-            <Button type="button" variant="outline" onClick={() => mutate()}>
-              <FormattedMessage {...formMessages.retry} />
-            </Button>
-          ) : null}
-          <Button type="button" onClick={onClose}>
-            <FormattedMessage {...messages.close} />
+    <FormDialog
+      open
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={
+        <FormattedMessage
+          {...(test.isSuccess
+            ? messages.testPassedTitle
+            : test.isError
+              ? messages.testFailedTitle
+              : messages.testRunningTitle)}
+        />
+      }
+      description={
+        <>
+          {destination.name} · {destination.bucket}
+        </>
+      }
+      showDescription
+      failure={test.isError ? <DestinationFailure isTest error={test.error} /> : null}
+      otherAction={
+        test.isError ? (
+          <Button type="button" variant="outline" onClick={() => mutate()}>
+            <ArrowClockwiseIcon data-icon="inline-start" />
+            <FormattedMessage {...formMessages.retry} />
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      {isRunning ? (
+        <Row spacing="1u" alignY="center" role="status">
+          <Spinner aria-hidden />
+          <Text size="small">
+            <FormattedMessage {...formMessages.testing} />
+          </Text>
+        </Row>
+      ) : null}
+      {test.isSuccess ? (
+        <>
+          <ResultList
+            lines={CHECKS.map((check) => ({
+              id: check.id,
+              status: "done",
+              text: <FormattedMessage {...check} />,
+            }))}
+          />
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.publicUrlNotTested} />
+          </Text>
+        </>
+      ) : null}
+    </FormDialog>
   );
 }

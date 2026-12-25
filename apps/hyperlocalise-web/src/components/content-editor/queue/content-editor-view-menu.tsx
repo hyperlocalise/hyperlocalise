@@ -16,7 +16,7 @@ import { observer } from "mobx-react-lite";
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
-import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { hasHiddenContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";

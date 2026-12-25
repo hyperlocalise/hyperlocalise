@@ -12,11 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  createUploadRows,
-  runProjectScreenshotUploads,
-  type ProjectScreenshotUploadRow,
-} from "./project-screenshot-uploads";
+import { createUploadRows, runProjectScreenshotUploads } from "./project-screenshot-uploads";
+import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 
 function png(name: string, size = 3) {
   return new File([new Uint8Array(size)], name, { type: "image/png" });

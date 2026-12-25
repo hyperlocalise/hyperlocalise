@@ -71,7 +71,9 @@ vi.mock("sonner", () => ({
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
-vi.mock("@/components/reports/task-report", () => ({ TaskReport: () => <div>Report</div> }));
+vi.mock("@/components/reports/workspace-task-report", () => ({
+  WorkspaceTaskReport: () => <div>Report</div>,
+}));
 
 import { timedOutJobEvents } from "@/packages/jobs/following-jobs/job-activity.fixture";
 import { NativeJobDetailContent } from "./native-job-detail-content";

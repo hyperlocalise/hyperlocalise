@@ -154,7 +154,7 @@ func BenchmarkDatabaseProgress(b *testing.B) {
 	_, err := scope.Pool.Exec(b.Context(), `update project_translation_keys set source_word_count = 5 where project_id = $1`, scope.ProjectID)
 	require.NoError(b, err)
 	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
-	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr"} {
+	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr", "/file-progress"} {
 		b.Run(fmt.Sprintf("strings=%d%s", stringCount, path), func(b *testing.B) {
 			for b.Loop() {
 				progressRequest(b, scope, pool, path)

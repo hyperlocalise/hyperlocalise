@@ -21,7 +21,7 @@ import {
 import type {
   ProjectCapture,
   ProjectCaptureProblem,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 
 /**
  * Upload of a recorded walkthrough (MP4). The browser reads its length and size and makes the

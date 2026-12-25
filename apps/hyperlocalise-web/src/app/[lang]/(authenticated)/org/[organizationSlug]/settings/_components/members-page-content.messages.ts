@@ -282,14 +282,34 @@ export const membersPageContentMessages = defineMessages({
     id: "R1l6Bs+7Ss",
     description: "Cancel button in members dialogs",
   },
+  revokeTitle: {
+    defaultMessage: "Revoke the invitation for {email}?",
+    id: "f8PDcugFKQ",
+    description: "Question before a pending workspace invitation is revoked",
+  },
   revokeDialogDescription: {
-    defaultMessage: "{email} will no longer be able to accept this workspace invitation.",
-    id: "Lod4vy7+T/",
-    description: "Confirmation description when revoking a pending invitation",
+    defaultMessage: "The link in their email stops working.",
+    id: "hLi/8wwHji",
+    description: "What revoking a pending workspace invitation does",
+  },
+  revokeWarning: {
+    defaultMessage: "To let them join later, you need to invite them again.",
+    id: "BkPVF+Waop",
+    description: "Warning in the question before a workspace invitation is revoked",
+  },
+  removeTitle: {
+    defaultMessage: "Remove {name}?",
+    id: "Uks8o5WiBc",
+    description: "Question before someone is removed from the workspace",
   },
   removeDialogDescription: {
-    defaultMessage: "{name} will lose access to this workspace.",
-    id: "eF0J1/tgUY",
-    description: "Confirmation description when removing a workspace member",
+    defaultMessage: "They lose access to this workspace and its projects.",
+    id: "rnvFW0C0UM",
+    description: "What removing a workspace member does",
+  },
+  removeWarning: {
+    defaultMessage: "To bring them back, you need to invite them again.",
+    id: "fIvRiqRzm4",
+    description: "Warning in the question before a workspace member is removed",
   },
 });

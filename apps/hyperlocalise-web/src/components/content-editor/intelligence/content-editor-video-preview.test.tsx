@@ -22,7 +22,8 @@ import { err, ok } from "@/lib/primitives/result/results";
 
 import { ContentEditorDetailsVisualSection } from "./content-editor-details-section-views";
 import { ContentEditorVideoPreview } from "./content-editor-video-preview";
-import { videoAssetFixture, videoFixture } from "./content-editor-video-preview.fixture";
+import { videoAssetFixture } from "./content-editor-video-preview.fixture";
+import { videoFixture } from "@/packages/screenshots/timing-video-strings/capture-video.fixture";
 
 afterEach(cleanup);
 

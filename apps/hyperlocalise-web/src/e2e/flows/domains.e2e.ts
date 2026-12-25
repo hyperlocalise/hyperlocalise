@@ -20,9 +20,9 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainResearchSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-research-shared.messages";
-import { domainsPageContentMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domains-page-content.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainStatusMessages } from "@/packages/domains/tracking-domains/domain-status-badge.messages";
+import { domainListMessages as listMessages } from "@/packages/domains/tracking-domains/domain-list.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {
@@ -112,7 +112,7 @@ describe("linking a domain", () => {
       await finishLinking(second);
 
       const row = domainRow(page, domain);
-      await row.getByText(uiText(domainResearchSharedMessages.statusVerified)).waitFor();
+      await row.getByText(uiText(domainStatusMessages.statusVerified)).waitFor();
       for (const { label } of [FRANCE, SPAIN]) {
         await row.getByText(label, { exact: true }).waitFor({ state: "visible" });
       }
@@ -241,7 +241,7 @@ describe("linking a domain", () => {
       });
       await finishLinking(dialog);
       await domainRow(page, domain)
-        .getByText(uiText(domainResearchSharedMessages.statusVerified))
+        .getByText(uiText(domainStatusMessages.statusVerified))
         .waitFor({ state: "visible" });
       expect((await readDomainClaims(domain))[0]).toMatchObject({
         status: "verified",

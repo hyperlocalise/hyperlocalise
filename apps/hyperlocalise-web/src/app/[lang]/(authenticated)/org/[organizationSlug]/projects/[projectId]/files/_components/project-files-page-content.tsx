@@ -23,6 +23,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowsLeftRightIcon,
   GitBranchIcon,
+  GlobeIcon,
   TranslateIcon,
   UploadSimpleIcon,
   WarningIcon,
@@ -104,6 +105,7 @@ import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
 import { ProjectFilesEmpty } from "@/packages/files/browsing-files/project-files-empty";
 import {
+  ALL_LANGUAGES,
   ProjectFilesTreePanel,
   projectFilesQueryKey,
   sortFilesByPath,
@@ -394,7 +396,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const loadedFiles = pageStore.loadedFiles;
 
   const selectedSourcePath = searchParams.get("sourcePath");
-  const highlightLocale = searchParams.get("locale");
+  const localeParam = searchParams.get("locale");
+  const highlightLocale = localeParam === ALL_LANGUAGES ? null : localeParam;
   const selectedBranchParam = searchParams.get("branch");
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId: pageStore.projectId });
   const isProviderProject = projectCapabilities.isProviderProject;
@@ -729,7 +732,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const resolvedFiles = useMemo(() => sortFilesByPath(loadedFiles), [loadedFiles]);
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const projectTargetLocales = projectQuery.data?.targetLocales;
-  // Work left is counted for one language, so without a choice it is the project's first.
+  // A TMS project can't add its languages up: that would take a request for each language.
+  const canShowAllLanguages = !isProviderProject && (projectTargetLocales?.length ?? 0) > 1;
+  const showsAllLanguages = canShowAllLanguages && localeParam === ALL_LANGUAGES;
+  // Without a choice, the work left is that of the project's first language.
   const progressLocale =
     projectTargetLocales?.find((locale) => locale === highlightLocale) ??
     projectTargetLocales?.[0] ??
@@ -993,6 +999,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           file={fileToMove}
+          otherPaths={resolvedFiles.map(({ sourcePath }) => sourcePath)}
           branch={selectedBranch}
           onMoved={(file, sourcePath) => {
             if (file.sourcePath === selectedSourcePath) {
@@ -1134,14 +1141,23 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
               deletedFile={
                 deletedFile && fileDone.labelAt(deletedFile.sourcePath) ? deletedFile : null
               }
-              locale={progressLocale}
+              locale={showsAllLanguages ? ALL_LANGUAGES : progressLocale}
               headerActions={
                 <>
                   {progressLocale ? (
                     <LocaleMenu
                       name={intl.formatMessage(messages.progressLanguage)}
-                      value={progressLocale}
+                      value={showsAllLanguages ? null : progressLocale}
                       locales={projectTargetLocales ?? EMPTY_LOCALES}
+                      all={
+                        canShowAllLanguages
+                          ? {
+                              label: intl.formatMessage(messages.allLanguages),
+                              onSelect: () => setHighlightLocale(ALL_LANGUAGES),
+                            }
+                          : undefined
+                      }
+                      icon={<GlobeIcon />}
                       onValueChange={setHighlightLocale}
                       showCaret
                     />

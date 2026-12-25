@@ -25,7 +25,7 @@ import {
   untranslatableGlossaryConceptFixture,
 } from "@/components/content-editor/intelligence/content-editor-glossary-concept-card.fixture";
 import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
-import { ContentEditorTmMatchList } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,

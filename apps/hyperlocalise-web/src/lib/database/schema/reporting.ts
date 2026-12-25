@@ -39,8 +39,8 @@ import {
   TASK_ANALYSIS_STATUSES,
   type CompletionSource,
   type TaskAnalysisStatus,
-} from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+} from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const organizationId = () =>

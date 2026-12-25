@@ -15,12 +15,12 @@
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
-} from "@/components/content-editor/editor/content-editor-plural-suggestion-coverage";
-import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
+} from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage";
+import { ContentEditorTmNeedsReviewBadge } from "@/packages/content-editor/reusing-translations/tm-needs-review-badge";
 import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorShortcutHint } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { MatchScore } from "@/components/ui/match-score";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {

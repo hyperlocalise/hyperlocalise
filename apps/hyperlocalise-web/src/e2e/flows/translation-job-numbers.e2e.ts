@@ -28,13 +28,13 @@ import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { activityTabMessages } from "@/components/reports/activity-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
+import { activityTabMessages } from "@/packages/reports/reading-reports/activity-tab.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
-import type { ReportUnit } from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+import type { ReportUnit } from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
@@ -267,7 +267,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await openReportTab(page);
-        const words = uiText(reportsPageMessages.unitWords);
+        const words = uiText(reportFormatMessages.unitWords);
         await expectFigure(
           page,
           uiText(taskReportMessages.unitsToTranslate, { unit: words }),

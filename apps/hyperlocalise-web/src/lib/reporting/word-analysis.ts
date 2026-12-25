@@ -12,21 +12,10 @@
  */
 import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 
 export const WORD_COUNT_VERSION = 1;
-export const MATCH_BUCKETS = [
-  "repetition",
-  "101",
-  "100",
-  "95-99",
-  "85-94",
-  "75-84",
-  "50-74",
-  "new",
-  "unavailable",
-] as const;
-export type MatchBucket = (typeof MATCH_BUCKETS)[number];
 
 function literals(elements: MessageFormatElement[]): string {
   return elements

@@ -156,7 +156,7 @@ describe("TeamDetailPageView", () => {
     const manager = team.members[0]!;
 
     renderTeamDetail({ team, removingMember: manager });
-    expect(screen.getByRole("dialog")).toHaveTextContent("this team's only manager");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("this team's only manager");
     cleanup();
 
     renderTeamDetail({ team, editingMember: manager });

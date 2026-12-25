@@ -101,6 +101,30 @@ describe("project files tree decoration", () => {
     ).toBeNull();
   });
 
+  it("counts the work in all languages, and the size of the file once", () => {
+    const [row] = arrangeProjectFiles([createBrowsedFile({ sourcePath: "en.json" })]).values();
+    const inThreeLanguages = progress({
+      translationProgress: 50,
+      phrases: { total: 36, translated: 20, approved: 0 },
+      words: { total: 300, translated: 150, approved: 0 },
+      source: { phrases: 12, words: 100 },
+    });
+    const status = projectFileWorkLeft(row!.file, inThreeLanguages, intl);
+    const decoration = projectFileRowDecoration(row!, status, intl, {
+      progress: inThreeLanguages,
+      updated: "",
+    });
+
+    expect(status).toMatchObject({ text: "16 left" });
+    expect(status?.detail).toContain("36 strings in all languages together");
+    expect("parts" in decoration && decoration.parts?.slice(-4).map((part) => part.text)).toEqual([
+      "50%",
+      "12",
+      "100",
+      "",
+    ]);
+  });
+
   it("adds up the work of a folder, without hidden files", () => {
     const paths = ["web/a.json", "web/app/b.json", "web/app/c.json", "web/app/d.json"];
     const rows = arrangeProjectFiles(
@@ -158,6 +182,7 @@ describe("project files tree decoration", () => {
       progress: progress({
         translationProgress: 100,
         phrases: { total: 1200, translated: 1199, approved: 0 },
+        words: { total: 8400, translated: 8399, approved: 0 },
       }),
       updated: "yesterday",
     });
@@ -170,6 +195,7 @@ describe("project files tree decoration", () => {
       "1 left",
       "99%",
       "1,200",
+      "8,400",
       "yesterday",
     ]);
     expect(decoration.title).toContain("Sent to Help center");

@@ -88,11 +88,14 @@ export function projectFileWorkLeft(
   }
 
   const { total, translated, approved } = progress.phrases;
-  const detail = intl.formatMessage(messages.progressTitle, {
-    translated: projectFileTranslatedShare(progress),
-    approved: progress.approvalProgress,
-    total,
-  });
+  const detail = intl.formatMessage(
+    progress.source ? messages.allLanguagesProgressTitle : messages.progressTitle,
+    {
+      translated: projectFileTranslatedShare(progress),
+      approved: progress.approvalProgress,
+      total,
+    },
+  );
   if (translated < total) {
     return {
       mark: translated > 0 ? "running" : "queued",
@@ -219,6 +222,7 @@ export function projectFileRowDecoration(
 
 function progressParts(progress: FileProgress | null, intl: IntlShape) {
   const hasStrings = progress !== null && progress.phrases.total > 0;
+  const words = progress?.source?.words ?? progress?.words?.total;
   return [
     {
       text: hasStrings
@@ -226,7 +230,11 @@ function progressParts(progress: FileProgress | null, intl: IntlShape) {
         : "",
       color: MUTED_COLOR,
     },
-    { text: hasStrings ? intl.formatNumber(progress.phrases.total) : "", color: MUTED_COLOR },
+    {
+      text: hasStrings ? intl.formatNumber(progress.source?.phrases ?? progress.phrases.total) : "",
+      color: MUTED_COLOR,
+    },
+    { text: hasStrings && words !== undefined ? intl.formatNumber(words) : "", color: MUTED_COLOR },
   ];
 }
 
@@ -246,7 +254,7 @@ export function projectFolderRowDecoration(
       { text: name },
       { text: "" },
       ...(layout === "columns"
-        ? [files, "", work, "", "", ""].map((part) => ({ text: part, color: MUTED_COLOR }))
+        ? [files, "", work, "", "", "", ""].map((part) => ({ text: part, color: MUTED_COLOR }))
         : [{ text, color: MUTED_COLOR }]),
     ],
   };

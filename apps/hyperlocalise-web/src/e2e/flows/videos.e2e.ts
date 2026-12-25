@@ -24,8 +24,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectCaptureVideoDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-capture-video-dialog.messages";
-import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { captureVideoDialogMessages as dialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
+import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
 import { contentEditorVideoPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-video-preview.messages";
