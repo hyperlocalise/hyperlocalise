@@ -113,6 +113,10 @@ export const projectTemplates = pgTable(
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
       .notNull()
       .default(false),
+    /** Whether the model sees approved translations of similar strings from the project's memories. */
+    pretranslationMemoryExamples: boolean("pretranslation_memory_examples")
+      .notNull()
+      .default(false),
     /**
      * QA checks copied to each new project (HL-1167). Null keeps the project default policy.
      * See `packages/qa/setting-checks/qa-policy.ts`.

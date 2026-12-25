@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -63,7 +64,10 @@ func (s *Service) translateWithRetry(ctx context.Context, task Task) (string, er
 		return s.pseudo.translate(task), nil
 	}
 	materializeTaskPrompts(&task)
-	runtimeContext := buildTranslationRuntimeContext(task.EntryKey, task.SourceContext, task.ContextMemory)
+	runtimeContext := promptctx.JoinInstructions(
+		buildTranslationRuntimeContext(task.EntryKey, task.SourceContext, task.ContextMemory),
+		promptctx.ExampleInstructions(task.Examples),
+	)
 	userPrompt := strings.TrimSpace(task.UserPrompt)
 
 	request := translator.Request{
@@ -151,6 +155,13 @@ func (s *Service) translateWithAPIRetries(ctx context.Context, request translato
 		}
 	}
 	panic("unreachable")
+}
+
+// addExamples gives each task the similar translations the model sees with its string.
+func addExamples(tasks []Task, byLocale map[string]map[string][]promptctx.TranslationExample) {
+	for i := range tasks {
+		tasks[i].Examples = byLocale[tasks[i].TargetLocale][tasks[i].EntryKey]
+	}
 }
 
 func buildTranslationRuntimeContext(entryKey, sourceContext, sharedMemory string) string {

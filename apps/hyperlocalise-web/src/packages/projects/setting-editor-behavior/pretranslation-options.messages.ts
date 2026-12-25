@@ -19,6 +19,12 @@ export const pretranslationOptionsMessages = defineMessages({
     id: "aFec94NTJh",
     description: "Checkbox: AI translates the strings that translation memory did not fill",
   },
+  memoryExamples: {
+    defaultMessage:
+      "AI follows up to three approved translations of similar strings from translation memory.",
+    id: "r7kNOSpayI",
+    description: "Checkbox: AI sees approved translations of similar strings while it translates",
+  },
   strictTerminology: {
     defaultMessage:
       "Leave a string empty for your team when its AI translation still breaks a glossary term after a retry.",

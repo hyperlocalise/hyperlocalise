@@ -2958,3 +2958,23 @@ func TestRunEntriesContractValues(t *testing.T) {
 		t.Fatalf("schema version = %d", runsvc.EntriesResultSchemaVersion)
 	}
 }
+
+func TestRunShowsTheModelTheExamplesFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "examples.json")
+	if err := os.WriteFile(path, []byte(`{"fr":{"hello":[{"source":"Hello there","target":"Bonjour à tous"}]}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	examples, err := loadExamples(path)
+	if err != nil || examples["fr"]["hello"][0].Target != "Bonjour à tous" {
+		t.Fatalf("got %+v %v", examples, err)
+	}
+	if examples, err := loadExamples(""); err != nil || examples != nil {
+		t.Fatalf("no file: got %+v %v", examples, err)
+	}
+	if err := os.WriteFile(path, []byte(`{"fr":"hello"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadExamples(path); err == nil || !strings.Contains(err.Error(), "--examples") {
+		t.Fatalf("a broken file must name the flag, got %v", err)
+	}
+}

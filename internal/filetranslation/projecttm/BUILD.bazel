@@ -9,6 +9,7 @@ go_library(
     name = "projecttm",
     srcs = [
         "activity.go",
+        "examples.go",
         "memory.go",
         "memory_persist.go",
         "persist.go",
@@ -22,6 +23,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/activitylog",
+        "//internal/filetranslation/promptctx",
         "//internal/i18n/memoryadapt",
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/segmentvalidate",
@@ -44,6 +46,7 @@ go_integration_test(
     ],
     embed = [":projecttm"],
     deps = [
+        "//internal/filetranslation/promptctx",
         "//internal/i18n/memoryinterchange",
         "//internal/memorymatch",
         "//internal/nativeproject",

@@ -133,6 +133,7 @@ func (s *Service) run(ctx context.Context, in Input) (report Report, err error) 
 	markTasks(s.results.executed, s.projectRoot, executable)
 	markTasks(s.results.copied, s.projectRoot, copyTasks)
 	report.DeferredByLimit = deferredByLimit
+	addExamples(executable, in.ExamplesByLocale)
 	report.Executable = append(append([]Task(nil), executable...), copyTasks...)
 	report.ExecutableTotal = len(executable) + len(copyTasks)
 

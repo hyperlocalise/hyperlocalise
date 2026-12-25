@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** What the job runs against: strings per language, and which provider refuses the key. */
 const sandbox = vi.hoisted(() => ({
@@ -63,6 +63,7 @@ const steps = vi.hoisted(() => ({
     lockExactMatches: false,
     aiFill: true,
     strictTerminology: false,
+    memoryExamples: false,
   })),
   planFileLocaleMemoryStep: vi.fn(async () => ({ chunks: 1 })),
   prepareFileLocaleMemoryStep: vi.fn(),
@@ -111,6 +112,11 @@ vi.mock("@/lib/translation/diagnostics", () => ({ logTranslatedFileDiagnostics: 
 vi.mock("@/lib/translation/sandbox-byok", () => ({
   loadSandboxByokCredential: vi.fn(async () => sandbox.credential),
 }));
+vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
+  sandboxCliTakesExamples: vi.fn(() => true),
+}));
+vi.mock("@/lib/translation/memory-examples", () => ({ findMemoryExamples: vi.fn() }));
 vi.mock("@/lib/translation/lara-file-translation", () => ({
   unsupportedEngineLocales: vi.fn(async () => sandbox.unsupported),
 }));
@@ -203,6 +209,9 @@ vi.mock("@/lib/translation/sandbox", () => ({
 }));
 
 import { listGlossaryTermsForProject } from "@/lib/glossary/query-glossary-terms";
+import { findMemoryExamples } from "@/lib/translation/memory-examples";
+import { runSandboxCommand, writeFileToSandbox } from "@/lib/translation/sandbox";
+import { sandboxCliTakesExamples } from "@/lib/translation/sandbox-cli-version";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 
 import { fileTranslationJobWorkflow } from "./file-translation-job";
@@ -544,6 +553,7 @@ describe("a file job on Lara", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -723,6 +733,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -744,6 +755,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: false,
       strictTerminology: false,
+      memoryExamples: false,
     });
 
     await fileTranslationJobWorkflow(event);
@@ -779,5 +791,102 @@ describe("what a file job tells Reports and its page", () => {
     const outcomes = [...events("locale_completed"), ...events("locale_progress")];
     expect(outcomes.length).toBeGreaterThan(0);
     for (const { payload } of outcomes) expect(payload).not.toHaveProperty("heldCount");
+  });
+});
+
+describe("a file job that shows the model similar translations", () => {
+  const found = { "de-DE": { bye: [{ source: "Bye now", target: "Tschüss" }] } };
+  const policy = {
+    memoryThreshold: 100,
+    confirmExactMatches: false,
+    lockExactMatches: false,
+    aiFill: true,
+    strictTerminology: false,
+    memoryExamples: true,
+  };
+  const commands = () =>
+    vi.mocked(runSandboxCommand).mock.calls.map(([, , args]) => (args as string[])[1]!);
+
+  beforeEach(() => {
+    sandbox.refusedBy = null;
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValue(policy);
+    vi.mocked(findMemoryExamples).mockResolvedValue({ examples: found, complete: true });
+    vi.mocked(sandboxCliTakesExamples).mockReturnValue(true);
+  });
+  afterAll(() => {
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValue({
+      ...policy,
+      memoryExamples: false,
+    });
+  });
+
+  it("looks for the strings the memory did not fill, and gives them to every run", async () => {
+    fillFromMemory({ "fr-FR": { welcome: "Bienvenue", bye: "Salut" }, "de-DE": { welcome: "Hi" } });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(findMemoryExamples).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      projectId: "proj_1",
+      sourceLocale: "en-US",
+      entriesByLocale: { "fr-FR": {}, "de-DE": { bye: "Bye" } },
+    });
+    const written = vi
+      .mocked(writeFileToSandbox)
+      .mock.calls.find(([, path]) => path === "/tmp/memory-examples.json");
+    expect(JSON.parse(String(written?.[2]))).toEqual(found);
+    expect(commands().length).toBeGreaterThan(0);
+    for (const command of commands()) {
+      expect(command).toContain(" --examples '/tmp/memory-examples.json'");
+    }
+  });
+
+  it.each([
+    ["the project does not ask for it", () => undefined, { ...policy, memoryExamples: false }],
+    ["the CLI is too old", () => vi.mocked(sandboxCliTakesExamples).mockReturnValue(false), policy],
+    [
+      "an engine translates",
+      () => Object.assign(sandbox, { credential: { provider: "deepl", apiKey: "k" } }),
+      policy,
+    ],
+    [
+      "the job ignores the memory",
+      () =>
+        steps.claimTranslationJobStep.mockResolvedValue({
+          kind: "claimed",
+          job: {
+            id: "job_1",
+            projectId: "proj_1",
+            type: "file",
+            workflowRunId: "run_1",
+            inputPayload: {
+              sourceFileId: "file_1",
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              ignoreTranslationMemory: true,
+            },
+          },
+        }),
+      policy,
+    ],
+  ])("does not look when %s", async (_name, arrange, setting) => {
+    arrange();
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValue(setting);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(findMemoryExamples).not.toHaveBeenCalled();
+    expect(commands().length).toBeGreaterThan(0);
+    for (const command of commands()) expect(command).not.toContain("--examples");
+  });
+
+  it("translates without them when none are found", async () => {
+    vi.mocked(findMemoryExamples).mockResolvedValue({ examples: {}, complete: false });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledOnce();
+    for (const command of commands()) expect(command).not.toContain("--examples");
   });
 });

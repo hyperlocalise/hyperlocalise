@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/cliotel"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/progressui"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/spf13/cobra"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -26,6 +27,7 @@ import (
 type runOptions struct {
 	prefilledEntriesPath      string
 	prefilledTargetPath       string
+	examplesPath              string
 	configPath                string
 	interactive               bool
 	dryRun                    bool
@@ -97,6 +99,7 @@ func newRunCmd() *cobra.Command {
 	cmd.Flags().StringVar(&o.outputEntriesPath, "output-entries", "", "write each string's result (status, written value, error) as JSON to this path")
 	cmd.Flags().StringVar(&o.prefilledEntriesPath, "prefilled-entries", "", "JSON file of prefilled translations: flat {entryId:value} with --prefilled-target-path, or locale-keyed {locale:{entryId:value}}")
 	cmd.Flags().StringVar(&o.prefilledTargetPath, "prefilled-target-path", "", "target output path for flat --prefilled-entries (omit for locale-keyed maps)")
+	cmd.Flags().StringVar(&o.examplesPath, "examples", "", "JSON file of approved translations of similar strings to show the model: {locale:{entryId:[{\"source\":...,\"target\":...}]}}")
 	cmd.Flags().BoolVar(&o.experimentalContextMemory, "experimental-context-memory", o.experimentalContextMemory, "enable experimental two-stage context memory generation before translation")
 	cmd.Flags().StringVar(&o.contextMemoryScope, "context-memory-scope", runsvc.ContextMemoryScopeFile, "scope for experimental context memory: file|bucket|group")
 	cmd.Flags().IntVar(&o.contextMemoryMaxChars, "context-memory-max-chars", 1200, "maximum context memory characters injected into each translation request")
@@ -142,6 +145,23 @@ func normalizeRunFileFlags(paths []string) ([]string, error) {
 		normalized = append(normalized, trimmed)
 	}
 	return normalized, nil
+}
+
+// loadExamples reads the similar translations to show the model, by locale and entry id.
+func loadExamples(path string) (map[string]map[string][]promptctx.TranslationExample, error) {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return nil, nil
+	}
+	raw, err := os.ReadFile(trimmed)
+	if err != nil {
+		return nil, fmt.Errorf("read --examples %q: %w", trimmed, err)
+	}
+	var examples map[string]map[string][]promptctx.TranslationExample
+	if err := json.Unmarshal(raw, &examples); err != nil {
+		return nil, fmt.Errorf("parse --examples %q: %w", trimmed, err)
+	}
+	return examples, nil
 }
 
 type loadedPrefilledEntries struct {
@@ -318,6 +338,11 @@ func executeRun(cmd *cobra.Command, o runOptions) error {
 		return fmt.Errorf("--prefilled-target-path must not be set when --prefilled-entries uses a locale-keyed map")
 	}
 
+	examples, err := loadExamples(o.examplesPath)
+	if err != nil {
+		return err
+	}
+
 	input := runsvc.Input{
 		ConfigPath:                o.configPath,
 		DryRun:                    o.dryRun,
@@ -339,6 +364,7 @@ func executeRun(cmd *cobra.Command, o runOptions) error {
 		PrefilledEntries:          prefilled.Flat,
 		PrefilledByLocale:         prefilled.ByLocale,
 		PrefilledTargetPath:       prefilledTargetPath,
+		ExamplesByLocale:          examples,
 		SRX:                       o.srx,
 		CollectEntries:            strings.TrimSpace(o.outputEntriesPath) != "",
 	}

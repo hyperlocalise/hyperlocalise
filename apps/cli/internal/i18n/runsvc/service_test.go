@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/hyperlocalise/hyperlocalise/pkg/i18nconfig"
@@ -7165,5 +7166,42 @@ func TestInterleaveTasksByContextKeyAlternatesScopes(t *testing.T) {
 	want := []string{"a1", "b1", "a2", "b2", "a3"}
 	if strings.Join(keys, ",") != strings.Join(want, ",") {
 		t.Fatalf("interleaved order = %v, want %v", keys, want)
+	}
+}
+
+func TestRunShowsTheModelEachStringsExamples(t *testing.T) {
+	svc := newTestService()
+	sourcePath := "/tmp/source.json"
+	targetPath := "/tmp/out.json"
+	svc.loadConfig = func(string) (*config.I18NConfig, error) {
+		cfg := testConfig(sourcePath, targetPath)
+		return &cfg, nil
+	}
+	svc.readFile = func(path string) ([]byte, error) {
+		if path == sourcePath {
+			return []byte(`{"hello":"Hello","bye":"Bye"}`), nil
+		}
+		return []byte(`{}`), nil
+	}
+	var mu sync.Mutex
+	contexts := map[string]string{}
+	svc.translate = func(_ context.Context, req translator.Request) (string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		contexts[req.Source] = req.RuntimeContext
+		return "Bonjour", nil
+	}
+
+	if _, err := svc.Run(context.Background(), Input{ExamplesByLocale: map[string]map[string][]promptctx.TranslationExample{
+		"fr": {"hello": {{Source: "Hello there", Target: "Bonjour à tous"}}},
+		"de": {"bye": {{Source: "Bye now", Target: "Tschüss"}}},
+	}}); err != nil {
+		t.Fatalf("run execution: %v", err)
+	}
+	if got := contexts["Hello"]; !strings.HasPrefix(got, "Entry key: hello\n\nApproved translations") || !strings.HasSuffix(got, `- "Hello there" -> "Bonjour à tous"`) {
+		t.Fatalf("expected the example after the entry key, got %q", got)
+	}
+	if got := contexts["Bye"]; got != "Entry key: bye" {
+		t.Fatalf("another language's example must not be shown, got %q", got)
 	}
 }

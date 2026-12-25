@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/atomicfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/entrysplit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
@@ -73,6 +74,10 @@ type Input struct {
 	// Target paths are resolved from planned tasks; PrefilledTargetPath must be empty.
 	PrefilledByLocale   map[string]map[string]string
 	PrefilledTargetPath string
+	// ExamplesByLocale is locale -> entry id -> approved translations of similar strings, which the
+	// model sees with the string. They are not part of the lock state: new examples alone do not
+	// translate a string again.
+	ExamplesByLocale map[string]map[string][]promptctx.TranslationExample
 	// CollectEntries fills Report.Entries with the --output-entries result.
 	CollectEntries bool
 }
@@ -224,6 +229,8 @@ type Task struct {
 	// ImportSettings is the mapping's import filter file; the source was read through it.
 	ImportSettings string `json:"-"`
 	SRXFingerprint string `json:"-"`
+	// Examples are approved translations of similar strings to show the model.
+	Examples []promptctx.TranslationExample `json:"-"`
 
 	sourceTextHash           string
 	sourceContextFingerprint string
