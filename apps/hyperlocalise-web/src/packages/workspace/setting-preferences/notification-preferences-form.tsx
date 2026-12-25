@@ -33,9 +33,10 @@ import {
   type ProjectLevel,
   type ProjectWithLevel,
 } from "./choosing-updates/project-levels";
+import { SlackChannel, type SlackChannelProps } from "./slack-channel";
 import { notificationPreferencesFormMessages as messages } from "./notification-preferences-form.messages";
 
-export type { NotificationGroup, ProjectLevel, ProjectWithLevel };
+export type { NotificationGroup, ProjectLevel, ProjectWithLevel, SlackChannelProps };
 
 /** Each update at once, or one email for those of 15 minutes or of a day. */
 export type NotificationEmailFormat = "digest" | "immediate" | "daily";
@@ -49,9 +50,10 @@ const EMAIL_DESCRIPTIONS = {
 export type NotificationPreferencesFormValues = {
   emailEnabled: boolean;
   emailFormat: NotificationEmailFormat;
-  /** Groups of updates that don't show in the Inbox, and that don't come by email. */
+  /** Groups of updates that don't show in the Inbox, and that don't come by email or in Slack. */
   inboxOff: NotificationGroup[];
   emailOff: NotificationGroup[];
+  slackOff: NotificationGroup[];
 };
 
 export type NotificationPreferencesFormProps = {
@@ -62,6 +64,8 @@ export type NotificationPreferencesFormProps = {
   /** The hour of the reader's day at which the daily email goes out. */
   dailyEmailHour: number;
   onProjectLevelChange: (projectId: string, level: ProjectLevel) => void;
+  /** Slack direct messages. Left out, nothing of Slack is shown. */
+  slack?: SlackChannelProps;
 };
 
 /** Where someone hears of updates, about what, and from which projects. Each change is saved alone. */
@@ -71,6 +75,7 @@ export function NotificationPreferencesForm({
   projects = [],
   dailyEmailHour,
   onProjectLevelChange,
+  slack,
 }: NotificationPreferencesFormProps) {
   const intl = useIntl();
   const dailyTime = intl.formatTime(Date.UTC(2000, 0, 1, dailyEmailHour), { timeZone: "UTC" });
@@ -113,13 +118,22 @@ export function NotificationPreferencesForm({
             onCheckedChange={(emailEnabled) => onChange({ emailEnabled })}
           />
         </SettingsItem>
+        {slack ? <SlackChannel {...slack} /> : null}
       </SettingsSection>
 
       <NotificationGroupsTable
-        off={{ inbox: values.inboxOff, email: values.emailOff }}
-        emailEnabled={values.emailEnabled}
+        off={{
+          inbox: values.inboxOff,
+          email: values.emailOff,
+          // A workspace without Slack has nothing to choose there yet.
+          ...(slack && slack.state !== "unavailable" ? { slack: values.slackOff } : {}),
+        }}
+        paused={[
+          ...(values.emailEnabled ? [] : (["email"] as const)),
+          ...(slack?.state === "connected" ? [] : (["slack"] as const)),
+        ]}
         onChange={(channel, group, on) => {
-          const key = channel === "inbox" ? "inboxOff" : "emailOff";
+          const key = `${channel}Off` as const;
           const others = values[key].filter((other) => other !== group);
           onChange({ [key]: on ? others : [...others, group] });
         }}

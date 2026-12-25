@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { AtIcon, EnvelopeSimpleIcon, HandIcon, type Icon } from "@phosphor-icons/react";
+import {
+  AtIcon,
+  EnvelopeSimpleIcon,
+  HandIcon,
+  SlackLogoIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import {
@@ -48,7 +54,7 @@ export type NotificationGroup =
   | "projects"
   | "workspace";
 
-export type NotificationChannel = "inbox" | "email";
+export type NotificationChannel = "inbox" | "email" | "slack";
 
 const GROUPS: readonly {
   group: NotificationGroup;
@@ -118,21 +124,23 @@ const GROUPS: readonly {
 const CHANNELS: readonly { channel: NotificationChannel; icon: Icon; name: MessageDescriptor }[] = [
   { channel: "inbox", icon: InboxIcon, name: messages.inbox },
   { channel: "email", icon: EnvelopeSimpleIcon, name: messages.email },
+  { channel: "slack", icon: SlackLogoIcon, name: messages.slack },
 ];
 
-/** Every group of updates, and whether it comes to the Inbox and by email. */
+/** Every group of updates, and whether it comes to each of the channels. */
 export function NotificationGroupsTable({
   off,
-  emailEnabled,
+  paused,
   onChange,
 }: {
-  /** The groups that are off in each channel. */
-  off: Record<NotificationChannel, readonly NotificationGroup[]>;
-  /** While emails are off, their column can't be changed. */
-  emailEnabled: boolean;
+  /** The groups that are off in each channel. A channel that is left out has no column. */
+  off: Partial<Record<NotificationChannel, readonly NotificationGroup[]>>;
+  /** Channels that send nothing now. Their columns show what comes once they do, unchangeable. */
+  paused: readonly NotificationChannel[];
   onChange: (channel: NotificationChannel, group: NotificationGroup, on: boolean) => void;
 }) {
   const intl = useIntl();
+  const channels = CHANNELS.filter(({ channel }) => off[channel]);
   return (
     <Section title={intl.formatMessage(messages.title)}>
       <Table frame="outline" density="comfortable">
@@ -141,7 +149,7 @@ export function NotificationGroupsTable({
             <TableHead>
               <FormattedMessage {...messages.updates} />
             </TableHead>
-            {CHANNELS.map(({ channel, icon: ChannelIcon, name }) => (
+            {channels.map(({ channel, icon: ChannelIcon, name }) => (
               <TableHead key={channel}>
                 <Box display="flex" alignX="center" alignY="center" spacing="0.5u">
                   <ChannelIcon aria-hidden size={16} />
@@ -169,12 +177,12 @@ export function NotificationGroupsTable({
                   </Box>
                 </Box>
               </TableCell>
-              {CHANNELS.map(({ channel, name: channelName }) => (
+              {channels.map(({ channel, name: channelName }) => (
                 <TableCell key={channel} align="center">
                   <Box display="inline-flex">
                     <Checkbox
-                      checked={!off[channel].includes(group)}
-                      disabled={channel === "email" && !emailEnabled}
+                      checked={!off[channel]?.includes(group)}
+                      disabled={paused.includes(channel)}
                       aria-label={intl.formatMessage(messages.inChannel, {
                         group: intl.formatMessage(name),
                         channel: intl.formatMessage(channelName),

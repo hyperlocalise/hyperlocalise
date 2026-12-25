@@ -2472,6 +2472,13 @@
       "when": 1798199117316,
       "tag": "0353_notification_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 354,
+      "version": "7",
+      "when": 1798200173476,
+      "tag": "0354_slack_direct_messages",
+      "breakpoints": true
     }
   ]
 }

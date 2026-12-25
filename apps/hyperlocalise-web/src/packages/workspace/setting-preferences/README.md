@@ -4,7 +4,7 @@ What one person sets for themselves: their name, how the app looks and what they
 
 - `account-details.tsx`: `AccountDetails`, their name and email
 - `app-preferences-form.tsx`: `AppPreferencesForm`, theme, language, time zone and the content editor's rows
-- `notification-preferences-form.tsx`: `NotificationPreferencesForm`, which updates they hear of, in the Inbox and by email, and from which projects
+- `notification-preferences-form.tsx`: `NotificationPreferencesForm`, which updates they hear of, in the Inbox, by email and in Slack, and from which projects
 
 ```tsx
 <AppPreferencesForm
