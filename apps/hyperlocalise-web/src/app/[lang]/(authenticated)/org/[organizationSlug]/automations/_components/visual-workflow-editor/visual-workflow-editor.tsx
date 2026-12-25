@@ -92,15 +92,15 @@ import {
 } from "@/lib/visual-workflows/editor/visual-workflow-test-data";
 
 import {
-  VisualWorkflowCanvas,
-  type VisualWorkflowViewCenterReader,
-} from "./visual-workflow-canvas";
+  WorkflowCanvas,
+  type WorkflowViewCenterReader,
+} from "@/packages/workflows/arranging-steps/canvas";
 import {
-  VisualWorkflowCanvasActionsProvider,
-  type VisualWorkflowAddFrom,
-  type VisualWorkflowInsertOnEdge,
-} from "./visual-workflow-canvas-actions";
-import { VisualWorkflowChrome } from "./visual-workflow-chrome";
+  WorkflowCanvasActionsProvider,
+  type WorkflowAddFrom,
+  type WorkflowInsertOnEdge,
+} from "@/packages/workflows/arranging-steps/canvas-actions";
+import { WorkflowHeader } from "@/packages/workflows/editing-workflows/workflow-header";
 import {
   redactWorkflowSnapshot,
   collectWorkflowSecrets,
@@ -122,29 +122,32 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { VisualWorkflowConfigPanel, type StepSettingsTab } from "./visual-workflow-config-panel";
-import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
-import { VisualWorkflowEditorPanel } from "./visual-workflow-editor-panel";
+import { stepTitleMessage } from "@/packages/workflows/adding-steps/step-picker";
+import { WorkflowEditorPanel } from "@/packages/workflows/editing-workflows/editor-panel";
 import { VisualWorkflowExecutionsPanel } from "./visual-workflow-executions-panel";
-import { VisualWorkflowSetupChecklist } from "./visual-workflow-issue-list";
+import { WorkflowSetupChecklist } from "@/packages/workflows/checking-workflows/issue-list";
 import {
-  VisualWorkflowRealTestDialog,
+  WorkflowRealTestDialog,
   type RealTestStep,
-} from "./visual-workflow-real-test-dialog";
+} from "@/packages/workflows/checking-workflows/real-test-dialog";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import {
-  VisualWorkflowContextPicker,
-  type VisualWorkflowContextPickerState,
-} from "./visual-workflow-context-picker";
-import { VisualWorkflowNodePicker } from "./visual-workflow-node-picker";
-import { withDefaultWorkScope } from "./work-what";
+  StepContextPicker,
+  type StepContextPickerState,
+} from "@/packages/workflows/adding-steps/step-context-picker";
+import { StepPicker } from "@/packages/workflows/adding-steps/step-picker";
+import { withDefaultWorkScope } from "@/packages/workflows/choosing-work/work-scope";
 import {
-  useVisualWorkflowUndoNotice,
-  VisualWorkflowUndoRedoButtons,
-  type VisualWorkflowUndoStep,
-} from "./visual-workflow-undo-buttons";
-import { VisualWorkflowUnfinishedTestNotice } from "./visual-workflow-unfinished-test-notice";
+  useWorkflowUndoNotice,
+  WorkflowUndoRedoButtons,
+  type WorkflowUndoStep,
+} from "@/packages/workflows/editing-workflows/undo-buttons";
+import { WorkflowUnfinishedTestNotice } from "@/packages/workflows/checking-workflows/unfinished-test-notice";
 import type { AutomationAssistantApi } from "../automation-assistant-api";
-import { AutomationAssistantSidePanel } from "../automation-assistant-panel";
+import {
+  AutomationAssistantOpenButton,
+  AutomationAssistantSidePanel,
+} from "../automation-assistant-panel";
 import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
 import { AutomationAssistantVisualWorkflowProvider } from "../automation-assistant-visual-workflow-provider";
 import { useAutomationPowerShortcuts } from "../use-automation-power-shortcuts";
@@ -271,8 +274,8 @@ export function VisualWorkflowEditor({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [focusNode, setFocusNode] = useState<{ nodeId: string } | null>(null);
   const [panelMode, setPanelMode] = useState<"picker" | "config">("picker");
-  const [addFrom, setAddFrom] = useState<VisualWorkflowAddFrom | null>(null);
-  const [contextPicker, setContextPicker] = useState<VisualWorkflowContextPickerState | null>(null);
+  const [addFrom, setAddFrom] = useState<WorkflowAddFrom | null>(null);
+  const [contextPicker, setContextPicker] = useState<StepContextPickerState | null>(null);
   const subgraphClipboardRef = useRef<{
     nodes: VisualWorkflowRfNode[];
     edges: VisualWorkflowRfEdge[];
@@ -282,7 +285,7 @@ export function VisualWorkflowEditor({
   const [isRunning, setIsRunning] = useState(false);
   const runAbortRef = useRef<AbortController | null>(null);
   useEffect(() => () => runAbortRef.current?.abort(), []);
-  const viewCenterRef = useRef<VisualWorkflowViewCenterReader | null>(null);
+  const viewCenterRef = useRef<WorkflowViewCenterReader | null>(null);
   const fitViewRef = useRef<(() => void) | null>(null);
   // The graph as of the latest change, so changes made in one event build on each other before
   // the next render.
@@ -297,7 +300,7 @@ export function VisualWorkflowEditor({
   }, [selectedNodeId]);
   // The graph as it was when a drag began, so the drop records one step from there.
   const dragStartRef = useRef<VisualWorkflowGraph | null>(null);
-  const undoNotice = useVisualWorkflowUndoNotice();
+  const undoNotice = useWorkflowUndoNotice();
   const undoNoticeRef = useRef(undoNotice);
   undoNoticeRef.current = undoNotice;
 
@@ -405,7 +408,7 @@ export function VisualWorkflowEditor({
     null,
   );
   /** Says what an undo or a redo did: in a notice when the page does not show it, else aloud. */
-  const reportUndo = useCallback((step: VisualWorkflowUndoStep, direction: "undo" | "redo") => {
+  const reportUndo = useCallback((step: WorkflowUndoStep, direction: "undo" | "redo") => {
     const notice = undoNoticeRef.current;
     if (isVisualWorkflowUndoStepOutOfSight(step, openNodeIdRef.current)) {
       if (direction === "undo") {
@@ -713,7 +716,7 @@ export function VisualWorkflowEditor({
   }, [deselectNodes]);
 
   const openPicker = useCallback(
-    (from: VisualWorkflowAddFrom | null = null) => {
+    (from: WorkflowAddFrom | null = null) => {
       setAddFrom(from);
       setPanelMode("picker");
       setMobilePanelOpen(true);
@@ -933,7 +936,7 @@ export function VisualWorkflowEditor({
   }, [duplicateNodes, selectedNodeId]);
 
   const insertOnEdge = useCallback(
-    ({ edgeId, client, position }: VisualWorkflowInsertOnEdge) =>
+    ({ edgeId, client, position }: WorkflowInsertOnEdge) =>
       openContextPicker({ client, intent: { spliceEdgeId: edgeId, position } }),
     [openContextPicker],
   );
@@ -1101,9 +1104,7 @@ export function VisualWorkflowEditor({
   const stepTitle = useCallback(
     (nodeId: string) => {
       const step = nodes.find((node) => node.id === nodeId);
-      return step
-        ? intl.formatMessage(visualWorkflowNodeTitleMessage(step.data.catalogType))
-        : nodeId;
+      return step ? intl.formatMessage(stepTitleMessage(step.data.catalogType)) : nodeId;
     },
     [intl, nodes],
   );
@@ -1284,7 +1285,7 @@ export function VisualWorkflowEditor({
         step
           ? intl.formatMessage(messages.testRunMissingDataFirst, {
               path: firstMissing.path,
-              step: intl.formatMessage(visualWorkflowNodeTitleMessage(step.data.catalogType)),
+              step: intl.formatMessage(stepTitleMessage(step.data.catalogType)),
             })
           : undefined,
         {
@@ -1383,7 +1384,7 @@ export function VisualWorkflowEditor({
   const testNotice =
     testFailure.notice ??
     (unfinishedTest ? (
-      <VisualWorkflowUnfinishedTestNotice
+      <WorkflowUnfinishedTestNotice
         status={unfinishedTest}
         onShowRun={activeTab === "executions" ? undefined : () => setActiveTab("executions")}
         onDismiss={() => setUnfinishedTest(null)}
@@ -1408,11 +1409,13 @@ export function VisualWorkflowEditor({
           </Text>
         ) : null}
       </VisuallyHidden>
-      <VisualWorkflowChrome
+      <WorkflowHeader
         name={name}
         onNameChange={setName}
+        // Renders nothing where the assistant is not offered.
+        assistantButton={<AutomationAssistantOpenButton />}
         undoRedo={
-          <VisualWorkflowUndoRedoButtons
+          <WorkflowUndoRedoButtons
             canUndo={history.canUndo}
             canRedo={history.canRedo}
             undoStep={history.undoStep}
@@ -1450,7 +1453,7 @@ export function VisualWorkflowEditor({
           {testNotice}
         </Box>
       ) : null}
-      <VisualWorkflowRealTestDialog
+      <WorkflowRealTestDialog
         steps={realTestSteps}
         onOpenChange={(open) => {
           if (!open) setRealTestSteps([]);
@@ -1475,7 +1478,7 @@ export function VisualWorkflowEditor({
         />
       ) : (
         <Box flexSize="fill" position="relative" display="flex">
-          <VisualWorkflowCanvasActionsProvider
+          <WorkflowCanvasActionsProvider
             onAddFromNode={openPicker}
             onInsertOnEdge={insertOnEdge}
             onDuplicateNode={duplicateNode}
@@ -1487,7 +1490,7 @@ export function VisualWorkflowEditor({
             memberNames={memberNames}
             languageGroupNames={languageGroupNames}
           >
-            <VisualWorkflowCanvas
+            <WorkflowCanvas
               nodes={nodes}
               edges={edges}
               isRunning={isRunning}
@@ -1592,8 +1595,8 @@ export function VisualWorkflowEditor({
                 />
               ))}
             </Box>
-          </VisualWorkflowCanvasActionsProvider>
-          <VisualWorkflowEditorPanel
+          </WorkflowCanvasActionsProvider>
+          <WorkflowEditorPanel
             open={mobilePanelOpen}
             onClose={closeMobilePanel}
             onOpenPicker={() => openPicker(null)}
@@ -1645,23 +1648,16 @@ export function VisualWorkflowEditor({
               />
             ) : (
               <>
-                <VisualWorkflowSetupChecklist
-                  issues={issues}
-                  nodes={nodes}
-                  onSelectNode={selectNode}
-                />
-                <VisualWorkflowNodePicker
-                  disableTriggers={hasTrigger || addFrom !== null}
-                  onPick={addNode}
-                />
+                <WorkflowSetupChecklist issues={issues} nodes={nodes} onSelectNode={selectNode} />
+                <StepPicker disableTriggers={hasTrigger || addFrom !== null} onPick={addNode} />
               </>
             )}
-          </VisualWorkflowEditorPanel>
+          </WorkflowEditorPanel>
           <AutomationAssistantSidePanel minRowWidth={ASSISTANT_SIDE_BY_SIDE_MIN_WIDTH_PX} />
         </Box>
       )}
       {contextPicker ? (
-        <VisualWorkflowContextPicker
+        <StepContextPicker
           state={contextPicker}
           hasTrigger={hasTrigger}
           onPick={addNode}

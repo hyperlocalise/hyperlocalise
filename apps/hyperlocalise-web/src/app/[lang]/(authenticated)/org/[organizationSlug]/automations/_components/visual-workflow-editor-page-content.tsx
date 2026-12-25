@@ -45,6 +45,7 @@ import {
 import { useVisualWorkflowResourceNames } from "./visual-workflow-editor/visual-workflow-resource-options";
 import { VisualWorkflowEditor } from "./visual-workflow-editor/visual-workflow-editor";
 import { visualWorkflowEditorMessages } from "./visual-workflow-editor/visual-workflow-editor.messages";
+import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { visualWorkflowsPageMessages } from "./visual-workflows-page.messages";
 
 const visualWorkflowsApi = createVisualWorkflowsApi();
@@ -202,9 +203,7 @@ export function VisualWorkflowEditorPageContent({
       router.refresh();
       done.show(
         intl.formatMessage(
-          active
-            ? visualWorkflowEditorMessages.activeLabel
-            : visualWorkflowEditorMessages.pausedLabel,
+          active ? editingWorkflowsMessages.activeLabel : editingWorkflowsMessages.pausedLabel,
         ),
         "status",
       );

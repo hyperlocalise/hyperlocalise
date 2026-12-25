@@ -19,16 +19,19 @@ const (
 	maxPdfApplyValuesBytes            = 4 << 20
 	maxPdfApplyMultipartOverheadBytes = 1 << 20
 	maxPdfApplyBodyBytes              = maxPdfApplyTemplateBytes +
-		maxPdfApplyValuesBytes +
+		2*maxPdfApplyValuesBytes +
 		maxPdfApplyMultipartOverheadBytes
 	pdfOverflowKeysHeader    = "X-Hyperlocalise-Overflow-Keys"
 	pdfApplyTemplateFormName = "template"
 	pdfApplyValuesFormName   = "values"
+	pdfApplyScanTextFormName = "scanText"
 )
 
 type pdfApplyRequest struct {
 	template []byte
 	values   map[string]string
+	// scanText has the text read from a scanned template. Blocks without a value keep it.
+	scanText map[string]string
 }
 
 func (h *handler) applyPdf(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +53,7 @@ func (h *handler) applyPdf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content, overflow, err := translationfileparser.MarshalPDF(req.template, req.values)
+	content, overflow, err := translationfileparser.MarshalPDFWithScanText(req.template, req.values, req.scanText)
 	if err != nil {
 		writePdfApplyError(w, r, err)
 		return
@@ -66,6 +69,14 @@ func (h *handler) applyPdf(w http.ResponseWriter, r *http.Request) {
 }
 
 func readPdfApplyRequest(r *http.Request) (pdfApplyRequest, error) {
+	req, err := readPdfApplyTemplate(r)
+	if err == nil && req.values == nil {
+		return pdfApplyRequest{}, pdfApplyClientError{code: "missing_values", message: "Translation values are required"}
+	}
+	return req, err
+}
+
+func readPdfApplyTemplate(r *http.Request) (pdfApplyRequest, error) {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || mediaType != "multipart/form-data" {
 		return pdfApplyRequest{}, pdfApplyClientError{code: "invalid_multipart", message: "Expected multipart form data"}
@@ -96,10 +107,6 @@ func readPdfApplyRequest(r *http.Request) (pdfApplyRequest, error) {
 	if !seenTemplate {
 		return pdfApplyRequest{}, pdfApplyClientError{code: "missing_template", message: "A template PDF file is required"}
 	}
-	if req.values == nil {
-		return pdfApplyRequest{}, pdfApplyClientError{code: "missing_values", message: "Translation values are required"}
-	}
-
 	return req, nil
 }
 
@@ -122,25 +129,39 @@ func readPdfApplyPart(part *multipart.Part, req *pdfApplyRequest, seenTemplate *
 		}
 		req.template = data
 	case pdfApplyValuesFormName:
-		raw, err := io.ReadAll(io.LimitReader(part, maxPdfApplyValuesBytes+1))
+		values, err := readPdfApplyValues(part)
 		if err != nil {
 			return err
 		}
-		if len(raw) == 0 {
-			return pdfApplyClientError{code: "missing_values", message: "Translation values are required"}
-		}
-		if len(raw) > maxPdfApplyValuesBytes {
-			return pdfApplyClientError{code: "values_too_large", message: "Translation values are too large"}
-		}
-		var values map[string]string
-		if err := json.Unmarshal(raw, &values); err != nil {
-			return pdfApplyClientError{code: "invalid_values", message: "Translation values must be a JSON object"}
-		}
 		req.values = values
+	case pdfApplyScanTextFormName:
+		scanText, err := readPdfApplyValues(part)
+		if err != nil {
+			return err
+		}
+		req.scanText = scanText
 	default:
 		// Ignore unknown fields for forward compatibility.
 	}
 	return nil
+}
+
+func readPdfApplyValues(part io.Reader) (map[string]string, error) {
+	raw, err := io.ReadAll(io.LimitReader(part, maxPdfApplyValuesBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 {
+		return nil, pdfApplyClientError{code: "missing_values", message: "Translation values are required"}
+	}
+	if len(raw) > maxPdfApplyValuesBytes {
+		return nil, pdfApplyClientError{code: "values_too_large", message: "Translation values are too large"}
+	}
+	var values map[string]string
+	if err := json.Unmarshal(raw, &values); err != nil {
+		return nil, pdfApplyClientError{code: "invalid_values", message: "Translation values must be a JSON object"}
+	}
+	return values, nil
 }
 
 type pdfApplyClientError struct {

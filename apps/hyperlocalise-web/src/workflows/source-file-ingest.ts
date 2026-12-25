@@ -26,6 +26,7 @@ import { sandboxEntriesLocaleOptions } from "@/lib/translation/sandbox-cli-relea
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
+import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
   addFigmaKeyTagsStep,
@@ -52,6 +53,7 @@ import {
   writeImportSettingsStep,
   writeSourceFileSegmentationSrxStep,
 } from "./steps/source-file-ingest";
+import { readScannedPdf } from "./steps/scanned-pdf";
 import { getStoredFileContentStep } from "./steps/translation-job";
 
 function sanitizeSandboxFilename(filename: string): string {
@@ -71,9 +73,6 @@ function userFacingIngestFailureReason(error: unknown): string {
     message.includes("sandbox tool installation failed")
   ) {
     return "failed to prepare the translation parser environment";
-  }
-  if (message.includes("pdf has no readable text layer")) {
-    return "the PDF has no selectable text layer (scanned PDFs are not supported)";
   }
   if (message.includes("failed to extract entries")) {
     const parserErrorAt = message.indexOf(PARSER_ERROR_MARKER);
@@ -298,11 +297,22 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
     }
 
-    const extractedEntries = await extractSourceIngestEntriesStep(
+    let extractedEntries = await extractSourceIngestEntriesStep(
       sandboxId,
       inputFilename,
       written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
     );
+    if (extractedEntries === "scanned_pdf") {
+      const scan = await readScannedPdf({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        storedFileId: event.storedFileId,
+      });
+      if (!scan.ok) {
+        throw new Error(scan.reason);
+      }
+      extractedEntries = scannedPdfEntries(scan.pages);
+    }
     let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];
     if (isFigmaPluginSourcePath(event.sourcePath)) {

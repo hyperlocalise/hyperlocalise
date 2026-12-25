@@ -24,15 +24,11 @@ import {
   getCatShortcutLabel,
   type ContentEditorShortcutId,
 } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorWorkspaceContainerMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { stringHeaderMessages } from "../../packages/content-editor/editing-one-string/string-header.messages";
 import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
@@ -583,9 +579,7 @@ describe("a translator's everyday loop in the content editor", () => {
           });
           if ((await select.getAttribute("aria-pressed")) !== "true") await select.click();
           await editorRow(page, ADD).getByRole("checkbox").check();
-          await page
-            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.bulkSkip) })
-            .click();
+          await page.getByRole("button", { name: uiText(bulkActionMessages.bulkSkip) }).click();
 
           await focusedRow(page)
             .filter({ hasText: REMOVE })

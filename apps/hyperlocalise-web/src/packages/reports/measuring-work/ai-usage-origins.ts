@@ -113,6 +113,8 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   github_pull_request_review: "review_and_qa",
   // Reading the text in an image or a video frame: a call with tokens, not an image made.
   image_text_extraction: "images_and_video",
+  // Reading a scanned PDF, so that it can be translated.
+  scanned_pdf_text: "translation",
   // Iris, the desktop app: its agent, translations of a creative's copy, and generations other
   // than images and videos (speech, music, transcripts, analysis).
   iris_chat_turn: "assistants_and_chat",

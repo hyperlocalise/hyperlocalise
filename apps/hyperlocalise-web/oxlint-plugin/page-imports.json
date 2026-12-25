@@ -55,11 +55,6 @@
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
-  "src/components/marketing/content-ops/content-ops-flow-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages"
-  ],
   "src/components/marketing/product/visual-workflow-playground.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"
   ],

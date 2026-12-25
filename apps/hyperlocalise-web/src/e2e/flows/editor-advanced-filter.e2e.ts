@@ -19,9 +19,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
-import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db } from "@/lib/database/client";
@@ -490,7 +490,7 @@ describe("advanced filter in the editor", () => {
       const advanced: ContentEditorAdvancedQueueFilter = { approvalStatus: "not_approved" };
       await applyFilter(page, advanced);
 
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       const withSearch = seed.filter((string) => string.sourceText.includes(SEARCH_WORD));
       const searched = waitForQueue(page, { advanced, search: SEARCH_WORD });
       await search.fill(SEARCH_WORD);

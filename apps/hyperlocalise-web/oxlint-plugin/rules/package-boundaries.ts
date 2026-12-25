@@ -129,6 +129,14 @@ const FOUNDATION = [
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
   // Which locale an app gets from a release, by the same rules as our SDKs, and where our CDN is.
   /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
+  // What a workflow consists of, which steps there are and how a graph is changed and checked, by
+  // the same rules as the server.
+  /^src\/lib\/visual-workflows\/(schema|catalog|editor|validation|fixtures)\//,
+  /^src\/lib\/visual-workflows\/(visual-workflow-types|runtime\/bindings)$/,
+  // The drawing surface of a canvas, which uses only the design system.
+  /^src\/components\/ai-elements\/(canvas|controls|panel|toolbar)$/,
+  // What a history of changes consists of.
+  /^src\/lib\/undo-stack\/undo-stack$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 

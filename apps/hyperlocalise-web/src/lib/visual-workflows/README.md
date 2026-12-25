@@ -24,12 +24,12 @@ Every node:
 - **Catalog:** the entry, default config, card size, and subtitle in `catalog/node-catalog.ts`.
 - **Data contract:** inputs, outputs, and a mock sample in `catalog/node-contracts.ts`. The card's data ports and the port marks on the settings form are drawn from this: a setting whose name is an input in the contract shows its port, the fields of earlier steps and, when wired, its source.
 - **Runtime:** `runtime/execute-node.ts` for an action; `runtime/execute-logic-node.ts` and `runtime/interpreter.ts` for control flow. An action with outside effects also belongs in `validation/retry-idempotency.ts`.
-- **Editor:** `titleFor` and `hintFor` in `visual-workflow-node-picker.tsx`, `titleMessage` in `nodes/visual-workflow-compact-node.tsx`, and the settings form in `visual-workflow-config-panel.tsx`, which is the panel's Configuration tab.
+- **Editor:** `titleFor` and `hintFor` in `src/packages/workflows/adding-steps/step-picker.tsx`, `titleMessage` in `src/packages/workflows/arranging-steps/drawing-steps/step-card.tsx`, and the settings form in `visual-workflow-config-panel.tsx`, which is the panel's Configuration tab.
 
 A node with one execution output needs nothing else on the card. A node with several:
 
 - **List its outputs** in `getAllowedExecutionSourceHandles` and its main one in `getPrimaryExecutionSourceHandle` (`validation/execution-handles.ts`). The card, the connection check and the compiler all read this list, in this order.
-- **Name each output** in `EXECUTION_OUTPUT_LOOK` in `nodes/visual-workflow-compact-node.tsx`, unless it reuses an id already there: the label drawn inside the card beside the handle and a text color such as `text-destructive` for its tone. The card draws the handle, its label and its "+" button from this.
+- **Name each output** in `EXECUTION_OUTPUT_LOOK` in `src/packages/workflows/arranging-steps/drawing-steps/step-card.tsx`, unless it reuses an id already there: the label drawn inside the card beside the handle and a text color such as `text-destructive` for its tone. The card draws the handle, its label and its "+" button from this.
 
 The card spreads several outputs evenly down its top part, which stays above the data ports and grows to fit them; a lone output sits on the input's row. Execution handles and data ports never share a spot on the card's edge. On the canvas a data port's handle id is `data:<port id>` (`editor/canvas-handle-ids.ts`), so it never equals an execution handle's id. The connection check reads the prefix to tell data wires from execution wires; saved edges keep plain port ids. A handle's glyph is hollow until a wire is attached (`isExecutionHandleConnected` in `editor/visual-workflow-execution-ports.ts` for execution handles, `connectionCount` for data ports).
 
@@ -54,7 +54,7 @@ Validation issues:
 - A setting that fails the config schema is reported once per step and setting, with `field` and `reason`. A new node gets this without extra code.
 - A custom check in `validation/compile-workflow.ts` passes `{ field, reason }` as the fourth argument to `add`.
 - A settings control shows the invalid state when it uses `connectedInputProps(portId)` or passes `invalid`.
-- Wording for a new issue code goes in `issueMessage` in `visual-workflow-issue-list.tsx`. A code without wording shows the general step-configuration message.
+- Wording for a new issue code goes in `issueMessage` in `src/packages/workflows/checking-workflows/issue-list.tsx`. A code without wording shows the general step-configuration message.
 
 Settings and test data:
 

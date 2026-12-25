@@ -65,8 +65,8 @@ import {
   workStepScope,
   workStepVerb,
   type WorkWhatLookups,
-} from "./work-what";
-import { workWhatMessages as messages } from "./work-what.messages";
+} from "@/packages/workflows/choosing-work/work-scope";
+import { workScopeMessages as messages } from "@/packages/workflows/choosing-work/work-scope.messages";
 import {
   useLanguageGroups,
   useProjectLanguages,

@@ -25,18 +25,28 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
 import { WorkflowJsonValue, WorkflowDataPanel } from "./workflow-data-panel";
-import { DecideNodeFields } from "./decide-node-fields";
-import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
+import { DecideFields } from "@/packages/workflows/setting-up-steps/decide-fields";
+import {
+  PortMark,
+  WorkflowBoundField,
+  type BoundPort,
+} from "@/packages/workflows/using-earlier-steps/bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
 import { TaskClaimAccessNote, TaskOpensAfterField, TaskSplitField } from "./task-division-fields";
-import { workStepScope } from "./work-what";
-import { workWhatMessages } from "./work-what.messages";
+import { workStepScope } from "@/packages/workflows/choosing-work/work-scope";
+import { workScopeMessages } from "@/packages/workflows/choosing-work/work-scope.messages";
 import { WorkWhatConvertButton, WorkWhatLine } from "./work-what-line";
-import { ConcatenateConfig, TextTemplateConfig } from "./visual-workflow-text-config";
+import {
+  ConcatenateConfig,
+  TextTemplateConfig,
+} from "@/packages/workflows/setting-up-steps/text-step-fields";
 import { SourceUploadTriggerFields } from "./source-upload-trigger-fields";
-import { NotifySendFields, NotifySlackSendFields } from "./notify-send-fields";
+import {
+  NotifySendFields,
+  NotifySlackSendFields,
+} from "@/packages/workflows/setting-up-steps/notify-send-fields";
 import { SlackChannelField } from "./slack-channel-field";
-import { WorkflowMessageField } from "./workflow-message-field";
+import { WorkflowMessageField } from "@/packages/workflows/using-earlier-steps/message-field";
 import { goSvcSourceUploadProjectFiles } from "./source-upload-project-files";
 import type {
   WorkflowBinding,
@@ -145,7 +155,9 @@ import {
 } from "@/lib/agents/content-sync/content-sync-types";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
-import { VisualWorkflowIssueList } from "./visual-workflow-issue-list";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
+import { WorkflowIssueList } from "@/packages/workflows/checking-workflows/issue-list";
 import { getVisualWorkflowDataEdgeBinding } from "@/lib/visual-workflows/editor/visual-workflow-data-ports";
 import {
   listUpstreamFields,
@@ -171,11 +183,8 @@ import {
   type MachineTranslationChoice,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
-import {
-  visualWorkflowNodeHintMessage,
-  visualWorkflowNodeTitleMessage,
-} from "./visual-workflow-node-picker";
-import { templateSourceStep } from "./nodes/visual-workflow-node-summary";
+import { stepHintMessage, stepTitleMessage } from "@/packages/workflows/adding-steps/step-picker";
+import { templateSourceStep } from "@/packages/workflows/arranging-steps/step-summary";
 import {
   canRunForReal,
   isMockable,
@@ -204,7 +213,7 @@ import {
   type TaskChainError,
   type TaskChainTemplate,
 } from "@/lib/visual-workflows/editor/job-template-conversion";
-import { applyJobTemplateFieldsMessages as jobTemplateMessages } from "./apply-job-template-fields.messages";
+import { applyJobTemplateMessages as jobTemplateMessages } from "@/packages/workflows/setting-up-steps/apply-job-template.messages";
 import { useCreateJobTemplate, useJobTemplateOptions } from "./job-template-options";
 import { deriveReusableWorkflowContract } from "@/lib/visual-workflows/validation/subworkflow-validation";
 import {
@@ -338,9 +347,7 @@ export function VisualWorkflowConfigPanel({
     jobChangedTrigger?.kind === "trigger.job_changed" ? jobChangedTrigger.projectId : undefined;
   const stepTitle = (nodeId: string) => {
     const step = nodes.find((entry) => entry.id === nodeId);
-    return step
-      ? intl.formatMessage(visualWorkflowNodeTitleMessage(step.data.catalogType))
-      : nodeId;
+    return step ? intl.formatMessage(stepTitleMessage(step.data.catalogType)) : nodeId;
   };
   const removeBinding = (portId: string) => {
     const inputs = { ...node.data.inputs };
@@ -514,7 +521,7 @@ export function VisualWorkflowConfigPanel({
                 variant="destructive"
                 size="icon-sm"
                 selfAlign="end"
-                aria-label={intl.formatMessage(messages.deleteStep)}
+                aria-label={intl.formatMessage(arrangingStepsMessages.deleteStep)}
                 onClick={onDeleteNode}
               >
                 <TrashIcon />
@@ -522,7 +529,7 @@ export function VisualWorkflowConfigPanel({
             }
           />
           <TooltipContent side="bottom">
-            <FormattedMessage {...messages.deleteStep} />
+            <FormattedMessage {...arrangingStepsMessages.deleteStep} />
           </TooltipContent>
         </Tooltip>
       </Box>
@@ -543,10 +550,10 @@ export function VisualWorkflowConfigPanel({
         </IconTile>
         <Rows spacing="0.25u" minWidth="0">
           <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
-            <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
+            <FormattedMessage {...stepTitleMessage(node.data.catalogType)} />
           </Title>
           <Text size="small" wrapStyle="pretty" tone="subtle">
-            <FormattedMessage {...visualWorkflowNodeHintMessage(node.data.catalogType)} />
+            <FormattedMessage {...stepHintMessage(node.data.catalogType)} />
           </Text>
         </Rows>
       </Box>
@@ -592,7 +599,7 @@ export function VisualWorkflowConfigPanel({
             value={node.data.catalogType}
             items={VISUAL_TRIGGER_TYPES.map((type) => ({
               value: type,
-              label: intl.formatMessage(visualWorkflowNodeTitleMessage(type)),
+              label: intl.formatMessage(stepTitleMessage(type)),
             }))}
             onValueChange={(value) => {
               if (!value || !isVisualTriggerCatalogType(value)) {
@@ -606,7 +613,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-http-method"
-              label={intl.formatMessage(messages.httpMethod)}
+              label={intl.formatMessage(settingUpStepsMessages.httpMethod)}
               value={config.method}
               items={HTTP_METHODS.map((method) => ({ value: method, label: method }))}
               onValueChange={(value) => {
@@ -630,25 +637,25 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-http-url"
-              label={intl.formatMessage(messages.httpUrl)}
+              label={intl.formatMessage(settingUpStepsMessages.httpUrl)}
               value={config.url}
               {...connectedInputProps("url")}
               onChange={(value) => onChangeConfig({ ...config, url: value })}
               placeholder="https://"
             />
             <KeyValueEditor
-              label={intl.formatMessage(messages.httpQueryParams)}
+              label={intl.formatMessage(settingUpStepsMessages.httpQueryParams)}
               pairs={config.queryParams ?? []}
               onChange={(pairs) => onChangeConfig({ ...config, queryParams: pairs })}
             />
             <KeyValueEditor
-              label={intl.formatMessage(messages.httpHeaders)}
+              label={intl.formatMessage(settingUpStepsMessages.httpHeaders)}
               pairs={config.headers ?? []}
               onChange={(pairs) => onChangeConfig({ ...config, headers: pairs })}
             />
             <SelectField
               id="vw-http-body-type"
-              label={intl.formatMessage(messages.httpBodyType)}
+              label={intl.formatMessage(settingUpStepsMessages.httpBodyType)}
               value={config.bodyType ?? "none"}
               items={[
                 { value: "none", label: intl.formatMessage(messages.httpBodyNone) },
@@ -665,7 +672,7 @@ export function VisualWorkflowConfigPanel({
             {(config.bodyType ?? "none") !== "none" ? (
               <TextAreaField
                 id="vw-http-body"
-                label={intl.formatMessage(messages.httpBody)}
+                label={intl.formatMessage(settingUpStepsMessages.httpBody)}
                 value={config.body ?? ""}
                 {...connectedInputProps("body")}
                 onChange={(value) => onChangeConfig({ ...config, body: value })}
@@ -674,7 +681,7 @@ export function VisualWorkflowConfigPanel({
             ) : null}
             <SelectField
               id="vw-http-auth-type"
-              label={intl.formatMessage(messages.httpAuthType)}
+              label={intl.formatMessage(settingUpStepsMessages.httpAuthType)}
               value={config.auth?.type ?? "none"}
               items={[
                 { value: "none", label: intl.formatMessage(messages.httpAuthNone) },
@@ -730,7 +737,7 @@ export function VisualWorkflowConfigPanel({
             ) : null}
             <CheckboxField
               id="vw-http-parse-json"
-              label={intl.formatMessage(messages.httpParseJson)}
+              label={intl.formatMessage(settingUpStepsMessages.httpParseJson)}
               checked={config.parseJsonBody ?? true}
               onCheckedChange={(checked) =>
                 onChangeConfig({ ...config, parseJsonBody: checked === true })
@@ -741,7 +748,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.if" ? (
           <TextAreaField
             id="vw-if-condition"
-            label={intl.formatMessage(messages.ifCondition)}
+            label={intl.formatMessage(settingUpStepsMessages.ifCondition)}
             value={config.condition}
             {...connectedInputProps("condition")}
             onChange={(value) => onChangeConfig({ ...config, condition: value })}
@@ -751,7 +758,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextAreaField
               id="vw-switch-expression"
-              label={intl.formatMessage(messages.switchExpression)}
+              label={intl.formatMessage(settingUpStepsMessages.switchExpression)}
               value={config.expression}
               {...connectedInputProps("expression")}
               onChange={(value) => onChangeConfig({ ...config, expression: value })}
@@ -759,7 +766,7 @@ export function VisualWorkflowConfigPanel({
             />
             <Box display="grid" spacing="1u">
               <Label>
-                <FormattedMessage {...messages.switchCases} />
+                <FormattedMessage {...settingUpStepsMessages.switchCases} />
               </Label>
               {config.cases.map((caseEntry, index) => (
                 <Row key={caseEntry.id} spacing="1u" alignY="center" width="auto">
@@ -817,7 +824,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-merge-mode"
-              label={intl.formatMessage(messages.mergeMode)}
+              label={intl.formatMessage(settingUpStepsMessages.mergeMode)}
               value={config.mode}
               items={[
                 {
@@ -845,7 +852,7 @@ export function VisualWorkflowConfigPanel({
 
             <Box display="grid" spacing="1u">
               <Label>
-                <FormattedMessage {...messages.mergeInputs} />
+                <FormattedMessage {...settingUpStepsMessages.mergeInputs} />
               </Label>
 
               {config.inputs.map((input, index) => (
@@ -962,7 +969,7 @@ export function VisualWorkflowConfigPanel({
 
             <TextField
               id="vw-merge-timeout"
-              label={intl.formatMessage(messages.mergeTimeoutMs)}
+              label={intl.formatMessage(settingUpStepsMessages.mergeTimeoutMs)}
               value={config.timeoutMs === undefined ? "" : String(config.timeoutMs)}
               onChange={(value) =>
                 onChangeConfig({
@@ -977,7 +984,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.sequence" ? (
           <Box display="grid" spacing="1u">
             <Label>
-              <FormattedMessage {...messages.sequenceOutputs} />
+              <FormattedMessage {...settingUpStepsMessages.sequenceOutputs} />
             </Label>
 
             {config.outputs.length === 0 ? (
@@ -1103,7 +1110,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-stop-outcome"
-              label={intl.formatMessage(messages.stopOutcome)}
+              label={intl.formatMessage(settingUpStepsMessages.stopOutcome)}
               value={config.outcome}
               items={[
                 { value: "completed", label: intl.formatMessage(messages.stopCompleted) },
@@ -1117,7 +1124,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-stop-reason"
-              label={intl.formatMessage(messages.stopReason)}
+              label={intl.formatMessage(settingUpStepsMessages.stopReason)}
               value={config.reason ?? ""}
               onChange={(reason) => onChangeConfig({ ...config, reason: reason || undefined })}
             />
@@ -1206,7 +1213,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "flow.return" ? (
           <Box display="grid" spacing="1u">
             <Label>
-              <FormattedMessage {...messages.returnOutputs} />
+              <FormattedMessage {...settingUpStepsMessages.returnOutputs} />
             </Label>
             {config.outputs.length === 0 ? (
               <TypographyP size="small" tone="subtle">
@@ -1305,13 +1312,13 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-fail-code"
-              label={intl.formatMessage(messages.failErrorCode)}
+              label={intl.formatMessage(settingUpStepsMessages.failErrorCode)}
               value={config.errorCode}
               onChange={(errorCode) => onChangeConfig({ ...config, errorCode })}
             />
             <TextAreaField
               id="vw-fail-message"
-              label={intl.formatMessage(messages.failMessage)}
+              label={intl.formatMessage(settingUpStepsMessages.failMessage)}
               value={config.message}
               onChange={(message) => onChangeConfig({ ...config, message })}
             />
@@ -1319,7 +1326,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "logic.set" ? (
           <KeyValueEditor
-            label={intl.formatMessage(messages.setAssignments)}
+            label={intl.formatMessage(settingUpStepsMessages.setAssignments)}
             keyLabel={intl.formatMessage(messages.setFieldName)}
             valueLabel={intl.formatMessage(messages.setFieldValue)}
             pairs={config.assignments}
@@ -1329,7 +1336,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.create_object" ? (
           <Box display="grid" spacing="1.5u">
             <Label>
-              <FormattedMessage {...messages.createObjectFields} />
+              <FormattedMessage {...settingUpStepsMessages.createObjectFields} />
             </Label>
             {config.fields.length === 0 ? (
               <TypographyP size="small" tone="subtle">
@@ -1534,7 +1541,7 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <SelectField
               id="vw-object-conflict-policy"
-              label={intl.formatMessage(messages.mergeObjectsConflictPolicy)}
+              label={intl.formatMessage(settingUpStepsMessages.mergeObjectsConflictPolicy)}
               value={config.conflictPolicy}
               items={[
                 {
@@ -1560,7 +1567,7 @@ export function VisualWorkflowConfigPanel({
               }}
             />
             <Label>
-              <FormattedMessage {...messages.mergeObjectsInputs} />
+              <FormattedMessage {...settingUpStepsMessages.mergeObjectsInputs} />
             </Label>
             {config.inputs.map((objectInput, index) => (
               <Box key={objectInput.id} display="grid" spacing="1u">
@@ -1668,7 +1675,7 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <SelectPathField
               key={node.id}
-              label={intl.formatMessage(messages.selectPathPath)}
+              label={intl.formatMessage(settingUpStepsMessages.selectPathPath)}
               description={intl.formatMessage(messages.selectPathPathDescription)}
               path={config.path}
               {...connectedInputProps("path")}
@@ -1676,7 +1683,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-select-path-output-type"
-              label={intl.formatMessage(messages.selectPathOutputType)}
+              label={intl.formatMessage(settingUpStepsMessages.selectPathOutputType)}
               value={config.outputType}
               items={WORKFLOW_VALUE_TYPES.map((type) => ({ value: type, label: type }))}
               onValueChange={(outputType) => {
@@ -1692,7 +1699,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-select-path-missing"
-              label={intl.formatMessage(messages.selectPathMissingBehavior)}
+              label={intl.formatMessage(settingUpStepsMessages.selectPathMissingBehavior)}
               value={config.missingBehavior}
               items={[
                 { value: "error", label: intl.formatMessage(messages.selectPathMissingError) },
@@ -1721,11 +1728,11 @@ export function VisualWorkflowConfigPanel({
             {config.missingBehavior === "default" ? (
               <Box display="grid" spacing="1u">
                 <Label htmlFor="vw-select-path-default">
-                  <FormattedMessage {...messages.selectPathDefaultValue} />
+                  <FormattedMessage {...settingUpStepsMessages.selectPathDefaultValue} />
                 </Label>
                 <ObjectDefaultInput
                   key={config.outputType}
-                  ariaLabel={intl.formatMessage(messages.selectPathDefaultValue)}
+                  ariaLabel={intl.formatMessage(settingUpStepsMessages.selectPathDefaultValue)}
                   value={config.defaultValue}
                   type={config.outputType}
                   invalid={invalidFields.has("defaultValue")}
@@ -2162,7 +2169,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.json_parse" ? (
           <TextAreaField
             id="vw-json-parse-text"
-            label={intl.formatMessage(messages.jsonParseText)}
+            label={intl.formatMessage(settingUpStepsMessages.jsonParseText)}
             description={intl.formatMessage(messages.jsonParseTextHint)}
             value={config.text}
             {...connectedInputProps("text")}
@@ -2187,7 +2194,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.json_stringify" ? (
           <JsonBoundField
             id="vw-json-stringify-value"
-            label={intl.formatMessage(messages.jsonStringifyValue)}
+            label={intl.formatMessage(settingUpStepsMessages.jsonStringifyValue)}
             value={config.value}
             {...connectedInputProps("value")}
             onChange={(value) => onChangeConfig({ ...config, value })}
@@ -2197,14 +2204,14 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <JsonBoundField
               id="vw-schema-validate-value"
-              label={intl.formatMessage(messages.schemaValidateValue)}
+              label={intl.formatMessage(settingUpStepsMessages.schemaValidateValue)}
               value={config.value}
               {...connectedInputProps("value")}
               onChange={(value) => onChangeConfig({ ...config, value })}
             />
             <JsonBoundField
               id="vw-schema-validate-schema"
-              label={intl.formatMessage(messages.schemaValidateSchema)}
+              label={intl.formatMessage(settingUpStepsMessages.schemaValidateSchema)}
               description={intl.formatMessage(messages.schemaValidateSchemaHint)}
               value={config.schema}
               requireObject
@@ -2221,7 +2228,7 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <TextField
               id="vw-file-read-id"
-              label={intl.formatMessage(messages.localizationSourceFileId)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
               value={config.fileId}
               {...connectedInputProps("fileId")}
               invalid={invalidFields.has("fileId")}
@@ -2230,7 +2237,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-file-read-encoding"
-              label={intl.formatMessage(messages.fileEncoding)}
+              label={intl.formatMessage(settingUpStepsMessages.fileEncoding)}
               value={config.encoding}
               items={["utf-8", "base64"].map((encoding) => ({
                 value: encoding,
@@ -2248,7 +2255,7 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <TextAreaField
               id="vw-file-write-content"
-              label={intl.formatMessage(messages.fileContent)}
+              label={intl.formatMessage(settingUpStepsMessages.fileContent)}
               value={config.content}
               {...connectedInputProps("content")}
               invalid={invalidFields.has("content")}
@@ -2256,7 +2263,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-write-name"
-              label={intl.formatMessage(messages.fileName)}
+              label={intl.formatMessage(settingUpStepsMessages.fileName)}
               value={config.filename}
               {...connectedInputProps("filename")}
               invalid={invalidFields.has("filename")}
@@ -2265,7 +2272,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-write-content-type"
-              label={intl.formatMessage(messages.fileContentType)}
+              label={intl.formatMessage(settingUpStepsMessages.fileContentType)}
               value={config.contentType}
               {...connectedInputProps("contentType")}
               invalid={invalidFields.has("contentType")}
@@ -2274,7 +2281,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-file-write-encoding"
-              label={intl.formatMessage(messages.fileEncoding)}
+              label={intl.formatMessage(settingUpStepsMessages.fileEncoding)}
               value={config.encoding}
               items={["utf-8", "base64"].map((encoding) => ({
                 value: encoding,
@@ -2288,7 +2295,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-write-locale"
-              label={intl.formatMessage(messages.fileLocale)}
+              label={intl.formatMessage(settingUpStepsMessages.fileLocale)}
               value={config.locale ?? ""}
               {...connectedInputProps("locale")}
               invalid={invalidFields.has("locale")}
@@ -2297,7 +2304,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-write-source"
-              label={intl.formatMessage(messages.localizationSourceFileIdOptional)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileIdOptional)}
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
               invalid={invalidFields.has("sourceFileId")}
@@ -2312,7 +2319,7 @@ export function VisualWorkflowConfigPanel({
           <Box display="grid" spacing="1.5u">
             <TextField
               id="vw-file-convert-id"
-              label={intl.formatMessage(messages.localizationSourceFileId)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
               value={config.fileId}
               {...connectedInputProps("fileId")}
               invalid={invalidFields.has("fileId")}
@@ -2321,7 +2328,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-file-convert-format"
-              label={intl.formatMessage(messages.fileTargetFormat)}
+              label={intl.formatMessage(settingUpStepsMessages.fileTargetFormat)}
               value={config.targetFormat}
               items={["json", "yaml", "arb"].map((format) => ({
                 value: format,
@@ -2335,7 +2342,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-convert-name"
-              label={intl.formatMessage(messages.fileName)}
+              label={intl.formatMessage(settingUpStepsMessages.fileName)}
               value={config.filename ?? ""}
               {...connectedInputProps("filename")}
               invalid={invalidFields.has("filename")}
@@ -2346,7 +2353,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-file-convert-locale"
-              label={intl.formatMessage(messages.fileLocale)}
+              label={intl.formatMessage(settingUpStepsMessages.fileLocale)}
               value={config.locale ?? ""}
               {...connectedInputProps("locale")}
               invalid={invalidFields.has("locale")}
@@ -2358,7 +2365,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "logic.for_each" ? (
           <TextAreaField
             id="vw-for-each-collection"
-            label={intl.formatMessage(messages.forEachCollection)}
+            label={intl.formatMessage(settingUpStepsMessages.forEachCollection)}
             value={config.collection}
             {...connectedInputProps("collection")}
             onChange={(value) => onChangeConfig({ ...config, collection: value })}
@@ -2369,7 +2376,7 @@ export function VisualWorkflowConfigPanel({
           <Rows spacing="2u">
             <SelectField
               id="vw-array-transform-operation"
-              label={intl.formatMessage(messages.arrayTransformOperation)}
+              label={intl.formatMessage(settingUpStepsMessages.arrayTransformOperation)}
               value={config.operation}
               items={ARRAY_TRANSFORM_OPERATIONS.map((operation) => ({
                 value: operation,
@@ -2388,7 +2395,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-array-transform-collection"
-              label={intl.formatMessage(messages.forEachCollection)}
+              label={intl.formatMessage(settingUpStepsMessages.forEachCollection)}
               value={config.collection}
               {...connectedInputProps("collection")}
               onChange={(collection) => onChangeConfig({ ...config, collection })}
@@ -2396,7 +2403,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-array-transform-item-type"
-              label={intl.formatMessage(messages.arrayTransformItemType)}
+              label={intl.formatMessage(settingUpStepsMessages.arrayTransformItemType)}
               value={config.itemType}
               items={WORKFLOW_VALUE_TYPES.map((type) => ({ value: type, label: type }))}
               onValueChange={(itemType) => {
@@ -2406,7 +2413,7 @@ export function VisualWorkflowConfigPanel({
             {config.operation === "map" || config.operation === "reduce" ? (
               <SelectField
                 id="vw-array-transform-result-type"
-                label={intl.formatMessage(messages.arrayTransformResultType)}
+                label={intl.formatMessage(settingUpStepsMessages.arrayTransformResultType)}
                 value={config.resultType}
                 items={WORKFLOW_VALUE_TYPES.map((type) => ({ value: type, label: type }))}
                 onValueChange={(resultType) => {
@@ -2424,7 +2431,7 @@ export function VisualWorkflowConfigPanel({
             {config.operation === "reduce" ? (
               <TextAreaField
                 id="vw-array-transform-initial-value"
-                label={intl.formatMessage(messages.arrayTransformInitialValue)}
+                label={intl.formatMessage(settingUpStepsMessages.arrayTransformInitialValue)}
                 value={JSON.stringify(config.initialValue ?? null)}
                 {...connectedInputProps("initialValue")}
                 onChange={(value) => {
@@ -2442,7 +2449,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-retry-max-attempts"
-              label={intl.formatMessage(messages.retryMaxAttempts)}
+              label={intl.formatMessage(settingUpStepsMessages.retryMaxAttempts)}
               value={String(config.maxAttempts ?? 3)}
               {...connectedInputProps("maxAttempts")}
               onChange={(value) =>
@@ -2454,7 +2461,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-retry-initial-delay"
-              label={intl.formatMessage(messages.retryInitialDelay)}
+              label={intl.formatMessage(settingUpStepsMessages.retryInitialDelay)}
               value={String(config.initialDelayMs ?? 1000)}
               {...connectedInputProps("initialDelayMs")}
               onChange={(value) =>
@@ -2466,7 +2473,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-retry-backoff"
-              label={intl.formatMessage(messages.retryBackoffMultiplier)}
+              label={intl.formatMessage(settingUpStepsMessages.retryBackoffMultiplier)}
               value={String(config.backoffMultiplier ?? 2)}
               {...connectedInputProps("backoffMultiplier")}
               onChange={(value) =>
@@ -2488,7 +2495,7 @@ export function VisualWorkflowConfigPanel({
                 }
               />
               <Label htmlFor="vw-retry-ack-dup" weight="regular">
-                {intl.formatMessage(messages.retryAcknowledgeDuplicateRisk)}
+                {intl.formatMessage(settingUpStepsMessages.retryAcknowledgeDuplicateRisk)}
               </Label>
             </Row>
           </>
@@ -2565,7 +2572,7 @@ export function VisualWorkflowConfigPanel({
             />
             <NumberField
               id="vw-human-approval-due-in-hours"
-              label={intl.formatMessage(messages.taskDueInHours)}
+              label={intl.formatMessage(settingUpStepsMessages.taskDueInHours)}
               description={intl.formatMessage(messages.humanApprovalDueInHoursHint)}
               value={config.dueInHours}
               onChange={(value) => {
@@ -2582,7 +2589,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-wait-mode"
-              label={intl.formatMessage(messages.waitMode)}
+              label={intl.formatMessage(settingUpStepsMessages.waitMode)}
               value={config.mode}
               items={[
                 {
@@ -2637,7 +2644,7 @@ export function VisualWorkflowConfigPanel({
             {config.mode === "duration" ? (
               <TextField
                 id="vw-wait-duration"
-                label={intl.formatMessage(messages.waitDurationMs)}
+                label={intl.formatMessage(settingUpStepsMessages.waitDurationMs)}
                 value={String(config.durationMs ?? 60_000)}
                 {...connectedInputProps("durationMs")}
                 onChange={(value) =>
@@ -2652,7 +2659,7 @@ export function VisualWorkflowConfigPanel({
             {config.mode === "timestamp" ? (
               <TextField
                 id="vw-wait-timestamp"
-                label={intl.formatMessage(messages.waitTimestamp)}
+                label={intl.formatMessage(settingUpStepsMessages.waitTimestamp)}
                 value={config.timestamp ?? ""}
                 {...connectedInputProps("timestamp")}
                 onChange={(value) =>
@@ -2669,7 +2676,7 @@ export function VisualWorkflowConfigPanel({
               <>
                 <TextAreaField
                   id="vw-wait-condition"
-                  label={intl.formatMessage(messages.waitCondition)}
+                  label={intl.formatMessage(settingUpStepsMessages.waitCondition)}
                   value={config.condition ?? ""}
                   {...connectedInputProps("condition")}
                   onChange={(value) =>
@@ -2684,7 +2691,7 @@ export function VisualWorkflowConfigPanel({
 
                 <TextField
                   id="vw-wait-polling-interval"
-                  label={intl.formatMessage(messages.waitPollingIntervalMs)}
+                  label={intl.formatMessage(settingUpStepsMessages.waitPollingIntervalMs)}
                   value={String(config.pollingIntervalMs ?? 5_000)}
                   {...connectedInputProps("pollingIntervalMs")}
                   onChange={(value) =>
@@ -2697,7 +2704,7 @@ export function VisualWorkflowConfigPanel({
 
                 <TextField
                   id="vw-wait-timeout"
-                  label={intl.formatMessage(messages.waitTimeoutMs)}
+                  label={intl.formatMessage(settingUpStepsMessages.waitTimeoutMs)}
                   value={String(config.timeoutMs ?? 300_000)}
                   {...connectedInputProps("timeoutMs")}
                   onChange={(value) =>
@@ -2717,7 +2724,7 @@ export function VisualWorkflowConfigPanel({
               // Typed or list is one step's choice; another Slack step starts from its own value.
               key={node.id}
               id="vw-slack-channel"
-              label={intl.formatMessage(messages.slackChannelId)}
+              label={intl.formatMessage(settingUpStepsMessages.slackChannelId)}
               value={config.channelId}
               organizationSlug={organizationSlug}
               {...connectedInputProps("channelId")}
@@ -2725,7 +2732,7 @@ export function VisualWorkflowConfigPanel({
             />
             <WorkflowMessageField
               id="vw-slack-message"
-              label={intl.formatMessage(messages.slackMessage)}
+              label={intl.formatMessage(settingUpStepsMessages.slackMessage)}
               value={config.message}
               nodes={nodes}
               {...connectedInputProps("message")}
@@ -2745,7 +2752,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.emailProvider} />
+                <FormattedMessage {...settingUpStepsMessages.emailProvider} />
               </Label>
               <Select
                 value={config.provider}
@@ -2756,7 +2763,10 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger aria-label={intl.formatMessage(messages.emailProvider)} width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(settingUpStepsMessages.emailProvider)}
+                  width="full"
+                >
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
@@ -2775,7 +2785,7 @@ export function VisualWorkflowConfigPanel({
             </Box>
             <TextField
               id="vw-email-from"
-              label={intl.formatMessage(messages.emailFrom)}
+              label={intl.formatMessage(settingUpStepsMessages.emailFrom)}
               value={config.from}
               {...connectedInputProps("from")}
               onChange={(value) => onChangeConfig({ ...config, from: value })}
@@ -2783,7 +2793,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-email-recipients"
-              label={intl.formatMessage(messages.emailRecipients)}
+              label={intl.formatMessage(settingUpStepsMessages.emailRecipients)}
               value={config.recipients}
               {...connectedInputProps("recipients")}
               onChange={(value) => onChangeConfig({ ...config, recipients: value })}
@@ -2791,14 +2801,14 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-email-subject"
-              label={intl.formatMessage(messages.emailSubject)}
+              label={intl.formatMessage(settingUpStepsMessages.emailSubject)}
               value={config.subject}
               {...connectedInputProps("subject")}
               onChange={(value) => onChangeConfig({ ...config, subject: value })}
             />
             <WorkflowMessageField
               id="vw-email-message"
-              label={intl.formatMessage(messages.emailMessage)}
+              label={intl.formatMessage(settingUpStepsMessages.emailMessage)}
               value={config.message}
               nodes={nodes}
               {...connectedInputProps("message")}
@@ -2815,7 +2825,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-github-repo"
-              label={intl.formatMessage(messages.githubRepository)}
+              label={intl.formatMessage(settingUpStepsMessages.githubRepository)}
               value={config.githubInstallationRepositoryId}
               placeholder={intl.formatMessage(messages.selectRepository)}
               items={resources.repositories.map((repository) => ({
@@ -2834,7 +2844,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-github-branches"
-              label={intl.formatMessage(messages.githubBranches)}
+              label={intl.formatMessage(settingUpStepsMessages.githubBranches)}
               value={config.branches.join(", ")}
               onChange={(value) =>
                 onChangeConfig({
@@ -2849,7 +2859,7 @@ export function VisualWorkflowConfigPanel({
             />
             <Box display="grid" spacing="1u">
               <Label>
-                <FormattedMessage {...messages.githubEvents} />
+                <FormattedMessage {...settingUpStepsMessages.githubEvents} />
               </Label>
               {GITHUB_EVENTS.map((event) => {
                 const events = config.events ?? ["push"];
@@ -2881,7 +2891,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-schedule-cadence"
-              label={intl.formatMessage(messages.scheduleCadence)}
+              label={intl.formatMessage(settingUpStepsMessages.scheduleCadence)}
               value={config.schedule.cadence}
               items={[
                 { value: "hourly", label: intl.formatMessage(messages.scheduleHourly) },
@@ -2963,7 +2973,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "trigger.source_upload" ? (
           <SelectField
             id="vw-source-project"
-            label={intl.formatMessage(messages.sourceUploadProject)}
+            label={intl.formatMessage(settingUpStepsMessages.sourceUploadProject)}
             value={config.projectId ?? ANY_PROJECT_VALUE}
             items={[
               {
@@ -3054,7 +3064,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-create-translation-job-source-kind"
-              label={intl.formatMessage(messages.createTranslationJobSourceKind)}
+              label={intl.formatMessage(settingUpStepsMessages.createTranslationJobSourceKind)}
               value={config.sourceKind}
               items={[
                 {
@@ -3075,7 +3085,7 @@ export function VisualWorkflowConfigPanel({
             {config.sourceKind === "string" ? (
               <TextAreaField
                 id="vw-create-translation-job-source-text"
-                label={intl.formatMessage(messages.createTranslationJobSourceText)}
+                label={intl.formatMessage(settingUpStepsMessages.createTranslationJobSourceText)}
                 value={config.sourceText}
                 {...connectedInputProps("sourceText")}
                 invalid={invalidFields.has("sourceText")}
@@ -3084,7 +3094,7 @@ export function VisualWorkflowConfigPanel({
             ) : (
               <TextField
                 id="vw-create-translation-job-source-file"
-                label={intl.formatMessage(messages.localizationSourceFileId)}
+                label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
                 value={config.sourceFileId}
                 {...connectedInputProps("sourceFileId")}
                 invalid={invalidFields.has("sourceFileId")}
@@ -3094,7 +3104,7 @@ export function VisualWorkflowConfigPanel({
             )}
             <TextField
               id="vw-create-translation-job-source-locale"
-              label={intl.formatMessage(messages.createTranslationJobSourceLocale)}
+              label={intl.formatMessage(settingUpStepsMessages.createTranslationJobSourceLocale)}
               value={config.sourceLocale}
               {...connectedInputProps("sourceLocale")}
               invalid={invalidFields.has("sourceLocale")}
@@ -3103,7 +3113,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-create-translation-job-target-locales"
-              label={intl.formatMessage(messages.localizationTargetLocales)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationTargetLocales)}
               description={intl.formatMessage(messages.createTranslationJobTargetLocalesHint)}
               value={config.targetLocales}
               {...connectedInputProps("targetLocales")}
@@ -3113,14 +3123,16 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-create-translation-job-instructions"
-              label={intl.formatMessage(messages.createTranslationJobInstructions)}
+              label={intl.formatMessage(settingUpStepsMessages.createTranslationJobInstructions)}
               value={config.instructions}
               {...connectedInputProps("instructions")}
               onChange={(instructions) => onChangeConfig({ ...config, instructions })}
             />
             <TextAreaField
               id="vw-create-translation-job-context"
-              label={intl.formatMessage(messages.createTranslationJobContextOverrides)}
+              label={intl.formatMessage(
+                settingUpStepsMessages.createTranslationJobContextOverrides,
+              )}
               description={intl.formatMessage(messages.createTranslationJobContextOverridesHint)}
               value={config.contextOverrides}
               {...connectedInputProps("contextOverrides")}
@@ -3134,7 +3146,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-create-pull-request-provider"
-              label={intl.formatMessage(messages.createPullRequestProvider)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestProvider)}
               value={config.provider}
               items={[
                 { value: "github", label: "GitHub" },
@@ -3155,7 +3167,7 @@ export function VisualWorkflowConfigPanel({
               // the repositories it shares; the picked row names the connection and repository.
               <SelectField
                 id="vw-create-pull-request-github-repository"
-                label={intl.formatMessage(messages.githubRepository)}
+                label={intl.formatMessage(settingUpStepsMessages.githubRepository)}
                 value={
                   resources.repositories.find(
                     (repository) =>
@@ -3189,7 +3201,7 @@ export function VisualWorkflowConfigPanel({
               <>
                 <TextField
                   id="vw-create-pull-request-connection"
-                  label={intl.formatMessage(messages.createPullRequestConnection)}
+                  label={intl.formatMessage(settingUpStepsMessages.createPullRequestConnection)}
                   value={config.connectionId}
                   {...connectedInputProps("connectionId")}
                   invalid={invalidFields.has("connectionId")}
@@ -3197,7 +3209,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <TextField
                   id="vw-create-pull-request-repository-id"
-                  label={intl.formatMessage(messages.createPullRequestRepositoryId)}
+                  label={intl.formatMessage(settingUpStepsMessages.createPullRequestRepositoryId)}
                   value={config.repositoryId}
                   {...connectedInputProps("repositoryId")}
                   invalid={invalidFields.has("repositoryId")}
@@ -3205,7 +3217,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <TextField
                   id="vw-create-pull-request-repository"
-                  label={intl.formatMessage(messages.createPullRequestRepository)}
+                  label={intl.formatMessage(settingUpStepsMessages.createPullRequestRepository)}
                   value={config.repositoryFullName}
                   {...connectedInputProps("repositoryFullName")}
                   invalid={invalidFields.has("repositoryFullName")}
@@ -3218,7 +3230,7 @@ export function VisualWorkflowConfigPanel({
             )}
             <TextField
               id="vw-create-pull-request-head"
-              label={intl.formatMessage(messages.createPullRequestHeadRef)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestHeadRef)}
               value={config.headRef}
               {...connectedInputProps("headRef")}
               invalid={invalidFields.has("headRef")}
@@ -3227,7 +3239,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-create-pull-request-base"
-              label={intl.formatMessage(messages.createPullRequestBaseRef)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestBaseRef)}
               value={config.baseRef}
               {...connectedInputProps("baseRef")}
               invalid={invalidFields.has("baseRef")}
@@ -3236,7 +3248,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-create-pull-request-change-reference"
-              label={intl.formatMessage(messages.createPullRequestChangeReference)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestChangeReference)}
               value={config.changeReference}
               {...connectedInputProps("changeReference")}
               invalid={invalidFields.has("changeReference")}
@@ -3245,7 +3257,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-create-pull-request-title"
-              label={intl.formatMessage(messages.createPullRequestTitle)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestTitle)}
               value={config.title}
               {...connectedInputProps("title")}
               invalid={invalidFields.has("title")}
@@ -3253,20 +3265,20 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-create-pull-request-description"
-              label={intl.formatMessage(messages.createPullRequestDescription)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestDescription)}
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(description) => onChangeConfig({ ...config, description })}
             />
             <CheckboxField
               id="vw-create-pull-request-draft"
-              label={intl.formatMessage(messages.createPullRequestDraft)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestDraft)}
               checked={config.draft}
               onCheckedChange={(draft) => onChangeConfig({ ...config, draft })}
             />
             <TextField
               id="vw-create-pull-request-reviewers"
-              label={intl.formatMessage(messages.createPullRequestReviewers)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestReviewers)}
               value={config.reviewers}
               {...connectedInputProps("reviewers")}
               onChange={(reviewers) => onChangeConfig({ ...config, reviewers })}
@@ -3274,7 +3286,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-create-pull-request-labels"
-              label={intl.formatMessage(messages.createPullRequestLabels)}
+              label={intl.formatMessage(settingUpStepsMessages.createPullRequestLabels)}
               value={config.labels}
               {...connectedInputProps("labels")}
               onChange={(labels) => onChangeConfig({ ...config, labels })}
@@ -3287,7 +3299,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-run-qa-mode"
-              label={intl.formatMessage(messages.runQaMode)}
+              label={intl.formatMessage(settingUpStepsMessages.runQaMode)}
               value={config.mode ?? "project"}
               items={[
                 { value: "project", label: intl.formatMessage(messages.runQaModeProject) },
@@ -3303,7 +3315,7 @@ export function VisualWorkflowConfigPanel({
               <>
                 <TextAreaField
                   id="vw-run-qa-source"
-                  label={intl.formatMessage(messages.runQaSource)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaSource)}
                   value={config.source ?? ""}
                   {...connectedInputProps("source")}
                   invalid={invalidFields.has("source")}
@@ -3311,7 +3323,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <TextAreaField
                   id="vw-run-qa-translation"
-                  label={intl.formatMessage(messages.runQaTranslation)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaTranslation)}
                   value={config.translation ?? ""}
                   {...connectedInputProps("translation")}
                   invalid={invalidFields.has("translation")}
@@ -3319,7 +3331,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <TextField
                   id="vw-run-qa-source-locale"
-                  label={intl.formatMessage(messages.runQaSourceLocale)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaSourceLocale)}
                   value={config.sourceLocale ?? ""}
                   {...connectedInputProps("sourceLocale")}
                   invalid={invalidFields.has("sourceLocale")}
@@ -3328,7 +3340,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <TextField
                   id="vw-run-qa-target-locale"
-                  label={intl.formatMessage(messages.runQaTargetLocale)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaTargetLocale)}
                   value={config.targetLocale ?? ""}
                   {...connectedInputProps("targetLocale")}
                   invalid={invalidFields.has("targetLocale")}
@@ -3336,7 +3348,7 @@ export function VisualWorkflowConfigPanel({
                   placeholder="fr-FR"
                 />
                 <Box display="grid" spacing="1u">
-                  <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
+                  <Label>{intl.formatMessage(settingUpStepsMessages.runQaSelectedChecks)}</Label>
                   <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
@@ -3361,7 +3373,7 @@ export function VisualWorkflowConfigPanel({
                 </Box>
                 <JsonBoundField
                   id="vw-run-qa-project-policies"
-                  label={intl.formatMessage(messages.runQaProjectPolicies)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaProjectPolicies)}
                   value={config.projectPolicies ?? {}}
                   port={portFor("projectPolicies")}
                   requireObject
@@ -3374,7 +3386,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <JsonBoundField
                   id="vw-run-qa-glossary-references"
-                  label={intl.formatMessage(messages.runQaGlossaryReferences)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaGlossaryReferences)}
                   value={config.glossaryReferences ?? []}
                   port={portFor("glossaryReferences")}
                   onChange={(glossaryReferences) =>
@@ -3391,7 +3403,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <JsonBoundField
                   id="vw-run-qa-memory-references"
-                  label={intl.formatMessage(messages.runQaMemoryReferences)}
+                  label={intl.formatMessage(settingUpStepsMessages.runQaMemoryReferences)}
                   value={config.translationMemoryReferences ?? []}
                   port={portFor("translationMemoryReferences")}
                   onChange={(translationMemoryReferences) =>
@@ -3417,7 +3429,7 @@ export function VisualWorkflowConfigPanel({
             </TypographyP>
             <TextField
               id="vw-translation-as-source-job"
-              label={intl.formatMessage(messages.updateJobJobId)}
+              label={intl.formatMessage(settingUpStepsMessages.updateJobJobId)}
               description={intl.formatMessage(messages.translationAsSourceJobIdHint)}
               value={config.jobId}
               {...connectedInputProps("jobId")}
@@ -3426,7 +3438,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-translation-as-source-destination"
-              label={intl.formatMessage(messages.translationAsSourceDestination)}
+              label={intl.formatMessage(settingUpStepsMessages.translationAsSourceDestination)}
               description={intl.formatMessage(messages.translationAsSourceDestinationHint)}
               value={config.destinationProjectId}
               placeholder={intl.formatMessage(messages.selectProject)}
@@ -3457,7 +3469,7 @@ export function VisualWorkflowConfigPanel({
                 }
               />
               <Label htmlFor="vw-translation-as-source-any-project" weight="regular">
-                {intl.formatMessage(messages.translationAsSourceAnyProject)}
+                {intl.formatMessage(settingUpStepsMessages.translationAsSourceAnyProject)}
               </Label>
             </Row>
           </>
@@ -3469,7 +3481,7 @@ export function VisualWorkflowConfigPanel({
             </TypographyP>
             <TextField
               id="vw-find-string-context-source-path"
-              label={intl.formatMessage(messages.findStringContextSourcePath)}
+              label={intl.formatMessage(settingUpStepsMessages.findStringContextSourcePath)}
               value={config.sourcePath}
               {...connectedInputProps("sourcePath")}
               onChange={(value) => onChangeConfig({ ...config, sourcePath: value })}
@@ -3477,7 +3489,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-find-string-context-branch"
-              label={intl.formatMessage(messages.findStringContextBranch)}
+              label={intl.formatMessage(settingUpStepsMessages.findStringContextBranch)}
               value={config.branchName}
               {...connectedInputProps("branchName")}
               onChange={(value) => onChangeConfig({ ...config, branchName: value })}
@@ -3518,7 +3530,7 @@ export function VisualWorkflowConfigPanel({
             />
             <BoundedCountField
               id="vw-find-string-context-max-keys"
-              label={intl.formatMessage(messages.findStringContextMaxKeys)}
+              label={intl.formatMessage(settingUpStepsMessages.findStringContextMaxKeys)}
               description={intl.formatMessage(messages.findStringContextMaxKeysHint, {
                 max: WORKFLOW_LIMITS.stringContextMaxKeys,
               })}
@@ -3538,7 +3550,7 @@ export function VisualWorkflowConfigPanel({
                 }
               />
               <Label htmlFor="vw-find-string-context-refresh" weight="regular">
-                {intl.formatMessage(messages.findStringContextRefresh)}
+                {intl.formatMessage(settingUpStepsMessages.findStringContextRefresh)}
               </Label>
             </Row>
           </>
@@ -3546,7 +3558,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.list_source_files" ? (
           <TextField
             id="vw-list-files-path-prefix"
-            label={intl.formatMessage(messages.listFilesPathPrefix)}
+            label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
             description={intl.formatMessage(messages.listFilesPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3557,7 +3569,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.promote_to_master_tm" ? (
           <TextField
             id="vw-promote-target-locale"
-            label={intl.formatMessage(messages.promoteTargetLocale)}
+            label={intl.formatMessage(settingUpStepsMessages.promoteTargetLocale)}
             description={intl.formatMessage(messages.promoteTargetLocaleHint)}
             value={config.targetLocale}
             {...connectedInputProps("targetLocale")}
@@ -3568,7 +3580,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.list_review_work" ? (
           <TextField
             id="vw-review-work-path-prefix"
-            label={intl.formatMessage(messages.listFilesPathPrefix)}
+            label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
             description={intl.formatMessage(messages.listReviewWorkPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3583,7 +3595,7 @@ export function VisualWorkflowConfigPanel({
             </TypographyP>
             <TextField
               id="vw-update-job-id"
-              label={intl.formatMessage(messages.updateJobJobId)}
+              label={intl.formatMessage(settingUpStepsMessages.updateJobJobId)}
               value={config.jobId}
               {...connectedInputProps("jobId")}
               onChange={(value) => onChangeConfig({ ...config, jobId: value })}
@@ -3591,7 +3603,7 @@ export function VisualWorkflowConfigPanel({
             />
             <SelectField
               id="vw-update-job-assignee"
-              label={intl.formatMessage(messages.updateJobAssignee)}
+              label={intl.formatMessage(settingUpStepsMessages.updateJobAssignee)}
               value={config.assigneeWorkosUserId || KEEP_ASSIGNEE_VALUE}
               items={[
                 {
@@ -3615,7 +3627,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-update-job-title"
-              label={intl.formatMessage(messages.updateJobTitle)}
+              label={intl.formatMessage(settingUpStepsMessages.updateJobTitle)}
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -3655,8 +3667,8 @@ export function VisualWorkflowConfigPanel({
               id="vw-localization-source-file"
               label={intl.formatMessage(
                 config.kind === "action.check_progress" || config.kind === "action.run_qa"
-                  ? messages.localizationSourceFileIdOptional
-                  : messages.localizationSourceFileId,
+                  ? settingUpStepsMessages.localizationSourceFileIdOptional
+                  : settingUpStepsMessages.localizationSourceFileId,
               )}
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
@@ -3665,7 +3677,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-localization-target-locales"
-              label={intl.formatMessage(messages.localizationTargetLocales)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationTargetLocales)}
               description={intl.formatMessage(messages.localizationTargetLocalesHint)}
               value={config.targetLocales ?? ""}
               {...connectedInputProps("targetLocales")}
@@ -3678,7 +3690,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.run_qa" && config.mode !== "inline" ? (
           <TextField
             id="vw-run-qa-job"
-            label={intl.formatMessage(messages.runQaJobId)}
+            label={intl.formatMessage(settingUpStepsMessages.runQaJobId)}
             description={intl.formatMessage(messages.runQaJobHint)}
             value={config.jobId ?? ""}
             {...connectedInputProps("jobId")}
@@ -3704,7 +3716,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.machine_translate" ? (
           <CheckboxField
             id="vw-machine-translate-memory"
-            label={intl.formatMessage(messages.machineTranslateUseMemory)}
+            label={intl.formatMessage(settingUpStepsMessages.machineTranslateUseMemory)}
             checked={config.useTranslationMemory !== false}
             onCheckedChange={(checked) =>
               onChangeConfig({ ...config, useTranslationMemory: checked })
@@ -3715,7 +3727,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-create-task-step"
-              label={intl.formatMessage(messages.createTaskStep)}
+              label={intl.formatMessage(settingUpStepsMessages.createTaskStep)}
               value={config.step}
               items={[
                 { value: "translate", label: intl.formatMessage(messages.createTaskStepTranslate) },
@@ -3752,7 +3764,7 @@ export function VisualWorkflowConfigPanel({
                 { value: "auto", label: intl.formatMessage(messages.createTaskModeAuto) },
                 // Rules pick a person for each task of a What line; one file has one assignee.
                 ...(config.scope || config.assignmentMode === "rules"
-                  ? [{ value: "rules", label: intl.formatMessage(workWhatMessages.modeRules) }]
+                  ? [{ value: "rules", label: intl.formatMessage(workScopeMessages.modeRules) }]
                   : []),
               ]}
               onValueChange={(value) => {
@@ -3865,7 +3877,7 @@ export function VisualWorkflowConfigPanel({
             config.assignmentMode === "rules" ? null : (
               <SelectField
                 id="vw-create-task-assignee"
-                label={intl.formatMessage(messages.createTaskAssignee)}
+                label={intl.formatMessage(settingUpStepsMessages.createTaskAssignee)}
                 value={config.assigneeWorkosUserId || UNASSIGNED_VALUE}
                 items={[
                   {
@@ -3890,7 +3902,7 @@ export function VisualWorkflowConfigPanel({
             )}
             <TextField
               id="vw-create-task-title"
-              label={intl.formatMessage(messages.createTaskTitle)}
+              label={intl.formatMessage(settingUpStepsMessages.createTaskTitle)}
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -3931,7 +3943,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.check_progress" ? (
           <TextField
             id="vw-check-progress-job"
-            label={intl.formatMessage(messages.checkProgressJobId)}
+            label={intl.formatMessage(settingUpStepsMessages.checkProgressJobId)}
             description={intl.formatMessage(messages.checkProgressHint)}
             value={config.jobId}
             {...connectedInputProps("jobId")}
@@ -3945,7 +3957,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-tms-provider"
-              label={intl.formatMessage(messages.tmsProvider)}
+              label={intl.formatMessage(settingUpStepsMessages.tmsProvider)}
               description={intl.formatMessage(messages.tmsProviderHint)}
               placeholder={intl.formatMessage(messages.tmsProviderPlaceholder)}
               value={config.provider}
@@ -3965,7 +3977,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-tms-project"
-              label={intl.formatMessage(messages.tmsProjectId)}
+              label={intl.formatMessage(settingUpStepsMessages.tmsProjectId)}
               description={intl.formatMessage(messages.tmsProjectIdHint)}
               value={config.tmsProjectId}
               {...connectedInputProps("tmsProjectId")}
@@ -3979,8 +3991,8 @@ export function VisualWorkflowConfigPanel({
             id="vw-tms-jobs"
             label={intl.formatMessage(
               config.kind === "action.tms_check_progress"
-                ? messages.tmsJobIdsOptional
-                : messages.tmsJobIds,
+                ? settingUpStepsMessages.tmsJobIdsOptional
+                : settingUpStepsMessages.tmsJobIds,
             )}
             description={
               config.kind === "action.tms_check_progress"
@@ -3998,7 +4010,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-tms-source-file"
-              label={intl.formatMessage(messages.localizationSourceFileId)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
               value={config.sourceFileId}
               {...connectedInputProps("sourceFileId")}
               onChange={(value) => onChangeConfig({ ...config, sourceFileId: value })}
@@ -4006,7 +4018,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-tms-languages"
-              label={intl.formatMessage(messages.tmsLanguageIds)}
+              label={intl.formatMessage(settingUpStepsMessages.tmsLanguageIds)}
               description={intl.formatMessage(
                 config.kind === "action.tms_create_job"
                   ? messages.tmsLanguageIdsHint
@@ -4023,7 +4035,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-tms-job-title"
-              label={intl.formatMessage(messages.tmsJobTitle)}
+              label={intl.formatMessage(settingUpStepsMessages.tmsJobTitle)}
               description={
                 config.provider === "phrase"
                   ? intl.formatMessage(messages.tmsJobTitlePhraseHint)
@@ -4035,7 +4047,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-tms-job-description"
-              label={intl.formatMessage(messages.tmsJobDescription)}
+              label={intl.formatMessage(settingUpStepsMessages.tmsJobDescription)}
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4043,7 +4055,7 @@ export function VisualWorkflowConfigPanel({
             {config.provider === "lokalise" ? (
               <TextField
                 id="vw-tms-assignees"
-                label={intl.formatMessage(messages.tmsAssigneeIds)}
+                label={intl.formatMessage(settingUpStepsMessages.tmsAssigneeIds)}
                 value={config.assigneeIds}
                 {...connectedInputProps("assigneeIds")}
                 onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
@@ -4054,7 +4066,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.tms_get_translations" ? (
           <SelectField
             id="vw-tms-import-mode"
-            label={intl.formatMessage(messages.tmsImportMode)}
+            label={intl.formatMessage(settingUpStepsMessages.tmsImportMode)}
             description={intl.formatMessage(messages.tmsImportModeHint)}
             value={config.importMode}
             items={[
@@ -4077,7 +4089,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-crowdin-project"
-              label={intl.formatMessage(messages.crowdinProjectId)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinProjectId)}
               description={intl.formatMessage(messages.crowdinConnectionHint)}
               value={config.crowdinProjectId}
               {...connectedInputProps("crowdinProjectId")}
@@ -4088,8 +4100,8 @@ export function VisualWorkflowConfigPanel({
               id="vw-crowdin-files"
               label={intl.formatMessage(
                 config.kind === "action.crowdin_check_progress"
-                  ? messages.crowdinFileIdsOptional
-                  : messages.crowdinFileIds,
+                  ? settingUpStepsMessages.crowdinFileIdsOptional
+                  : settingUpStepsMessages.crowdinFileIds,
               )}
               value={config.fileIds}
               {...connectedInputProps("fileIds")}
@@ -4098,7 +4110,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-crowdin-languages"
-              label={intl.formatMessage(messages.crowdinLanguageIds)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinLanguageIds)}
               description={intl.formatMessage(messages.crowdinLanguageIdsHint)}
               value={config.languageIds}
               {...connectedInputProps("languageIds")}
@@ -4111,7 +4123,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-crowdin-method"
-              label={intl.formatMessage(messages.crowdinPreTranslateMethod)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinPreTranslateMethod)}
               value={config.method}
               items={[
                 { value: "tm", label: intl.formatMessage(messages.crowdinMethodTm) },
@@ -4128,7 +4140,7 @@ export function VisualWorkflowConfigPanel({
             {config.method === "mt" ? (
               <TextField
                 id="vw-crowdin-engine"
-                label={intl.formatMessage(messages.crowdinEngineId)}
+                label={intl.formatMessage(settingUpStepsMessages.crowdinEngineId)}
                 value={config.engineId}
                 onChange={(value) => onChangeConfig({ ...config, engineId: value })}
               />
@@ -4136,7 +4148,7 @@ export function VisualWorkflowConfigPanel({
             {config.method === "ai" ? (
               <TextField
                 id="vw-crowdin-prompt"
-                label={intl.formatMessage(messages.crowdinAiPromptId)}
+                label={intl.formatMessage(settingUpStepsMessages.crowdinAiPromptId)}
                 value={config.aiPromptId}
                 onChange={(value) => onChangeConfig({ ...config, aiPromptId: value })}
               />
@@ -4147,7 +4159,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <SelectField
               id="vw-crowdin-task-type"
-              label={intl.formatMessage(messages.crowdinTaskType)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinTaskType)}
               value={config.taskType}
               items={[
                 { value: "translate", label: intl.formatMessage(messages.createTaskStepTranslate) },
@@ -4162,21 +4174,21 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-crowdin-assignees"
-              label={intl.formatMessage(messages.crowdinAssigneeIds)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinAssigneeIds)}
               value={config.assigneeIds}
               {...connectedInputProps("assigneeIds")}
               onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
             />
             <TextField
               id="vw-crowdin-task-title"
-              label={intl.formatMessage(messages.crowdinTaskTitle)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinTaskTitle)}
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
             />
             <TextAreaField
               id="vw-crowdin-task-description"
-              label={intl.formatMessage(messages.crowdinTaskDescription)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinTaskDescription)}
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4189,7 +4201,7 @@ export function VisualWorkflowConfigPanel({
         config.kind === "action.tms_create_job" ? (
           <TextField
             id="vw-task-due-at"
-            label={intl.formatMessage(messages.taskDueAt)}
+            label={intl.formatMessage(settingUpStepsMessages.taskDueAt)}
             description={intl.formatMessage(
               config.kind === "action.update_job"
                 ? messages.updateJobDueAtHint
@@ -4204,7 +4216,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.create_task" || config.kind === "action.update_job" ? (
           <NumberField
             id="vw-task-due-in-hours"
-            label={intl.formatMessage(messages.taskDueInHours)}
+            label={intl.formatMessage(settingUpStepsMessages.taskDueInHours)}
             description={intl.formatMessage(messages.taskDueInHoursHint)}
             value={config.dueInHours}
             onChange={(value) => {
@@ -4231,7 +4243,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.create_task" && config.step !== "translate" && !config.scope ? (
           <TextField
             id="vw-task-after-job"
-            label={intl.formatMessage(messages.createTaskAfterJob)}
+            label={intl.formatMessage(settingUpStepsMessages.createTaskAfterJob)}
             description={intl.formatMessage(messages.createTaskAfterJobHint)}
             value={config.afterJobId ?? ""}
             {...connectedInputProps("afterJobId")}
@@ -4243,7 +4255,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextField
               id="vw-crowdin-tasks"
-              label={intl.formatMessage(messages.crowdinTaskIds)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinTaskIds)}
               description={intl.formatMessage(messages.crowdinProgressHint)}
               value={config.taskIds}
               {...connectedInputProps("taskIds")}
@@ -4252,7 +4264,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextField
               id="vw-crowdin-pre-translation"
-              label={intl.formatMessage(messages.crowdinPreTranslationId)}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinPreTranslationId)}
               value={config.preTranslationId}
               {...connectedInputProps("preTranslationId")}
               onChange={(value) => onChangeConfig({ ...config, preTranslationId: value })}
@@ -4261,7 +4273,7 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "ai.decide" ? (
-          <DecideNodeFields
+          <DecideFields
             config={config}
             onChangeConfig={onChangeConfig}
             connectedInputProps={connectedInputProps}
@@ -4272,7 +4284,7 @@ export function VisualWorkflowConfigPanel({
           <>
             <TextAreaField
               id="vw-ai-prompt"
-              label={intl.formatMessage(messages.aiPrompt)}
+              label={intl.formatMessage(settingUpStepsMessages.aiPrompt)}
               description={intl.formatMessage(messages.aiPromptHint)}
               value={config.prompt}
               {...connectedInputProps("prompt")}
@@ -4280,7 +4292,7 @@ export function VisualWorkflowConfigPanel({
             />
             <TextAreaField
               id="vw-ai-instructions"
-              label={intl.formatMessage(messages.aiInstructions)}
+              label={intl.formatMessage(settingUpStepsMessages.aiInstructions)}
               description={intl.formatMessage(messages.aiInstructionsHint)}
               placeholder={intl.formatMessage(messages.aiInstructionsPlaceholder)}
               value={config.instructions ?? ""}
@@ -4352,7 +4364,7 @@ export function VisualWorkflowConfigPanel({
                 {config.kind === "action.http" ? (
                   <CheckboxField
                     id="vw-http-fail-on-error"
-                    label={intl.formatMessage(messages.httpFailOnError)}
+                    label={intl.formatMessage(settingUpStepsMessages.httpFailOnError)}
                     checked={config.failOnHttpError ?? true}
                     onCheckedChange={(checked) =>
                       onChangeConfig({ ...config, failOnHttpError: checked === true })
@@ -4372,7 +4384,7 @@ export function VisualWorkflowConfigPanel({
           </Box>
         ) : null}
       </TabsContent>
-      <VisualWorkflowIssueList
+      <WorkflowIssueList
         issues={issues}
         nodes={nodes}
         selectedNodeId={node.id}
@@ -4476,7 +4488,7 @@ function AiAgentSkillsAndTools({
       <Box display="grid" spacing="1u">
         <Box display="grid" spacing="0.25u">
           <Label>
-            <FormattedMessage {...messages.aiSkills} />
+            <FormattedMessage {...settingUpStepsMessages.aiSkills} />
           </Label>
           <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiSkillsHint} />
@@ -4502,7 +4514,7 @@ function AiAgentSkillsAndTools({
       <Box display="grid" spacing="1u">
         <Box display="grid" spacing="0.25u">
           <Label>
-            <FormattedMessage {...messages.aiTools} />
+            <FormattedMessage {...settingUpStepsMessages.aiTools} />
           </Label>
           <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiToolsHint} />
@@ -4555,7 +4567,7 @@ function AiAgentSkillsAndTools({
           <>
             <SelectField
               id="vw-ai-github-repo"
-              label={intl.formatMessage(messages.githubRepository)}
+              label={intl.formatMessage(settingUpStepsMessages.githubRepository)}
               value={config.githubInstallationRepositoryId ?? ""}
               placeholder={intl.formatMessage(messages.selectRepository)}
               invalid={invalidRepository}
@@ -4570,7 +4582,7 @@ function AiAgentSkillsAndTools({
             />
             <TextField
               id="vw-ai-github-ref"
-              label={intl.formatMessage(messages.aiGithubRef)}
+              label={intl.formatMessage(settingUpStepsMessages.aiGithubRef)}
               description={intl.formatMessage(messages.aiGithubRefHint)}
               value={config.githubRef ?? ""}
               {...githubRefProps}
@@ -4898,7 +4910,7 @@ function PickAssigneeFields({
           width="auto"
         >
           <Label id="vw-pick-assignee-rules-label">
-            <FormattedMessage {...messages.pickAssigneeWhoGetsWork} />
+            <FormattedMessage {...settingUpStepsMessages.pickAssigneeWhoGetsWork} />
           </Label>
           <Tabs
             value={peopleSource}
@@ -4906,7 +4918,9 @@ function PickAssigneeFields({
               if (value === "workspace" || value === "crowdin") setPeopleSource(value);
             }}
           >
-            <TabsList aria-label={intl.formatMessage(messages.pickAssigneePeopleSource)}>
+            <TabsList
+              aria-label={intl.formatMessage(settingUpStepsMessages.pickAssigneePeopleSource)}
+            >
               <TabsTrigger value="workspace">
                 <FormattedMessage {...messages.pickAssigneePeopleWorkspaceShort} />
               </TabsTrigger>
@@ -4922,7 +4936,7 @@ function PickAssigneeFields({
         {peopleSource === "crowdin" ? (
           <TextField
             id="vw-pick-assignee-crowdin-project"
-            label={intl.formatMessage(messages.crowdinProjectId)}
+            label={intl.formatMessage(settingUpStepsMessages.crowdinProjectId)}
             description={`${intl.formatMessage(messages.pickAssigneePeopleSourceHint)} ${intl.formatMessage(messages.crowdinConnectionHint)}`}
             value={config.crowdinProjectId ?? ""}
             onChange={(value) => onChangeConfig({ ...config, crowdinProjectId: value })}
@@ -4961,7 +4975,7 @@ function PickAssigneeFields({
           >
             <AssigneePeopleField
               id="vw-pick-assignee-fallback"
-              label={intl.formatMessage(messages.pickAssigneeEveryoneElse)}
+              label={intl.formatMessage(settingUpStepsMessages.pickAssigneeEveryoneElse)}
               description={intl.formatMessage(
                 config.fallbackAssigneeIds.length > 0
                   ? messages.pickAssigneeEveryoneElseHint
@@ -4992,7 +5006,7 @@ function PickAssigneeFields({
 
       <Box display="grid" spacing="1u">
         <Label id="vw-pick-assignee-strategy-label">
-          <FormattedMessage {...messages.pickAssigneeSeveralPeople} />
+          <FormattedMessage {...settingUpStepsMessages.pickAssigneeSeveralPeople} />
         </Label>
         <Tabs
           value={config.strategy}
@@ -5046,7 +5060,7 @@ function PickAssigneeFields({
             </Text>
             <TextField
               id="vw-pick-assignee-locale"
-              label={intl.formatMessage(messages.pickAssigneeLocale)}
+              label={intl.formatMessage(settingUpStepsMessages.pickAssigneeLocale)}
               description={intl.formatMessage(messages.pickAssigneeLocaleHint)}
               value={config.locale}
               {...localeInput}
@@ -5056,7 +5070,7 @@ function PickAssigneeFields({
             {jobTypeAsText ? (
               <TextField
                 id="vw-pick-assignee-job-type"
-                label={intl.formatMessage(messages.pickAssigneeJobType)}
+                label={intl.formatMessage(settingUpStepsMessages.pickAssigneeJobType)}
                 value={config.jobType}
                 {...jobTypeInput}
                 onChange={(value) => onChangeConfig({ ...config, jobType: value })}
@@ -5064,7 +5078,7 @@ function PickAssigneeFields({
             ) : (
               <SelectField
                 id="vw-pick-assignee-job-type"
-                label={intl.formatMessage(messages.pickAssigneeJobType)}
+                label={intl.formatMessage(settingUpStepsMessages.pickAssigneeJobType)}
                 description={intl.formatMessage(messages.pickAssigneeJobTypeSelectHint)}
                 value={normalizeTaskStep(config.jobType) ?? ANY_JOB_TYPE_VALUE}
                 invalid={jobTypeInput.invalid}
@@ -5089,7 +5103,7 @@ function PickAssigneeFields({
             {usesSize || config.size.trim() || sizeInput.port?.source ? (
               <TextField
                 id="vw-pick-assignee-size"
-                label={intl.formatMessage(messages.pickAssigneeSize)}
+                label={intl.formatMessage(settingUpStepsMessages.pickAssigneeSize)}
                 description={intl.formatMessage(messages.pickAssigneeSizeHint)}
                 value={config.size}
                 {...sizeInput}
@@ -5100,7 +5114,7 @@ function PickAssigneeFields({
             {usesDueWithin || config.dueAt.trim() || dueAtInput.port?.source ? (
               <TextField
                 id="vw-pick-assignee-due-at"
-                label={intl.formatMessage(messages.pickAssigneeDueAt)}
+                label={intl.formatMessage(settingUpStepsMessages.pickAssigneeDueAt)}
                 description={intl.formatMessage(messages.pickAssigneeDueAtHint)}
                 value={config.dueAt}
                 {...dueAtInput}
@@ -5170,10 +5184,10 @@ function CreateTaskRulesFields({
   return (
     <Box display="grid" spacing="1u">
       <Label id="vw-create-task-rules-label">
-        <FormattedMessage {...workWhatMessages.rulesLabel} />
+        <FormattedMessage {...workScopeMessages.rulesLabel} />
       </Label>
       <Text size="small" tone="subtle">
-        <FormattedMessage {...workWhatMessages.rulesHint} />
+        <FormattedMessage {...workScopeMessages.rulesHint} />
       </Text>
       <ol
         aria-labelledby="vw-create-task-rules-label"
@@ -5210,8 +5224,8 @@ function CreateTaskRulesFields({
         >
           <AssigneePeopleField
             id="vw-create-task-rules-fallback"
-            label={intl.formatMessage(workWhatMessages.rulesFallback)}
-            description={intl.formatMessage(workWhatMessages.rulesFallbackHint)}
+            label={intl.formatMessage(workScopeMessages.rulesFallback)}
+            description={intl.formatMessage(workScopeMessages.rulesFallbackHint)}
             source="workspace"
             members={members}
             value={fallbackAssigneeIds}
@@ -5221,7 +5235,7 @@ function CreateTaskRulesFields({
       </ol>
       {invalid ? (
         <Text role="alert" size="xsmall" tone="critical">
-          <FormattedMessage {...workWhatMessages.rulesNobody} />
+          <FormattedMessage {...workScopeMessages.rulesNobody} />
         </Text>
       ) : null}
       <Button
@@ -5240,7 +5254,7 @@ function CreateTaskRulesFields({
       </Button>
       <SelectField
         id="vw-create-task-rules-strategy"
-        label={intl.formatMessage(workWhatMessages.rulesStrategy)}
+        label={intl.formatMessage(workScopeMessages.rulesStrategy)}
         description={intl.formatMessage(
           (STRATEGY_CHOICES.find((choice) => choice.value === strategy) ?? STRATEGY_CHOICES[0]!)
             .description,
@@ -5872,7 +5886,7 @@ function TaskAudienceRowsField({
   return (
     <Box display="grid" spacing="1u">
       <Label>
-        <FormattedMessage {...messages.createTaskAssignTo} />
+        <FormattedMessage {...settingUpStepsMessages.createTaskAssignTo} />
       </Label>
       <Text size="small" tone="subtle">
         <FormattedMessage {...messages.createTaskAssignToHint} />
@@ -6082,7 +6096,7 @@ function ErrorBehaviorField({
   return (
     <SelectField
       id="vw-error-behavior"
-      label={intl.formatMessage(messages.onErrorLabel)}
+      label={intl.formatMessage(settingUpStepsMessages.onErrorLabel)}
       value={value}
       items={ERROR_BEHAVIORS.map((behavior) => ({
         value: behavior,
@@ -6177,7 +6191,7 @@ function ContentSyncConfigFields({
     <>
       <SelectField
         id="vw-content-sync-project"
-        label={intl.formatMessage(messages.contentSyncProject)}
+        label={intl.formatMessage(settingUpStepsMessages.contentSyncProject)}
         value={config.projectId}
         placeholder={intl.formatMessage(messages.selectProject)}
         items={resources.projects.map((project) => ({
@@ -6193,7 +6207,7 @@ function ContentSyncConfigFields({
       />
       <SelectField
         id="vw-content-sync-provider"
-        label={intl.formatMessage(messages.contentSyncProvider)}
+        label={intl.formatMessage(settingUpStepsMessages.contentSyncProvider)}
         value={config.provider}
         placeholder={intl.formatMessage(messages.selectProvider)}
         items={CONTENT_SYNC_PROVIDERS.map((provider) => ({
@@ -6213,7 +6227,7 @@ function ContentSyncConfigFields({
       />
       <SelectField
         id="vw-content-sync-resource"
-        label={intl.formatMessage(messages.contentSyncResource)}
+        label={intl.formatMessage(settingUpStepsMessages.contentSyncResource)}
         value={selectedResource?.id ?? ""}
         placeholder={intl.formatMessage(messages.selectResource)}
         description={
@@ -6242,14 +6256,14 @@ function ContentSyncConfigFields({
       {contentSyncNeedsProviderFolder(config.provider) ? (
         <TextField
           id="vw-content-sync-provider-folder"
-          label={intl.formatMessage(messages.contentSyncProviderFolder)}
+          label={intl.formatMessage(settingUpStepsMessages.contentSyncProviderFolder)}
           value={config.providerFolder}
           onChange={(value) => onChangeConfig({ ...config, providerFolder: value })}
         />
       ) : null}
       <TextField
         id="vw-content-sync-project-folder"
-        label={intl.formatMessage(messages.contentSyncProjectFolder)}
+        label={intl.formatMessage(settingUpStepsMessages.contentSyncProjectFolder)}
         value={config.projectFolder}
         onChange={(value) => onChangeConfig({ ...config, projectFolder: value })}
       />
@@ -6257,14 +6271,14 @@ function ContentSyncConfigFields({
         <>
           <TextField
             id="vw-content-sync-branch"
-            label={intl.formatMessage(messages.contentSyncBranch)}
+            label={intl.formatMessage(settingUpStepsMessages.contentSyncBranch)}
             value={config.branch ?? ""}
             placeholder={intl.formatMessage(messages.contentSyncBranchPlaceholder)}
             onChange={(value) => onChangeConfig({ ...config, branch: value })}
           />
           <TextField
             id="vw-content-sync-path-template"
-            label={intl.formatMessage(messages.contentSyncPathTemplate)}
+            label={intl.formatMessage(settingUpStepsMessages.contentSyncPathTemplate)}
             value={config.pathTemplate ?? ""}
             placeholder={intl.formatMessage(messages.contentSyncPathTemplatePlaceholder, {
               example: "{{locale}}.json",
@@ -6399,7 +6413,7 @@ function ProjectIdField({
   });
   const trimmed = value.trim();
   const project = projects.find((entry) => entry.id === trimmed);
-  const label = intl.formatMessage(messages.localizationProjectId);
+  const label = intl.formatMessage(settingUpStepsMessages.localizationProjectId);
   const pickLabel = intl.formatMessage(messages.localizationPickProject);
   // While the list loads, a stored ID waits for its name instead of showing first.
   const listed = loading
@@ -6600,7 +6614,7 @@ function TranslationModelField({
     <Box display="grid" spacing="1u">
       <SelectField
         id="vw-machine-translate-model"
-        label={intl.formatMessage(messages.translationModel)}
+        label={intl.formatMessage(settingUpStepsMessages.translationModel)}
         value={value ? translationModelValue(value) : WORKSPACE_DEFAULT_MODEL_VALUE}
         items={items}
         invalid={keyMissing}
@@ -6958,7 +6972,7 @@ function JobChangedTriggerFields({
     <>
       <SelectField
         id="vw-job-changed-project"
-        label={intl.formatMessage(messages.jobChangedProject)}
+        label={intl.formatMessage(settingUpStepsMessages.jobChangedProject)}
         value={config.projectId ?? ANY_PROJECT_VALUE}
         invalid={projectInvalid}
         items={[
@@ -6977,7 +6991,7 @@ function JobChangedTriggerFields({
       />
       <JobChangedFilterGroup
         idPrefix="vw-job-changed-event"
-        label={messages.jobChangedEventTypes}
+        label={settingUpStepsMessages.jobChangedEventTypes}
         options={JOB_CHANGE_EVENT_TYPES}
         labels={JOB_CHANGE_EVENT_LABELS}
         values={config.eventTypes}
@@ -6985,7 +6999,7 @@ function JobChangedTriggerFields({
       />
       <JobChangedFilterGroup
         idPrefix="vw-job-changed-kind"
-        label={messages.jobChangedJobKinds}
+        label={settingUpStepsMessages.jobChangedJobKinds}
         options={JOB_CHANGED_JOB_KINDS}
         labels={JOB_KIND_LABELS}
         values={config.jobKinds}
@@ -6993,7 +7007,7 @@ function JobChangedTriggerFields({
       />
       <JobChangedFilterGroup
         idPrefix="vw-job-changed-status"
-        label={messages.jobChangedToStatuses}
+        label={settingUpStepsMessages.jobChangedToStatuses}
         options={JOB_STATUSES}
         labels={JOB_STATUS_LABELS}
         values={config.toStatuses}
@@ -7597,7 +7611,7 @@ function ApplyJobTemplateFields({
               {row.assignmentMode === "direct" ? (
                 <SelectField
                   id={`vw-apply-job-template-assignee-${step.id}`}
-                  label={intl.formatMessage(messages.createTaskAssignee)}
+                  label={intl.formatMessage(settingUpStepsMessages.createTaskAssignee)}
                   value={row.assigneeWorkosUserId ?? ""}
                   items={[
                     ...members.map((member) => ({
@@ -7646,7 +7660,7 @@ function ApplyJobTemplateFields({
         })}
       <TextField
         id="vw-apply-job-template-after"
-        label={intl.formatMessage(messages.createTaskAfterJob)}
+        label={intl.formatMessage(settingUpStepsMessages.createTaskAfterJob)}
         description={intl.formatMessage(jobTemplateMessages.afterJobHint)}
         value={config.afterJobId ?? ""}
         {...connectedInputProps("afterJobId")}
@@ -7655,7 +7669,7 @@ function ApplyJobTemplateFields({
       />
       <TextField
         id="vw-apply-job-template-due"
-        label={intl.formatMessage(messages.taskDueAt)}
+        label={intl.formatMessage(settingUpStepsMessages.taskDueAt)}
         description={intl.formatMessage(jobTemplateMessages.dueAtHint)}
         value={config.dueAt ?? ""}
         {...connectedInputProps("dueAt")}

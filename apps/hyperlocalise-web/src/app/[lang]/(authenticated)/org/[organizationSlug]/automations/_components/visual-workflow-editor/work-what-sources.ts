@@ -22,7 +22,12 @@ import type {
   VisualWorkScope,
 } from "@/lib/visual-workflows/schema/types";
 
-import { countableScope, uncountableReason, workStepProjectId, workStepScope } from "./work-what";
+import {
+  countableScope,
+  uncountableReason,
+  workStepProjectId,
+  workStepScope,
+} from "@/packages/workflows/choosing-work/work-scope";
 
 /** What a scope covers in a project right now, as the count route gives it. */
 export type WorkPreview = {

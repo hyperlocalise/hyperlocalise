@@ -22,9 +22,9 @@ import {
 } from "@xyflow/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { visualWorkflowEditorMessages as editorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
-import { VisualWorkflowCanvasActionsProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions";
-import { VISUAL_WORKFLOW_NODE_TYPES } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas";
+import { editingWorkflowsMessages as editorMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { WorkflowCanvasActionsProvider } from "@/packages/workflows/arranging-steps/canvas-actions";
+import { VISUAL_WORKFLOW_NODE_TYPES } from "@/packages/workflows/arranging-steps/canvas";
 import { Canvas } from "@/components/ai-elements/canvas";
 import { Controls } from "@/components/ai-elements/controls";
 import { Badge } from "@/components/ui/badge";
@@ -212,7 +212,7 @@ export function ContentOpsFlowPanel({
       </Box>
 
       <div className="relative min-h-0 min-h-[28rem] w-full flex-1">
-        <VisualWorkflowCanvasActionsProvider onAddFromNode={IGNORE_ADD_FROM_NODE}>
+        <WorkflowCanvasActionsProvider onAddFromNode={IGNORE_ADD_FROM_NODE}>
           <Canvas
             className="h-full w-full"
             defaultEdgeOptions={{
@@ -244,7 +244,7 @@ export function ContentOpsFlowPanel({
           >
             <Controls showInteractive={false} position="bottom-left" />
           </Canvas>
-        </VisualWorkflowCanvasActionsProvider>
+        </WorkflowCanvasActionsProvider>
       </div>
     </div>
   );

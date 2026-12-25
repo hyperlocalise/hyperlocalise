@@ -22,7 +22,7 @@ import { projectFileCatWorkspaceMessages } from "@/components/content-editor/pro
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
-import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
@@ -132,7 +132,7 @@ async function filterNeedsReview(page: Page) {
 
 /** Types in the list's search box, in place of what it holds. */
 async function searchStrings(page: Page, text: string) {
-  await page.getByLabel(uiText(queueMessages.searchAria)).fill(text);
+  await page.getByLabel(uiText(stringsToolbarMessages.searchAria)).fill(text);
 }
 
 async function switchLanguage(page: Page, locale: string) {

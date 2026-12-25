@@ -1,0 +1,8 @@
+{
+  "src/packages/workflows/arranging-steps/drawing-steps/canvas-toolbars.tsx": 1,
+  "src/packages/workflows/arranging-steps/drawing-steps/step-card.tsx": 12,
+  "src/packages/workflows/checking-workflows/issue-list.tsx": 1,
+  "src/packages/workflows/editing-workflows/workflow-header.tsx": 2,
+  "src/packages/workflows/using-earlier-steps/bound-field.tsx": 3,
+  "src/packages/workflows/using-earlier-steps/template-editor.tsx": 2
+}

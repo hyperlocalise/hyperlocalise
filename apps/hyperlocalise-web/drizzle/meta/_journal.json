@@ -2416,6 +2416,13 @@
       "when": 1798170041998,
       "tag": "0345_work_ledger_partitions_app_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 346,
+      "version": "7",
+      "when": 1798170230312,
+      "tag": "0346_scanned_pdf_texts",
+      "breakpoints": true
     }
   ]
 }

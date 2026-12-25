@@ -347,6 +347,15 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 		}
 		h.applyPdf(w, r)
 	})
+	mux.HandleFunc("POST /internal/pdf/pages", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
+			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+				writeUnauthorized(w, "service authentication unavailable")
+			}
+			return
+		}
+		h.extractPdfPages(w, r)
+	})
 	mux.HandleFunc("POST /internal/plaintext/apply", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" || !requireServerCallToken(w, r) {
 			if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {

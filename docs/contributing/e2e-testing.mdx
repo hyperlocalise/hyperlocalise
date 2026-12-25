@@ -328,6 +328,7 @@ The AI mock works out each reply from the request:
 | Translate an image to `fr-FR` | The same PNG, with the text it holds translated: "Sign out" becomes `[fr-FR] Sign out`. The text is stored in the file and not in its pixels. Make such an image with `pngWithText` and read it with `textInPng`, both in `helpers/image-file.ts`. Any other image has no text, and one that is not a PNG comes back as a one-pixel PNG. `MOCK_AI_FAIL` in the text or the file name fails it. Other image edits are refused. |
 | Translate a video to `fr-FR` | The same MP4, with the text it holds translated in the same way. Make such a video with `mp4WithText` and read it with `textInMp4`, both in `helpers/video-file.ts`. `MOCK_AI_FAIL` in the text fails it. |
 | Read the text in an image | The text it holds, one region for each line |
+| Read a scanned PDF | The text of each page. Make such a PDF with `pdfFile({ pages: [{ scan: ["Total due"] }] })` in `helpers/pdf-file.ts`. `MOCK_AI_FAIL` in the text makes the read fail. |
 | Anything else | An error. The text is in `docker logs hyperlocalise-e2e-ai-mock-1`. |
 
 A new workspace is on the Growth plan, with every feature open. To try the Free plan, take the workspace's id from the `organizations` table and change its plan:

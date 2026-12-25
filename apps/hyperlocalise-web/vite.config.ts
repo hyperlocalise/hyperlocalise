@@ -237,7 +237,8 @@ export default defineConfig({
         files: [
           "src/components/ui/selection-bar.messages.ts",
           // Selecting is a mode of the editor's own toolbar.
-          "src/components/content-editor/**",
+          "src/packages/content-editor/changing-selected-strings/**",
+          "src/components/content-editor/shared/content-editor.messages.ts",
           // Counts inside pickers, where there are no rows to act on.
           "**/automations/_components/**",
           "src/packages/automations/choosing-content/**",

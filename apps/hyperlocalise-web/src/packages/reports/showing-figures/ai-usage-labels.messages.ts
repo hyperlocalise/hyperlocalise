@@ -294,6 +294,11 @@ export const aiUsageLabelsMessages = defineMessages({
     defaultMessage: "Reading text in images",
     description: "AI feature: reading the text in an image or a video frame",
   },
+  feature_scanned_pdf_text: {
+    id: "Z7uX2oELeZ",
+    defaultMessage: "Reading scanned PDFs",
+    description: "AI feature: reading the text of a scanned PDF so that it can be translated",
+  },
   feature_agent_run_create: {
     id: "hI8KYvfk45",
     defaultMessage: "Connected TMS tasks",
