@@ -90,10 +90,16 @@ DELETE /v1/orgs/{}/glossaries/{}/projects/{}
 GET /v1/orgs/{}/glossaries/{}/proposals
 POST /v1/orgs/{}/glossaries/{}/proposals
 POST /v1/orgs/{}/glossaries/{}/proposals/review
+GET /v1/orgs/{}/glossaries/{}/term-candidates
+POST /v1/orgs/{}/glossaries/{}/term-candidates/accept
+POST /v1/orgs/{}/glossaries/{}/term-candidates/ignore
+GET /v1/orgs/{}/glossaries/{}/term-candidates/ignored
+POST /v1/orgs/{}/glossaries/{}/term-candidates/restore
 POST /v1/orgs/{}/guidelines/check
 GET /v1/orgs/{}/guidelines/documents
 POST /v1/orgs/{}/guidelines/documents
 GET /v1/orgs/{}/guidelines/documents/assignments
+POST /v1/orgs/{}/guidelines/documents/links
 DELETE /v1/orgs/{}/guidelines/documents/{}
 GET /v1/orgs/{}/guidelines/documents/{}
 PUT /v1/orgs/{}/guidelines/documents/{}
@@ -101,6 +107,8 @@ GET /v1/orgs/{}/guidelines/documents/{}/download
 GET /v1/orgs/{}/guidelines/documents/{}/projects
 POST /v1/orgs/{}/guidelines/documents/{}/projects
 DELETE /v1/orgs/{}/guidelines/documents/{}/projects/{}
+DELETE /v1/orgs/{}/guidelines/documents/{}/source
+POST /v1/orgs/{}/guidelines/documents/{}/source/check
 POST /v1/orgs/{}/guidelines/explain
 GET /v1/orgs/{}/iris/brand/voices
 POST /v1/orgs/{}/iris/brand/voices/clone
@@ -179,6 +187,7 @@ GET /v1/orgs/{}/pipes/google-drive/drives
 GET /v1/orgs/{}/pipes/google-drive/folders
 POST /v1/orgs/{}/pipes/google-drive/folders
 DELETE /v1/orgs/{}/pipes/google-drive/folders/{}
+GET /v1/orgs/{}/pipes/notion/pages
 DELETE /v1/orgs/{}/pipes/{}
 GET /v1/orgs/{}/pipes/{}
 PUT /v1/orgs/{}/pipes/{}
