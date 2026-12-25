@@ -1,0 +1,6 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/overview/overview-connect-agent-card.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/overview/overview-developer-resources.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.tsx": 3,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared.tsx": 1
+}

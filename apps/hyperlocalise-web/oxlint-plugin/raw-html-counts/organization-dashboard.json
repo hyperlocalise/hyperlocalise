@@ -1,0 +1,5 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.tsx": 8,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-action-row.tsx": 5,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/slack-connect-invite-banner.tsx": 2
+}
