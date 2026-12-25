@@ -61,6 +61,19 @@ const BEHAVIOUR = {
   contentful: messages.contentfulBehaviour,
 } satisfies Record<SyncProvider, unknown>;
 
+/** The checkbox that runs a sync at each change in its service, and what the connection needs. */
+const PUSH = { label: messages.syncOnPushLabel, help: messages.syncOnPushHelp };
+const STARTS_ON_CHANGE = {
+  github: { ...PUSH, needs: null },
+  gitlab: { ...PUSH, needs: messages.syncOnPushGitLabHelp },
+  bitbucket: { ...PUSH, needs: messages.syncOnPushBitbucketHelp },
+  contentful: {
+    label: messages.syncOnPublishLabel,
+    help: messages.syncOnPublishHelp,
+    needs: messages.syncOnPublishTokenHelp,
+  },
+} satisfies Record<SyncProvider, unknown>;
+
 const MISSING_REPOSITORY = {
   github: messages.errorRepositoryNotEnabled,
   gitlab: messages.errorGitLabProjectNotFound,
@@ -183,6 +196,7 @@ export function SyncOptions({
           ...form.repositories,
         ]
       : form.repositories;
+  const startsOnChange = STARTS_ON_CHANGE[values.provider];
 
   return (
     <>
@@ -567,26 +581,18 @@ export function SyncOptions({
             onValueChange={(schedule) => update({ schedule })}
           />
         </OptionRow>
-        {form.isContentful ? null : (
-          <OptionRow
-            label={<FormattedMessage {...messages.syncOnPushLabel} />}
-            help={
-              values.provider === "github" ? null : (
-                <FormattedMessage
-                  {...(isGitLab ? messages.syncOnPushGitLabHelp : messages.syncOnPushBitbucketHelp)}
-                />
-              )
-            }
+        <OptionRow
+          label={<FormattedMessage {...startsOnChange.label} />}
+          help={startsOnChange.needs ? <FormattedMessage {...startsOnChange.needs} /> : null}
+        >
+          <OptionCheckbox
+            checked={values.syncOnPush}
+            disabled={disabled}
+            onCheckedChange={(syncOnPush) => update({ syncOnPush })}
           >
-            <OptionCheckbox
-              checked={values.syncOnPush}
-              disabled={disabled}
-              onCheckedChange={(syncOnPush) => update({ syncOnPush })}
-            >
-              <FormattedMessage {...messages.syncOnPushHelp} />
-            </OptionCheckbox>
-          </OptionRow>
-        )}
+            <FormattedMessage {...startsOnChange.help} />
+          </OptionCheckbox>
+        </OptionRow>
       </OptionSection>
     </>
   );

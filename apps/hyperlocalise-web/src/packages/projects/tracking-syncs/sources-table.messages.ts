@@ -150,6 +150,11 @@ export const sourcesTableMessages = defineMessages({
     id: "wgLKmlCFGQ",
     description: "The sync runs when someone pushes to the repository",
   },
+  publish: {
+    defaultMessage: "On publish",
+    id: "eOdbBT/cDf",
+    description: "The sync runs when someone publishes an entry in Contentful",
+  },
   service_change: {
     defaultMessage: "On changes",
     id: "Bn3mEVv7D+",
@@ -180,6 +185,11 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "By a sync",
     id: "mXM8iStoiq",
     description: "Files arrived through a sync that is not listed",
+  },
+  alsoOnPublish: {
+    defaultMessage: "And on every publish",
+    id: "0wIPQh+dgv",
+    description: "Second line under a schedule: the sync also runs on every publish",
   },
   alsoOnPush: {
     defaultMessage: "And on every push",

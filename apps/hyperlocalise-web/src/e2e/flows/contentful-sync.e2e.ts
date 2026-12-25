@@ -24,10 +24,12 @@ import {
   chooseOption,
   newestSyncRun,
   openSyncSettings,
+  readSyncRuns,
   readStrings,
   runSync,
   saveSyncSettings,
   syncNowInBrowser,
+  waitForSync,
 } from "../helpers/content-sync-fixture";
 import {
   connectSpace,
@@ -142,5 +144,23 @@ describe("Contentful sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       kept: 1,
     });
     expect((await readStrings(project.projectId)).title?.text).toBe("Harbour is open");
+
+    // With Sync on publish, publishing the entry in Contentful is enough.
+    await page
+      .getByRole("checkbox", { name: uiText(syncMessages.syncOnPublishHelp), exact: true })
+      .check();
+    await saveSyncSettings(page);
+    await editEntry(space, "harbour", { title: { "en-US": "Harbour is busy" } });
+    const earlier = await readSyncRuns(page, project);
+    expect(await publishEntry(space, "harbour")).toMatchObject([{ status: 202 }]);
+    expect(await waitForSync(page, project, earlier)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, skipped: 0 },
+    });
+    expect((await readStrings(project.projectId)).title?.text).toBe("Harbour is busy");
+    await newestSyncRun(page, syncMessages.runOnPublish).waitFor({
+      state: "visible",
+      timeout: RUN_SHOWN_TIMEOUT_MS,
+    });
   });
 });

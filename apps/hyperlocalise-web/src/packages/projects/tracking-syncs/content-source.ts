@@ -36,6 +36,7 @@ export type SourceTrigger =
   | "daily"
   | "weekly"
   | "push"
+  | "publish"
   | "service_change"
   | "file_added"
   | "chat"
