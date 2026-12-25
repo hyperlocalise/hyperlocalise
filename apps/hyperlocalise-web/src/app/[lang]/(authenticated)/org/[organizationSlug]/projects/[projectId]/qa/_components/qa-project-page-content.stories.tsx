@@ -479,9 +479,11 @@ export const SettingsLocked: Story = {
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(dialog.getByRole("combobox", { name: "Scan" })).toBeDisabled();
+    // The settings stand there as plain values.
+    await waitFor(() => expect(dialog.getAllByText("Scan")[0]).toBeVisible());
+    await expect(dialog.queryByRole("combobox")).not.toBeInTheDocument();
     await expect(
-      dialog.getByText("You don't have permission to change these settings."),
+      dialog.getByText("Ask an admin or localization manager to change these settings."),
     ).toBeInTheDocument();
     await expect(dialog.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   },
