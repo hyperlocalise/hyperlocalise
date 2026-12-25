@@ -12,10 +12,12 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
+import { DoneMark } from "@/components/ui/done-mark";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { SelectionResultNotice } from "@/components/ui/selection-result";
 
 import { ActivityFilterBar, type ActivityFilters } from "./activity-filters";
 import { ContentEditorSegmentActivityList } from "./activity-list";
@@ -118,6 +120,38 @@ export const Versions: Story = {
     await expect(canvas.getAllByText("Person")).toHaveLength(2);
     await expect(canvas.getByText("Import")).toBeVisible();
     await expect(canvas.getByText("Release script (API key)")).toBeVisible();
+  },
+};
+
+/** The current version says it was just restored, and a change says what undoing it did. */
+export const RestoredAndUndone: Story = {
+  render: () => (
+    <StringVersions
+      versions={REVISIONS.slice(0, 3)}
+      onRetry={fn()}
+      targetLocale="de-DE"
+      onRestore={fn()}
+      onUndo={fn()}
+      currentMark={<DoneMark>Restored</DoneMark>}
+      noticeOf={(shown) =>
+        shown.id === "r6" ? (
+          <SelectionResultNotice
+            result={{
+              title: "12 strings reverted.",
+              reasons: [
+                "2 strings were left as they are because they changed, are locked or wait for source review.",
+              ],
+            }}
+            onDismiss={fn()}
+          />
+        ) : null
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const [current, undone] = await within(canvasElement).findAllByRole("listitem");
+    await waitFor(() => expect(within(current!).getByText("Restored")).toBeVisible());
+    await expect(within(undone!).getByText("12 strings reverted.")).toBeVisible();
   },
 };
 

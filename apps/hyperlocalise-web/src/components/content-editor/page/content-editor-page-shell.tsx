@@ -33,8 +33,9 @@ export type ContentEditorPageActions = {
   onSelectAllFiles?: () => void;
   onLocaleChange: (locale: string) => void;
   onRepositoryChange?: (repositoryFullName: string, destinationSourcePath?: string) => void;
-  /** Hides a native file from the files panel for everyone, or brings it back. Managers only. */
-  onSetFileHidden?: (sourcePath: string, hidden: boolean) => void;
+  /** Hides a native file from the files panel for everyone, or brings it back. Managers only.
+   * Says whether it worked. */
+  onSetFileHidden?: (sourcePath: string, hidden: boolean) => Promise<boolean>;
 };
 
 export const ContentEditorPageShell = observer(function ContentEditorPageShell({

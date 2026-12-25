@@ -108,3 +108,38 @@ export const OnPage: Story = {
     });
   },
 };
+
+/** The ticked strings went into a task. It stays, because it leads there. */
+export const TaskCreated: Story = {
+  decorators: [
+    withResult((results) =>
+      results.showOnStrings(["one", "two"], {
+        title: "Task created with 24 strings",
+        action: { label: "Open task", onClick: () => undefined },
+      }),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Open task" })).toBeVisible(), {
+      timeout: 4000,
+    });
+  },
+};
+
+/** Not a result, but something to know: amber, and it goes away. */
+export const FiltersCleared: Story = {
+  decorators: [
+    withResult((results) =>
+      results.tellOnPage(
+        "The linked string is not in the link's filtered list, so the filters were cleared.",
+      ),
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByText(/the filters were cleared/)).toBeVisible(), {
+      timeout: 4000,
+    });
+  },
+};

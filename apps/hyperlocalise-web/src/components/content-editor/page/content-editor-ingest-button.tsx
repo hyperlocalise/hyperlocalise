@@ -16,8 +16,8 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ export function ContentEditorIngestButton({
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
 
@@ -87,7 +88,8 @@ export function ContentEditorIngestButton({
     mutationFn: (automationId: string) =>
       queueAutomationIngestRun({ organizationSlug, automationId }),
     onSuccess: (_data, automationId) => {
-      toast.success(intl.formatMessage(messages.ingestQueued));
+      // The run history opens next, but people may stay to save what they typed.
+      done.show(intl.formatMessage(messages.ingestQueued));
       setDialogOpen(false);
       for (const key of invalidateKeys) {
         void queryClient.invalidateQueries({ queryKey: key });
@@ -137,6 +139,7 @@ export function ContentEditorIngestButton({
             size="sm"
             variant="outline"
             pending={isPending}
+            done={done.labelAt()}
             disabled={idleCandidates.length === 0}
             onClick={queueOrPick}
           >
