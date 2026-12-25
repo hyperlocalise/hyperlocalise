@@ -21,7 +21,7 @@ const ICONS = {
 };
 
 /** What a column of the queries holds, beside the name of its type. */
-export function IssueSheetColumnTypeIcon({ type }: { type: string }) {
+export function IssueColumnTypeIcon({ type }: { type: string }) {
   const Icon = type in ICONS ? ICONS[type as keyof typeof ICONS] : null;
   return Icon ? <Icon aria-hidden className="size-3.5" /> : null;
 }

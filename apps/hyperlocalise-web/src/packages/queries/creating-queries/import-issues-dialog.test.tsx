@@ -12,33 +12,26 @@
  */
 // @vitest-environment happy-dom
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
+import { ImportIssuesDialog } from "./import-issues-dialog";
 
-const importCsv = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { issueSheet: { importCsv } }, loading: false }),
-}));
+const onImport = vi.fn();
 
 function renderDialog() {
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <IntlProvider locale="en" messages={{}}>
-        <IssueSheetImportDialog
-          open
-          onOpenChange={() => undefined}
-          organizationSlug="acme"
-          projectId="project_1"
-          columns={[{ id: "column_1", key: "product_area", label: "Product area", type: "text" }]}
-          onImported={async () => undefined}
-          format="csv"
-        />
-      </IntlProvider>
-    </QueryClientProvider>,
+    <IntlProvider locale="en" messages={{}}>
+      <ImportIssuesDialog
+        open
+        onOpenChange={() => undefined}
+        columns={[{ id: "column_1", key: "product_area", label: "Product area", type: "text" }]}
+        onImport={onImport}
+        onImported={async () => undefined}
+        format="csv"
+      />
+    </IntlProvider>,
   );
 }
 
@@ -47,7 +40,7 @@ function chooseFile(content: string) {
   fireEvent.change(input, { target: { files: [new File([content], "queries.csv")] } });
 }
 
-describe("IssueSheetImportDialog", () => {
+describe("ImportIssuesDialog", () => {
   it("names what each column of the file becomes", async () => {
     renderDialog();
     chooseFile("Summary,Product area,Theme\nLabel is cut off,Checkout,Layout");
@@ -80,7 +73,7 @@ describe("IssueSheetImportDialog", () => {
       warnings: [],
       errors: [{ row: 3, message: "Title is required" }],
     };
-    importCsv.mockResolvedValue({ import: answer });
+    onImport.mockResolvedValue(answer);
     renderDialog();
     chooseFile("Title,Theme\nLabel is cut off,Layout");
 
@@ -88,24 +81,16 @@ describe("IssueSheetImportDialog", () => {
     expect(await screen.findByText("1 query to import")).toBeTruthy();
     expect(screen.getByText("1 row can't be imported")).toBeTruthy();
     expect(screen.getByText("Row 3: Title is required")).toBeTruthy();
-    expect(importCsv).toHaveBeenLastCalledWith(
-      "acme",
-      "project_1",
-      expect.objectContaining({ dryRun: true }),
-    );
+    expect(onImport).toHaveBeenLastCalledWith(expect.objectContaining({ dryRun: true }));
 
     fireEvent.click(screen.getByRole("button", { name: "Import 1 query" }));
     expect(await screen.findByText("Imported 1 query")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
-    expect(importCsv).toHaveBeenLastCalledWith(
-      "acme",
-      "project_1",
-      expect.objectContaining({ dryRun: false }),
-    );
+    expect(onImport).toHaveBeenLastCalledWith(expect.objectContaining({ dryRun: false }));
   });
 
   it("says in the dialog why the preview failed", async () => {
-    importCsv.mockRejectedValueOnce(new Error("offline"));
+    onImport.mockRejectedValueOnce(new Error("offline"));
     renderDialog();
     chooseFile("Title\nLabel is cut off");
 

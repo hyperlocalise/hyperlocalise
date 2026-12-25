@@ -22,9 +22,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import type { IssueSheetImportFormat } from "./issue-sheet-import-format";
 
-import { issueSheetImportMenuMessages as messages } from "./issue-sheet-import-menu.messages";
+import { issueSheetImportMenuMessages as messages } from "./import-issues-menu.messages";
 
 const importFormats: { format: IssueSheetImportFormat; message: typeof messages.importCsv }[] = [
   { format: "csv", message: messages.importCsv },
@@ -32,7 +32,7 @@ const importFormats: { format: IssueSheetImportFormat; message: typeof messages.
   { format: "xlsx", message: messages.importXlsx },
 ];
 
-export function IssueSheetImportMenu({
+export function ImportIssuesMenu({
   onSelectFormat,
   disabled,
   variant = "outline",

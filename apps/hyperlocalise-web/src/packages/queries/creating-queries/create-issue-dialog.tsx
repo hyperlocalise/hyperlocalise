@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { useMutation } from "@tanstack/react-query";
+import { useAction } from "@/hooks/use-action";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
   DotsThreeCircleIcon,
@@ -32,20 +32,18 @@ import {
   TagIcon,
   TranslateIcon,
 } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
-import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
   issueSheetTemplateLabel,
   issueSheetTemplateSkeleton,
   issueSheetTemplates,
-} from "@/lib/projects/issue-sheet/issue-sheet-templates";
-import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+} from "./issue-sheet-templates";
+import { issueSheetTemplateMessages } from "./issue-sheet-templates.messages";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,10 +76,12 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Language } from "@/components/ui/language";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
+import {
+  IssueAssigneePicker,
+  type AssignableIssueMember,
+} from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import {
   issuePriorityValues,
   issueStatusLabel,
@@ -101,15 +101,11 @@ import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-pri
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { isIssueSheetColumnVisible } from "@/packages/queries/answering-queries/issue-sheet-column-utils";
-import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
-import { useIssueSheetColumnsQuery } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
-import { useIssueSheetTemplateConfigQuery } from "../../../../_components/issue-detail/use-issue-sheet-template-config-query";
-import { useProjectPageQuery } from "../../_components/project-page-shell";
 import {
   issueTypeValues,
   type IssueTypeValue,
 } from "@/packages/queries/tracking-queries/issue-labels";
-import { issueSheetCreateIssueDialogMessages as messages } from "./issue-sheet-create-issue-dialog.messages";
+import { issueSheetCreateIssueDialogMessages as messages } from "./create-issue-dialog.messages";
 import {
   composeIssueDescription,
   resolveDescriptionOnTemplateChange,
@@ -180,7 +176,44 @@ function MenuTextField({
   );
 }
 
-export type IssueSheetCreateStringLink = {
+/** What is known of the project someone picked, some of it only after a moment. */
+export type NewIssueProject = {
+  members: AssignableIssueMember[];
+  isLoadingMembers: boolean;
+  columns: IssueSheetColumn[];
+  /** The template that queries start with, and who gets the queries of each. */
+  templates: {
+    defaultTemplateKey: string | null;
+    assigneeByTemplate: { templateKey: string; userId: string; assignable: boolean }[];
+  } | null;
+  /** They are still on their way, or could not be loaded. */
+  areTemplatesMissing: boolean;
+  /** The project these languages are of, which can still be the one picked before. */
+  localesProjectId?: string;
+  targetLocales?: string[];
+  isLoadingLocales: boolean;
+};
+
+export type NewIssue = {
+  title: string;
+  description: string;
+  issueType: IssueTypeValue;
+  status: IssueStatusValue;
+  priority: IssuePriorityValue;
+  targetLocale?: string;
+  sourcePath?: string;
+  segmentId?: string;
+  translationKeyId?: string;
+  linkKind: "content_editor_segment" | "url" | "manual";
+  linkLabel?: string;
+  linkUrl?: string;
+  assigneeUserId?: string;
+  /** What was filled in for the fields of the project, by their key. */
+  values?: Record<string, string>;
+  templateKey?: string;
+};
+
+export type NewIssueStringLink = {
   translationKeyId?: string;
   segmentId: string;
   sourcePath: string;
@@ -195,24 +228,34 @@ export type IssueSheetCreateStringLink = {
   linkLabel?: string;
 };
 
-export function IssueSheetCreateIssueDialog({
+/** Asks a query, about a string when it is given one. */
+export function CreateIssueDialog({
   open,
   onOpenChange,
-  organizationSlug,
   projectId,
   projects,
+  selectedProjectId,
+  onSelectProject,
+  project,
+  images,
   stringLink,
-  onCreated,
+  onCreate,
   defaultCreateMore = false,
   initialTemplateKey = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
+  /** The project it is for, when that is fixed. */
   projectId?: string;
   projects?: { id: string; name: string; targetLocales?: string[] }[];
-  stringLink?: IssueSheetCreateStringLink;
-  onCreated: (issue: { id: string }) => Promise<void>;
+  /** The one of `projects` that someone picked, or "". */
+  selectedProjectId: string;
+  onSelectProject: (projectId: string) => void;
+  project: NewIssueProject;
+  images: MarkdownImages;
+  stringLink?: NewIssueStringLink;
+  /** Throws when the query was not saved, after it has said why. */
+  onCreate: (issue: NewIssue) => Promise<void>;
   defaultCreateMore?: boolean;
   // A fixed starting template that outranks the project's configured default (e.g. CAT always
   // preselects "tpl_context_request"). Still swappable/removable like any other template pick;
@@ -220,8 +263,6 @@ export function IssueSheetCreateIssueDialog({
   initialTemplateKey?: string | null;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
-  const [selectedProjectId, setSelectedProjectId] = useState(projectId ?? "");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<IssueStatusValue>("open");
@@ -343,7 +384,7 @@ export function IssueSheetCreateIssueDialog({
     if (!key || assigneeManuallySetRef.current) {
       return;
     }
-    const binding = templateConfigQuery.data?.assigneeByTemplate.find(
+    const binding = project.templates?.assigneeByTemplate.find(
       (entry) => entry.templateKey === key && entry.assignable,
     );
     setAssigneeUserId(binding?.userId ?? null);
@@ -351,7 +392,7 @@ export function IssueSheetCreateIssueDialog({
 
   useEffect(() => {
     if (!open) {
-      setSelectedProjectId("");
+      onSelectProject("");
       setTitle("");
       setDescription("");
       setStatus("open");
@@ -386,11 +427,11 @@ export function IssueSheetCreateIssueDialog({
     // the description was just reset to empty above, so it is trivially pristine.
     applyTemplateChange(initialTemplateKey, "automatic");
     if (projectId) {
-      setSelectedProjectId(projectId);
+      onSelectProject(projectId);
       return;
     }
     if (onlyProjectId) {
-      setSelectedProjectId(onlyProjectId);
+      onSelectProject(onlyProjectId);
     }
     // applyTemplateChange, selectTemplate, and clearTemplate close over component state each
     // render and are intentionally omitted from deps (they are not stable references); the
@@ -414,43 +455,18 @@ export function IssueSheetCreateIssueDialog({
   const resolvedProjectId = projectId ?? selectedProjectId;
 
   const showProjectPicker = Boolean(projects && projects.length > 0 && !projectId);
-  const assignableMembersQuery = useAssignableIssueMembersQuery({
-    organizationSlug,
-    projectId: resolvedProjectId || undefined,
-    enabled: open && Boolean(resolvedProjectId),
-  });
-  const columnsQuery = useIssueSheetColumnsQuery({
-    organizationSlug,
-    projectId: resolvedProjectId || "",
-    enabled: open && Boolean(resolvedProjectId),
-  });
-  const templateConfigQuery = useIssueSheetTemplateConfigQuery({
-    organizationSlug,
-    projectId: resolvedProjectId || undefined,
-    enabled: open && Boolean(resolvedProjectId),
-  });
   const isOrganizationScoped = !projectId;
-  const selectedProject = useMemo(
-    () => projects?.find((project) => project.id === resolvedProjectId),
-    [projects, resolvedProjectId],
-  );
-  const projectQuery = useProjectPageQuery(organizationSlug, resolvedProjectId || "", {
-    enabled:
-      open &&
-      Boolean(resolvedProjectId) &&
-      (!isOrganizationScoped || !selectedProject?.targetLocales?.length),
-  });
   const fetchedProjectLocales =
-    projectQuery.data?.id === resolvedProjectId ? projectQuery.data.targetLocales : undefined;
+    project.localesProjectId === resolvedProjectId ? project.targetLocales : undefined;
   const localeOptions = useMemo(
     () =>
       resolveIssueCreateLocaleOptions({
         resolvedProjectId: resolvedProjectId || undefined,
         projects,
         projectTargetLocales: fetchedProjectLocales,
-        fetchedProjectId: projectQuery.data?.id,
+        fetchedProjectId: project.localesProjectId,
       }),
-    [fetchedProjectLocales, projectQuery.data?.id, projects, resolvedProjectId],
+    [fetchedProjectLocales, project.localesProjectId, projects, resolvedProjectId],
   );
 
   useEffect(() => {
@@ -471,8 +487,8 @@ export function IssueSheetCreateIssueDialog({
       !shouldSanitizeIssueCreateTargetLocale({
         resolvedProjectId,
         projects,
-        fetchedProjectId: projectQuery.data?.id,
-        isProjectLocalesFetching: projectQuery.isFetching,
+        fetchedProjectId: project.localesProjectId,
+        isProjectLocalesFetching: project.isLoadingLocales,
       })
     ) {
       return;
@@ -483,14 +499,14 @@ export function IssueSheetCreateIssueDialog({
         resolvedProjectId,
         projects,
         projectTargetLocales: fetchedProjectLocales,
-        fetchedProjectId: projectQuery.data?.id,
+        fetchedProjectId: project.localesProjectId,
       }),
     );
   }, [
     fetchedProjectLocales,
     linkSegmentId,
-    projectQuery.data?.id,
-    projectQuery.isFetching,
+    project.localesProjectId,
+    project.isLoadingLocales,
     projects,
     resolvedProjectId,
   ]);
@@ -517,11 +533,11 @@ export function IssueSheetCreateIssueDialog({
       applyTemplateAssigneeBinding(initialTemplateKey);
       return;
     }
-    if (templateConfigQuery.isLoading || templateConfigQuery.isError) {
+    if (project.areTemplatesMissing) {
       return;
     }
 
-    const defaultKey = templateConfigQuery.data?.defaultTemplateKey ?? null;
+    const defaultKey = project.templates?.defaultTemplateKey ?? null;
     // Same all-or-nothing guarantee applies to the binding: if the template itself didn't apply
     // (dirty description), the binding must not apply either, or the issue ends up silently
     // assigned via a template that was never actually applied.
@@ -536,19 +552,18 @@ export function IssueSheetCreateIssueDialog({
   }, [
     open,
     resolvedProjectId,
-    templateConfigQuery.data,
-    templateConfigQuery.isLoading,
-    templateConfigQuery.isError,
+    project.templates,
+    project.areTemplatesMissing,
     templateUserOverridden,
     initialTemplateKey,
     templateKey,
   ]);
 
   const compactCustomColumns = useMemo(
-    () => (columnsQuery.data ?? []).filter(isCreateCompactCustomColumn),
-    [columnsQuery.data],
+    () => project.columns.filter(isCreateCompactCustomColumn),
+    [project.columns],
   );
-  const showPriorityField = isIssueSheetColumnVisible(columnsQuery.data ?? [], "priority");
+  const showPriorityField = isIssueSheetColumnVisible(project.columns, "priority");
 
   const statusItems = useMemo(
     () =>
@@ -623,15 +638,9 @@ export function IssueSheetCreateIssueDialog({
 
   // Only seen with "Create more", which keeps the dialog open.
   const created = useDoneMark();
-  const createIssue = useMutation({
-    mutationFn: async () => {
-      if (!resolvedProjectId) {
-        throw new Error(intl.formatMessage(messages.selectProject));
-      }
+  const createIssue = useAction({
+    run: () => {
       const trimmedTitle = title.trim();
-      if (!trimmedTitle) {
-        throw new Error(intl.formatMessage(messages.titleRequired));
-      }
       const values = buildValuesPayload(customValues);
       // Structural, not a diff against the original skeleton (markdown normalizes through
       // TipTap): drops any heading with nothing under it. A template's own headings are never
@@ -640,7 +649,7 @@ export function IssueSheetCreateIssueDialog({
       // prompts, not to "clean up" a manually-typed description — a user who writes their own
       // `## Follow-up` heading with nothing under it yet is not asking for it to be deleted.
       const submittedDescription = templateKey ? stripEmptySections(description) : description;
-      const json = stringLink
+      const issue: NewIssue = stringLink
         ? {
             title: trimmedTitle,
             description: submittedDescription,
@@ -650,7 +659,7 @@ export function IssueSheetCreateIssueDialog({
             sourcePath: stringLink.sourcePath,
             segmentId: stringLink.segmentId,
             translationKeyId: stringLink.translationKeyId,
-            linkKind: "content_editor_segment" as const,
+            linkKind: "content_editor_segment",
             linkLabel: linkLabel.trim() || stringLink.linkLabel || undefined,
             linkUrl: linkUrl.trim() || stringLink.linkUrl || undefined,
             priority,
@@ -665,7 +674,7 @@ export function IssueSheetCreateIssueDialog({
             status,
             targetLocale: targetLocale.trim() || undefined,
             sourcePath: sourcePath.trim() || undefined,
-            linkKind: linkUrl.trim() ? ("url" as const) : ("manual" as const),
+            linkKind: linkUrl.trim() ? "url" : "manual",
             linkLabel: linkLabel.trim() || undefined,
             linkUrl: linkUrl.trim() || undefined,
             priority,
@@ -673,18 +682,9 @@ export function IssueSheetCreateIssueDialog({
             ...(values ? { values } : {}),
             ...(templateKey ? { templateKey } : {}),
           };
-      try {
-        return await goSvcClient.issueSheet.create(organizationSlug, resolvedProjectId, json);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.requestFailed)), {
-          cause: error,
-        });
-      }
+      return onCreate(issue);
     },
-    onSuccess: async ({ issue }) => {
-      // The lists of queries say it themselves. The Content Editor has no place for it yet.
-      if (stringLink) toast.success(intl.formatMessage(messages.issueAdded));
-      await onCreated(issue);
+    onDone: () => {
       if (createMore) {
         created.show(intl.formatMessage(doneMarkMessages.created));
         resetAfterCreateMore();
@@ -692,10 +692,6 @@ export function IssueSheetCreateIssueDialog({
       }
       onOpenChange(false);
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.createFailed),
-      ),
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -703,14 +699,14 @@ export function IssueSheetCreateIssueDialog({
     if (!canSubmit) {
       return;
     }
-    createIssue.mutate();
+    createIssue.start(undefined);
   }
 
   function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !isComposing(event)) {
       event.preventDefault();
       if (canSubmit) {
-        createIssue.mutate();
+        createIssue.start(undefined);
       }
     }
   }
@@ -765,10 +761,7 @@ export function IssueSheetCreateIssueDialog({
                 placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(messages.descriptionLabel)}
                 variant="minimal"
-                images={organizationImages({
-                  organizationSlug,
-                  projectId: resolvedProjectId || null,
-                })}
+                images={images}
                 className="min-h-28 bg-transparent px-0"
               />
 
@@ -881,8 +874,8 @@ export function IssueSheetCreateIssueDialog({
                 {resolvedProjectId ? (
                   <IssueAssigneePicker
                     value={assigneeUserId}
-                    members={assignableMembersQuery.data?.members ?? []}
-                    isLoading={assignableMembersQuery.isLoading}
+                    members={project.members}
+                    isLoading={project.isLoadingMembers}
                     disabled={createIssue.isPending}
                     onChange={(userId) => {
                       assigneeManuallySetRef.current = true;
@@ -897,7 +890,7 @@ export function IssueSheetCreateIssueDialog({
                     value={selectedProjectId || null}
                     items={projectItems}
                     onValueChange={(value) => {
-                      setSelectedProjectId(value ?? "");
+                      onSelectProject(value ?? "");
                       setAssigneeUserId(null);
                       setCustomValues({});
                     }}
@@ -1108,7 +1101,7 @@ export function IssueSheetCreateIssueDialog({
                             }
 
                             if (column.type === "user") {
-                              const members = assignableMembersQuery.data?.members ?? [];
+                              const members = project.members;
                               const selectedUserId = customValues[column.key] || null;
                               return (
                                 <DropdownMenuSub key={column.id}>

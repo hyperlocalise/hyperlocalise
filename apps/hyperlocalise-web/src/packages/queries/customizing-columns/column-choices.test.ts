@@ -17,7 +17,7 @@ import {
   choiceDrafts,
   choiceProblems,
   optionsFromDrafts,
-} from "./project-issue-columns-options";
+} from "./column-choices";
 
 const existing = [
   { id: "s24", label: "Sprint 24", color: "blue" },
@@ -25,7 +25,7 @@ const existing = [
 ];
 const added = (label: string): ChoiceDraft => ({ key: `new ${label}`, label });
 
-describe("project-issue-columns-options", () => {
+describe("column-choices", () => {
   it("saves untouched choices as they were", () => {
     expect(optionsFromDrafts(choiceDrafts(existing))).toEqual(existing);
   });

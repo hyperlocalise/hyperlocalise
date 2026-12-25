@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
+import { useAction } from "@/hooks/use-action";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
@@ -20,13 +20,10 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { uniqueIssueSheetColumnKey } from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
 
-import { IssueSheetColumnTypeIcon } from "./issue-sheet-column-type-icon";
-import { issueSheetCreateColumnDialogMessages as messages } from "./issue-sheet-create-column-dialog.messages";
-import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
+import { IssueColumnTypeIcon } from "./issue-column-type-icon";
+import { issueSheetCreateColumnDialogMessages as messages } from "./create-column-dialog.messages";
+import { issueColumnTypeMessages as sharedMessages } from "./issue-column-types.messages";
 
 type ColumnType = "text" | "long_text" | "select" | "user";
 
@@ -37,24 +34,25 @@ const NEW_COLUMN = {
   choices: "",
 };
 
-/** Adds a column of the project to its queries. Its key is made from the name. */
-export function IssueSheetCreateColumnDialog({
+export type NewIssueColumn = {
+  label: string;
+  type: ColumnType;
+  icon: string | null;
+  config: { options?: { id: string; label: string }[] };
+};
+
+/** Adds a column of the project to its queries. */
+export function CreateColumnDialog({
   open,
   onOpenChange,
-  organizationSlug,
-  projectId,
-  existingKeys,
-  onCreated,
+  onCreate,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  projectId: string;
-  existingKeys: readonly string[];
-  onCreated: (columnId: string) => Promise<void>;
+  /** An error says why it was not added, or nothing. */
+  onCreate: (column: NewIssueColumn) => Promise<void>;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
   const failure = useFailureNotice();
   const [column, setColumn] = useState(NEW_COLUMN);
   const [attempted, setAttempted] = useState(false);
@@ -84,30 +82,21 @@ export function IssueSheetCreateColumnDialog({
     onOpenChange(next);
   };
 
-  const createColumn = useMutation({
-    mutationFn: async () => {
-      try {
-        return await goSvcClient.issueSheet.columns.create(organizationSlug, projectId, {
-          key: uniqueIssueSheetColumnKey(label, new Set(), existingKeys),
-          label,
-          type: column.type,
-          icon: column.icon,
-          config:
-            column.type === "select"
-              ? { options: choices.map((choice) => ({ id: choice, label: choice })) }
-              : {},
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
-      }
-    },
-    onMutate: failure.clear,
-    onSuccess: async ({ column: created }) => {
-      // The new column shows in the list behind the dialog.
-      await onCreated(created.id);
-      changeOpen(false);
-    },
-    onError: (error) => failure.show(intl.formatMessage(messages.createFailed), error.message),
+  const createColumn = useAction({
+    onStart: failure.clear,
+    run: () =>
+      onCreate({
+        label,
+        type: column.type,
+        icon: column.icon,
+        config:
+          column.type === "select"
+            ? { options: choices.map((choice) => ({ id: choice, label: choice })) }
+            : {},
+      }),
+    onDone: () => changeOpen(false),
+    onFail: (_, error) =>
+      failure.show(intl.formatMessage(messages.createFailed), (error as Error).message),
   });
 
   const typeLabel = intl.formatMessage(messages.type);
@@ -124,7 +113,7 @@ export function IssueSheetCreateColumnDialog({
       pending={createColumn.isPending}
       onSubmit={() => {
         setAttempted(true);
-        if (!nameError && !choicesError) createColumn.mutate();
+        if (!nameError && !choicesError) createColumn.start(undefined);
       }}
     >
       <FormDialogName
@@ -155,22 +144,22 @@ export function IssueSheetCreateColumnDialog({
             {
               value: "text",
               label: intl.formatMessage(sharedMessages.columnTypeText),
-              icon: <IssueSheetColumnTypeIcon type="text" />,
+              icon: <IssueColumnTypeIcon type="text" />,
             },
             {
               value: "long_text",
               label: intl.formatMessage(sharedMessages.columnTypeLongText),
-              icon: <IssueSheetColumnTypeIcon type="long_text" />,
+              icon: <IssueColumnTypeIcon type="long_text" />,
             },
             {
               value: "select",
               label: intl.formatMessage(sharedMessages.columnTypeSelect),
-              icon: <IssueSheetColumnTypeIcon type="select" />,
+              icon: <IssueColumnTypeIcon type="select" />,
             },
             {
               value: "user",
               label: intl.formatMessage(messages.person),
-              icon: <IssueSheetColumnTypeIcon type="user" />,
+              icon: <IssueColumnTypeIcon type="user" />,
             },
           ]}
         />

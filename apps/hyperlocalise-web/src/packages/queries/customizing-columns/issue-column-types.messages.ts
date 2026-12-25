@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const issueSheetSharedMessages = defineMessages({
+export const issueColumnTypeMessages = defineMessages({
   columnTypeText: {
     defaultMessage: "Text",
     id: "hOzGfyBVYH",

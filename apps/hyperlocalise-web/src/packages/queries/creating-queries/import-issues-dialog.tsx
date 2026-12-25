@@ -29,7 +29,6 @@ import {
   UploadSimpleIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
@@ -42,9 +41,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 import { ResultList, type ResultLine } from "@/components/ui/result-list";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import type { GoSvcIssueSheetImportResult } from "@/lib/go-svc/go-svc-issue-sheet-api";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useAction } from "@/hooks/use-action";
 import {
   ISSUE_SHEET_IMPORT_MAX_CONTENT_BYTES,
   issueSheetSystemFields,
@@ -54,15 +51,25 @@ import {
   type IssueSheetImportColumnType,
   type IssueSheetSuggestedMapping,
   type IssueSheetSystemField,
-} from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
+} from "./issue-sheet-csv-import";
 import {
   ISSUE_SHEET_IMPORT_ACCEPT,
   ISSUE_SHEET_IMPORT_ACCEPT_ALL,
   issueSheetImportFormatFromFilename,
   type IssueSheetImportFormat,
-} from "@/lib/projects/issue-sheet/issue-sheet-import-format";
-import { issueSheetImportDialogMessages as messages } from "./issue-sheet-import-dialog.messages";
-import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
+} from "./issue-sheet-import-format";
+import { issueSheetImportDialogMessages as messages } from "./import-issues-dialog.messages";
+import { issueColumnTypeMessages as sharedMessages } from "@/packages/queries/customizing-columns/issue-column-types.messages";
+
+/** What an import did, or would do. */
+export type IssueImportResult = {
+  created: number;
+  skippedDuplicates: number;
+  skippedInvalid: number;
+  warnings: { row: number; message: string }[];
+  errors: { row: number; message: string }[];
+  columnsCreated: { label: string }[];
+};
 
 type IssueSheetColumn = {
   id: string;
@@ -180,12 +187,12 @@ function mappingToSelectValue(target: IssueSheetImportColumnMapping) {
   return `create:${target.key}`;
 }
 
-export function IssueSheetImportDialog({
+/** Turns the rows of a spreadsheet into queries: choose a file, its columns, and look first. */
+export function ImportIssuesDialog({
   open,
   onOpenChange,
-  organizationSlug,
-  projectId,
   columns,
+  onImport,
   onImported,
   format,
   projectPicker,
@@ -193,9 +200,13 @@ export function IssueSheetImportDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  projectId: string;
   columns: IssueSheetColumn[];
+  /** With `dryRun` it only says what would happen. An error says why it failed, or nothing. */
+  onImport: (file: {
+    content: string;
+    mapping: IssueSheetSuggestedMapping[];
+    dryRun: boolean;
+  }) => Promise<IssueImportResult>;
   onImported: () => Promise<void>;
   format?: IssueSheetImportFormat;
   /** Above the file, when the project isn't known yet: an `OptionRow` to choose one. */
@@ -204,7 +215,6 @@ export function IssueSheetImportDialog({
   fileDisabled?: boolean;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
   const [step, setStep] = useState<ImportStep>("upload");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -213,9 +223,8 @@ export function IssueSheetImportDialog({
   const [mappings, setMappings] = useState<IssueSheetSuggestedMapping[]>([]);
   /** What each column was going to become, which stays in its list. */
   const [suggestions, setSuggestions] = useState<IssueSheetSuggestedMapping[]>([]);
-  const [previewResult, setPreviewResult] = useState<GoSvcIssueSheetImportResult | null>(null);
+  const [previewResult, setPreviewResult] = useState<IssueImportResult | null>(null);
   const failure = useFailureNotice();
-  const importFailed = intl.formatMessage(messages.importFailed);
 
   const mappingOptions = useMemo(() => buildMappingOptions(columns, intl), [columns, intl]);
   const hasTitle = mappings.some(
@@ -239,28 +248,21 @@ export function IssueSheetImportDialog({
     reset();
   };
 
-  const importMutation = useMutation({
-    mutationFn: async (dryRun: boolean) => {
-      try {
-        return await goSvcClient.issueSheet.importCsv(organizationSlug, projectId, {
-          content: csvContent,
-          dryRun,
-          mapping: mappings.map((entry) => ({
-            csvHeader: entry.csvHeader,
-            target: entry.target,
-          })),
-          options: { skipInvalidRows: true },
-        });
-      } catch (error) {
-        throw new Error(
-          (error instanceof GoSvcClientError && error.status !== null && error.message) ||
-            importFailed,
-          { cause: error },
-        );
-      }
+  const runImport = useAction({
+    onStart: failure.clear,
+    run: (dryRun: boolean) =>
+      onImport({
+        content: csvContent,
+        mapping: mappings.map(({ csvHeader, target }) => ({ csvHeader, target })),
+        dryRun,
+      }),
+    onDone: (result, dryRun) => {
+      setPreviewResult(result);
+      setStep(dryRun ? "preview" : "done");
+      if (!dryRun) void onImported();
     },
-    onMutate: failure.clear,
-    onError: (error) => failure.show(importFailed, error.message),
+    onFail: (_, error) =>
+      failure.show(intl.formatMessage(messages.importFailed), (error as Error).message),
   });
 
   const handleFile = async (file: File) => {
@@ -283,8 +285,7 @@ export function IssueSheetImportDialog({
         content = await file.text();
         parsed = parseIssueSheetImportCsv(content);
       } else {
-        const spreadsheet =
-          await import("@/lib/projects/issue-sheet/issue-sheet-spreadsheet-import");
+        const spreadsheet = await import("./issue-sheet-spreadsheet-import");
         const workbook = spreadsheet.parseIssueSheetImportWorkbook(
           new Uint8Array(await file.arrayBuffer()),
         );
@@ -340,15 +341,6 @@ export function IssueSheetImportDialog({
     );
   };
 
-  const run = (dryRun: boolean) =>
-    importMutation.mutate(dryRun, {
-      onSuccess: async (result) => {
-        setPreviewResult(result.import);
-        setStep(dryRun ? "preview" : "done");
-        if (!dryRun) await onImported();
-      },
-    });
-
   const isPreview = step === "preview";
   const created = previewResult?.created ?? 0;
 
@@ -380,7 +372,7 @@ export function IssueSheetImportDialog({
                 }}
               />
             }
-            disabled={importMutation.isPending}
+            disabled={runImport.isPending}
             onRemove={reset}
           />
         ) : null
@@ -391,7 +383,7 @@ export function IssueSheetImportDialog({
         isPreview ? (
           <Button
             variant="ghost"
-            disabled={importMutation.isPending}
+            disabled={runImport.isPending}
             onClick={() => {
               failure.clear();
               setStep("map");
@@ -418,8 +410,8 @@ export function IssueSheetImportDialog({
         )
       }
       submitDisabled={isPreview ? created === 0 : step !== "map" || !hasTitle}
-      pending={importMutation.isPending}
-      onSubmit={() => run(!isPreview)}
+      pending={runImport.isPending}
+      onSubmit={() => runImport.start(!isPreview)}
     >
       {step === "upload" ? (
         <>
@@ -443,7 +435,7 @@ export function IssueSheetImportDialog({
               suggestion={suggestions[columnIndex]?.target}
               sample={rows.map((row) => row[columnIndex]?.trim()).find(Boolean)}
               options={mappingOptions}
-              disabled={importMutation.isPending}
+              disabled={runImport.isPending}
               onTargetChange={(target) => updateMapping(columnIndex, target)}
               onTypeChange={(type) => updateCreateType(columnIndex, type)}
             />
@@ -457,11 +449,7 @@ export function IssueSheetImportDialog({
 }
 
 /** What the import will do, or did. */
-function importLines(
-  intl: IntlShape,
-  result: GoSvcIssueSheetImportResult,
-  done: boolean,
-): ResultLine[] {
+function importLines(intl: IntlShape, result: IssueImportResult, done: boolean): ResultLine[] {
   const rowMessages = (list: readonly { row: number; message: string }[]) => (
     <List spacing="0.5u">
       {list.slice(0, MAX_LISTED_ROWS).map(({ row, message }, index) => (
