@@ -10,18 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegmentIntelligence,
-  ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
-
-export function withoutSaveFailureChecks(checks: ContentEditorFormatCheck[]) {
-  return checks.filter((check) => !check.id.startsWith("save-failed-"));
-}
+import {
+  isSaveFailureCheck,
+  withoutSaveFailureChecks,
+  type ContentEditorFormatCheck,
+  type ContentEditorSegmentIntelligence,
+  type ContentEditorWorkspaceState,
+} from "@/packages/strings/describing-strings/string-types";
 
 export function hasSaveFailureCheck(checks: ContentEditorFormatCheck[]) {
-  return checks.some((check) => check.id.startsWith("save-failed-"));
+  return checks.some(isSaveFailureCheck);
 }
 
 export function addSaveFailureFormatCheck(

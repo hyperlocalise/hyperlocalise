@@ -13,7 +13,7 @@
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { sql, type SQL } from "drizzle-orm";
 
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { schema } from "@/lib/database/client";
 import {
   ANY_QUEUE_FILTER_QUALIFIER,
@@ -24,7 +24,7 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
 
@@ -42,7 +42,8 @@ function translationMatchSql(input: {
 }
 
 /**
- * The strings the last content sync or upload added or changed, whichever is later. go-svc's
+ * The strings the last content sync of each repository or the last upload added or changed,
+ * whichever is later. go-svc's
  * `sourceChangeVersionsSQL` (project-source-changes.go) picks the same versions and says why.
  * `branch` is a name, or a query for one.
  */
@@ -58,21 +59,21 @@ export function changedSinceSyncSql(input: {
       and vf.branch_name = ${input.branch}`;
   return sql`${schema.projectTranslationKeys.sourceChangedVersionId} in (
     with sync_runs as (
-      select r.id::text as id, r.status, r.started_at, r.completed_at
+      select r.id::text as id, r.sync_id, r.status, r.started_at, r.completed_at
       from project_content_sync_runs r
       where r.organization_id = ${input.organizationId}
         and r.project_id = ${input.projectId}
         and ${DEFAULT_PROJECT_BRANCH_NAME} = ${input.branch}
     ), last_sync as (
-      select r.started_at, coalesce(r.completed_at, r.started_at) as completed_at,
+      select distinct on (r.sync_id) r.sync_id, r.started_at,
+        coalesce(r.completed_at, r.started_at) as completed_at,
         (
           select max(p.started_at) from sync_runs p
-          where p.status = 'succeeded' and p.started_at < r.started_at
+          where p.sync_id = r.sync_id and p.status = 'succeeded' and p.started_at < r.started_at
         ) as previous_started_at
       from sync_runs r
       where r.status = 'succeeded'
-      order by r.started_at desc
-      limit 1
+      order by r.sync_id, r.started_at desc
     ), uploads as (
       select v.id, v.workflow_run_id, v.created_at
       ${versions} and not exists (
@@ -103,9 +104,9 @@ export function changedSinceSyncSql(input: {
       )
       or not exists (select 1 from last_upload) and exists (
         select 1 from last_sync s
-        where v.created_at >= s.started_at or v.workflow_run_id in (
+        where v.created_at >= (select max(started_at) from last_sync) or v.workflow_run_id in (
           select r.id from sync_runs r
-          where r.started_at <= s.started_at
+          where r.sync_id = s.sync_id
             and (s.previous_started_at is null or r.started_at > s.previous_started_at)
         )
       )

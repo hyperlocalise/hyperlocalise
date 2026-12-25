@@ -16,8 +16,8 @@ import type {
   ContentEditorGlossaryTerm,
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
+} from "@/packages/strings/describing-strings/string-types";
+import { inferTmMatchKind } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
@@ -79,9 +79,9 @@ export type {
   ContentEditorVisualContext,
   ContentEditorVisualContextMarker,
   ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
-export { pixelRectToPercentMarkers } from "@/lib/translation/content-editor-visual-context";
+export { pixelRectToPercentMarkers } from "@/packages/strings/describing-strings/visual-context";
 
 export type ContentEditorSegmentConcordance = {
   glossaryTerms: ContentEditorGlossaryTerm[];
@@ -355,6 +355,7 @@ function toCatTranslationMemoryMatch(
     contextLabel: match.memoryName,
     ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
+    ...(match.matchPenalty ? { matchPenalty: match.matchPenalty } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
 }
@@ -566,6 +567,7 @@ export async function generateContentEditorAiRecommendation(
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
   const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
     acceptsMachineTranslation: input.acceptsMachineTranslation,
+    targetLocale: input.targetLocale,
   });
   // Who pays decides the credit check. That is not always the workspace's translation preference:
   // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.

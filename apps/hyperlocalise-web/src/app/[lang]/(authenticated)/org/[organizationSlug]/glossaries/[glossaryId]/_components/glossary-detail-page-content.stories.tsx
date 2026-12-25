@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   GlossaryConceptRecord,
@@ -30,7 +30,7 @@ import { createGlossaryDetailMswHandlers } from "./glossary-detail-page-content-
 import { GlossaryConceptDetail } from "./glossary-concept-detail";
 import { GlossaryConceptHistoryPage } from "./glossary-concept-history-page";
 import { NativeGlossaryDetail } from "./native-glossary-detail";
-import type { GlossaryDetailTab } from "../store/glossary-detail-page-store";
+import type { GlossaryTab } from "@/packages/glossaries/editing-glossaries/glossary-tabs";
 
 const fixedNow = "2026-08-19T12:00:00.000Z";
 const glossaryId = "glossary-1";
@@ -252,7 +252,7 @@ const teamGlossaryFixture: GlossaryRecord = {
 function createListStoryParameters(
   glossary: GlossaryRecord,
   options: Partial<Parameters<typeof createGlossaryDetailMswHandlers>[0]> = {},
-  tab?: GlossaryDetailTab,
+  tab?: GlossaryTab,
 ) {
   return {
     msw: {
@@ -365,7 +365,8 @@ export const FindTerms: Story = {
     await expect(canvas.getByText(/articles\/getting-started\.md/)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Ignore Learn more" }));
-    await waitFor(() => expect(canvas.queryByText("Learn more")).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas.getByText("Ignored")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Undo ignoring Learn more" })).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Ignored terms (1)" }));
     const dialog = await page.findByRole("dialog", { name: "Ignored terms" });
     await userEvent.click(
@@ -480,7 +481,8 @@ export const ConceptDetail: Story = {
       name: "Choose a language",
     });
     await expect(localeDialog).toBeInTheDocument();
-    await expect(localeDialog.querySelector('[class*="max-h-"]')).toBeTruthy();
+    // However many languages there are, it stays on the screen.
+    await expect(localeDialog.getBoundingClientRect().height).toBeLessThan(window.innerHeight);
     await expect(
       await within(document.body).findByRole("button", { name: /French \(France\)/ }),
     ).toBeInTheDocument();
@@ -504,10 +506,7 @@ export const ConceptDetail: Story = {
     if (!expandTermButton) throw new Error("Term details button not found");
     await userEvent.click(expandTermButton);
     await userEvent.click(await canvas.findByRole("button", { name: "Delete" }));
-    const deleteDialog = await within(document.body).findByRole("alertdialog", {
-      name: "Delete this term?",
-    });
-    await userEvent.click(within(deleteDialog).getByRole("button", { name: "Delete" }));
+    await expect(await canvas.findByText("Deleted when you save")).toBeInTheDocument();
     await expect(canvas.queryByDisplayValue("Đại lý updated")).not.toBeInTheDocument();
     await expect(onTermDelete).not.toHaveBeenCalled();
     await expect(await canvas.findByRole("button", { name: "Save changes" })).toBeEnabled();
@@ -646,7 +645,7 @@ export const TermStatuses: Story = {
     const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Delete 2 concepts?",
     });
-    await expect(within(dialog).getByText("Shopping cart")).toBeInTheDocument();
+    await expect(within(dialog).getByText(/^Shopping cart · \d+ terms?$/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 concepts" }));
     await waitFor(() => expect(canvas.queryByText("Se connecter")).not.toBeInTheDocument());
     await expect(canvas.getByText("Paramètres de facturation")).toBeInTheDocument();
@@ -719,6 +718,24 @@ export const LoadingConceptList: Story = {
     await expect(canvasElement.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(
       0,
     );
+  },
+};
+
+/** A deleted term goes on Save. Until then its row stays, with Undo. */
+export const TermDeleted: Story = {
+  ...ConceptDetail,
+  play: async ({ canvas }) => {
+    const group = within(await canvas.findByTestId("glossary-concept-locale-vi-VN"));
+    await userEvent.click(await group.findByRole("button", { name: "Expand term details" }));
+    const remove = async () =>
+      userEvent.click(await group.findByRole("button", { name: "Delete" }));
+    await remove();
+    await userEvent.click(await group.findByRole("button", { name: "Undo deleting Đại lý" }));
+    await expect(await group.findByDisplayValue("Đại lý")).toBeInTheDocument();
+    await remove();
+    await expect(await group.findByText("Deleted when you save")).toBeInTheDocument();
+    await expect(within(document.body).queryByRole("alertdialog")).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
   },
 };
 
@@ -823,6 +840,7 @@ export const Proposals: Story = {
         note: "This means a shop.",
       }),
     );
+    await waitFor(() => expect(canvas.getByText("Rejected")).toBeVisible());
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
@@ -870,7 +888,7 @@ export const ManageProjects: Story = {
     const save = within(dialog).getByRole("button", { name: "Save projects" });
     await expect(save).toBeDisabled();
     const order = within(dialog).getByRole("button", {
-      name: "Show glossary order for Marketing site",
+      name: /^Show glossary order for Marketing site/,
     });
     await expect(order).toHaveTextContent("Priority 2 of 2");
     await userEvent.click(order);
@@ -1101,5 +1119,37 @@ export const VersionNotRestored: Story = {
     const failure = await canvas.findByRole("alert");
     await expect(failure).toHaveTextContent("Couldn't restore this version");
     await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
+  },
+};
+
+export const DeleteConcept: Story = {
+  ...ConceptDetail,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete concept" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete Agency?" }));
+    await expect(dialog.getByRole("button", { name: "Delete concept" })).toBeEnabled();
+  },
+};
+
+export const DeleteConcepts: Story = {
+  parameters: {
+    ...TermStatuses.parameters,
+    // Its own, because the story above deletes concepts from the ones it has.
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: multilingualGlossaryFixture,
+        concepts: termStatusConceptsFixture,
+        attachedProjects: attachedProjectsFixture,
+        projects: assignableProjectsFixture,
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Select Sign in" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Shopping cart" }));
+    const toolbar = canvas.getByRole("toolbar", { name: "Actions for selected rows" });
+    await userEvent.click(within(toolbar).getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 concepts?" }));
+    await expect(dialog.getAllByRole("listitem")).toHaveLength(2);
   },
 };

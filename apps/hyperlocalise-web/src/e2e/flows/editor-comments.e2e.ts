@@ -15,16 +15,17 @@ import type { Dialog, Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { mentioningMessages } from "@/packages/editing-markdown/mentioning/mentioning.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -227,7 +228,7 @@ async function openWithCommentsFilter(
 /** Opens the row's dialog of linked queries. */
 async function openLinkedIssues(page: Page, row: Locator) {
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ timeout: UI_TIMEOUT });
   return dialog;
@@ -299,7 +300,7 @@ describe("comments, mentions and linked issues on a string", () => {
       );
       await mention(page, MANAGER);
       await page.keyboard.type(question);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [asked] = await waitForComments(keyId, 1);
       expect(asked).toMatchObject({
@@ -478,10 +479,10 @@ describe("comments, mentions and linked issues on a string", () => {
       await openContentEditor(page, project, file.sourcePath);
       const linked = await openLinkedIssues(page, editorRow(page, CART));
       const types = [
-        ["context_request", issueSheetSharedMessages.issueTypeContextRequest],
-        ["source_mistake", issueSheetSharedMessages.issueTypeSourceMistake],
-        ["translation_mistake", issueSheetSharedMessages.issueTypeTranslationMistake],
-        ["general_question", issueSheetSharedMessages.issueTypeGeneralQuestion],
+        ["context_request", issueLabelMessages.issueTypeContextRequest],
+        ["source_mistake", issueLabelMessages.issueTypeSourceMistake],
+        ["translation_mistake", issueLabelMessages.issueTypeTranslationMistake],
+        ["general_question", issueLabelMessages.issueTypeGeneralQuestion],
       ] as const;
       for (const [issueType, label] of types) {
         const title = `Raised as ${issueType}`;
@@ -577,7 +578,7 @@ describe("comments, mentions and linked issues on a string", () => {
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await option(OUTSIDER).count()).toBe(0);
       await page.keyboard.type(` ${OUTSIDER.lastName} can you check?`);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [comment] = await waitForComments(file.keyIds.cart!, 1);
       expect(comment!.text).toContain(fullName(OUTSIDER));
@@ -598,7 +599,7 @@ describe("comments, mentions and linked issues on a string", () => {
       const keyId = file.keyIds.cart!;
       await openContentEditor(page, project, file.sourcePath);
       await openComments(page, CART);
-      const send = button(page, contentEditorEditorPanelMessages.addComment);
+      const send = button(page, commentsMessages.addComment);
       expect(await send.isDisabled()).toBe(true);
       await composer(page).click();
       await page.keyboard.type("   ");
@@ -655,7 +656,7 @@ describe("comments, mentions and linked issues on a string", () => {
         await openComments(page, CART);
         await composer(page).click();
         await page.keyboard.type(script);
-        await button(page, contentEditorEditorPanelMessages.addComment).click();
+        await button(page, commentsMessages.addComment).click();
         await waitForComments(file.keyIds.cart!, 1);
         // Once as it was posted, and once as another visit reads it.
         for (const reload of [false, true]) {

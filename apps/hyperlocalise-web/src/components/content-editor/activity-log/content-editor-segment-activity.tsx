@@ -11,15 +11,19 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  SegmentActivityOpenerContext,
+  type SegmentActivitySelection,
+} from "@/packages/content-editor/viewing-activity/activity-opener";
+import { useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -38,9 +42,13 @@ import {
   ActivityFilterBar,
   activityFilterQuery,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
-import { revisionAuthorMessage, SegmentRevisions } from "./content-editor-segment-revisions";
-import { contentEditorSegmentRevisionsMessages as revisionMessages } from "./content-editor-segment-revisions.messages";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
+import {
+  RevisionActor,
+  VersionStatus,
+} from "@/packages/content-editor/viewing-activity/string-versions";
+import { SegmentRevisions } from "./content-editor-segment-revisions";
+import { contentEditorSegmentRevisionsMessages as revisionMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 
 type Scope = {
   client: GoSvcClient;
@@ -49,33 +57,17 @@ type Scope = {
   sourcePath: string;
   targetLocale: string;
 };
-export type SegmentActivitySelection = Selection;
-type Selection = {
-  segmentId?: string;
-  groupId?: string;
-  sourcePath?: string;
-  sourcePaths?: string;
-  targetLocale?: string;
-  label: string;
-};
 type Activity = {
   id: string;
   eventType: string;
   createdAt: string;
-  actor: { displayName: string; kind: CatRevisionActorKind };
+  actor: { displayName: string; kind: CatRevisionActorKind; userId?: string | null };
   payload: Record<string, unknown>;
 };
-const ActivityContext = createContext<((selection: Selection) => void) | null>(null);
-
-/** Returns a function that opens the activity sheet, or null outside a provider. */
-export function useSegmentActivityOpener() {
-  return useContext(ActivityContext);
-}
-
 export function SegmentActivityProvider({ children, ...scope }: Scope & { children: ReactNode }) {
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<SegmentActivitySelection | null>(null);
   return (
-    <ActivityContext value={setSelection}>
+    <SegmentActivityOpenerContext value={setSelection}>
       {children}
       <Sheet
         open={Boolean(selection)}
@@ -89,11 +81,17 @@ export function SegmentActivityProvider({ children, ...scope }: Scope & { childr
           ) : null}
         </SheetContent>
       </Sheet>
-    </ActivityContext>
+    </SegmentActivityOpenerContext>
   );
 }
 
-function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selection }) {
+function ActivityPanel({
+  scope,
+  selection,
+}: {
+  scope: Scope;
+  selection: SegmentActivitySelection;
+}) {
   const intl = useIntl();
   // Someone here through a task sees a string's versions; the activity log is closed to them.
   const { taskScoped } = useContentEditorTaskScope();
@@ -316,15 +314,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 constrainChildren={false}
                 textWeight="medium"
               >
-                <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
-                  <FormattedMessage
-                    {...revisionAuthorMessage({
-                      actor: event.actor,
-                      provenance: event.actor.kind === "agent" ? "agent" : "manual",
-                    })}
-                  />
-                </Badge>
-                {event.actor.displayName} · {action(event.eventType)}
+                <RevisionActor actor={event.actor} /> · {action(event.eventType)}
               </Row>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
                 <Text size="xsmall" tone="subtle">
@@ -390,7 +380,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   </Row>
                   <ActivityTranslationPreview scope={scope} entry={entry} />
                   {typeof entry.payload.nextStatus === "string" ? (
-                    <Text size="xsmall">{entry.payload.nextStatus}</Text>
+                    <VersionStatus status={entry.payload.nextStatus} />
                   ) : null}
                 </Box>
               ))}
@@ -540,7 +530,7 @@ function ActivityTranslationText({
           )}
         </Text>
         <Text preserveWhitespace breakBehavior="word" size="small">
-          {text || "—"}
+          {text || <NoValue />}
         </Text>
       </Box>
     </Box>

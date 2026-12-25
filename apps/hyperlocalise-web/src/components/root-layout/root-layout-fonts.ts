@@ -17,6 +17,9 @@ import { cn } from "@/lib/primitives/cn";
 const googleSansFlex = Google_Sans_Flex({
   subsets: ["latin", "latin-ext", "vietnamese"],
   variable: "--font-google-sans-flex",
+  // Its fallback, Arial, has Cyrillic, Greek, Arabic and Hebrew letters, and would come before
+  // Google Sans. Google Sans brings the same fallback.
+  adjustFontFallback: false,
 });
 
 const googleSansCode = Google_Sans_Code({
@@ -24,10 +27,10 @@ const googleSansCode = Google_Sans_Code({
   subsets: ["latin"],
 });
 
-// Google Sans Flex has no Arabic or Hebrew letters. globals.css uses this only for right-to-left
-// text, so browsers download it only when a page shows some.
+// Has the letters that Google Sans Flex lacks. globals.css puts it second, so browsers download
+// only the scripts that a page shows.
 const googleSans = Google_Sans({
-  subsets: ["arabic", "hebrew"],
+  subsets: ["arabic", "cyrillic", "devanagari", "greek", "hebrew", "thai"],
   variable: "--font-google-sans",
   preload: false,
 });

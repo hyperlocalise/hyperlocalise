@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorCommentThreadsProvider } from "@/components/content-editor/editor/content-editor-comment-threads-context";
-import { toast } from "sonner";
+import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
 import { invalidateContentEditorIntercomPushQueries } from "@/components/content-editor/page/content-editor-intercom-push-queries";
@@ -25,10 +25,16 @@ import {
 } from "./content-editor-native-target-context";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useSyncedLanguage } from "@/lib/harmonia/use-synced-language";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
-import { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
+import {
+  ContentEditorFailures,
+  failureReason,
+  type ContentEditorFailure,
+} from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -36,8 +42,8 @@ import {
   ContentEditorKeyDetailsEditingContext,
   ContentEditorKeyTagFilterContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
-import { ContentEditorRepositoryMissingContext } from "@/components/content-editor/intelligence/content-editor-find-context-button";
+} from "@/packages/content-editor/describing-keys/key-details";
+import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -59,8 +65,8 @@ import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
+import { contentEditorImportDialogMessages } from "@/packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { postCatBilingualImport } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type {
   TranslationImportProtections,
@@ -74,14 +80,14 @@ import { AiFeaturesUpgradeHrefProvider } from "@/lib/billing/ai-features-upgrade
 import {
   ContentEditorSourceReviewContext,
   type ContentEditorSourceReview,
-} from "@/components/content-editor/segment/content-editor-source-review";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+} from "@/packages/strings/describing-strings/source-review";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import {
   ContentEditorSourceTextEditingContext,
   type ContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
-import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { ContentEditorSegmentEditsProvider } from "@/packages/content-editor/changing-strings/split-and-join";
 import {
   ContentEditorSavedVersionsContext,
   type ContentEditorSavedVersions,
@@ -90,7 +96,7 @@ import {
   ContentEditorStringQuestionsContext,
   type ContentEditorStringQuestions,
 } from "@/components/content-editor/intelligence/content-editor-string-questions-context";
-import { ContentEditorSegmentSendBackProvider } from "@/components/content-editor/segment/content-editor-segment-send-back";
+import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/changing-strings/send-back";
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
@@ -101,12 +107,12 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
-  applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -120,7 +126,7 @@ import {
   fetchEditorGuidelineExplain,
   qaSaveBlockingChecks,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
+import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 
 import {
   resolveAvailableCatQueueFilters,
@@ -128,7 +134,7 @@ import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   advancedQueueFilterRequestParam,
   withIncludedTag,
@@ -137,13 +143,16 @@ import {
 import {
   buildContentEditorReplaceBody,
   resolveContentEditorFindReplaceScopes,
-  type ContentEditorFindReplaceHandlers,
-  type ContentEditorFindReplaceInput,
+  withFindPatternError,
 } from "@/components/content-editor/queue/content-editor-find-replace";
+import type {
+  ContentEditorFindReplaceHandlers,
+  ContentEditorFindReplaceInput,
+} from "@/packages/content-editor/replacing-text/find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,
@@ -155,7 +164,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import {
   canUseGoSvcCat,
   isContentEditorGroupingAvailable,
@@ -165,10 +174,10 @@ import {
 } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorGroupingView } from "../groups/content-editor-grouping-view";
 import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
-import type { ContentEditorGroupVariantSaveInput } from "../groups/store/content-editor-group-variants-controller";
+import type { ContentEditorGroupVariantSaveInput } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
-import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { isCatDocumentFileViewSegmentId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -182,7 +191,7 @@ import { CONTENT_EDITOR_GRID_PAGE_LIMIT } from "@/components/content-editor/work
 import {
   isFileBackedCatSegment,
   resolveCatLinkedIssueTranslationKeyId,
-} from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
+} from "@/packages/content-editor/linking-queries/linkable-strings";
 import {
   ContentEditorLinkedIssuesDialog,
   type ContentEditorLinkedIssueSegmentContext,
@@ -205,8 +214,8 @@ import {
   storedFileIdFromAssetSrc,
   type ContentEditorFileSaveOptions,
   type ContentEditorFileSaveResult,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
@@ -215,14 +224,15 @@ import {
   CAT_SEGMENT_SPELLING_MODE,
   fetchCatSegmentValidation,
 } from "./project-file-content-editor-validation";
-import {
-  SpellcheckDictionaryProvider,
-  useProjectSpellcheckDictionary,
-} from "./spellcheck-dictionary-context";
+import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
+import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
 import { useCatScanFindings } from "./use-cat-scan-findings";
-import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
-import { qaMqmAnnotationBody, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
-import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/packages/content-editor/showing-checks/mark-error-section.messages";
+import {
+  qaMqmAnnotationBody,
+  type QaMqmFormValues,
+} from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,
@@ -444,14 +454,21 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
+  const syncedLanguage = useSyncedLanguage({
+    projectId,
+    locale: targetLocale.trim(),
+    enabled: !isExternalProject && !taskScoped,
+  });
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,
     locale: targetLocale,
     canWriteDictionaries,
     enabled: !taskScoped,
+    synced: syncedLanguage,
   });
   const showLocaleSelector = !targetLocaleProp && (targetLocales?.length ?? 0) > 0;
+  const [failures] = useState(() => new ContentEditorFailures());
   const [refusedSaves] = useState(() => new ContentEditorRefusedSaves());
   // Decided before the queue loads so the grouped flag never flips the queue key mid-load.
   // A task owner groups identical strings within the task's file only: the group scope below
@@ -603,18 +620,35 @@ export function ProjectFileContentEditorWorkspace({
   );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
 
+  // Another file or language starts without what went wrong in the last one.
+  useEffect(() => () => failures.reset(), [failures, sourcePath, targetLocale]);
+
   // Said once for each list read: it is asked for again until the server answers.
   const keptRowsError = keepsRows ? contentEditorQuery.error : null;
   const keptRowsRead = `${queueIdentity}:${contentEditorQuery.dataUpdatedAt}`;
   const toldKeptRowsRead = useRef<string | null>(null);
+  const keptRowsFailure = useRef<ContentEditorFailure | null>(null);
   useEffect(() => {
-    if (!keptRowsError || toldKeptRowsRead.current === keptRowsRead) return;
+    if (!keptRowsError) {
+      // The list was read after all.
+      if (keptRowsFailure.current && failures.page === keptRowsFailure.current) {
+        failures.clearPage();
+      }
+      keptRowsFailure.current = null;
+      return;
+    }
+    if (toldKeptRowsRead.current === keptRowsRead) return;
     toldKeptRowsRead.current = keptRowsRead;
-    toast.error(keptRowsError.message);
-  }, [keptRowsError, keptRowsRead]);
+    keptRowsFailure.current = {
+      title: intl.formatMessage(projectFileCatWorkspaceMessages.refreshFailed),
+      reason: keptRowsError.message,
+    };
+    failures.showOnPage(keptRowsFailure.current);
+  }, [failures, intl, keptRowsError, keptRowsRead]);
 
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
+    failures,
     linkKey: openedSegmentKey ? null : initialSegmentKey,
     scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
     segments: contentEditorFile?.segments,
@@ -676,6 +710,7 @@ export function ProjectFileContentEditorWorkspace({
       }
 
       setIsExporting(true);
+      failures.clearPage();
       try {
         const { exported, truncated } = await downloadProjectFileContentEditorExport({
           goSvcClient,
@@ -699,19 +734,19 @@ export function ProjectFileContentEditorWorkspace({
           intl,
         });
         if (truncated) {
-          toast.warning(
-            intl.formatMessage(projectFileCatApiMessages.filteredExportTruncated, {
+          failures.showOnPage({
+            title: intl.formatMessage(projectFileCatApiMessages.filteredExportIncomplete),
+            reason: intl.formatMessage(projectFileCatApiMessages.filteredExportTruncated, {
               count: exported,
             }),
-          );
+          });
         }
       } catch (error) {
         // The dialog is closed by now, so nothing else says that no file came.
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(projectFileCatApiMessages.failedToExportQueue),
-        );
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatApiMessages.failedToExportQueue),
+          reason: failureReason(error),
+        });
       } finally {
         setIsExporting(false);
       }
@@ -720,6 +755,7 @@ export function ProjectFileContentEditorWorkspace({
       goSvcClient,
       debouncedSearch,
       externalResourceId,
+      failures,
       intl,
       isExporting,
       linkedOnlySegment,
@@ -886,6 +922,7 @@ export function ProjectFileContentEditorWorkspace({
       : null,
     liveSync,
     refusedSaves,
+    failures,
     onApprovalSynced: () => {
       invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
@@ -1056,24 +1093,30 @@ export function ProjectFileContentEditorWorkspace({
     (segmentIds: string[], onSaved: () => void) => {
       const stringIds = keyStringIds(segmentIds);
       if (stringIds.length === 0) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStrings));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStrings),
+        });
         return;
       }
       setKeyTask({ stringIds, onSaved });
     },
-    [intl, keyStringIds],
+    [failures, intl, keyStringIds],
   );
   const [keyTags, setKeyTags] = useState<{ stringIds: string[]; onSaved: () => void } | null>(null);
   const openKeyTagsDialog = useCallback(
     (segmentIds: string[], onSaved: () => void) => {
       const stringIds = keyStringIds(segmentIds);
       if (stringIds.length === 0) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.noTagStrings));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noTagStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noTagStrings),
+        });
         return;
       }
       setKeyTags({ stringIds, onSaved });
     },
-    [intl, keyStringIds],
+    [failures, intl, keyStringIds],
   );
   const glossaryTermsForQaGate = useCallback(
     async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
@@ -1433,19 +1476,25 @@ export function ProjectFileContentEditorWorkspace({
       invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
       if (!result) return;
+      failures.clearPage();
       if (result.stopped) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result),
+        );
         return;
       }
       if (result.untranslated + result.locked + result.failed === 0) {
-        toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
+        failures.results.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result),
+        });
       } else {
-        toast.warning(
-          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApprovePartial, result),
-        );
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveIncomplete),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApprovePartial, result),
+        });
       }
     },
-    [intl, organizationSlug, projectId, queryClient],
+    [failures, intl, organizationSlug, projectId, queryClient],
   );
 
   const isKeyedDocumentFileView = (segmentId: string) =>
@@ -1460,24 +1509,21 @@ export function ProjectFileContentEditorWorkspace({
       ...result.failed.map((entry) => entry.key),
     ];
     if (notSaved.length > 0) {
-      toast.warning(
-        intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
+      failures.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
           count: notSaved.length,
         }),
-        {
-          description: intl.formatMessage(
-            projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail,
-            { keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", ") },
-          ),
-        },
-      );
+        reason: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail, {
+          keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", "),
+        }),
+      });
     }
     if (result.saved > 0) {
-      toast.success(
-        intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
+      failures.results.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
           count: result.saved,
         }),
-      );
+      });
     }
   };
 
@@ -1496,6 +1542,7 @@ export function ProjectFileContentEditorWorkspace({
       return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
     }
 
+    failures.clearPage();
     // No base: the strings are compared one by one, so two people can save different paragraphs.
     const text = await file.text();
     const uploadCopy = (copy: string) =>
@@ -1528,7 +1575,10 @@ export function ProjectFileContentEditorWorkspace({
         throw error;
       }
       await uploadCopy(text);
-      toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed));
+      failures.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentSegmentsNotUpdated),
+        reason: intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed),
+      });
       return { hasUnsavedParagraphs: true };
     }
 
@@ -1537,12 +1587,14 @@ export function ProjectFileContentEditorWorkspace({
       parsed,
       compareAgain: options.baseContent === undefined ? undefined : () => compare(),
       uploadCopy,
-      saveDraft: (externalStringId, targetText, baseVersion) =>
-        handleSaveDraft(externalStringId, targetText, {
+      saveDraft: (externalStringId, targetText, baseVersion) => {
+        options.onStringSave?.(externalStringId, targetText);
+        return handleSaveDraft(externalStringId, targetText, {
           allowQaOverride: false,
           baseVersion,
           requireAnswer: true,
-        }),
+        });
+      },
     });
     reportDocumentDrafts(result);
     if (result.conflicts > 0) {
@@ -1661,19 +1713,19 @@ export function ProjectFileContentEditorWorkspace({
     [resolveComment],
   );
 
+  const commentMentions = useStringCommentMentions(organizationSlug, projectId);
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
-            organizationSlug,
-            projectId,
+            mentions: commentMentions,
             onReopenComment: handleReopenComment,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
+    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
   );
 
   const handleSetStringsHidden = useCallback(
@@ -1758,6 +1810,7 @@ export function ProjectFileContentEditorWorkspace({
     save: (onProgress: ContentEditorBulkProgressListener) => Promise<void>,
     onProgress?: ContentEditorBulkProgressListener,
   ) => {
+    failures.clearPage();
     let saved = { completed: 0, total: segmentIds.length };
     // Counted before saving, because the save shows the new state on the rows at once.
     const ticked = new Set(segmentIds);
@@ -1770,21 +1823,22 @@ export function ProjectFileContentEditorWorkspace({
         saved = { completed, total };
         onProgress?.(completed, total);
       });
-      toast.success(intl.formatMessage(doneMessage, { count }));
+      failures.results.showOnPage({ title: intl.formatMessage(doneMessage, { count }) });
     } catch (error) {
-      const reason =
-        error instanceof Error && error.message
-          ? error.message
-          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed);
-      if (saved.completed > 0) {
-        // Saved in batches: the ones before the failure are kept.
-        toast.error(
-          intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangePartlySaved, saved),
-          { description: reason },
-        );
-      } else {
-        toast.error(reason);
-      }
+      const title = intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed);
+      const reason = failureReason(error);
+      failures.showOnPage(
+        saved.completed > 0
+          ? {
+              title: reason || title,
+              // Saved in batches: the ones before the failure are kept.
+              reason: intl.formatMessage(
+                projectFileCatWorkspaceMessages.bulkChangePartlySaved,
+                saved,
+              ),
+            }
+          : { title, reason },
+      );
       throw error;
     }
   };
@@ -1808,12 +1862,18 @@ export function ProjectFileContentEditorWorkspace({
   /** Approves source text, then says how many strings it changed, with a way back. */
   const approveSource = useCallback(
     async (segmentIds: string[], onProgress?: ContentEditorBulkProgressListener) => {
+      const [onlyId] = segmentIds;
+      const show = (failure: ContentEditorFailure) =>
+        segmentIds.length === 1 && onlyId
+          ? failures.showOnString(onlyId, failure)
+          : failures.showOnPage(failure);
       const failed = (error: unknown) =>
-        toast.error(
-          error instanceof Error && error.message
-            ? error.message
-            : intl.formatMessage(contentEditorSourceReviewMessages.failed),
-        );
+        show({
+          title: intl.formatMessage(contentEditorSourceReviewMessages.failed),
+          reason: failureReason(error),
+        });
+      failures.clearPage();
+      if (onlyId) failures.clearString(onlyId);
       try {
         const { approvals, changedIds } = await approveSourceText({
           externalStringIds: segmentIds,
@@ -1834,30 +1894,29 @@ export function ProjectFileContentEditorWorkspace({
               }
             : undefined;
         if (changedIds.length > 0) {
-          toast.warning(
-            intl.formatMessage(contentEditorSourceReviewMessages.changedMeanwhile, {
-              count: changedIds.length,
-            }),
-            {
-              description:
-                count > 0
-                  ? intl.formatMessage(contentEditorSourceReviewMessages.approved, { count })
-                  : undefined,
-              ...undo,
-            },
-          );
+          const approved = intl.formatMessage(contentEditorSourceReviewMessages.approved, {
+            count,
+          });
+          const changed = intl.formatMessage(contentEditorSourceReviewMessages.changedMeanwhile, {
+            count: changedIds.length,
+          });
+          show({
+            title: intl.formatMessage(contentEditorSourceReviewMessages.incomplete),
+            reason: count > 0 ? `${changed} ${approved}` : changed,
+            ...undo,
+          });
           return;
         }
-        toast.success(
-          intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
-          undo,
-        );
+        failures.results.showOnStrings(segmentIds, {
+          title: intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
+          ...undo,
+        });
       } catch (error) {
         failed(error);
         throw error;
       }
     },
-    [approveSourceText, intl, undoSourceApproval],
+    [approveSourceText, failures, intl, undoSourceApproval],
   );
   // Someone turned the review on while this editor was open: its strings say so before the setting.
   const reviewStartedMeanwhile =
@@ -1897,11 +1956,13 @@ export function ProjectFileContentEditorWorkspace({
             isSaving: isSavingSourceText,
             onSave: async ({ segmentId, sourceText, keepApproved }) => {
               await setSourceText({ externalStringId: segmentId, sourceText, keepApproved });
-              toast.success(intl.formatMessage(contentEditorSourceTextEditorMessages.saved));
+              failures.results.showOnString(segmentId, {
+                title: intl.formatMessage(contentEditorSourceTextEditorMessages.saved),
+              });
             },
           }
         : null,
-    [editorBehavior, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
+    [editorBehavior, failures, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
   );
 
   // Split and join change the file's strings in every language, so they need edit rights on all
@@ -1971,8 +2032,7 @@ export function ProjectFileContentEditorWorkspace({
           })
         : null;
       if (!translationKeyId) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.segmentNotFound));
-        throw new Error("segment_not_found");
+        throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.segmentNotFound));
       }
       try {
         await goSvcClient.qaReport.project.annotateTranslation(organizationSlug, projectId, {
@@ -1981,10 +2041,11 @@ export function ProjectFileContentEditorWorkspace({
           ...qaMqmAnnotationBody(values),
         });
       } catch (error) {
-        toast.error(intl.formatMessage(mqmErrorFailureMessage(error)));
-        throw error;
+        throw new Error(intl.formatMessage(mqmErrorFailureMessage(error)), { cause: error });
       }
-      toast.success(intl.formatMessage(qaMqmMessages.errorAdded));
+      failures.results.showOnString(segmentId, {
+        title: intl.formatMessage(qaMqmMessages.errorAdded),
+      });
       await Promise.all(
         [
           "project-qa-reports",
@@ -1996,6 +2057,7 @@ export function ProjectFileContentEditorWorkspace({
     },
     [
       contentEditorFile?.segments,
+      failures,
       goSvcClient,
       intl,
       isNativeProject,
@@ -2133,7 +2195,7 @@ export function ProjectFileContentEditorWorkspace({
       });
 
       if (response.status !== 200) {
-        throw new Error(await readApiError(response, concordanceFallback));
+        throw await readApiResponseError(response, concordanceFallback);
       }
 
       const body = await response.json();
@@ -2149,6 +2211,8 @@ export function ProjectFileContentEditorWorkspace({
       taskScoped || !targetLocale || !isNativeProject || !catGoSvcClient
         ? null
         : {
+            sourceLocale,
+            targetLocale,
             search: async ({ query, scope, signal }) => {
               return catGoSvcClient.cat.concordanceSearch(
                 organizationSlug,
@@ -2610,13 +2674,17 @@ export function ProjectFileContentEditorWorkspace({
     return {
       scopes: resolveContentEditorFindReplaceScopes({ sourcePath, taskScoped }),
       preview: (input) =>
-        client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        withFindPatternError(
+          client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        ),
       apply: async (input, externalStringIds) => {
-        const result = await client.cat.applyReplace(
-          organizationSlug,
-          projectId,
-          { ...body(input), externalStringIds },
-          options,
+        const result = await withFindPatternError(
+          client.cat.applyReplace(
+            organizationSlug,
+            projectId,
+            { ...body(input), externalStringIds },
+            options,
+          ),
         );
         await refreshAfterReplace();
         return result;
@@ -2747,6 +2815,7 @@ export function ProjectFileContentEditorWorkspace({
           loader={isNativeProject ? nativeTargetBatcher : null}
           liveSync={liveSync}
           refusedSaves={refusedSaves}
+          failures={failures}
         >
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
             <ContentEditorRepositoryMissingContext value={isRepositoryMissing}>
@@ -2966,6 +3035,7 @@ export function ProjectFileContentEditorWorkspace({
                                               ? runGuidelineExplain
                                               : undefined,
                                           lookupSegmentConcordance,
+                                          lookupSyncedGlossaryTerms: syncedLanguage?.lookupTerms,
                                           lookupSegmentContext: taskScoped
                                             ? undefined
                                             : lookupSegmentContext,
@@ -3169,11 +3239,11 @@ export function ProjectFileContentEditorWorkspace({
                         onProgress,
                       });
                       keyTags.onSaved();
-                      toast.success(
-                        intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
+                      failures.results.showOnStrings(keyTags.stringIds, {
+                        title: intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
                           count: updatedCount,
                         }),
-                      );
+                      });
                     }}
                   />
                 ) : null}

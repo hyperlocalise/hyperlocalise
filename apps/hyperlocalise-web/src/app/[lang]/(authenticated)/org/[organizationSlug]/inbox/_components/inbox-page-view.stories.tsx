@@ -18,22 +18,25 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
   approvalConversationFixture,
   approvalNotificationFixture,
-  approvalRequestFixture,
+  issueNotificationsFixture,
+  glossaryProposalsWaitingFixture,
+  guidelineSourceFailedNotificationFixture,
+  runFailedNotificationFixture,
+  sourceChangedNotificationFixture,
+  taskNotificationsFixture,
+  workspaceUpdateFixtures,
+} from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
+import {
   conversationsFixture,
   createConversation,
   createStreamedAssistantMessage,
   currentUserFixture,
-  issueNotificationsFixture,
-  glossaryProposalsWaitingFixture,
-  runFailedNotificationFixture,
-  sourceChangedNotificationFixture,
-  taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
   messagesFixture,
-} from "./inbox.fixture";
-import { InboxPageView } from "./inbox-page-view";
-import type { InboxItemHref } from "./inbox-list";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
+import { approvalRequestFixture } from "@/packages/inbox/reading-updates/approval-request.fixture";
+import { InboxPageView, type InboxItemHref } from "./inbox-page-view";
 import {
   issueSheetIssuesFixture,
   issueSheetProjectId,
@@ -376,6 +379,46 @@ export const RunFailedNotificationSelected: Story = {
       "href",
       `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
     );
+  },
+};
+
+/** Due dates of projects, AI credit, and what stopped working, for who runs the workspace. */
+export const WorkspaceUpdatesSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [...Object.values(workspaceUpdateFixtures), ...taskNotificationsFixture],
+    unreadNotificationCount: 9,
+    selection: { kind: "notification", id: workspaceUpdateFixtures.contentSyncFailed.id },
+    selectedConversation: undefined,
+    selectedNotification: workspaceUpdateFixtures.contentSyncFailed,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("region", { name: "Content sync failed" }));
+    await expect(panel.getByRole("link", { name: "Open sync" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/project_marketing/sync/sync_1",
+    );
+    await expect(canvas.getByText("The latest Bitbucket sync failed")).toBeVisible();
+  },
+};
+
+export const GuidelineSourceFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [guidelineSourceFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: guidelineSourceFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: guidelineSourceFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("region", { name: "Guideline with a page that can't be read" }),
+    ).toBeVisible();
   },
 };
 

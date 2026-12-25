@@ -22,12 +22,14 @@ import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 
+import { useProjectContentSources } from "../sync/_components/use-project-content-sources";
 import {
+  projectSyncsOf,
   summarizeJobProgress,
   type JobProgressSummary,
   type QaAttention,
@@ -260,6 +262,30 @@ export function useProjectSourceChanges(
       (await client.project.sourceChanges(organizationSlug, projectId, { branch: options.branch }))
         .sourceChanges,
   });
+}
+
+/**
+ * The syncs that feed the whole project. When one of them brings content in, the numbers that the
+ * overview shows are read again.
+ */
+export function useProjectSyncs(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean },
+) {
+  const queryClient = useQueryClient();
+  const { data } = useProjectContentSources(organizationSlug, projectId, options);
+  const syncs = useMemo(() => projectSyncsOf(data?.sources ?? []), [data]);
+  const signature = data ? syncs.map((sync) => `${sync.id}:${sync.lastSyncedAt}`).join("|") : null;
+  const previousSignature = useRef<string | null>(null);
+  useEffect(() => {
+    const changed = previousSignature.current !== null && previousSignature.current !== signature;
+    previousSignature.current = signature;
+    if (!changed) return;
+    void queryClient.invalidateQueries({ queryKey: ["project-locale-progress", organizationSlug] });
+    void queryClient.invalidateQueries({ queryKey: ["project-source-changes", organizationSlug] });
+  }, [organizationSlug, queryClient, signature]);
+  return syncs;
 }
 
 /** How many strings of the branch wait for their source text to be approved. */

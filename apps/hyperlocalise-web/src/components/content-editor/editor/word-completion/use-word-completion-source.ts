@@ -11,34 +11,18 @@
  * Version 2.0 or later.
  */
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef } from "react";
+import { useMemo } from "react";
 
 import {
   parseProjectFileCatSegmentTargetQueryKey,
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
 } from "@/components/content-editor/project-file/content-editor-segment-target-key";
-import { hasInternalMarkup } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import type { ContentEditorMessageToken } from "@/components/content-editor/message-format/content-editor-message-format";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import {
+  MAX_WORD_TRANSLATIONS,
+  type WordCompletionSource,
+} from "@/packages/content-editor/writing-translations/word-completion-source";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { resolveSegmentIntelligenceForDisplay } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
-
-import { buildVocabulary, collectProjectWords, type ProjectWord } from "./suggest-words";
-
-/**
- * Where a text box gets the words it offers. Both are called while typing, and read only what the
- * editor has already loaded.
- */
-export type WordCompletionSource = {
-  targetLocale: string;
-  /** The string's glossary terms, memory matches and AI suggestion. */
-  getIntelligence: () => ContentEditorSegmentIntelligence | null;
-  /** Saved translations of other strings into the same language. */
-  getOtherTranslations: () => readonly string[];
-};
-
-/** The newest translations are plenty. Going through more could be felt while typing. */
-const MAX_TRANSLATIONS = 2_000;
 
 /** Loaded translations into a language, from any file of the project that is still in the cache. */
 function cachedTranslations(
@@ -100,49 +84,19 @@ export function useWordCompletionSource({
             segmentId,
           });
         }
-        return [...(workspace?.segments.drafts.values() ?? [])].flatMap((draft) =>
-          draft.segmentId !== segmentId && draft.savedTargetText ? [draft.savedTargetText] : [],
-        );
+        if (!workspace) return [];
+        // Most strings have no draft: a loaded translation gets one only while people edit it.
+        const loaded = new Set([
+          ...workspace.queue.segmentMeta.keys(),
+          ...workspace.segments.drafts.keys(),
+        ]);
+        loaded.delete(segmentId);
+        return [...loaded].slice(-MAX_WORD_TRANSLATIONS).flatMap((id) => {
+          const saved = workspace.targetState(id)?.savedTargetText;
+          return saved ? [saved] : [];
+        });
       },
     }),
     [queryClient, workspace, segmentId, targetLocale, queueLocale, organizationSlug, projectId],
   );
-}
-
-/**
- * The words a text box can offer right now, for its editor to ask on every typed character. The
- * string's own matches can arrive while people type, so they are read each time. The words of the
- * other translations are many, and collected again only when there are more translations.
- */
-export function useWordVocabulary(
-  source: WordCompletionSource | undefined,
-  sourceTokens: readonly ContentEditorMessageToken[],
-) {
-  const latest = useRef({ source, sourceTokens });
-  latest.current = { source, sourceTokens };
-  const collected = useRef<{ source: WordCompletionSource; count: number; words: ProjectWord[] }>(
-    undefined,
-  );
-
-  return useCallback(() => {
-    const { source: current, sourceTokens: tokens } = latest.current;
-    if (!current) return null;
-    const translations = current.getOtherTranslations();
-    if (collected.current?.source !== current || collected.current.count !== translations.length) {
-      collected.current = {
-        source: current,
-        count: translations.length,
-        words: collectProjectWords(translations.slice(-MAX_TRANSLATIONS), current.targetLocale),
-      };
-    }
-    return buildVocabulary({
-      targetLocale: current.targetLocale,
-      intelligence: current.getIntelligence(),
-      // A plural message is a whole sentence, and an internal marker is nothing people type.
-      placeholders: tokens
-        .filter((token) => token.kind !== "icu" && !hasInternalMarkup(token.literal))
-        .map((token) => token.literal),
-      projectWords: collected.current.words,
-    });
-  }, []);
 }

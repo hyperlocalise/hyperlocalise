@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
@@ -24,7 +24,9 @@ const (
 	queueRetryWait = 12 * time.Minute
 	// shortRetryWait is the wait before the second attempt when the model's errors usually pass
 	// quickly. The third attempt keeps the queue's wait, to outlast a longer outage.
-	shortRetryWait     = 2 * time.Minute
+	shortRetryWait = 2 * time.Minute
+	// examplesTimeout bounds the search for similar translations, which counts towards chunkTimeout.
+	examplesTimeout    = 15 * time.Second
 	retrySoonTimeout   = 3 * time.Second
 	settleTimeout      = 20 * time.Second
 	defaultConcurrency = 8
@@ -117,7 +119,9 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		answers = refuseStrings(items, aipolicy.CodeDisabled)
 	} else {
 		translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
-		answers = translateAndReview(translateCtx, h.translateWhileOn(work), work, items, h.concurrency)
+		h.addExamples(translateCtx, work, items)
+		modelStarted = h.now()
+		answers = chunktranslate.Run(translateCtx, h.translateWhileOn(work), work.translation(), items, h.concurrency)
 		cancel()
 	}
 	modelDuration := h.now().Sub(modelStarted)
@@ -188,6 +192,31 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		return chunkFailed("translate", "no_answers", nil)
 	}
 	return lambdalog.Completed("file_translation.chunk.completed")
+}
+
+// addExamples gives each string the similar translations the model sees with it, when the project
+// asks for them. They only help: when the search fails, the strings are translated without.
+func (h *chunkHandler) addExamples(ctx context.Context, work chunkWork, items []pendingString) {
+	if !work.MemoryExamples || work.ProjectID == "" || len(items) == 0 {
+		return
+	}
+	searchCtx, cancel := context.WithTimeout(ctx, examplesTimeout)
+	defer cancel()
+	started := h.now()
+	examples, err := h.store.Examples(searchCtx, work, items)
+	if err != nil {
+		h.logger.WarnContext(ctx, "file_translation.chunk.examples_failed",
+			append([]any{"error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
+		return
+	}
+	withExamples := 0
+	for i := range items {
+		items[i].Examples = examples[i]
+		if len(examples[i]) > 0 {
+			withExamples++
+		}
+	}
+	servicelog.NoteContext(ctx, "strings_with_examples", withExamples, "examples_ms", h.now().Sub(started).Milliseconds())
 }
 
 // planRetry says why the chunk is tried again and when. The first retry comes sooner when every
@@ -263,9 +292,6 @@ func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizatio
 	}
 }
 
-// errAIDisabled means that AI was switched off while the chunk was being translated.
-var errAIDisabled = errors.New("AI is switched off")
-
 // translateWhileOn reads the switches before every call to the model, so that a chunk in progress
 // stops at its next call: the next string, retry or correction.
 func (h *chunkHandler) translateWhileOn(work chunkWork) translateFunc {
@@ -275,7 +301,7 @@ func (h *chunkHandler) translateWhileOn(work chunkWork) translateFunc {
 			return "", err
 		}
 		if disabledBy != aipolicy.On {
-			return "", errAIDisabled
+			return "", chunktranslate.ErrAIDisabled
 		}
 		return h.translate(ctx, req)
 	}

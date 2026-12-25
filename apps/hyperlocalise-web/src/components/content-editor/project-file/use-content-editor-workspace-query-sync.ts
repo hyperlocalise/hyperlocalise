@@ -18,8 +18,8 @@ import { useEffect, useRef } from "react";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import { contentEditorSegmentShareParam } from "@/components/content-editor/segment/content-editor-segment-share-link";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import { contentEditorSegmentShareParam } from "@/packages/strings/describing-strings/share-link";
 import { applyCatWorkspaceQueryParams } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 

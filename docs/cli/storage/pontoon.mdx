@@ -1,0 +1,64 @@
+---
+title: "Pontoon adapter"
+description: "Sync translations between flat JSON files and Pontoon, on pontoon.mozilla.org or on your own server, with the sync push and sync pull commands."
+---
+
+## Required config
+
+```jsonc
+{
+  "storage": {
+    "adapter": "pontoon",
+    "config": {
+      "serverURL": "https://pontoon.example.com",
+      "project": "shop",
+      "resource": "app.json"
+    }
+  }
+}
+```
+
+- `serverURL` is the address of your server. Leave it out for Mozilla's (`https://pontoon.mozilla.org`).
+- `project` is the name in the project's address: `/projects/shop/`.
+- `resource` is the path of a file in the project, as Pontoon shows it. It must be a JSON file with a text for each key.
+
+The project must be public. Pontoon gives the files of a private project only to people who are signed in on its website.
+
+## Token resolution
+
+1. env var named by `storage.config.apiTokenEnv`
+2. fallback: `PONTOON_API_TOKEN`
+
+Create a personal access token in your Pontoon settings. You need translator rights for each language that you push. `apiToken` inline in config is not supported.
+
+## Optional config fields
+
+- `uploadAs`: `translations` (default) or `suggestions`
+- `targetLanguages`
+- `localeMapping`: Pontoon's code for a locale, for example `{"zh-Hans": "zh-CN"}`
+- `timeoutSeconds` (defaults to `60`)
+
+You need no mapping for `pt_BR` and `pt-BR`, or for `fr-FR` when the project has only `fr`.
+
+## Push behavior
+
+<Warning>
+By default Pontoon approves what you push, in your name. It then writes approved texts to the project's repository. Set `"uploadAs": "suggestions"` when a person has to review the texts first, for example AI drafts.
+</Warning>
+
+- Sync uploads one file for each language. Strings that aren't in it stay as they are.
+- With `suggestions`, nothing in Pontoon is replaced. Each push warns with `pontoon_suggested` until someone approves the texts, and doesn't add the same suggestion twice.
+- Pontoon reads new strings from the project's repository. Sync leaves out strings that Pontoon doesn't have, and warns with `pontoon_missing_string`. Add them to the source file in the repository first.
+
+## Pull behavior
+
+- brings translations that are approved, pretranslated or marked as fuzzy
+- skips suggestions that nobody has approved, and strings without a translation
+- leaves out nested objects, with the warning `pontoon_nested`
+
+## Common issues
+
+- `status 403`: the token is wrong or has expired, you lack translator rights, or the language is read-only
+- `status 404`: the project has another name
+- `resource … is not in the project for …, or the project is private`: check `resource`, and that the language has it
+- `status 429`: Pontoon allows 30 uploads a minute and 180 an hour by default. Each push takes one for each language that has changes

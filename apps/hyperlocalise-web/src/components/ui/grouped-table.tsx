@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, Fragment, useState, type ReactNode } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -21,7 +21,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -36,6 +35,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
 
+import { NoValue } from "./no-value";
 import { groupedTableMessages as messages } from "./grouped-table.messages";
 
 export type GroupedTableQuery = {
@@ -114,28 +114,52 @@ export type GroupedTableGroup<T> = {
   onLoadMore?: () => void;
 };
 
+/** The widths of `Table`'s columns, in rem. */
+const COLUMN_REM = {
+  icon: 3,
+  narrow: 7,
+  compact: 9,
+  medium: 12,
+  wide: 14,
+} as const satisfies Record<Exclude<GroupedTableWidth, "fill">, number>;
+
+/**
+ * A fixed layout gives a `fill` column only what the others leave, down to nothing. So the table
+ * is at least as wide as its fixed columns and readable room for the rest.
+ */
+function minWidthRem<T>(columns: readonly GroupedTableColumn<T>[]) {
+  return columns.reduce((total, { width = "fill", primary }) => {
+    return total + (width === "fill" ? (primary ? 12 : 8) : COLUMN_REM[width]);
+  }, 0);
+}
+
 function isMissingCellValue(value: ReactNode) {
   return value === null || value === undefined || value === false || value === "";
 }
 
 /**
  * One table for each group of records, with a heading that opens and closes it. Each group loads,
- * fails, runs empty and loads more on its own, and all of them share their columns.
+ * fails, runs empty and loads more on its own, and all of them share their columns. On phones each
+ * row stacks its values under its name.
  */
 export function GroupedTable<T>({
   ariaLabel,
   columns,
   groups,
   getRowId,
+  rowFailure,
+  isNewRow,
   showGroupHeaders = true,
-  compact = false,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
   groups: readonly GroupedTableGroup<T>[];
   getRowId: (item: T) => string;
+  /** What failed for one row, such as the `notice` of `useFailureNotice`. Shown under that row. */
+  rowFailure?: (item: T) => ReactNode;
+  /** Tints a row that people just added, while its name says "Added". */
+  isNewRow?: (item: T) => boolean;
   showGroupHeaders?: boolean;
-  compact?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const columnCount = columns.length;
@@ -216,7 +240,8 @@ export function GroupedTable<T>({
             {isCollapsed ? null : (
               <Table
                 layout="fixed"
-                minWidth={compact ? "small" : "xlarge"}
+                minWidth={{ rem: minWidthRem(columns) }}
+                stackBelow="small"
                 rowHover
                 busy={group.query.isLoading || group.isLoadingMore}
                 aria-label={tableLabel}
@@ -240,17 +265,27 @@ export function GroupedTable<T>({
                   {group.query.isLoading ? <TableLoadingRows columns={columns} /> : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
-                    ? group.items.map((item) => (
-                        <TableRow key={getRowId(item)}>
-                          {columns.map((column) => (
-                            <GroupedTableCell
-                              key={column.id}
-                              column={column}
-                              value={column.cell(item)}
-                            />
-                          ))}
-                        </TableRow>
-                      ))
+                    ? group.items.map((item) => {
+                        const failure = rowFailure?.(item);
+                        return (
+                          <Fragment key={getRowId(item)}>
+                            <TableRow flash={isNewRow?.(item)}>
+                              {columns.map((column) => (
+                                <GroupedTableCell
+                                  key={column.id}
+                                  column={column}
+                                  value={column.cell(item)}
+                                />
+                              ))}
+                            </TableRow>
+                            {failure ? (
+                              <TableRow>
+                                <TableCell colSpan={columnCount}>{failure}</TableCell>
+                              </TableRow>
+                            ) : null}
+                          </Fragment>
+                        );
+                      })
                     : null}
                   {group.query.isError ? (
                     <GroupedTableError
@@ -303,24 +338,13 @@ function GroupedTableCell<T>({
       width={column.width}
       tone={column.primary ? "content" : "subtle"}
       weight={column.primary ? "medium" : undefined}
+      // Shown beside the value on phones. A name or a menu needs none.
+      label={column.primary || column.hideLabel ? undefined : column.label}
     >
       <div className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
-        {isMissingCellValue(value) ? <MissingCellValue /> : value}
+        {isMissingCellValue(value) ? <NoValue /> : value}
       </div>
     </TableCell>
-  );
-}
-
-function MissingCellValue() {
-  const intl = useIntl();
-
-  return (
-    <>
-      <Text tagName="span" size="inherit" aria-hidden="true">
-        —
-      </Text>
-      <VisuallyHidden>{intl.formatMessage(messages.missingValue)}</VisuallyHidden>
-    </>
   );
 }
 

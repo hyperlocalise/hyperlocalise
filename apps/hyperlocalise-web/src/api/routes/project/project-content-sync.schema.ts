@@ -21,6 +21,11 @@ export const projectContentSyncParamsSchema = z.object({
   projectId: projectIdSchema,
 });
 
+/** Which of the project's syncs a request is about; its first one when left out. */
+export const projectContentSyncQuerySchema = z.object({
+  syncId: z.string().uuid().optional(),
+});
+
 export const saveProjectContentSyncBodySchema = z.object({
   syncConfig: contentSyncConfigSchema,
   schedule: projectContentSyncScheduleSchema,

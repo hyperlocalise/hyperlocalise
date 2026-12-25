@@ -14,14 +14,14 @@
 import type { Page } from "playwright";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { integrationsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
-import { tmsProviderCredentialPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/tms-provider-credential-panel.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { translationSystemsListMessages } from "@/packages/integrations/connecting-translation-systems/translation-systems-list.messages";
+import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-connect-button.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_WAIT = { timeout: 30_000 };
 
@@ -117,7 +117,7 @@ export async function disconnectTms(page: Page, name: string) {
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
-    .getByRole("button", { name: uiText(integrationsPageContentMessages.disconnect), exact: true })
+    .getByRole("button", { name: uiPattern(translationSystemsListMessages.disconnectTmsConfirm) })
     .click();
   await waitForDone(page, doneMarkMessages.disconnected);
   await connect.waitFor({ state: "visible", ...UI_WAIT });

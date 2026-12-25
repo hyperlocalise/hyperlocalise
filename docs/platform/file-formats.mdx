@@ -102,8 +102,8 @@ translations in place. Untranslated paragraphs keep their source text.
 
 Native projects split each `.pdf` upload into one segment per text block on
 each page. Keys look like `page-1#1` (page 1, block 1). Context reads
-`Page 1, block 1`. Scanned PDFs without a selectable text layer cannot be
-ingested.
+`Page 1, block 1`. A scanned PDF works too: see
+[Scanned PDFs](#scanned-pdfs).
 
 Translate and review segments in Comfortable or Side by side view. File view
 shows a canvas preview of the source PDF pages next to the block segments, so
@@ -122,8 +122,27 @@ a larger file. Scripts that need complex shaping (Arabic, Hebrew, Indic,
 Khmer, Myanmar) return `pdf_script_unsupported`, as does any text no bundled
 font covers.
 
-Google Drive imports `.pdf` files and pushes translated PDFs back to Drive. Scanned PDFs without selectable text fail ingest. For CLI behavior, see the
+Google Drive imports `.pdf` files and pushes translated PDFs back to Drive. For CLI behavior, see the
 [PDF format guide](/cli/reference/formats/pdf).
+
+### Scanned PDFs
+
+When no page of a PDF has selectable text, AI reads the text on its pages. You
+then translate and review it like any other PDF. Check the source text of
+important documents against the scan, because AI can misread a poor one.
+
+**Download translations** returns plain pages of the same size, with the text
+in reading order. The layout, pictures and stamps of the scan are not rebuilt.
+A page on which no text was found keeps its picture. Text without a ready
+translation stays in the source language. If no bundled font has its script, the
+scanned page follows the plain one.
+
+- A scan can have up to 200 pages and 25 MB.
+- Reading a scan needs AI features in your plan, and uses AI credit. It is
+  refused where [Use AI is off](/platform/workspace/turn-off-ai).
+- In a PDF where only some pages have selectable text, the scanned pages are
+  left out. Upload them as a PDF of their own.
+- The `hl` CLI on your own computer does not read scans.
 
 ## Edit Office files in File view
 

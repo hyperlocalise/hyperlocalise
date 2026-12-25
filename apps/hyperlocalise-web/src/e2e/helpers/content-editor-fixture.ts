@@ -17,23 +17,20 @@ import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorSegmentActionsMessages,
-  contentEditorViewMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorSourceReviewMessages,
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
+import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -170,7 +167,12 @@ export async function readUploadedFile(projectId: string, sourcePath: string): P
         schema.repositorySourceFileVersions.repositorySourceFileId,
       ),
     )
-    .where(eq(schema.repositorySourceFiles.projectId, projectId));
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
   const keys = await db
     .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
     .from(schema.projectTranslationKeys)
@@ -518,7 +520,8 @@ export async function openRow(row: Locator) {
   const closedTranslation = buttons
     .filter({ has: page.locator('[data-slot="segment-text"]') })
     .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }))
-    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }));
+    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }))
+    .or(buttons.filter({ hasText: uiText(contentEditorOutsideTaskMessages.badge) }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }
@@ -544,7 +547,7 @@ export async function typeTranslation(page: Page, row: Locator, text: string) {
 /** Opens a row, replaces its translation and saves it as a draft. */
 export async function saveDraft(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
 }
 
 /** Opens a row and approves its translation. Only people who can approve have the button. */
@@ -570,7 +573,7 @@ export async function approveAllTranslations(page: Page, projectId: string, stri
 /** The Approve button of an open row. */
 export function approveButton(row: Locator) {
   return row.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.approve),
+    name: uiText(translationActionsMessages.approve),
     exact: true,
   });
 }
@@ -649,14 +652,21 @@ export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string
   return dialog;
 }
 
-/** Sets the open task dialog to have AI translate the strings. */
-export async function chooseAiTranslation(dialog: Locator) {
+/** Has AI also replace the translations that are not approved yet. */
+export async function replaceUnapproved(dialog: Locator) {
   await dialog
-    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
+    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.translateWhich) })
     .click();
   await dialog
     .page()
-    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.overwriteUnapproved) })
+    .click();
+}
+
+/** Sets the open task dialog to have AI translate the strings. */
+export async function chooseAiTranslation(dialog: Locator) {
+  await dialog
+    .getByRole("radio", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
 }
 
@@ -672,7 +682,7 @@ function startsWith(text: string) {
 /** The queue's Filter button. */
 export function queueFilterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 
@@ -770,7 +780,9 @@ export async function chooseDisplayOption(page: Page, label: MessageDescriptor, 
 /** The rows that show `×count`: one merged row, or in the individual view each of its copies. */
 function repeatedRows(page: Page, count: number) {
   return page.locator("[data-segment-row]").filter({
-    has: page.getByText(uiText(groupMessages.occurrenceBadge, { count }), { exact: true }),
+    has: page.getByText(uiText(occurrenceBadgeMessages.occurrenceBadge, { count }), {
+      exact: true,
+    }),
   });
 }
 
@@ -790,17 +802,13 @@ export async function mergeIdenticalStrings(page: Page, count: number) {
 
 /** Opens another file of the project from the editor's Files panel, showing the panel first. */
 export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
-  const filename = sourcePath.split("/").at(-1)!;
-  const fileItem = page.getByText(filename, { exact: true }).first();
-  if (!(await fileItem.isVisible())) {
-    await setDisplaySwitch(page, contentEditorViewMenuMessages.filesPanel, true);
-  }
-  await fileItem.click({ timeout: EDITOR_TIMEOUT_MS });
+  await showFilesPanel(page, sourcePath);
+  await filesPanelRow(page, sourcePath).click({ timeout: EDITOR_TIMEOUT_MS });
 }
 
 /** A file's row in the editor's files panel. */
 export function filesPanelRow(page: Page, sourcePath: string) {
-  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-item-path="${sourcePath}"]`);
+  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-source-path="${sourcePath}"]`);
 }
 
 /** Opens the editor's files panel by its tab, unless it is open, and waits for this file in it. */
@@ -1054,12 +1062,34 @@ function isLaterPage(request: Request) {
   );
 }
 
+/** Scrolls the grid of strings to its top. */
+export const scrollGridToTop = (page: Page) => scrollGridTo(page, "top");
+
 /** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
-export async function scrollGridToBottom(page: Page) {
+export const scrollGridToBottom = (page: Page) => scrollGridTo(page, "bottom");
+
+/** Scrolls the grid back up until it has drawn the row that shows a source text. */
+export async function scrollGridUpTo(page: Page, sourceText: string) {
+  const row = editorRow(page, sourceText);
+  await vi.waitFor(
+    async () => {
+      if ((await row.count()) === 0) {
+        // A page of rows that arrived meanwhile can put the row below: start from the end again.
+        if ((await page.locator('[data-index="0"]').count()) > 0)
+          await scrollGridTo(page, "bottom");
+        else await page.locator("[data-segment-row]").first().scrollIntoViewIfNeeded();
+      }
+      expect(await row.count()).toBe(1);
+    },
+    { timeout: EDITOR_TIMEOUT_MS, interval: 200 },
+  );
+}
+
+async function scrollGridTo(page: Page, end: "top" | "bottom") {
   await page
     .locator("[data-segment-row]")
     .first()
-    .evaluate((row) => {
+    .evaluate((row, end) => {
       let element: HTMLElement | null = row.parentElement;
       while (element) {
         const { overflowY } = getComputedStyle(element);
@@ -1067,13 +1097,13 @@ export async function scrollGridToBottom(page: Page) {
           (overflowY === "auto" || overflowY === "scroll") &&
           element.scrollHeight > element.clientHeight
         ) {
-          element.scrollTop = element.scrollHeight;
+          element.scrollTop = end === "top" ? 0 : element.scrollHeight;
           return;
         }
         element = element.parentElement;
       }
       throw new Error("The grid of strings has no scrolling container");
-    });
+    }, end);
 }
 
 /**

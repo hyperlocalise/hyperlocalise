@@ -133,6 +133,10 @@ func mutationKind(mutation *pb.Mutation) string {
 		return "add_query_reply"
 	case *pb.Mutation_SetQueryStatus:
 		return "set_query_status"
+	case *pb.Mutation_UpdateQuery:
+		return "update_query"
+	case *pb.Mutation_SetQueryValue:
+		return "set_query_value"
 	default:
 		return "unknown"
 	}

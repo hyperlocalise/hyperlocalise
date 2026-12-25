@@ -10,15 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isSaveFailureCheck } from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
-import { toast } from "sonner";
 
 import {
   contentEditorEditorPanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { saveFailureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import type {
   ContentEditorAiRecommendationResult,
   ContentEditorBulkApproveResult,
@@ -33,16 +35,16 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS,
-  isGuidelineFormatCheck,
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
-} from "@/components/content-editor/project-file/content-editor-guideline-checks";
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
@@ -55,6 +57,7 @@ const SEGMENT_VALIDATION_DEBOUNCE_MS = 300;
 
 export interface ContentEditorReviewControllerPorts {
   intl: IntlShape;
+  failures: Pick<ContentEditorFailures, "hasPlace" | "showOnPage">;
   services?: ContentEditorWorkspaceServices;
   review?: Partial<ContentEditorWorkspaceReview>;
   loadConcordance?: (
@@ -568,14 +571,15 @@ export class ContentEditorReviewController {
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
     this.committedCheckSegmentIds.add(segmentId);
     const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
-    // A QA run checks the text, not the lookups: a failed lookup stays reported until it succeeds.
-    const lookupFailures = current.filter((check) => isLookupFailureCheck(check));
+    // A QA run checks the text only: a failed save or lookup stays reported until it succeeds.
+    const isOtherFailure = (check: ContentEditorFormatCheck) =>
+      isSaveFailureCheck(check) || isLookupFailureCheck(check);
     this.workspace.setFormatChecks(
       segmentId,
       [
-        ...lookupFailures,
+        ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isLookupFailureCheck(check)),
+          checks.filter((check) => !isOtherFailure(check)),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],
@@ -788,17 +792,22 @@ export class ContentEditorReviewController {
     const message =
       error instanceof Error
         ? error.message
-        : this.ports.intl.formatMessage(
-            contentEditorWorkspaceContainerMessages.saveTranslationFailed,
-          );
+        : this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed);
     this.workspace.addSaveFailureCheck(
       segmentId,
       message,
       this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
     );
-    // An ended session already asks the person to sign in again; one message is enough.
-    if (!(error instanceof ContentEditorSessionExpiredError)) {
-      toast.error(message);
+    // The check shows under the string. An ended session already asks the person to sign in again.
+    if (
+      !this.ports.failures.hasPlace(segmentId) &&
+      !(error instanceof ContentEditorSessionExpiredError)
+    ) {
+      this.ports.failures.showOnPage({
+        title: this.ports.intl.formatMessage(saveFailureMessages.saveTranslationFailed),
+        reason: message,
+        segmentId,
+      });
     }
   }
 

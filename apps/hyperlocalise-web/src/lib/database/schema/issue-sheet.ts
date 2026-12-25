@@ -19,6 +19,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -27,8 +28,11 @@ import {
 
 import { agentRuns, workspaceAutomations } from "./agents";
 import { jobs } from "./jobs";
+import { guidelineDocuments } from "./knowledge-memory";
 import { organizations, users } from "./organizations";
+import { webhookEndpoints } from "./outbound-webhooks";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
+import { projectContentSyncs } from "./project-content-sync";
 import { projects } from "./projects";
 import { glossaries } from "./translation-memory";
 import { translationQaRuns } from "./translation-qa";
@@ -486,16 +490,32 @@ export type IssueNotificationType =
    * Runs of a workflow or automation the reader made fail (subject: the workflow or automation). Sent
    * once until a run works again.
    */
-  | "run_failed";
+  | "run_failed"
+  /**
+   * A guideline's linked document can't be read any more (subject: the guideline). Sent once to the
+   * people who manage guidelines, until a check works again.
+   */
+  | "guideline_source_failed"
+  /** A project with open jobs is due within days, or past its due date; for localization managers. */
+  | "project_due_soon"
+  | "project_overdue"
+  /** Little or no AI credit is left (subject: the workspace). Each once per billing period, for admins. */
+  | "ai_credit_low"
+  | "ai_credit_used_up"
+  /** A webhook endpoint was switched off after too many failed deliveries; for admins. */
+  | "webhook_stopped"
+  /** A project's content sync fails. Sent once to admins, until a run works again. */
+  | "content_sync_failed";
 
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
-   * job notifications, the string key for string comment notifications, or the workflow or automation
-   * name for approval requests and failed runs.
+   * job notifications, the string key for string comment notifications, the workflow or automation
+   * name for approval requests and failed runs, the project's name for its due date and content
+   * syncs, the webhook's description or host, or the workspace's name for AI credit.
    */
   issueTitle: string;
-  /** Missing for glossary notifications, approval requests and failed runs: they have no project. */
+  /** Missing for glossary and guideline notifications, approval requests and failed runs. */
   projectId?: string;
   /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
   glossaryId?: string;
@@ -519,11 +539,18 @@ export type IssueNotificationPayload = {
   queryId?: string;
   /** The Inbox conversation an approval request is answered in. */
   interactionId?: string;
+  /** `guideline_source_failed`: the guideline. Its reason is in `errorCode`. */
+  guidelineDocumentId?: string;
   /** `run_failed`: the workflow or automation, the run and what went wrong. */
   visualWorkflowId?: string;
   automationId?: string;
   runId?: string;
   errorMessage?: string;
+  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode`. */
+  contentSyncId?: string;
+  syncProvider?: string;
+  /** `project_due_soon` and `project_overdue`: jobs still open when it was sent. */
+  openJobCount?: number;
   jobKind?: string;
   /** `job_declined`: why, in the words of the person who declined. */
   declineReason?: string;
@@ -597,7 +624,8 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossaries, approval requests and failed runs, which belong to the organization.
+    // Null only for glossaries, guidelines, approval requests, failed runs, webhooks and AI credit,
+    // which belong to the organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
@@ -621,6 +649,15 @@ export const issueNotifications = pgTable(
       onDelete: "cascade",
     }),
     automationId: uuid("automation_id").references(() => workspaceAutomations.id, {
+      onDelete: "cascade",
+    }),
+    guidelineDocumentId: uuid("guideline_document_id").references(() => guidelineDocuments.id, {
+      onDelete: "cascade",
+    }),
+    webhookEndpointId: uuid("webhook_endpoint_id").references(() => webhookEndpoints.id, {
+      onDelete: "cascade",
+    }),
+    contentSyncId: uuid("content_sync_id").references(() => projectContentSyncs.id, {
       onDelete: "cascade",
     }),
     type: text("type").$type<IssueNotificationType>().notNull(),
@@ -654,16 +691,19 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}) = case when ${table.type} = 'source_changed' and ${table.jobId} is null then 0 else 1 end`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}, ${table.guidelineDocumentId}, ${table.webhookEndpointId}, ${table.contentSyncId}) = case when ${table.type} in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (${table.type} = 'source_changed' and ${table.jobId} is null) then 0 else 1 end`,
     ),
     check(
       "issue_notifications_project_or_organization_subject",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null`,
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null or ${table.guidelineDocumentId} is not null or ${table.webhookEndpointId} is not null or ${table.type} in ('ai_credit_low', 'ai_credit_used_up')`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
     index("idx_issue_notifications_approval_request").on(table.approvalRequestId),
     index("idx_issue_notifications_visual_workflow").on(table.visualWorkflowId),
     index("idx_issue_notifications_automation").on(table.automationId),
+    index("idx_issue_notifications_guideline_document").on(table.guidelineDocumentId),
+    index("idx_issue_notifications_webhook_endpoint").on(table.webhookEndpointId),
+    index("idx_issue_notifications_content_sync").on(table.contentSyncId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,
@@ -673,6 +713,22 @@ export const issueNotifications = pgTable(
 );
 
 export type UserNotificationEmailFormat = "digest" | "immediate";
+
+/** What a notification is about, as people choose it. The types in each: `notification-choices.ts`. */
+export const NOTIFICATION_GROUPS = [
+  "tasks",
+  "claimable",
+  "mentions",
+  "queries",
+  "qa",
+  "glossaries",
+  "projects",
+  "workspace",
+] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+
+/** How much someone hears of one project. Without a row they hear of everything. */
+export type ProjectNotificationLevel = "mentions" | "muted";
 
 /**
  * Account-scoped preferences for Issue Sheet Inbox email delivery.
@@ -690,8 +746,35 @@ export const userNotificationPreferences = pgTable("user_notification_preference
   // Whether to hear about tasks the person can claim (`job_available`). Not only email: off
   // means no Inbox notice either.
   availableTasksEnabled: boolean("available_tasks_enabled").notNull().default(true),
+  // Groups the person turned off for a channel. A new group or type is therefore on for everyone.
+  // The notifications are still made, and hidden or not emailed.
+  inboxOff: text("inbox_off").array().$type<NotificationGroup[]>().notNull().default([]),
+  emailOff: text("email_off").array().$type<NotificationGroup[]>().notNull().default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
     .$onUpdateFn(() => new Date()),
 });
+
+/** Projects someone hears less of, in the Inbox and by email. */
+export const userProjectNotificationLevels = pgTable(
+  "user_project_notification_levels",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    level: text("level").$type<ProjectNotificationLevel>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.projectId] }),
+    index("idx_user_project_notification_levels_project").on(table.projectId),
+    check("user_project_notification_levels_level", sql`${table.level} in ('mentions', 'muted')`),
+  ],
+);

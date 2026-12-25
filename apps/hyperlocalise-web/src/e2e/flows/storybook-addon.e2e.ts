@@ -19,7 +19,7 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectCapturesSectionMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {

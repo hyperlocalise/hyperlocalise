@@ -12,35 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { observer } from "mobx-react-lite";
-import { useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
-import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/typography";
 import type { MemorySettings } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -48,170 +29,18 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import { MemorySettingsForm } from "@/packages/memories/setting-suggestions/memory-settings-form";
+import { memorySettingsMessages as messages } from "@/packages/memories/setting-suggestions/memory-settings.messages";
 
-import { IssueLocalePicker } from "../../../../_components/issue-detail/issue-locale-picker";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
-import { buildTmEntryLocaleOptions } from "../../store/tm-entry-list-state";
-import {
-  MAX_DRAFT_PENALTY,
-  MAX_FALLBACK_RULES,
-  MAX_SUGGESTION_SCORE,
-  MIN_SUGGESTION_SCORE,
-  TmSettingsStore,
-  type FallbackProblem,
-  type FallbackRule,
-} from "../store/tm-settings-store";
-import { TmFallbackLocalesField } from "./tm-fallback-locales-field";
-import { tmSettingsPageMessages as messages } from "./tm-settings-page.messages";
+import { memoryLocaleOptions } from "@/packages/memories/describing-entries/memory-locale-options";
 
-const PROBLEMS = {
-  incomplete: messages.fallbackIncomplete,
-  same: messages.fallbackSame,
-  duplicate: messages.fallbackDuplicate,
-} satisfies Record<FallbackProblem, unknown>;
-
-function PercentField({
-  label,
-  value,
-  min,
-  max,
-  invalid,
-  disabled,
-  effect,
-  onValueChange,
-}: {
-  label: ReactNode;
-  value: string;
-  min: number;
-  max: number;
-  invalid: boolean;
-  disabled: boolean;
-  effect: ReactNode;
-  onValueChange: (value: string) => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Field density="compact">
-      <FieldLabel>{label}</FieldLabel>
-      <InputGroup width="small">
-        <InputGroupInput
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={1}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onValueChange(event.target.value)}
-        />
-        <InputGroupAddon align="inline-end">
-          <FormattedMessage {...messages.percent} />
-        </InputGroupAddon>
-      </InputGroup>
-      {invalid ? (
-        <FieldError
-          errors={[{ message: intl.formatMessage(messages.minScoreError, { min, max }) }]}
-        />
-      ) : (
-        <FieldDescription>{effect}</FieldDescription>
-      )}
-    </Field>
-  );
+function tmSettingsQueryKey(organizationSlug: string, memoryId: string) {
+  return ["translation-memory-settings", organizationSlug, memoryId];
 }
 
-const FallbackRuleRow = observer(function FallbackRuleRow({
-  store,
-  rule,
-  locales,
-  disabled,
-}: {
-  store: TmSettingsStore;
-  rule: FallbackRule;
-  locales: string[];
-  disabled: boolean;
-}) {
-  const intl = useIntl();
-  const found = store.problem(rule);
-  const problem = found === "incomplete" && !store.triedToSave ? null : found;
-  return (
-    <ListItem>
-      <Box display="grid" spacing="1.5u" paddingY="1u" width="full">
-        <Grid columns={{ medium: 2, base: 1 }} spacing="2u">
-          <TmFallbackLocalesField
-            value={[...rule.locales]}
-            locales={locales}
-            disabled={disabled}
-            invalid={problem !== null}
-            onValueChange={(next) => store.updateRule(rule.key, { locales: next })}
-          />
-          <Field density="compact">
-            <FieldLabel>
-              <FormattedMessage {...messages.fallbackSource} />
-            </FieldLabel>
-            <IssueLocalePicker
-              value={rule.fallbackLocale}
-              locales={locales}
-              disabled={disabled}
-              onValueChange={(locale) => {
-                if (locale) store.updateRule(rule.key, { fallbackLocale: locale });
-              }}
-              aria-label={intl.formatMessage(messages.fallbackSource)}
-            />
-          </Field>
-        </Grid>
-        {problem ? (
-          <Text size="small" tone="critical" role="alert">
-            <FormattedMessage {...PROBLEMS[problem]} />
-          </Text>
-        ) : null}
-        <Row alignX="spaceBetween" alignY="center" spacing="1u">
-          <Field orientation="horizontal" width="auto">
-            <Checkbox
-              checked={rule.enabled}
-              disabled={disabled}
-              onCheckedChange={(checked) =>
-                store.updateRule(rule.key, { enabled: checked === true })
-              }
-            />
-            <FieldLabel>
-              <FormattedMessage {...messages.fallbackEnabled} />
-            </FieldLabel>
-          </Field>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            onClick={() => store.removeRule(rule.key)}
-          >
-            <TrashIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.fallbackRemove} />
-          </Button>
-        </Row>
-      </Box>
-    </ListItem>
-  );
-});
-
-/** What the penalty does to a draft with exactly the string's text, given the minimum. */
-const DraftPenaltyEffect = observer(function DraftPenaltyEffect({
-  store,
-}: {
-  store: TmSettingsStore;
-}) {
-  const penalty = store.draftPenalty ?? 0;
-  if (penalty === 0) return <FormattedMessage {...messages.draftNoPenalty} />;
-  const score = MAX_SUGGESTION_SCORE - penalty;
-  const hidden = store.minScore !== null && score < store.minScore;
-  return (
-    <FormattedMessage
-      {...(hidden ? messages.draftNeverSuggested : messages.draftPenaltyEffect)}
-      values={{ score }}
-    />
-  );
-});
-
-const TmSettingsForm = observer(function TmSettingsForm({
+/** Saves the settings, and asks before the person leaves with unsaved ones. */
+function WorkspaceMemorySettingsForm({
   organizationSlug,
   memoryId,
   localeCoverage,
@@ -223,138 +52,33 @@ const TmSettingsForm = observer(function TmSettingsForm({
   settings: MemorySettings;
 }) {
   const intl = useIntl();
-  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  // Made once, so a refetch does not drop unsaved changes.
-  const [store] = useState(() => new TmSettingsStore(settings));
-  const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(store.isDirty);
-  const locales = buildTmEntryLocaleOptions({ localeCoverage });
+  const [isDirty, setIsDirty] = useState(false);
+  const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(isDirty);
 
-  const save = useMutation({
-    onMutate: failure.clear,
-    mutationFn: () => client.memory.updateSettings(organizationSlug, memoryId, store.changes),
-    onSuccess: (body) => {
+  const save = async (changes: Partial<MemorySettings>) => {
+    try {
+      const body = await client.memory.updateSettings(organizationSlug, memoryId, changes);
       queryClient.setQueryData(tmSettingsQueryKey(organizationSlug, memoryId), body.settings);
-      store.reset(body.settings);
-      toast.success(intl.formatMessage(messages.saved));
-    },
-    onError: (error) => {
-      const title = intl.formatMessage(messages.saveFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-  });
-  const disabled = save.isPending;
+      return body.settings;
+    } catch (error) {
+      const fallback = intl.formatMessage(messages.saveFailed);
+      throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+    }
+  };
 
   return (
-    <form
-      className="grid gap-10"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (store.readyToSave()) save.mutate();
-      }}
-    >
-      <Section
-        title={<FormattedMessage {...messages.fallbackTitle} />}
-        description={<FormattedMessage {...messages.fallbackDescription} />}
-      >
-        {store.rules.length > 0 ? (
-          <List variant="divided" frame="outline">
-            {store.rules.map((rule) => (
-              <FallbackRuleRow
-                key={rule.key}
-                store={store}
-                rule={rule}
-                locales={locales}
-                disabled={disabled}
-              />
-            ))}
-          </List>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.fallbackEmpty} />
-          </Text>
-        )}
-        <Box display="flex">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled || store.rules.length >= MAX_FALLBACK_RULES}
-            onClick={() => store.addRule()}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.fallbackAdd} />
-          </Button>
-        </Box>
-      </Section>
-      <Section
-        title={<FormattedMessage {...messages.suggestionsTitle} />}
-        description={<FormattedMessage {...messages.suggestionsDescription} />}
-      >
-        <Grid columns={{ medium: 2, base: 1 }} spacing="3u">
-          <PercentField
-            label={<FormattedMessage {...messages.minScore} />}
-            value={store.minScoreText}
-            min={MIN_SUGGESTION_SCORE}
-            max={MAX_SUGGESTION_SCORE}
-            invalid={store.minScore === null}
-            disabled={disabled}
-            effect={
-              <FormattedMessage {...messages.minScoreEffect} values={{ score: store.minScore }} />
-            }
-            onValueChange={(text) => store.setMinScoreText(text)}
-          />
-          <PercentField
-            label={<FormattedMessage {...messages.draftPenalty} />}
-            value={store.draftPenaltyText}
-            min={0}
-            max={MAX_DRAFT_PENALTY}
-            invalid={store.draftPenalty === null}
-            disabled={disabled}
-            effect={<DraftPenaltyEffect store={store} />}
-            onValueChange={(text) => store.setDraftPenaltyText(text)}
-          />
-        </Grid>
-      </Section>
-      <Section
-        title={<FormattedMessage {...messages.keepTitle} />}
-        description={<FormattedMessage {...messages.keepDescription} />}
-      >
-        <Field orientation="horizontal">
-          <Checkbox
-            align="text"
-            checked={store.autoAddFromProjects}
-            disabled={disabled}
-            onCheckedChange={(checked) => store.setAutoAddFromProjects(checked === true)}
-          />
-          <FieldContent>
-            <FieldLabel>
-              <FormattedMessage {...messages.autoAdd} />
-            </FieldLabel>
-            <FieldDescription>
-              <FormattedMessage {...messages.autoAddDescription} />
-            </FieldDescription>
-          </FieldContent>
-        </Field>
-      </Section>
-      {failure.notice}
-      <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.appliesToNew} />
-        </Text>
-        <Button type="submit" pending={save.isPending} disabled={!store.isDirty}>
-          <FormattedMessage {...messages.save} />
-        </Button>
-      </Row>
+    <>
+      <MemorySettingsForm
+        settings={settings}
+        locales={memoryLocaleOptions(localeCoverage)}
+        onSave={save}
+        onDirtyChange={setIsDirty}
+      />
       {leaveGuardDialog}
-    </form>
+    </>
   );
-});
-
-function tmSettingsQueryKey(organizationSlug: string, memoryId: string) {
-  return ["translation-memory-settings", organizationSlug, memoryId];
 }
 
 /** How a translation memory makes suggestions in the editor, and what projects add to it. */
@@ -415,7 +139,7 @@ export function TmSettingsPageContent({
     );
   } else if (memory && settingsQuery.data) {
     content = (
-      <TmSettingsForm
+      <WorkspaceMemorySettingsForm
         key={memoryId}
         organizationSlug={organizationSlug}
         memoryId={memoryId}

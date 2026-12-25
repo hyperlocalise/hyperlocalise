@@ -19,7 +19,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 import {
   ChatDockBridge,
   ChatDockFooterControls,
@@ -33,13 +33,13 @@ import {
   getCatGlossaryGuidanceStatus,
   requestCatGlossaryGuidance,
   subscribeCatGlossaryGuidance,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+} from "@/packages/content-editor/using-glossaries/glossary-guidance-event";
 import {
   getCatIssueGuidanceServerSnapshot,
   getCatIssueGuidanceStatus,
   requestCatIssueGuidance,
   subscribeCatIssueGuidance,
-} from "@/components/content-editor/issues/content-editor-issue-guidance-event";
+} from "@/packages/content-editor/linking-queries/queries-panel-status";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";

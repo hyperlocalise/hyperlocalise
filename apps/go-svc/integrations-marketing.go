@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// registerMarketing adds the content pickers for Braze, Customer.io, Iterable, HubSpot and
-// Mailchimp. Their settings, and those of Loops, are under /pipes/{provider}/settings.
+// registerMarketing adds the content pickers for Braze, Customer.io, Iterable, Loops, HubSpot
+// and Mailchimp. Their settings are under /pipes/{provider}/settings.
 func (api *pipesAPI) registerMarketing(mux *http.ServeMux, verifier SessionVerifier) {
 	route := func(path string, fn func(*http.Request, pipesActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+path, api.handle(fn))
@@ -24,6 +24,7 @@ func (api *pipesAPI) registerMarketing(mux *http.ServeMux, verifier SessionVerif
 	route("/customer-io/transactional", api.getCustomerIoList("transactionalMessages", "/transactional?limit=100", "messages", "transactional"))
 	route("/customer-io/actions", api.getCustomerIoActions)
 	route("/iterable/library", api.getIterableLibrary)
+	route("/loops/library", api.getLoopsLibrary)
 	route("/hubspot/library", api.getHubspotLibrary)
 	route("/mailchimp/library", api.getMailchimpLibrary)
 }
@@ -81,7 +82,7 @@ func (p marketingProvider) listFailure(ctx context.Context, list string, err err
 		switch p.slug {
 		case mailchimpProvider.slug:
 			return mailchimpCredentialsInvalid()
-		case brazeProvider.slug, iterableProvider.slug:
+		case brazeProvider.slug, iterableProvider.slug, loopsProvider.slug:
 			return p.failure(http.StatusBadRequest, "credentials_invalid", p.name+" rejected the saved API key. Check the key and its permissions in Integrations.")
 		case hubspotProvider.slug:
 			return p.reconnect()

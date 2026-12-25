@@ -113,6 +113,8 @@ type RadioGroupItemProps = WithoutStyling<
 > & {
   /** The option's name. */
   children: React.ReactNode;
+  /** The picture to know it by, such as a logo. */
+  icon?: React.ReactNode;
   /** A line under the name. Read out after it. */
   description?: React.ReactNode;
   /** A short detail at the end of the row, such as a count. */
@@ -123,6 +125,7 @@ type RadioGroupItemProps = WithoutStyling<
 /** One option. The whole row is its click target. */
 function RadioGroupItem({
   children,
+  icon,
   description,
   trailing,
   tone = "default",
@@ -147,6 +150,7 @@ function RadioGroupItem({
       >
         <SDK.RadioIndicator className="size-1.5 rounded-full bg-primary-foreground" />
       </SDK.Radio>
+      {icon ? <span className="flex h-lh shrink-0 items-center">{icon}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           id={`${id}-label`}

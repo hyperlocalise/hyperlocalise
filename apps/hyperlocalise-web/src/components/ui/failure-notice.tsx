@@ -21,6 +21,9 @@ import { Alert } from "./alert";
 import { Button } from "./button";
 import { failureNoticeMessages as messages } from "./failure-notice.messages";
 
+/** A button in the notice that fixes the problem, such as Undo or Reload. */
+export type FailureNoticeAction = { label: ReactNode; onClick: () => void };
+
 export type FailureNoticeProps = {
   /** What was not done, starting with "Couldn't": "Couldn't save the glossary". */
   title: string;
@@ -41,7 +44,8 @@ function asTitle(text: string) {
 /** Codes such as "sync_failed" are for logs. People get the title alone. */
 const isErrorCode = (text: string) => /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(text);
 
-function asReason(reason: string | null | undefined, title: string) {
+/** The reason to show under a title: none when it repeats the title or is only an error code. */
+export function failureReason(reason: string | null | undefined, title: string) {
   const text = reason?.trim();
   return !text || isErrorCode(text) || asTitle(text) === asTitle(title) ? null : text;
 }
@@ -53,7 +57,7 @@ function asReason(reason: string | null | undefined, title: string) {
  */
 export function FailureNotice({ title, reason, action, onDismiss }: FailureNoticeProps) {
   const intl = useIntl();
-  const shownReason = asReason(reason, title);
+  const shownReason = failureReason(reason, title);
 
   return (
     <Alert intent="destructive" size="compact" announce="urgent">
@@ -87,9 +91,14 @@ export function FailureNotice({ title, reason, action, onDismiss }: FailureNotic
  * Keeps the last failure of a panel, form or dialog. Call `show` where the action fails, `clear`
  * when any action starts, and render `notice` beside the buttons. When people have left the screen
  * before the action fails, there is no place for it any more, so a toast says it instead.
+ * `show` can also take a button that fixes the problem, which closes the notice.
  */
 export function useFailureNotice() {
-  const [failure, setFailure] = useState<{ title: string; reason?: string } | null>(null);
+  const [failure, setFailure] = useState<{
+    title: string;
+    reason?: string;
+    action?: FailureNoticeAction;
+  } | null>(null);
 
   const isMounted = useRef(false);
   useEffect(() => {
@@ -99,14 +108,14 @@ export function useFailureNotice() {
     };
   }, []);
 
-  const show = useCallback((title: string, cause?: unknown) => {
+  const show = useCallback((title: string, cause?: unknown, action?: FailureNoticeAction) => {
     const reason =
       cause instanceof Error ? cause.message : typeof cause === "string" ? cause : undefined;
     if (!isMounted.current) {
-      toast.error(asTitle(title), { description: asReason(reason, title) });
+      toast.error(asTitle(title), { description: failureReason(reason, title) });
       return;
     }
-    setFailure({ title, reason });
+    setFailure({ title, reason, action });
   }, []);
   const clear = useCallback(() => setFailure(null), []);
 
@@ -116,7 +125,26 @@ export function useFailureNotice() {
       show,
       clear,
       notice: failure ? (
-        <FailureNotice title={failure.title} reason={failure.reason} onDismiss={clear} />
+        <FailureNotice
+          title={failure.title}
+          reason={failure.reason}
+          action={
+            failure.action ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  clear();
+                  failure.action?.onClick();
+                }}
+              >
+                {failure.action.label}
+              </Button>
+            ) : undefined
+          }
+          onDismiss={clear}
+        />
       ) : null,
     }),
     [clear, failure, show],
@@ -128,15 +156,21 @@ export type FailureNoticeState = ReturnType<typeof useFailureNotice>;
 /** A small control, such as a field of a side panel, with its failure under it. */
 export function WithFailureNotice({
   notice,
+  done,
   children,
 }: {
   /** The `notice` of `useFailureNotice`. */
   notice: ReactNode;
+  /** The `markAt()` of `useDoneMark`, shown beside the control after a change was saved. */
+  done?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5">
-      <div className="flex min-w-0 items-center">{children}</div>
+      <div className="flex min-w-0 items-center gap-2">
+        {children}
+        {done}
+      </div>
       {notice ? <div data-slot="control-failure">{notice}</div> : null}
     </div>
   );

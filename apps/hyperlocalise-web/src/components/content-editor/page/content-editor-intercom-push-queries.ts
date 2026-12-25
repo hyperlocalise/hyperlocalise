@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationIntercomTool } from "@/lib/agents/workspace-automation-types";
 import { isIntercomSourcePath } from "@/lib/intercom/source-path";
@@ -203,16 +203,6 @@ export async function fetchContentEditorIntercomIngestCandidates(input: {
 export function intercomArticleTitleFromSourcePath(sourcePath: string): string {
   const filename = sourcePath.split("/").pop() ?? sourcePath;
   return filename.replace(/\.md$/i, "") || sourcePath;
-}
-
-export function defaultSelectedIntercomPushSourcePaths(
-  articles: readonly ContentEditorIntercomPushArticle[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !articles.some((article) => article.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorIntercomPushArticles(input: {

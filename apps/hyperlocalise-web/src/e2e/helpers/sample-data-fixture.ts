@@ -19,7 +19,8 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { sampleWorkspaceSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/sample-workspace-section.messages";
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
+import { sampleWorkspaceSectionMessages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import { SAMPLE_GUIDELINE_DOCUMENTS } from "@/lib/sample-workspace/sample-workspace-content";
 
@@ -220,7 +221,7 @@ export async function openRemoveDialog(page: Page) {
     dialog.getByRole("button", { name: uiText(message), exact: true });
   return {
     dialog,
-    cancel: button(sampleWorkspaceSectionMessages.removeDialogCancel),
+    cancel: button(deleteDialogMessages.cancel),
     confirm: button(sampleWorkspaceSectionMessages.removeDialogConfirm),
   };
 }

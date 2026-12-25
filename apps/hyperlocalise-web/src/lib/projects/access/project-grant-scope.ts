@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -152,19 +152,31 @@ async function loadOwningTeamAccess(input: {
   userId: string;
   projectId: string;
 }): Promise<{ inOwningTeam: boolean; locales: string[] }> {
+  // A join and not `exists (…)` in the select: Drizzle leaves the table out of the columns there when
+  // a query reads one table, so a subquery's own `team_id` would stand in for the project's.
   const [row] = await db
     .select({
-      inOwningTeam: sql<boolean>`exists (
-        select 1 from ${schema.teamMemberships} m
-        join ${schema.teams} t on t.id = m.team_id
-        where m.user_id = ${input.userId}
-          and t.organization_id = ${input.organizationId}
-          and (t.id = ${schema.projects.teamId}
-            or (${schema.projects.teamId} is null and t.slug = 'default'))
-      )`,
+      membershipId: schema.teamMemberships.id,
       locales: schema.projects.owningTeamLocales,
     })
     .from(schema.projects)
+    .leftJoin(
+      schema.teams,
+      and(
+        eq(schema.teams.organizationId, schema.projects.organizationId),
+        or(
+          eq(schema.teams.id, schema.projects.teamId),
+          and(isNull(schema.projects.teamId), eq(schema.teams.slug, "default")),
+        ),
+      ),
+    )
+    .leftJoin(
+      schema.teamMemberships,
+      and(
+        eq(schema.teamMemberships.teamId, schema.teams.id),
+        eq(schema.teamMemberships.userId, input.userId),
+      ),
+    )
     .where(
       and(
         eq(schema.projects.id, input.projectId),
@@ -172,7 +184,7 @@ async function loadOwningTeamAccess(input: {
       ),
     )
     .limit(1);
-  return { inOwningTeam: Boolean(row?.inOwningTeam), locales: row?.locales ?? [] };
+  return { inOwningTeam: Boolean(row?.membershipId), locales: row?.locales ?? [] };
 }
 
 /**

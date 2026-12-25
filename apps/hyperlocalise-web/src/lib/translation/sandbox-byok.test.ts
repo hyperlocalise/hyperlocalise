@@ -40,6 +40,10 @@ vi.mock("@/lib/providers/credentials/organization-machine-translation-keys", () 
   loadMachineTranslationKey,
 }));
 
+const storedPreferences = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/providers/model-preferences", () => ({ storedPreferences }));
+
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential, loadSandboxByokCredentialForJob } from "./sandbox-byok";
 
 describe("loadSandboxByokCredential", () => {
@@ -178,6 +182,30 @@ describe("loadSandboxByokCredentialForJob", () => {
       apiKey: "sk-org",
       model: "gpt-6-luna",
     });
+  });
+
+  it("uses the model the workspace set for the job's language", async () => {
+    cliRunsLara.mockReturnValue(true);
+    storedPreferences.mockResolvedValueOnce({
+      ...initialPreferences(),
+      translationByLocale: { fr: { source: "managed", provider: "lara", id: "lara" } },
+    });
+    selectMock.mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: async () => [
+            { organizationId: "org_123", inputPayload: { targetLocales: ["fr-CA"] } },
+          ],
+        }),
+      }),
+    });
+
+    await expect(loadSandboxByokCredentialForJob("job_123")).resolves.toEqual({
+      managed: true,
+      provider: "lara",
+      engineId: "lara",
+    });
+    cliRunsLara.mockReturnValue(false);
   });
 
   it("returns null when the job has no organization", async () => {

@@ -16,7 +16,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -119,6 +119,34 @@ export async function startNewAutomation(page: Page, project: NativeProjectFixtu
   await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
   // The instructions have no label.
   await page.getByPlaceholder(uiText(formMessages.instructionsPlaceholder)).fill(INSTRUCTIONS);
+}
+
+/**
+ * Opens a ready-made automation from the list of all of them, and chooses its project. `card` is its
+ * name in the list, and `name` the one that it gives the new automation.
+ */
+export async function startFromTemplate(
+  page: Page,
+  project: NativeProjectFixture,
+  { card, name }: { card: string; name: string },
+) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/create"),
+    "page-automations-create",
+  );
+  await waitForSettledPage(page);
+  // The tab holds every ready-made automation that can be used. The first few show at once.
+  await page.getByRole("tab", { name: "Popular", exact: true }).click();
+  await page.getByRole("button", { name: /^Show all \d+ templates$/ }).click();
+  await page
+    .getByRole("link")
+    .filter({ has: page.getByText(card, { exact: true }) })
+    .click();
+  await page.getByTestId("page-automation-new").waitFor({ state: "visible", timeout: 30_000 });
+  await waitForSettledPage(page);
+  expect(await nameField(page).inputValue()).toBe(name);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
 }
 
 /** Creates the filled-in automation and returns its id, from the page the app then opens. */

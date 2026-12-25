@@ -127,7 +127,7 @@ export const DefaultsToOpenArticle: Story = {
       ).toBeVisible(),
     );
     await expect(dialog).toHaveTextContent(
-      "Push policy: Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
+      "Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
     );
     const openArticle = await dialogCanvas.findByRole("checkbox", {
       name: /reset-your-password/i,
@@ -166,9 +166,11 @@ export const MultipleAutomationsPicker: Story = {
       name: "Push to Intercom",
     });
     await waitFor(() =>
-      expect(within(dialog).getByRole("combobox", { name: "Automation" })).toHaveTextContent(
-        "Translate Intercom Help Center articles",
-      ),
+      expect(
+        within(dialog).getByRole("button", {
+          name: "Automation: Translate Intercom Help Center articles",
+        }),
+      ).toBeVisible(),
     );
   },
 };
@@ -208,5 +210,6 @@ export const ConfirmQueuesSelectedArticles: Story = {
         ],
       });
     });
+    await waitFor(() => expect(canvas.getByRole("button")).toHaveTextContent("queued"));
   },
 };

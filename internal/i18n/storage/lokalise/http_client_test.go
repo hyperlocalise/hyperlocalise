@@ -1,10 +1,9 @@
 package lokalise
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
-
-	lokaliseapi "github.com/lokalise/go-lokalise-api/v5"
 )
 
 func TestNewHTTPClientUsesDefaultTimeout(t *testing.T) {
@@ -12,28 +11,24 @@ func TestNewHTTPClientUsesDefaultTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new http client: %v", err)
 	}
-	if client == nil || client.api == nil {
-		t.Fatalf("expected initialized api client")
+	if client == nil || client.tms == nil {
+		t.Fatalf("expected initialized client")
 	}
 }
 
-func TestExtractKeyNamePrefersWeb(t *testing.T) {
-	got := extractKeyName(lokaliseapi.PlatformStrings{
-		Web:     "hello",
-		Ios:     "ios.hello",
-		Android: "android.hello",
-	})
-	if got != "hello" {
-		t.Fatalf("unexpected key name: %q", got)
-	}
-}
-
-func TestExtractKeyNameFallsBack(t *testing.T) {
-	got := extractKeyName(lokaliseapi.PlatformStrings{
-		Ios: "ios.only",
-	})
-	if got != "ios.only" {
-		t.Fatalf("unexpected fallback key name: %q", got)
+func TestKeyNameReadsStringsAndPlatforms(t *testing.T) {
+	for raw, want := range map[string]string{
+		`"hello"`: "hello",
+		`{"web":"hello","ios":"ios.hello","android":"android.hello"}`: "hello",
+		`{"web":"","ios":"ios.only"}`:                                 "ios.only",
+	} {
+		var name keyName
+		if err := json.Unmarshal([]byte(raw), &name); err != nil {
+			t.Fatalf("read %s: %v", raw, err)
+		}
+		if string(name) != want {
+			t.Errorf("name of %s = %q, want %q", raw, name, want)
+		}
 	}
 }
 
@@ -63,32 +58,10 @@ func TestGroupEntriesByKey(t *testing.T) {
 		{Key: "hello", Context: "ctx", Locale: "", Value: "x"},
 	})
 
-	group := groupedKey{Key: "hello", Context: "ctx"}
-	translations, ok := result[group]
-	if !ok {
-		t.Fatalf("expected grouped key %+v", group)
+	if len(result) != 1 || result[0].Key != "hello" || result[0].Context != "ctx" {
+		t.Fatalf("unexpected groups: %+v", result)
 	}
-	if got := len(translations); got != 2 {
+	if got := len(result[0].Texts); got != 2 {
 		t.Fatalf("expected 2 grouped translations, got %d", got)
-	}
-}
-
-func TestBuildNewKey(t *testing.T) {
-	newKey := buildNewKey(
-		groupedKey{Key: "checkout.submit", Context: "button label"},
-		[]lokaliseapi.NewTranslation{{LanguageISO: "fr", Translation: "Valider"}},
-	)
-
-	if got, ok := newKey.KeyName.(string); !ok || got != "checkout.submit" {
-		t.Fatalf("unexpected key name payload: %#v", newKey.KeyName)
-	}
-	if newKey.Description == nil || *newKey.Description != "button label" {
-		t.Fatalf("expected description to be set")
-	}
-	if newKey.Platforms == nil || len(*newKey.Platforms) != 1 || (*newKey.Platforms)[0] != "web" {
-		t.Fatalf("unexpected platforms payload: %#v", newKey.Platforms)
-	}
-	if newKey.Translations == nil || len(*newKey.Translations) != 1 {
-		t.Fatalf("unexpected translations payload: %#v", newKey.Translations)
 	}
 }

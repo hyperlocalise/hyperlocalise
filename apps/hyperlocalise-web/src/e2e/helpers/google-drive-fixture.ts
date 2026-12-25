@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 
-import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
+import { googleDriveFolderManagementMessages as folderMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
 import { db, schema } from "@/lib/database/client";
 import { GOOGLE_DRIVE_PIPES_SLUG, GOOGLE_MIME } from "@/lib/google-drive/constants";
 

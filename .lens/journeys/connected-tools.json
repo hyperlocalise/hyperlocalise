@@ -15,6 +15,11 @@
           "who": "Developer",
           "steps": [
             {
+              "id": "connect.github.project",
+              "title": "Sync it from the project's Sync page, by hand or on a push",
+              "who": "Developer"
+            },
+            {
               "id": "connect.github.once",
               "title": "One run for each push, and none for a forged one",
               "who": "System"
@@ -71,6 +76,11 @@
               "who": "Developer"
             },
             {
+              "id": "connect.gitlab.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System"
+            },
+            {
               "id": "connect.gitlab.failed",
               "title": "The token is refused or read-only, or GitLab is down",
               "who": "Developer"
@@ -110,6 +120,23 @@
               "who": "System"
             }
           ]
+        },
+        {
+          "id": "connect.several",
+          "title": "Run several syncs in one project",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.several.clash",
+              "title": "A sync that would clash with another one is refused",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.existing",
+          "title": "Take in the translations that the repository already has",
+          "who": "Manager"
         },
         {
           "id": "connect.schedule.remove",
@@ -413,6 +440,38 @@
               ]
             },
             {
+              "id": "connect.cms.notion",
+              "title": "Translate Notion pages and databases",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.notion.translate",
+                  "title": "Choose a page, approve its translation and push it to a page of its own",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.again",
+                  "title": "The page changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.changed",
+                  "title": "Someone changed or deleted the translated page, or the source page is gone",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.subpages",
+                  "title": "Translate the pages inside a page, with the links between them",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.database",
+                  "title": "Translate the rows of a database into rows of their own",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
               "id": "connect.cms.zendesk",
               "title": "Translate Zendesk help center articles",
               "who": "Manager",
@@ -474,8 +533,7 @@
             {
               "id": "connect.figma.variables",
               "title": "Translate Figma variables",
-              "who": "Manager",
-              "missing": "No journey test. Only its parts are tested on their own."
+              "who": "Manager"
             }
           ]
         },

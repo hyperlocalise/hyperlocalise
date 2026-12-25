@@ -24,21 +24,24 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
-import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
+import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { contentEditorKeyTaskDialogMessages as dialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { keyTranslationJobToastMessages as toastMessages } from "@/components/content-editor/project-file/key-translation-job-toast.messages";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { keyJobSelectionMessages } from "@/lib/projects/jobs/key-job";
 
+import { selectionResult, waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { setWorkspacePlan } from "../helpers/billing";
 import {
   chooseAiTranslation,
+  replaceUnapproved,
   editorRow,
   openContentEditor,
   openKeyTaskDialog,
@@ -57,6 +60,7 @@ import {
   readTranslationJobs,
 } from "../helpers/job-page-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -170,12 +174,13 @@ describe("AI translation of ticked strings that goes wrong", () => {
 
         const dialog = await openAiDialog(page, strings);
         // The job may replace the draft, so only the refusal can have kept it.
-        await dialog
-          .getByRole("checkbox", { name: uiText(dialogMessages.overwriteUnapproved) })
-          .click();
+        await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
-        await expectToast(page, uiText(dialogMessages.aiStarted, { count: strings.length }));
+        await selectionResult(
+          page,
+          uiText(dialogMessages.aiStarted, { count: strings.length }),
+        ).waitFor();
         // Once it failed, the editor says so and why, with the way to the job.
         const problem = await waitForProblemToast(
           page,
@@ -189,7 +194,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
           timeout: UI_TIMEOUT_MS,
         });
         await expectFailureNotice(page, jobFailureCodeMessages.modelRequestRejected);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().waitFor();
+        await jobButton(page, jobActionsMessages.retryJob).first().waitFor();
 
         const failureCounts = { model_request_rejected: 2 };
         const job = await readJob(jobId);
@@ -238,9 +243,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
         const { page, project } = await openEditorWith([refused, fine]);
 
         const dialog = await openAiDialog(page, [refused, fine]);
-        await dialog
-          .getByRole("checkbox", { name: uiText(dialogMessages.overwriteUnapproved) })
-          .click();
+        await replaceUnapproved(dialog);
         const jobId = await startTranslation(page, project, dialog);
 
         expect(await waitForEnd(jobId)).toMatchObject({
@@ -317,8 +320,8 @@ describe("AI translation of ticked strings that goes wrong", () => {
 
         await openJobPage(page, project, jobId);
         await expectFailureNotice(page, jobFailureCodeMessages.modelRateLimited);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
-        await expectToast(page, uiText(nativeJobDetailContentMessages.jobQueuedForRetry));
+        await jobButton(page, jobActionsMessages.retryJob).first().click();
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
 
         await vi.waitFor(async () => {
           expect(await readJob(jobId)).toMatchObject({ status: "succeeded", lastError: null });
@@ -389,18 +392,19 @@ describe("AI translation of ticked strings that goes wrong", () => {
       const before = await readTranslations(projectId);
       const dialog = await openAiDialog(page, [cart, cancel]);
       // The editor's own language is ticked already.
-      const german = dialog.getByRole("checkbox", { name: GERMAN, exact: true });
-      await german.click();
+      const languages = uiText(dialogMessages.languages);
+      await toggleProperties(dialog, languages, [GERMAN]);
+      const chosen = await propertyField(dialog, languages).textContent();
 
       await refuse(project);
       const refused = await clickTranslate(page, project, dialog);
       expect(refused.status).toBe(status);
       expect(refused.body).toMatchObject(answer);
-      await expectToast(page, answer.message);
+      await dialog.getByRole("alert").filter({ hasText: answer.message }).waitFor();
 
       // The dialog keeps what was chosen, so the person can try again.
       expect(await dialog.isVisible()).toBe(true);
-      expect(await german.isChecked()).toBe(true);
+      expect(await propertyField(dialog, languages).textContent()).toBe(chosen);
       await vi.waitFor(async () => expect(await translateButton(dialog).isEnabled()).toBe(true), {
         timeout: UI_TIMEOUT_MS,
       });

@@ -41,7 +41,14 @@
         {
           "id": "report.filter",
           "title": "Filter a report by project, language and task",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "report.filter.save",
+              "title": "Save the filters as a view, and open it from another report",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "report.email",
@@ -80,6 +87,12 @@
           "id": "report.cost",
           "title": "See what each person's work costs",
           "who": "Manager",
+          "bugs": [
+            {
+              "ticket": "HL-2466",
+              "title": "Contributors opens on translation work only, and doesn't say so"
+            }
+          ],
           "steps": [
             {
               "id": "report.cost.hidden",

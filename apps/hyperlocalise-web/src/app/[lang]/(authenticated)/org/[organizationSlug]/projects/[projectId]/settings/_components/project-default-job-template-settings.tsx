@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,26 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
-import { StackIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
-import { Box } from "@/components/ui/layout/box";
+import { DefaultJobTemplateSettings } from "@/packages/projects/editing-project-settings/default-job-template-settings";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 
-import { DefaultJobTemplateSelect } from "../../../_components/default-job-template-select";
-import { defaultJobTemplateSelectMessages } from "../../../_components/default-job-template-select.messages";
 import { translationProjectQueryKey } from "../../_components/project-page-shell";
-import { projectDefaultJobTemplateSettingsMessages as messages } from "./project-default-job-template-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
-/** Picks the native project's default job template; each change saves right away. */
+/** Loads the job templates of the workspace and saves the one a project uses by default. */
 export function ProjectDefaultJobTemplateSettings({
   organizationSlug,
   projectId,
@@ -40,65 +34,26 @@ export function ProjectDefaultJobTemplateSettings({
   defaultJobTemplateId: string | null;
 }) {
   const intl = useIntl();
-  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const jobTemplatesQuery = useJobTemplateOptions(organizationSlug, {
     errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
   });
 
-  const save = useMutation({
-    onMutate: failure.clear,
-    mutationFn: async (next: string | null) => {
-      try {
-        return await goSvcClient.project.update(organizationSlug, projectId, {
-          defaultJobTemplateId: next,
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: translationProjectQueryKey(organizationSlug, projectId),
-      });
-      toast.success(intl.formatMessage(messages.saved));
-    },
-    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
-  });
-
-  const value = save.isPending ? (save.variables ?? null) : defaultJobTemplateId;
-
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={StackIcon}
-        tone="spruce"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
-      <DefaultJobTemplateSelect
-        value={value}
-        options={jobTemplatesQuery.data ?? []}
-        disabled={save.isPending || jobTemplatesQuery.isPending}
-        error={jobTemplatesQuery.isError ? jobTemplatesQuery.error.message : undefined}
-        onChange={(next) => {
-          if (next !== defaultJobTemplateId) {
-            save.mutate(next);
-          }
-        }}
-      />
-      {failure.notice}
-    </Box>
+    <DefaultJobTemplateSettings
+      defaultJobTemplateId={defaultJobTemplateId}
+      options={jobTemplatesQuery.data ?? []}
+      isLoading={jobTemplatesQuery.isPending}
+      loadError={jobTemplatesQuery.error?.message}
+      onSave={async (next) => {
+        await withGoSvcErrorReason(
+          goSvcClient.project.update(organizationSlug, projectId, { defaultJobTemplateId: next }),
+        );
+        await queryClient.invalidateQueries({
+          queryKey: translationProjectQueryKey(organizationSlug, projectId),
+        });
+      }}
+    />
   );
 }

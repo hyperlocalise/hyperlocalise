@@ -19,7 +19,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -28,7 +29,7 @@ import {
   fillWorkbookTargets,
   fillXliffTargets,
   importBilingualFile,
-  toast,
+  importResult,
 } from "../helpers/bilingual-files";
 import {
   approveTranslation,
@@ -47,7 +48,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { downloadTranslations, openFilesPage, uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiPattern } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 420_000;
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -241,7 +242,7 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
           },
           { approveChanged: true },
         );
-        await toast(
+        await selectionResult(
           page,
           uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: STRINGS.length }),
         )
@@ -314,18 +315,16 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
       };
 
       await importBilingualFile(page, file);
-      const result = toast(
+      await importResult(
         page,
         uiPattern(contentEditorImportDialogMessages.importQaMustFix, { count: 1, keys: "pay" }),
-      ).first();
-      await result.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
-      const summary = await result.innerText();
-      expect(summary).toContain(
-        uiText(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
-      );
-      expect(summary).toContain(
-        uiText(contentEditorImportDialogMessages.importProtected, { count: 1 }),
-      );
+      ).waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      for (const line of [
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
+        uiPattern(contentEditorImportDialogMessages.importProtected, { count: 1 }),
+      ]) {
+        expect(await importResult(page, line).count()).toBe(1);
+      }
       const imported = {
         gift: { text: entered.gift, status: "needs_review" },
         parcel: { text: entered.parcel, status: "needs_review" },

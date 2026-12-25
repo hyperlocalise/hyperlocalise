@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useMemo, type ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { Fragment, useMemo, type ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 import { diffWords, type WordDiffPart } from "@/lib/primitives/diff-words";
@@ -43,6 +43,8 @@ export type ChangedTextProps = {
   whole?: boolean;
   /** One side only, for a table that has a column for each version. */
   show?: "both" | "before" | "after";
+  /** Draws each piece of text, to show its placeholders and tags as chips. */
+  renderText?: (text: string) => ReactNode;
 };
 
 /**
@@ -56,6 +58,7 @@ export function ChangedText({
   locale,
   whole = false,
   show = "both",
+  renderText = (text) => text,
 }: ChangedTextProps) {
   const oldText = before ?? "";
   const newText = after ?? "";
@@ -68,14 +71,14 @@ export function ChangedText({
     return (
       <>
         <Mark kind="removed" isolate>
-          {oldText}
+          {renderText(oldText)}
         </Mark>
         <ArrowRightIcon
           aria-hidden
           className="mx-1.5 inline size-3 align-baseline text-muted-foreground rtl:rotate-180"
         />
         <Mark kind="added" isolate>
-          {newText}
+          {renderText(newText)}
         </Mark>
       </>
     );
@@ -84,10 +87,10 @@ export function ChangedText({
   const hidden = show === "before" ? "added" : show === "after" ? "removed" : null;
   return parts.map((part, index) =>
     part.kind === hidden ? null : part.kind === "same" ? (
-      part.text
+      <Fragment key={index}>{renderText(part.text)}</Fragment>
     ) : (
       <Mark key={index} kind={part.kind}>
-        {part.text}
+        {renderText(part.text)}
       </Mark>
     ),
   );
@@ -134,6 +137,7 @@ function Mark({
   isolate?: boolean;
   children: ReactNode;
 }) {
+  const { locale } = useIntl();
   const Tag = kind === "removed" ? "del" : "ins";
   return (
     <Tag
@@ -141,7 +145,7 @@ function Mark({
       className={cn("relative", changedTextMarks[kind], isolate && "[unicode-bidi:isolate]")}
     >
       {/* Most screen readers don't announce del and ins. Not selectable, so it isn't copied. */}
-      <span dir="auto" className="sr-only select-none">
+      <span dir="auto" lang={locale} className="sr-only select-none">
         <FormattedMessage {...messages[kind]} />{" "}
       </span>
       {children}

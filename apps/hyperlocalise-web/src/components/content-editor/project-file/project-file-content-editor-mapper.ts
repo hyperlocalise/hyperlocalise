@@ -15,18 +15,18 @@ import type {
   ProjectFileContentEditorQueueFile,
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
-import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 import { isMarkdownCalloutFenceEntry } from "@/lib/markdown/markdown-callout-fence";
 import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
-} from "@/components/content-editor/message-format/content-editor-message-format";
-import type { ContentEditorMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
+import type { ContentEditorMessageParityIssue } from "@/packages/strings/showing-messages/message-format";
 import {
   localizeCatMessageParityIssue,
   type ContentEditorFormatMessageIntl,
-} from "@/components/content-editor/message-format/content-editor-message-format-i18n";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+} from "@/packages/strings/showing-messages/message-format-i18n";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -36,9 +36,9 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
-import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";
 
 type ContentEditorFile = ProjectFileContentEditorQueueFile;
@@ -324,6 +324,7 @@ function queueSegmentFor(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
@@ -449,7 +450,7 @@ export function projectFileCatToWorkspaceState(
     ],
     primaryActionLabel: contentEditorFile.provider
       ? intl.formatMessage(projectFileCatMapperMessages.saveToProvider)
-      : intl.formatMessage(contentEditorEditorPanelMessages.approve),
+      : intl.formatMessage(translationActionsMessages.approve),
     canEditTranslations: contentEditorFile.canEditTranslations,
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     providerKind: fileContext.providerKind,

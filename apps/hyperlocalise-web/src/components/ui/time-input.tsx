@@ -19,6 +19,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import type { FieldControlSize } from "./control-size";
 import { inputVariants } from "./input";
+import { useViewOnly, ViewOnlyValue } from "./view-only-fields";
 
 /**
  * A time of day, typed one part at a time, with AM and PM where the viewer's language uses them.
@@ -42,6 +43,16 @@ export function TimeInput({
   "aria-label"?: string;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]}>
+        {value
+          ? intl.formatTime(`2000-01-01T${value}:00Z`, { timeStyle: "short", timeZone: "UTC" })
+          : null}
+      </ViewOnlyValue>
+    );
+  }
   return (
     <SDK.TimeInput
       locale={intl.locale}

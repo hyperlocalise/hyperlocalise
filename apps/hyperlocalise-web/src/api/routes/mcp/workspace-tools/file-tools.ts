@@ -12,11 +12,11 @@
  */
 import { z } from "zod";
 
+import { type ProjectFileContentEditorQueueSegment } from "@/api/routes/project/project.schema";
 import {
   projectFileCatQueueFilterSchema,
   projectFileCatQueueSortSchema,
-  type ProjectFileContentEditorQueueSegment,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { isErr } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";

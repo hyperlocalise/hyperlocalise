@@ -12,7 +12,7 @@
  */
 import { ArrowCounterClockwiseIcon, DownloadSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { useRangeSelection } from "@/hooks/use-range-selection";
@@ -28,6 +28,7 @@ import {
 import { Box } from "./layout/box";
 import { Rows } from "./layout/rows";
 import { SelectionBar, SelectionBarAction, type SelectionBarProps } from "./selection-bar";
+import { type SelectionResult, useSelectionResult } from "./selection-result";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
 const actions = (
@@ -94,6 +95,85 @@ export const Running: Story = {
     await expect(await canvas.findByRole("button", { name: "Delete" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Clear selection" })).toBeDisabled();
     await expect(await canvas.findByRole("button", { name: "Stop" })).toBeEnabled();
+  },
+};
+
+function WithResult({
+  count,
+  title,
+  detail,
+  reasons,
+  failed,
+  action,
+  ...props
+}: Partial<SelectionBarProps> & SelectionResult & { count: number }) {
+  const [selected, setSelected] = useState(count);
+  const result = useSelectionResult();
+  const { show } = result;
+  useEffect(
+    () => show({ title, detail, reasons, failed, action }),
+    [action, detail, failed, reasons, show, title],
+  );
+  return (
+    <SelectionBar
+      total={40}
+      onSelectAll={() => setSelected(40)}
+      onClear={() => setSelected(0)}
+      {...props}
+      count={selected}
+      result={result}
+    >
+      {actions}
+    </SelectionBar>
+  );
+}
+
+/** What the last action did. The bar stays for it when no row is selected any more, then goes. */
+export const Result: Story = {
+  render: () => <WithResult count={0} title="12 entries approved" />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("12 entries approved")).toBeVisible());
+    await expect(canvas.queryByRole("button", { name: "Delete" })).toBeNull();
+    await waitFor(() => expect(canvas.queryByRole("toolbar")).toBeNull(), { timeout: 6000 });
+  },
+};
+
+const lockedReasons = ["2 entries are locked and are still selected"];
+
+/** When some rows could not take the action, it says why and stays until people close it. */
+export const ResultWithProblems: Story = {
+  render: () => <WithResult count={2} title="10 entries approved" reasons={lockedReasons} />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("10 entries approved")).toBeVisible());
+    await expect(canvas.getByText("2 selected")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(canvas.queryByText("10 entries approved")).toBeNull());
+    await expect(canvas.getByText("2 selected")).toBeVisible();
+  },
+};
+
+const undo = { label: "Undo", onClick: fn() };
+
+/** `action` offers what people may want next, such as Undo. The result then stays until closed. */
+export const ResultWithUndo: Story = {
+  render: () => (
+    <WithResult count={0} title="8 words removed" detail="They stay in German." action={undo} />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
+    await expect(undo.onClick).toHaveBeenCalled();
+  },
+};
+
+const failedReasons = ["Couldn't delete 3 terms", "The glossary is read-only."];
+const retry = { label: "Try again", onClick: fn() };
+
+/** When nothing worked, the icon is red, and the rows stay selected for another try. */
+export const ResultFailed: Story = {
+  render: () => <WithResult count={3} failed reasons={failedReasons} action={retry} />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("The glossary is read-only.")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
   },
 };
 

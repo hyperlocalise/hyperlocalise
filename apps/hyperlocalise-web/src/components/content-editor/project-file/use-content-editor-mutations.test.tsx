@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import {
   contentEditorApiTestContext,
   createCatComment,
@@ -119,13 +120,12 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-const toastWarningMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("sonner", async (importOriginal) => {
   const actual = await importOriginal<typeof import("sonner")>();
   return {
     ...actual,
-    toast: Object.assign(actual.toast, { warning: toastWarningMock, error: toastErrorMock }),
+    toast: Object.assign(actual.toast, { error: toastErrorMock }),
   };
 });
 
@@ -140,7 +140,7 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
   useInvalidateCatSegmentComments: () => invalidateSegmentCommentsMock,
 }));
 
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import {
   ContentEditorRejectedSaveError,
@@ -206,6 +206,7 @@ function renderCatMutations(
       useContentEditorMutations({
         ...contentEditorApiTestContext,
         contentEditorFile,
+        failures: new ContentEditorFailures(),
         queueSync: queueSyncFake.sync,
         onTranslationSaved,
         goSvcClient,
@@ -460,10 +461,14 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
       { evenIfLive: true },
     );
-    expect(toastWarningMock).toHaveBeenCalledTimes(1);
-    expect(toastWarningMock).toHaveBeenCalledWith(
-      expect.stringContaining("Someone changed this translation after you opened it."),
-      expect.objectContaining({ id: expect.any(String) }),
+    expect(toastErrorMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
     );
   });
 
@@ -507,9 +512,13 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
       { evenIfLive: true },
     );
-    expect(toastWarningMock).toHaveBeenLastCalledWith(
-      expect.stringContaining("Someone changed this translation after you opened it."),
-      expect.anything(),
+    expect(toastErrorMock).toHaveBeenLastCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
     );
   });
 
@@ -844,6 +853,7 @@ describe("useContentEditorMutations", () => {
           ...contentEditorApiTestContext,
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
           goSvcClient,
           groupScope: { sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH },
@@ -935,6 +945,26 @@ describe("useContentEditorMutations", () => {
     expect(onTranslationSaved).not.toHaveBeenCalled();
   });
 
+  it("saves another language of a segment that is locked in the queue's language", async () => {
+    contentEditorTranslationsPostMock.mockResolvedValue(
+      jsonResponse({ translation: createCatTranslation({ isApproved: false }) }),
+    );
+    const { result } = renderCatMutations({
+      ...createCatFileResponse().contentEditorFile,
+      segments: [createCatSegment({ isLocked: true })],
+    });
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        targetLocale: "it-IT",
+        text: "Ciao",
+      });
+    });
+
+    expect(contentEditorTranslationsPostMock).toHaveBeenCalled();
+  });
+
   it("saves a selected segment whose All Files queue page was evicted", async () => {
     const translation = createCatTranslation();
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
@@ -960,6 +990,7 @@ describe("useContentEditorMutations", () => {
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
           retainedSegmentIdentityRef,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -998,6 +1029,7 @@ describe("useContentEditorMutations", () => {
           ...contentEditorApiTestContext,
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -1304,6 +1336,7 @@ describe("useContentEditorMutations", () => {
         useContentEditorMutations({
           ...contentEditorApiTestContext,
           contentEditorFile: nativeFile,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },

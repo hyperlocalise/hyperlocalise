@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages } from "react-intl";
 
 export const translationMemoryDetailPageContentMessages = defineMessages({
@@ -20,50 +20,20 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "CWNkfE3fWy",
     description: "Fallback error when a translation memory fails to load",
   },
-  loadEntriesFailed: {
-    defaultMessage: "Couldn't load entries",
-    id: "QIvDOo+Klz",
-    description: "Fallback error when translation memory entries fail to load",
-  },
   loadProjectsFailed: {
     defaultMessage: "Couldn't load projects",
     id: "WkKjyM6mgm",
     description: "Fallback error when projects fail to load on the translation memory detail page",
-  },
-  saveEntryFailed: {
-    defaultMessage: "Couldn't save the entry",
-    id: "Wi6SeT45At",
-    description: "Fallback error when saving a translation memory entry fails",
   },
   deleteEntryFailed: {
     defaultMessage: "Couldn't delete the entry",
     id: "mXJe8q33ZW",
     description: "Fallback error when deleting a translation memory entry fails",
   },
-  importEntriesFailed: {
-    defaultMessage: "Couldn't import entries",
-    id: "0wFY2uJf7S",
-    description: "Fallback error when importing translation memory entries fails",
-  },
-  entryUpdated: {
-    defaultMessage: "Entry updated",
-    id: "xo9RGrjKoZ",
-    description: "Toast after a translation memory entry is updated successfully",
-  },
-  entryAdded: {
-    defaultMessage: "Entry added",
-    id: "gjDGAMSpNL",
-    description: "Toast after a translation memory entry is added successfully",
-  },
-  entryDeleted: {
-    defaultMessage: "Entry deleted",
-    id: "m1KcvYGLt0",
-    description: "Toast after a translation memory entry is deleted successfully",
-  },
-  entriesImported: {
-    defaultMessage: "Imported {count, plural, one {# entry} other {# entries}}",
-    id: "maIW2Vhxp8",
-    description: "Toast after translation memory entries are imported from a file",
+  memoryDeleted: {
+    defaultMessage: "Translation memory deleted",
+    id: "DmZZZy/GYL",
+    description: "Toast after a translation memory is deleted from its own page, which then closes",
   },
   loading: {
     defaultMessage: "Loading memory...",
@@ -75,182 +45,20 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "oNrNYjWrTm",
     description: "Empty state when a translation memory cannot be found",
   },
-  backToList: {
-    defaultMessage: "Translation memories",
-    id: "p/sianUEpZ",
-    description: "Back link from translation memory detail to the list page",
-  },
-  moreActions: {
-    defaultMessage: "More translation memory actions",
-    id: "f/Vobm5joW",
-    description: "Accessible label for the translation memory actions menu",
-  },
-  importHistory: {
-    defaultMessage: "Import/export history",
-    id: "Lvrd1itzcD",
-    description: "Menu item that opens translation memory import and export history",
-  },
-  importAction: {
-    defaultMessage: "Import",
-    id: "5XGfxQ1JbC",
-    description: "Menu item that opens translation memory import",
-  },
-  alignAction: {
-    defaultMessage: "Align files",
-    id: "7AZ1lXBot7",
-    description:
-      "Menu item and button that open the page that makes memory entries from a file and its translation",
-  },
-  findReplaceAction: {
-    defaultMessage: "Find and replace",
-    id: "gvTtoJTSV4",
-    description: "Menu item that opens the find and replace dialog of a translation memory",
+  addEntry: {
+    defaultMessage: "Add entry",
+    id: "Zb2NG5FzSq",
+    description: "Button to add a new translation memory entry",
   },
   importTmxAction: {
     defaultMessage: "Import file",
     id: "mKYgAL4IBI",
     description: "Empty-state button that opens translation memory TMX, XLIFF, XLSX, or CSV import",
   },
-  exportAction: {
-    defaultMessage: "Export",
-    id: "Gk/3MqKNQh",
-    description: "Menu item that opens translation memory export",
-  },
-  sourceWorkspace: {
-    defaultMessage: "Workspace",
-    id: "6qYMXPCPow",
-    description: "Badge for a native workspace translation memory",
-  },
-  sourceProvider: {
-    defaultMessage: "Provider",
-    id: "7XjHYDDsku",
-    description: "Badge for a provider-managed translation memory",
-  },
-  entryCount: {
-    defaultMessage: "{count, plural, one {# entry} other {# entries}}",
-    id: "Duyn8rtSfS",
-    description: "How many entries the translation memory holds, in the page header",
-  },
-  noLocaleCoverage: {
-    defaultMessage: "No locales recorded",
-    id: "h6Fr6KBFhO",
-    description: "Fallback when translation memory has no locale coverage",
-  },
-  projectUsageCount: {
-    defaultMessage: "Used by {count, plural, one {# project} other {# projects}}",
-    id: "E4QWr+WPf1",
-    description: "Button showing how many projects use the translation memory",
-  },
-  entriesTitle: {
-    defaultMessage: "Entries",
-    id: "v9fZNKaoQo",
-    description: "Section title for translation memory entries",
-  },
-  entriesDescription: {
-    defaultMessage:
-      "Add aligned source and target examples manually or import TMX, XLIFF, XLSX, or CSV files.",
-    id: "TGpRPOBPL1",
-    description: "Section description for translation memory entries",
-  },
-  sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "8dycmh+dlE",
-    description: "Label for the source locale field on a translation memory entry form",
-  },
-  targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "A24FO+oAD8",
-    description: "Label for the target locale field on a translation memory entry form",
-  },
-  sourceTextLabel: {
-    defaultMessage: "Source text",
-    id: "O3OXLAres/",
-    description: "Label for the source text field on a translation memory entry form",
-  },
-  targetTextLabel: {
-    defaultMessage: "Target text",
-    id: "pFVKHpG8Q4",
-    description: "Label for the target text field on a translation memory entry form",
-  },
-  updateEntry: {
-    defaultMessage: "Update entry",
-    id: "mbBE7MN8aB",
-    description: "Button to save edits to an existing translation memory entry",
-  },
-  addEntry: {
-    defaultMessage: "Add entry",
-    id: "Zb2NG5FzSq",
-    description: "Button to add a new translation memory entry",
-  },
-  cancelAddEntry: {
-    defaultMessage: "Cancel",
-    id: "5jk6z2ASrH",
-    description: "Button to close the add translation memory entry dialog",
-  },
-  addEntryDialogTitle: {
-    defaultMessage: "Add entry",
-    id: "Y9WqHw/9nv",
-    description: "Title for the dialog that adds a translation memory entry",
-  },
-  addEntryDialogDescription: {
-    defaultMessage: "Save an aligned source and target example to this memory.",
-    id: "F9qtJj6l6D",
-    description: "Description for the dialog that adds a translation memory entry",
-  },
-  cancelEdit: {
-    defaultMessage: "Cancel edit",
-    id: "Rlnuzntk1P",
-    description: "Button to cancel editing a translation memory entry",
-  },
-  editEntry: {
-    defaultMessage: "Edit",
-    id: "fnnzeRJcnZ",
-    description: "Button to edit a translation memory entry",
-  },
-  deleteEntry: {
-    defaultMessage: "Delete",
-    id: "4mAN6mkTxq",
-    description: "Button to delete a translation memory entry",
-  },
-  noEntries: {
-    defaultMessage: "No entries yet.",
-    id: "nYl8yPSIEu",
-    description: "Empty state when a translation memory has no entries",
-  },
-  localePair: {
-    defaultMessage: "{sourceLocale} → {targetLocale}",
-    id: "BjVwBrTuYP",
-    description: "Locale pair shown under a translation memory entry",
-  },
-  languageCount: {
-    defaultMessage: "{count, plural, one {# language} other {# languages}}",
-    id: "gqX6kNMJvE",
+  alignAction: {
+    defaultMessage: "Align files",
+    id: "7AZ1lXBot7",
     description:
-      "Button in the translation memory header showing how many languages it covers; opens the list",
-  },
-  languagesTitle: {
-    defaultMessage: "Languages in this memory",
-    id: "16glCqvt/9",
-    description: "Title of the popover listing every language a translation memory covers",
-  },
-  settingsAction: {
-    defaultMessage: "Memory settings",
-    id: "KrlMdoYsVu",
-    description: "Menu item that opens the settings of a translation memory",
-  },
-  manageProjects: {
-    defaultMessage: "Manage projects",
-    id: "lZst8aPnNu",
-    description: "Menu item that opens the projects using a translation memory",
-  },
-  editDetails: {
-    defaultMessage: "Edit details",
-    id: "LXuBg5ynr7",
-    description: "Menu item that edits the name and description of a translation memory",
-  },
-  deleteMemory: {
-    defaultMessage: "Delete memory",
-    id: "ChQpbSVpIW",
-    description: "Menu item that deletes a translation memory",
+      "Menu item and button that open the page that makes memory entries from a file and its translation",
   },
 });

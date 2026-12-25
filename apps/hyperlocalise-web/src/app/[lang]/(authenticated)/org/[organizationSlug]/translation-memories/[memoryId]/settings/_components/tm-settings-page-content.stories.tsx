@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { TmSettingsPageContent } from "./tm-settings-page-content";
 
@@ -78,7 +78,9 @@ export const DraftsNeverSuggested: Story = {
     await userEvent.type(penalty, "30");
     await expect(canvas.getByText(/Drafts score 70% at most/)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
-    await expect(canvas.getByRole("button", { name: "Save settings" })).toBeDisabled();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: /Save settings|Saved/ })).toBeDisabled(),
+    );
   },
 };
 

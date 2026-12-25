@@ -29,6 +29,7 @@ const {
   normalizeJobType,
   readAssignmentAttributes,
   runPickAssigneeAction,
+  withTimeFirst,
 } = await import("./assignment-actions");
 
 const NOW = new Date("2026-05-01T00:00:00Z");
@@ -52,6 +53,12 @@ function work(input: { locale?: unknown; jobType?: string; size?: unknown; dueAt
     dueAt: input.dueAt ?? "",
   });
 }
+
+describe("withTimeFirst", () => {
+  it("moves people with time to the front and keeps the order otherwise", () => {
+    expect(withTimeFirst(["a", "b", "c", "d"], new Set(["d", "b"]))).toEqual(["b", "d", "a", "c"]);
+  });
+});
 
 describe("normalizeJobType", () => {
   it("reads the names people and other systems use", () => {

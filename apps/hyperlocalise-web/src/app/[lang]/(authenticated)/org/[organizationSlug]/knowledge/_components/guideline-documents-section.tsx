@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,268 +10,38 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useId, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import { Row } from "@/components/ui/layout/row";
-import { Switch } from "@/components/ui/switch";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import {
-  guidelineDocumentLocales,
-  type GuidelineDocument,
-} from "@/lib/go-svc/go-svc-guidelines-api";
-import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
-import { LanguageList } from "@/components/ui/language";
-import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
-import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
-import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
+import { loadingError } from "@/lib/loading-error";
 import {
-  GUIDELINE_INGEST_ENQUEUE_FAILED,
-  guidelineDocumentDisplayStatus,
+  GuidelineList,
+  type ListedGuideline,
+} from "@/packages/guidelines/browsing-guidelines/guideline-list";
+
+import { assignableGuidelinesForProject } from "./assignable-guidelines";
+import {
+  guidelineAssignmentProjectsQueryKey,
+  guidelineAssignmentsQueryKey,
   guidelineDocumentsQueryKey,
   guidelineDocumentsRefetchInterval,
+  takeAddedGuidelines,
+  toGuideline,
+  withGuidelineFailureReason,
 } from "./guideline-documents";
-import { guidelineDocumentsSectionMessages as messages } from "./guideline-documents-section.messages";
-import {
-  assignableGuidelinesForProject,
-  GuidelineProjectDocumentPicker,
-} from "./guideline-project-document-picker";
 import { filterProjectVisibleGuidelineDocuments } from "./guideline-project-visible-documents";
-import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
-import { GuidelinesEmptyState } from "./guidelines-empty-state";
+import { WorkspaceGuidelinePicker } from "./workspace-guideline-picker";
+import { WorkspaceGuidelineTextDialog } from "./workspace-guideline-text-dialog";
 
-type GuidelineLinkedProject = { projectId: string; projectName: string };
-
-function GuidelineLinkedProjects({
-  organizationSlug,
-  linkedProjects,
-}: {
-  organizationSlug: string;
-  linkedProjects: GuidelineLinkedProject[] | null;
-}) {
-  if (linkedProjects === null) {
-    return <FormattedMessage {...messages.allProjects} />;
-  }
-  if (linkedProjects.length === 0) {
-    return <FormattedMessage {...messages.noProjects} />;
-  }
-  return (
-    <>
-      {linkedProjects.map((project, index) => (
-        <Text tagName="span" size="inherit" key={project.projectId}>
-          {index > 0 ? ", " : null}
-          <Link
-            href={buildProjectPath(organizationSlug, project.projectId)}
-            className="underline underline-offset-2"
-          >
-            {project.projectName}
-          </Link>
-        </Text>
-      ))}
-    </>
-  );
-}
-
-function errorMessage(code: string | null): MessageDescriptor {
-  switch (code) {
-    case "no_text":
-      return messages.errorNoText;
-    case "ai_disabled":
-      return messages.errorAiDisabled;
-    case "unsupported_format":
-      return messages.errorUnsupported;
-    case "too_large":
-      return messages.errorTooLarge;
-    case "encrypted":
-      return messages.errorEncrypted;
-    case "malformed":
-      return messages.errorMalformed;
-    case GUIDELINE_INGEST_ENQUEUE_FAILED:
-      return messages.errorEnqueueRetrying;
-    default:
-      return messages.errorGeneric;
-  }
-}
-
-function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
-  const message =
-    status === "ready"
-      ? messages.ready
-      : status === "failed"
-        ? messages.failed
-        : messages.processing;
-  return (
-    <Badge
-      intent={status === "ready" ? "success" : status === "failed" ? "destructive" : "info"}
-      appearance="muted"
-    >
-      <FormattedMessage {...message} />
-    </Badge>
-  );
-}
-
-function GuidelineDocumentActions({
-  client,
-  organizationSlug,
-  projectId,
-  document,
-  showProjectUnassign,
-  onEdit,
-}: {
-  client: GoSvcClient;
-  organizationSlug: string;
-  projectId?: string;
-  document: GuidelineDocument;
-  showProjectUnassign: boolean;
-  onEdit: (document: GuidelineDocument) => void;
-}) {
-  const intl = useIntl();
-  const switchId = useId();
-  const queryClient = useQueryClient();
-  const queryKey = guidelineDocumentsQueryKey(organizationSlug, projectId);
-
-  const updateMandatory = useMutation({
-    mutationFn: (mandatory: boolean) =>
-      client.guidelines.updateDocument(organizationSlug, document.id, { mandatory }, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.updateFailed)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
-  const remove = useMutation({
-    mutationFn: () => client.guidelines.deleteDocument(organizationSlug, document.id, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.deleteFailed)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
-  const unassignFromProject = useMutation({
-    mutationFn: async () => {
-      if (!projectId) {
-        return;
-      }
-      try {
-        await client.guidelines.detachDocumentProject(organizationSlug, document.id, projectId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.unassignFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onError: (error) => toast.error(error.message),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey });
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentAssignmentsQueryKey(organizationSlug),
-      });
-    },
-  });
-
-  const mandatory = updateMandatory.isPending
-    ? (updateMandatory.variables ?? document.mandatory)
-    : document.mandatory;
-  if (showProjectUnassign) {
-    return (
-      <Row spacing="0.5u" alignX="end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={unassignFromProject.isPending}
-          onClick={() => unassignFromProject.mutate()}
-        >
-          <FormattedMessage {...messages.unassignFromProject} />
-        </Button>
-      </Row>
-    );
-  }
-
-  return (
-    <Row spacing="0.5u" alignX="end" alignY="center" wrap="wrap">
-      <label htmlFor={switchId} className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Switch
-          id={switchId}
-          size="sm"
-          checked={mandatory}
-          disabled={updateMandatory.isPending || document.status === "failed"}
-          onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-        />
-        <FormattedMessage {...messages.alwaysApply} />
-      </label>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={intl.formatMessage(messages.edit)}
-        onClick={() => onEdit(document)}
-      >
-        <PencilSimpleIcon />
-      </Button>
-      <ConfirmDialog
-        trigger={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(messages.delete)}
-            disabled={remove.isPending}
-          >
-            <TrashIcon />
-          </Button>
-        }
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={
-          <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
-        }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.delete} />}
-        icon={TrashIcon}
-        destructive
-        pending={remove.isPending}
-        onConfirm={() => remove.mutate()}
-      />
-    </Row>
-  );
-}
-
-function ProjectGuidelineAssign({
-  organizationSlug,
-  projectId,
-  enabled,
-  placement,
-}: {
-  organizationSlug: string;
-  projectId: string;
-  enabled: boolean;
-  placement: "footer" | "inline";
-}) {
-  if (!enabled) {
-    return null;
-  }
-  return (
-    <GuidelineProjectDocumentPicker
-      organizationSlug={organizationSlug}
-      projectId={projectId}
-      placement={placement}
-    />
-  );
-}
-
+/** The guidelines of the workspace, or of one project. */
 export function GuidelineDocumentsSection({
   organizationSlug,
   projectId,
   canUpdate,
-  canAssignGuideline,
+  canAssignGuideline = false,
   createGuidelineHref,
 }: {
   organizationSlug: string;
@@ -281,14 +49,11 @@ export function GuidelineDocumentsSection({
   canUpdate: boolean;
   /** Project page: attach existing org guidelines to this project (workspace writers). */
   canAssignGuideline?: boolean;
-  /** When set, the empty list shows a link to the upload page (org writers and project pages). */
+  /** When set, the list shows a link to the upload page (org writers and project pages). */
   createGuidelineHref?: string;
 }) {
   const { client, loading } = useGoSvcClient();
-  const intl = useIntl();
-  const [search, setSearch] = useState("");
-  const [listView, setListView] = useState("all");
-  const [editingDocument, setEditingDocument] = useState<GuidelineDocument | null>(null);
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
     enabled: !loading,
@@ -299,16 +64,15 @@ export function GuidelineDocumentsSection({
   // Project views filter server-side (?project= keeps global + assigned docs).
   // The client-side check below stays as a backup for cached unfiltered data.
   // Assignments and project names are always loaded so each row can show its
-  // linked projects. The query keys match the assignments section so
-  // observers share cache.
+  // linked projects.
   const assignmentsQuery = useQuery({
-    queryKey: ["guideline-document-assignments", organizationSlug],
+    queryKey: guidelineAssignmentsQueryKey(organizationSlug),
     enabled: !loading,
     queryFn: ({ signal }) =>
       client.guidelines.listAllDocumentAssignments(organizationSlug, { signal }),
   });
   const projectsQuery = useQuery({
-    queryKey: ["guideline-assignment-projects", organizationSlug],
+    queryKey: guidelineAssignmentProjectsQueryKey(organizationSlug),
     enabled: !loading,
     queryFn: ({ signal }) => client.project.list(organizationSlug, { signal }),
   });
@@ -319,275 +83,162 @@ export function GuidelineDocumentsSection({
       client.guidelines.listDocuments(organizationSlug, undefined, { signal }),
   });
 
-  const assignmentsReady = assignmentsQuery.isSuccess;
-  const waitingForProjectAssignments = projectId != null && assignmentsQuery.isPending;
-  const waitingForOrgDocuments = projectId != null && orgDocumentsQuery.isPending;
-  const projectListFailed =
-    projectId != null && (assignmentsQuery.isError || orgDocumentsQuery.isError);
-
-  const isLoading =
-    loading || query.isPending || waitingForProjectAssignments || waitingForOrgDocuments;
-  const isError = query.isError || projectListFailed;
-  const isSuccess = query.isSuccess && !isLoading && !isError;
   const assignedIdsByDocument = new Map(
     (assignmentsQuery.data?.assignments ?? []).map((entry) => [entry.documentId, entry.projectIds]),
   );
   const projectNames = new Map(
     (projectsQuery.data?.projects ?? []).map((project) => [project.id, project.name]),
   );
-  // Null marks a document that applies to every project; otherwise the
-  // linked project names (falling back to ids while names load).
-  const linkedProjectsFor = (document: GuidelineDocument): GuidelineLinkedProject[] | null => {
-    if (document.isGlobal) return null;
-    return (assignedIdsByDocument.get(document.id) ?? []).map((id) => ({
-      projectId: id,
-      projectName: projectNames.get(id) ?? id,
-    }));
-  };
+  const documents = query.data ?? [];
   const visibleDocuments =
     projectId == null
-      ? (query.data ?? [])
+      ? documents
       : filterProjectVisibleGuidelineDocuments(
-          query.data ?? [],
+          documents,
           projectId,
           assignedIdsByDocument,
-          assignmentsReady,
+          assignmentsQuery.data !== undefined,
         );
-  const projectScoped =
-    projectId != null && visibleDocuments.length === 0 && (query.data?.length ?? 0) > 0;
-  const assignableToProjectCount =
-    projectId && assignmentsReady
-      ? assignableGuidelinesForProject(
-          orgDocumentsQuery.data ?? [],
-          assignedIdsByDocument,
-          projectId,
-        ).length
-      : 0;
-  const showAssignEmpty = Boolean(
-    projectId &&
+  const toListedGuideline = (document: GuidelineDocument): ListedGuideline => {
+    const assignedIds = assignedIdsByDocument.get(document.id) ?? [];
+    return {
+      ...toGuideline(document),
+      // Ids stand in for the names until those are loaded.
+      linkedProjects: document.isGlobal
+        ? null
+        : assignedIds.map((id) => ({ id, name: projectNames.get(id) ?? id })),
+      canUnassign:
+        canAssignGuideline &&
+        projectId != null &&
+        assignedIds.includes(projectId) &&
+        !document.isGlobal &&
+        document.projectId == null,
+    };
+  };
+  const hasAssignable =
+    projectId != null &&
     canAssignGuideline &&
-    visibleDocuments.length === 0 &&
-    assignableToProjectCount > 0,
-  );
+    assignmentsQuery.data !== undefined &&
+    assignableGuidelinesForProject(orgDocumentsQuery.data ?? [], assignedIdsByDocument, projectId)
+      .length > 0;
 
-  const showFirstRun =
-    isSuccess && projectId == null && visibleDocuments.length === 0 && createGuidelineHref;
-  const searchText = search.trim().toLocaleLowerCase(intl.locale);
-  const items = visibleDocuments.filter(
-    (document) =>
-      (listView === "all" || guidelineDocumentDisplayStatus(document) === listView) &&
-      [document.title, document.filename].some((value) =>
-        value.toLocaleLowerCase(intl.locale).includes(searchText),
-      ),
-  );
-  const title = intl.formatMessage(messages.title);
-  const columns: GroupedTableColumn<GuidelineDocument>[] = [
-    {
-      id: "name",
-      label: intl.formatMessage(messages.nameColumn),
-      primary: true,
-      cell: (document) => {
-        const path = `knowledge/${encodeURIComponent(document.id)}`;
-        const href = projectId
-          ? buildProjectPath(organizationSlug, projectId, path)
-          : buildOrganizationPath(organizationSlug, path);
-        return (
-          <ResourceIdentity
-            id={document.id}
-            kind="guideline"
-            name={<Link href={href}>{document.title}</Link>}
-            description={document.filename}
-          >
-            {document.status === "failed" ? (
-              <p className="text-xs font-normal whitespace-normal text-destructive">
-                <FormattedMessage {...errorMessage(document.errorCode)} />
-              </p>
-            ) : null}
-            {document.status === "ready" && document.indexed ? (
-              <p className="text-xs font-normal whitespace-normal text-muted-foreground">
-                <FormattedMessage
-                  {...messages.characters}
-                  values={{ count: document.characterCount }}
-                />
-                {document.truncated ? (
-                  <>
-                    {" "}
-                    · <FormattedMessage {...messages.truncated} />
-                  </>
-                ) : null}
-              </p>
-            ) : null}
-          </ResourceIdentity>
-        );
-      },
-    },
-    {
-      id: "locales",
-      label: intl.formatMessage(messages.localesColumn),
-      width: "compact",
-      overflow: "wrap",
-      cell: (document) => (
-        <LanguageList
-          locales={guidelineDocumentLocales(document)}
-          empty={<FormattedMessage {...messages.allLocales} />}
-        />
-      ),
-    },
-    {
-      id: "projects",
-      label: intl.formatMessage(messages.projectsColumn),
-      width: "compact",
-      overflow: "wrap",
-      cell: (document) => (
-        <GuidelineLinkedProjects
-          organizationSlug={organizationSlug}
-          linkedProjects={linkedProjectsFor(document)}
-        />
-      ),
-    },
-    {
-      id: "status",
-      label: intl.formatMessage(messages.statusColumn),
-      width: "narrow",
-      cell: (document) => <StatusBadge status={guidelineDocumentDisplayStatus(document)} />,
-    },
-  ];
-  if (canUpdate || canAssignGuideline) {
-    columns.push({
-      id: "actions",
-      label: intl.formatMessage(messages.actionsColumn),
-      width: "medium",
-      align: "end",
-      overflow: "wrap",
-      cell: (document) => {
-        const showProjectUnassign = Boolean(
-          canAssignGuideline &&
-          projectId &&
-          assignedIdsByDocument.get(document.id)?.includes(projectId) &&
-          !document.isGlobal &&
-          document.projectId == null,
-        );
-        return canUpdate || showProjectUnassign ? (
-          <GuidelineDocumentActions
-            client={client}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            document={document}
-            showProjectUnassign={showProjectUnassign}
-            onEdit={setEditingDocument}
-          />
-        ) : null;
-      },
+  const refreshList = () =>
+    queryClient.invalidateQueries({
+      queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
     });
-  }
+  const refreshAssignments = () =>
+    queryClient.invalidateQueries({ queryKey: guidelineAssignmentsQueryKey(organizationSlug) });
 
   return (
-    <Rows tagName="section" spacing="3u">
-      <WorkspaceListHeader
-        title={title}
-        views={[
-          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-          { value: "ready", label: intl.formatMessage(messages.ready) },
-          { value: "processing", label: intl.formatMessage(messages.processing) },
-          { value: "failed", label: intl.formatMessage(messages.failed) },
-        ]}
-        selectedView={listView}
-        onViewChange={setListView}
-        search={
-          showFirstRun
-            ? undefined
-            : {
-                value: search,
-                onChange: setSearch,
-                placeholder: intl.formatMessage(messages.searchPlaceholder),
-              }
-        }
-        actions={
-          createGuidelineHref ? (
-            <Button size="sm" render={<Link href={createGuidelineHref} />}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...knowledgePageViewMessages.addSources} />
-            </Button>
-          ) : undefined
-        }
-      />
-      {showFirstRun ? (
-        <GuidelinesEmptyState uploadHref={showFirstRun} />
-      ) : (
-        <GroupedTable
-          ariaLabel={title}
-          columns={columns}
-          getRowId={(document) => document.id}
-          showGroupHeaders={false}
-          groups={[
-            {
-              id: "guidelines",
-              title,
-              count: visibleDocuments.length,
-              items: isSuccess ? items : [],
-              query: {
-                isLoading,
-                isError,
-                isSuccess,
-                error:
-                  query.error ??
-                  (projectListFailed ? (assignmentsQuery.error ?? orgDocumentsQuery.error) : null),
-                refetch: () => {
-                  void query.refetch();
-                  if (projectId) {
-                    void assignmentsQuery.refetch();
-                    void orgDocumentsQuery.refetch();
-                  }
-                },
-              },
-              emptyTitle: intl.formatMessage(
-                showAssignEmpty
-                  ? messages.emptyProjectAssignableTitle
-                  : projectScoped
-                    ? messages.emptyProjectTitle
-                    : messages.emptyTitle,
-              ),
-              emptyDescription: intl.formatMessage(
-                showAssignEmpty
-                  ? messages.emptyProjectAssignableDescription
-                  : projectScoped
-                    ? messages.emptyProjectDescription
-                    : messages.emptyDescription,
-              ),
-              isFiltered: Boolean(searchText),
-              noResults: { title: intl.formatMessage(messages.noResults) },
-              emptyAction:
-                showAssignEmpty && projectId ? (
-                  <ProjectGuidelineAssign
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    enabled
-                    placement="inline"
-                  />
-                ) : null,
-            },
-          ]}
-        />
+    <GuidelineList
+      guidelines={visibleDocuments.map(toListedGuideline)}
+      state={{
+        loading:
+          loading ||
+          query.isPending ||
+          (projectId != null && (assignmentsQuery.isPending || orgDocumentsQuery.isPending)),
+        error:
+          loadingError(query) ??
+          (projectId == null
+            ? null
+            : (loadingError(assignmentsQuery) ?? loadingError(orgDocumentsQuery))),
+        onRetry: () => {
+          void query.refetch();
+          if (projectId) {
+            void assignmentsQuery.refetch();
+            void orgDocumentsQuery.refetch();
+          }
+        },
+        upToDate: !query.isFetching && !assignmentsQuery.isFetching,
+      }}
+      emptyReason={
+        hasAssignable
+          ? "assignable"
+          : projectId != null && documents.length > 0
+            ? "not-for-project"
+            : "none"
+      }
+      inProject={projectId != null}
+      canUpdate={canUpdate}
+      showActions={canUpdate || canAssignGuideline}
+      addLink={createGuidelineHref ? <Link href={createGuidelineHref} /> : undefined}
+      renderGuidelineLink={({ id, title }) => {
+        const path = `knowledge/${encodeURIComponent(id)}`;
+        return (
+          <Link
+            href={
+              projectId
+                ? buildProjectPath(organizationSlug, projectId, path)
+                : buildOrganizationPath(organizationSlug, path)
+            }
+          >
+            {title}
+          </Link>
+        );
+      }}
+      renderProjectLink={(project, className) => (
+        <Link href={buildProjectPath(organizationSlug, project.id)} className={className}>
+          {project.name}
+        </Link>
       )}
-      {canUpdate ? (
-        <GuidelineTextDocumentDialog
-          open={editingDocument != null}
-          onOpenChange={(open) => {
-            if (!open) setEditingDocument(null);
-          }}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          document={editingDocument}
-        />
-      ) : null}
-      {projectId && isSuccess && visibleDocuments.length > 0 ? (
-        <ProjectGuidelineAssign
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          enabled={canAssignGuideline ?? false}
-          placement="footer"
-        />
-      ) : null}
-    </Rows>
+      renderEditDialog={
+        canUpdate
+          ? ({ guideline, onOpenChange, onSaved }) => (
+              <WorkspaceGuidelineTextDialog
+                open={guideline != null}
+                onOpenChange={onOpenChange}
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                guideline={guideline}
+                onSaved={onSaved}
+              />
+            )
+          : undefined
+      }
+      renderPicker={
+        projectId && canAssignGuideline
+          ? ({ placement, onAssigned }) => (
+              <WorkspaceGuidelinePicker
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                placement={placement}
+                onAssigned={onAssigned}
+              />
+            )
+          : undefined
+      }
+      onAlwaysApplyChange={async (guidelineId, mandatory) => {
+        const update = withGuidelineFailureReason(() =>
+          client.guidelines.updateDocument(organizationSlug, guidelineId, { mandatory }, projectId),
+        );
+        await update.catch((error: unknown) => {
+          void refreshList();
+          throw error;
+        });
+        await refreshList();
+      }}
+      onDelete={(guidelineId) =>
+        client.guidelines
+          .deleteDocument(organizationSlug, guidelineId, projectId)
+          .finally(() => void refreshList())
+      }
+      onUnassign={(guidelineId) =>
+        withGuidelineFailureReason(async () => {
+          if (!projectId) return;
+          await client.guidelines.detachDocumentProject(organizationSlug, guidelineId, projectId);
+        }).finally(() => {
+          void refreshList();
+          void refreshAssignments();
+        })
+      }
+      onAssign={async (guidelineId) => {
+        if (!projectId) return;
+        await withGuidelineFailureReason(() =>
+          client.guidelines.attachDocumentProject(organizationSlug, guidelineId, projectId),
+        );
+        await Promise.all([refreshList(), refreshAssignments()]);
+      }}
+      takeAdded={() => takeAddedGuidelines(queryClient, organizationSlug)}
+    />
   );
 }

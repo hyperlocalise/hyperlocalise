@@ -23,30 +23,25 @@ import {
   HoverPreviewSection,
   HoverPreviewSkeleton,
 } from "@/components/ui/hover-preview";
+import { DueDate } from "@/components/ui/due-date";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Text } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
-import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
-
-import { formatDueLabel } from "../../dashboard/_components/overview-format";
-import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
-import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
-import { columnStyles } from "../../jobs/_components/jobs-kanban-board";
-import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
-import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
-import {
-  buildJobDetailHref,
-  getDueUrgency,
-  isKanbanStatus,
-  jobDueDate,
-} from "../../jobs/_components/jobs-view-helpers";
+import { isOverviewJobKind } from "@/packages/workspace/viewing-overview/overview";
+import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import {
   buildMyJobsSections,
-  stripDefaultTitleTimestamp,
   type MyJobsItem,
-} from "../../jobs/_components/my-jobs-model";
+  type SortableJob,
+} from "@/packages/jobs/tracking-jobs/my-jobs-sections";
+
+import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
+import { getJobName, type JobRow } from "../../jobs/_components/job-row";
+import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
+import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
+import { buildJobDetailHref } from "../../jobs/_components/jobs-view-helpers";
+import { myJobFacts, stripDefaultTitleTimestamp } from "../../jobs/_components/my-job-facts";
 import {
   fetchTmsWorkspaceJobs,
   fetchUnfinishedJobs,
@@ -64,9 +59,9 @@ const PROVIDER_STALE_TIME_MS = 5 * 60_000;
 const VISIBLE_LOCALES = 3;
 
 function JobStatusIcon({ job, intl }: { job: JobRow; intl: IntlShape }) {
-  const style = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
+  const style = JOB_STATUS_STYLES[isJobStatus(job.status) ? job.status : "other"];
   return createElement(style.icon, {
-    "aria-label": isKanbanStatus(job.status)
+    "aria-label": isJobStatus(job.status)
       ? intl.formatMessage(getJobDisplayStatusMessage(job))
       : job.status,
     role: "img",
@@ -79,16 +74,15 @@ function JobPreviewRow({
   now,
   organizationSlug,
 }: {
-  item: MyJobsItem;
+  item: MyJobsItem<JobRow & SortableJob>;
   now: number;
   organizationSlug: string;
 }) {
   const intl = useIntl();
   const job = item.jobs[0]!;
   const href = buildJobDetailHref(organizationSlug, job.projectId, job.id);
-  const due = jobDueDate(job);
-  const urgency = getDueUrgency(due, now);
-  const locales = [...new Set(item.jobs.flatMap(getJobTargetLocaleIds))];
+  const due = job.dueDate;
+  const locales = [...new Set(item.jobs.flatMap((related) => related.locales))];
 
   return (
     <HoverPreviewRow
@@ -113,14 +107,7 @@ function JobPreviewRow({
       }
       meta={
         due ? (
-          <Text
-            tagName="span"
-            size="inherit"
-            weight={urgency === "overdue" || urgency === "soon" ? "medium" : undefined}
-            tone={urgency === "overdue" ? "critical" : urgency === "soon" ? "warn" : undefined}
-          >
-            {formatDueLabel(due, now, intl)}
-          </Text>
+          <DueDate value={due} now={now} showTooltip={false} />
         ) : (
           <RelativeTime value={job.updatedAt} format="compact" showTooltip={false} />
         )
@@ -167,7 +154,7 @@ export function MyJobsPreview({ organizationSlug }: { organizationSlug: string }
   const jobs = [
     ...toNativeJobRows(toJobRows(nativeQuery.data?.jobs ?? [])),
     ...toJobRows(connectedQuery.data ?? []),
-  ];
+  ].map((job) => ({ ...job, ...myJobFacts(job) }));
   const isIncomplete = !nativeQuery.data || !connectedQuery.data;
   const isCapped = nativeQuery.data?.isCapped ?? false;
   let rowsLeft = PREVIEW_ROW_LIMIT;

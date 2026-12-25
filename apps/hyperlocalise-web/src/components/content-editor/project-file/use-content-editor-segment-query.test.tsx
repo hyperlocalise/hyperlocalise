@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
@@ -624,6 +624,8 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           subscribe: () => () => {},
           subscribeToStatus: () => () => {},
           subscribeToQueries: () => () => {},
+          subscribeToLanguage: () => () => {},
+          subscribeToList: () => () => {},
           canEditQueries: () => false,
           editQueries: async () => "",
           setFocus: () => {},

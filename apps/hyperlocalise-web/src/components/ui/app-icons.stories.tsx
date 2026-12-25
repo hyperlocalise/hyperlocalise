@@ -97,10 +97,14 @@ export const Features: Story = {
         named("WorkspaceIcon", "Workspace"),
         named("MembersIcon", "Members"),
         named("TeamsIcon", "Teams"),
+        named("PersonIcon", "A person, where there is no avatar"),
+        named("ImportIcon", "Import"),
         named("IntegrationsIcon", "Integrations"),
         named("ActivityIcon", "Activity logs"),
         named("CommentIcon", "Comment"),
         named("ChatIcon", "Chat with an agent"),
+        named("AwayIcon", "Away, not working on these days"),
+        named("HasTimeIcon", "Has time for more work"),
         { icon: UnicornIcon, name: "UnicornIcon", meaning: "Work done by an agent" },
       ]}
     />
@@ -120,6 +124,8 @@ export const Statuses: Story = {
         named("CancelledIcon", "Cancelled, skipped or off"),
         named("OverdueIcon", "Overdue"),
         named("UrgentIcon", "Urgent"),
+        named("PadlockIcon", "Locked or view only"),
+        named("OpenPadlockIcon", "Not locked"),
         named("ProblemIcon", "A problem to fix"),
       ]}
     />

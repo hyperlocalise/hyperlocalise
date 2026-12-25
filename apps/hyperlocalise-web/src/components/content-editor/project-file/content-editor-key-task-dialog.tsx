@@ -10,53 +10,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DateInput } from "@/components/ui/date-input";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { LoadError } from "@/components/ui/load-error";
-import { JobModelField } from "@/components/model-picker/job-model-field";
-import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarBlankIcon,
+  ListPlusIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TextTIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { Language } from "@/components/ui/language";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { useJobModel } from "@/components/model-picker/use-job-model";
+import { JobsIcon } from "@/components/ui/app-icons";
+import { DatePickerButton } from "@/components/ui/date-input";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
-import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
-import { ListPlusIcon, PlusIcon } from "@phosphor-icons/react";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 type OpenKeyJob = { id: string; inputPayload: unknown };
 
@@ -66,7 +53,8 @@ function keyJobTitle(job: OpenKeyJob) {
   return typeof title === "string" && title.trim() ? title : job.id;
 }
 
-type TaskKind = "proofread" | "ai";
+/** A new task for people, AI translation, or a task that is already open. */
+type TaskMode = "new" | "ai" | "existing";
 
 /**
  * Puts the ticked strings into a task: a new key job, or an open one of the project. A new task is
@@ -107,8 +95,10 @@ export function ContentEditorKeyTaskDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const [mode, setMode] = useState<"new" | "existing">("new");
-  const [kind, setKind] = useState<TaskKind>("proofread");
+  const failure = useFailureNotice();
+  const results = useContentEditorResults();
+  const { clear: clearFailure } = failure;
+  const [mode, setMode] = useState<TaskMode>("new");
   const [overwriteUnapproved, setOverwriteUnapproved] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -121,31 +111,32 @@ export function ContentEditorKeyTaskDialog({
   const defaultsRef = useRef({ targetLocales, defaultLocale });
   defaultsRef.current = { targetLocales, defaultLocale };
   // People get every language; AI starts with the editor's, as each language costs a model call.
-  const defaultLocales = (taskKind: TaskKind) => {
+  const defaultLocales = (nextMode: TaskMode) => {
     const { targetLocales: all, defaultLocale: current } = defaultsRef.current;
-    return taskKind === "ai" && all.includes(current) ? [current] : all;
+    return nextMode === "ai" && all.includes(current) ? [current] : all;
   };
   const [model, setModel] = useState<ModelChoice | null>(null);
   useEffect(() => {
     if (open) {
       setModel(null);
       setMode("new");
-      setKind("proofread");
       setOverwriteUnapproved(false);
       setTitle("");
       setDescription("");
       setDueDate("");
-      setLocales(defaultLocales("proofread"));
+      setLocales(defaultLocales("new"));
       setJobId("");
+      clearFailure();
     }
-  }, [open]);
+  }, [open, clearFailure]);
 
-  function changeKind(next: TaskKind) {
-    setKind(next);
-    setLocales(defaultLocales(next));
+  function changeMode(next: TaskMode) {
+    clearFailure();
+    setMode(next);
+    if (next !== "existing") setLocales(defaultLocales(next));
   }
 
-  const isAi = mode === "new" && kind === "ai";
+  const isAi = mode === "ai";
 
   const aiKeysInput = {
     sourceLocale,
@@ -171,9 +162,12 @@ export function ContentEditorKeyTaskDialog({
   const canSubmit =
     !pending &&
     stringIds.length > 0 &&
-    (mode === "new" ? (isAi || title.trim().length > 0) && locales.length > 0 : jobId.length > 0);
+    (mode === "existing"
+      ? jobId.length > 0
+      : (isAi || title.trim().length > 0) && locales.length > 0);
 
   async function submit() {
+    failure.clear();
     setPending(true);
     try {
       const job = isAi
@@ -181,23 +175,6 @@ export function ContentEditorKeyTaskDialog({
         : mode === "new"
           ? await createTask()
           : await addToTask();
-      toast.success(
-        intl.formatMessage(
-          isAi ? messages.aiStarted : mode === "new" ? messages.created : messages.added,
-          {
-            count: job.count,
-          },
-        ),
-        {
-          action: {
-            label: intl.formatMessage(isAi ? messages.openJob : messages.openTask),
-            onClick: () =>
-              onOpenTask(
-                `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`,
-              ),
-          },
-        },
-      );
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["content-editor-open-key-jobs", organizationSlug, projectId],
@@ -213,12 +190,21 @@ export function ContentEditorKeyTaskDialog({
       }
       onOpenChange(false);
       onSaved?.();
+      results.showOnStrings(stringIds, {
+        title: intl.formatMessage(
+          isAi ? messages.aiStarted : mode === "new" ? messages.created : messages.added,
+          { count: job.count },
+        ),
+        action: {
+          label: intl.formatMessage(isAi ? messages.openJob : messages.openTask),
+          onClick: () =>
+            onOpenTask(
+              `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`,
+            ),
+        },
+      });
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(isAi ? messages.aiFailed : messages.failed),
-      );
+      failure.show(intl.formatMessage(isAi ? messages.aiFailed : messages.failed), error);
     } finally {
       setPending(false);
     }
@@ -286,211 +272,209 @@ export function ContentEditorKeyTaskDialog({
     }
   }
 
+  const jobModel = useJobModel({
+    organizationSlug,
+    projectId,
+    enabled: open && isAi,
+    jobs:
+      locales.length > 0 && stringIds.length > 0 ? [{ type: "keys", keysInput: aiKeysInput }] : [],
+    value: model,
+    onChange: setModel,
+    showCaret: true,
+    disabled: pending,
+  });
+
+  const timeZone = displayTimeZone(intl);
+  const localesMenu = (showCaret: boolean) => (
+    <LocalesMenu
+      showCaret={showCaret}
+      name={intl.formatMessage(messages.languages)}
+      placeholder={intl.formatMessage(messages.addLanguages)}
+      locales={targetLocales}
+      sourceLocale={sourceLocale}
+      value={locales}
+      onValueChange={setLocales}
+      disabled={pending}
+    />
+  );
+
+  /** What is still missing, or how much the task holds. */
+  function footerNote() {
+    if (mode === "new" && !title.trim()) return <FormattedMessage {...messages.needTitle} />;
+    if (mode !== "existing" && locales.length === 0)
+      return <FormattedMessage {...messages.needLanguage} />;
+    return (
+      <>
+        <FormattedMessage
+          {...(isAi ? messages.stringCount : messages.stringCountHidden)}
+          values={{ count: stringIds.length }}
+        />
+        {jobModel.cost ? <> · {jobModel.cost}</> : null}
+      </>
+    );
+  }
+
+  const chosenJob = openJobs.find((job) => job.id === jobId);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...(isAi ? messages.aiDescription : messages.description)}
-              values={{ count: stringIds.length }}
-            />
-          </DialogDescription>
-        </DialogHeader>
-        <Tabs value={mode} onValueChange={(value) => setMode(value as "new" | "existing")}>
-          <TabsList>
-            <TabsTrigger value="new">
-              <FormattedMessage {...messages.newTask} />
-            </TabsTrigger>
-            <TabsTrigger value="existing">
-              <FormattedMessage {...messages.existingTask} />
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        {mode === "new" ? (
-          <Rows spacing="2u">
-            <Rows spacing="1u">
-              <Label htmlFor="key-task-type">
-                <FormattedMessage {...messages.taskType} />
-              </Label>
-              <Select
-                value={kind}
-                onValueChange={(value) => {
-                  if (value === "proofread" || value === "ai") {
-                    changeKind(value);
-                  }
-                }}
-              >
-                <SelectTrigger id="key-task-type" width="full">
-                  <SelectValue>
-                    {intl.formatMessage(isAi ? messages.taskTypeAi : messages.taskTypeProofread)}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="proofread">
-                    <FormattedMessage {...messages.taskTypeProofread} />
-                  </SelectItem>
-                  <SelectItem value="ai">
-                    <FormattedMessage {...messages.taskTypeAi} />
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Rows>
-            {isAi ? null : (
-              <Rows spacing="1u">
-                <Label htmlFor="key-task-title">
-                  <FormattedMessage {...messages.taskTitle} />
-                </Label>
-                <Input
-                  id="key-task-title"
-                  value={title}
-                  maxLength={256}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-              </Rows>
-            )}
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1.5 text-sm font-medium">
-                <FormattedMessage {...messages.languages} />
-              </legend>
-              <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
-                {targetLocales.map((locale) => (
-                  <Label key={locale} weight="regular">
-                    <Checkbox
-                      checked={locales.includes(locale)}
-                      onCheckedChange={(checked) =>
-                        setLocales((current) =>
-                          checked
-                            ? targetLocales.filter(
-                                (item) => item === locale || current.includes(item),
-                              )
-                            : current.filter((item) => item !== locale),
-                        )
-                      }
-                    />
-                    <Language locale={locale} />
-                  </Label>
-                ))}
-              </Row>
-            </fieldset>
-            {isAi ? (
-              <Label weight="regular">
-                <Checkbox
-                  checked={overwriteUnapproved}
-                  onCheckedChange={(checked) => setOverwriteUnapproved(checked === true)}
-                />
-                <FormattedMessage {...messages.overwriteUnapproved} />
-              </Label>
-            ) : (
-              <>
-                <Rows spacing="1u">
-                  <Label htmlFor="key-task-due">
-                    <FormattedMessage {...messages.dueDate} />
-                  </Label>
-                  <DateInput id="key-task-due" value={dueDate} onValueChange={setDueDate} />
-                </Rows>
-                <Rows spacing="1u">
-                  <Label htmlFor="key-task-description">
-                    <FormattedMessage {...messages.taskDescription} />
-                  </Label>
-                  <Textarea
-                    id="key-task-description"
-                    value={description}
-                    maxLength={2048}
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                </Rows>
-              </>
-            )}
-          </Rows>
-        ) : openJobsQuery.isError ? (
-          <LoadError
-            size="compact"
-            title={<FormattedMessage {...messages.loadTasksFailed} />}
-            onRetry={() => void openJobsQuery.refetch()}
-          />
-        ) : openJobsQuery.isLoading ? (
-          <Box
-            display="flex"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            padding="3u"
-            textTone="subtle"
-          >
-            <Spinner />
-            <FormattedMessage {...messages.loadingTasks} />
-          </Box>
-        ) : openJobs.length === 0 ? (
-          <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
-            <FormattedMessage {...messages.noOpenTasks} />
-          </Box>
-        ) : (
-          <Rows spacing="1u">
-            <Label htmlFor="key-task-existing">
-              <FormattedMessage {...messages.existingTask} />
-            </Label>
-            <Select
-              value={jobId}
-              onValueChange={(value) => {
-                if (typeof value === "string") {
-                  setJobId(value);
-                }
-              }}
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !pending) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage
+          {...(isAi ? messages.aiDescription : messages.description)}
+          values={{ count: stringIds.length }}
+        />
+      }
+      top={
+        <SegmentedControl<TaskMode>
+          aria-label={intl.formatMessage(messages.taskType)}
+          value={mode}
+          disabled={pending}
+          onValueChange={changeMode}
+        >
+          <SegmentedControlItem value="new">
+            <UsersIcon aria-hidden />
+            <FormattedMessage {...messages.newTask} />
+          </SegmentedControlItem>
+          <SegmentedControlItem value="ai">
+            <UnicornIcon aria-hidden />
+            <FormattedMessage {...messages.taskTypeAi} />
+          </SegmentedControlItem>
+          <SegmentedControlItem value="existing">
+            <ListPlusIcon aria-hidden />
+            <FormattedMessage {...messages.existingTask} />
+          </SegmentedControlItem>
+        </SegmentedControl>
+      }
+      errors={[jobModel.error]}
+      failure={failure.notice}
+      properties={
+        mode === "new" ? (
+          <>
+            {localesMenu(false)}
+            <DatePickerButton
+              label={intl.formatMessage(messages.dueDate)}
+              value={dueDate}
+              min={calendarDay(new Date(), timeZone)}
+              disabled={pending}
+              onValueChange={setDueDate}
+              trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDate} />}
             >
-              <SelectTrigger id="key-task-existing" width="full">
-                <SelectValue placeholder={intl.formatMessage(messages.chooseTask)} />
-              </SelectTrigger>
-              <SelectContent>
-                {openJobs.map((job) => (
-                  <SelectItem key={job.id} value={job.id}>
-                    {keyJobTitle(job)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Rows>
-        )}
-        {isAi && (
-          <JobModelField
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            estimateJobs={
-              locales.length > 0 && stringIds.length > 0
-                ? [{ type: "keys", keysInput: aiKeysInput }]
-                : []
-            }
-            value={model}
-            onChange={setModel}
+              {dueDate
+                ? intl.formatMessage(messages.dueDateValue, {
+                    date: intl.formatDate(endOfCalendarDay(dueDate, timeZone), {
+                      month: "short",
+                      day: "numeric",
+                    }),
+                  })
+                : intl.formatMessage(messages.noDueDate)}
+            </DatePickerButton>
+          </>
+        ) : null
+      }
+      note={footerNote()}
+      submitLabel={
+        <FormattedMessage
+          {...(isAi ? messages.translate : mode === "new" ? messages.create : messages.add)}
+        />
+      }
+      submitIcon={
+        isAi ? (
+          <UnicornIcon data-icon="inline-start" />
+        ) : mode === "new" ? (
+          <PlusIcon data-icon="inline-start" />
+        ) : (
+          <ListPlusIcon data-icon="inline-start" />
+        )
+      }
+      submitDisabled={!canSubmit && !pending}
+      pending={pending}
+      onSubmit={() => void submit()}
+    >
+      {mode === "new" ? (
+        <>
+          <FormDialogName
+            label={intl.formatMessage(messages.taskTitle)}
+            placeholder={intl.formatMessage(messages.titlePlaceholder)}
+            value={title}
+            maxLength={256}
             disabled={pending}
+            onValueChange={setTitle}
           />
-        )}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={pending}
-            disabled={!canSubmit}
-            onClick={() => void submit()}
+          <FormDialogText
+            label={intl.formatMessage(messages.taskDescription)}
+            placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+            value={description}
+            maxLength={2048}
+            disabled={pending}
+            onValueChange={setDescription}
+          />
+        </>
+      ) : isAi ? (
+        <>
+          <OptionRow label={<FormattedMessage {...messages.languages} />}>
+            {localesMenu(true)}
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.translateWhich} />}
+            help={<FormattedMessage {...messages.keptNote} />}
           >
-            {isAi ? (
-              <UnicornIcon data-icon="inline-start" />
-            ) : mode === "new" ? (
-              <PlusIcon data-icon="inline-start" />
-            ) : (
-              <ListPlusIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage
-              {...(isAi ? messages.translate : mode === "new" ? messages.create : messages.add)}
+            <OptionSelect
+              label={intl.formatMessage(messages.translateWhich)}
+              value={overwriteUnapproved ? "unapproved" : "missing"}
+              options={[
+                {
+                  value: "missing",
+                  label: intl.formatMessage(messages.onlyMissing),
+                  icon: <TextTIcon />,
+                },
+                {
+                  value: "unapproved",
+                  label: intl.formatMessage(messages.overwriteUnapproved),
+                  icon: <PencilSimpleIcon />,
+                },
+              ]}
+              disabled={pending}
+              onValueChange={(value) => setOverwriteUnapproved(value === "unapproved")}
             />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </OptionRow>
+          <OptionRow label={<FormattedMessage {...messages.model} />}>
+            {jobModel.property}
+          </OptionRow>
+          {jobModel.note}
+        </>
+      ) : (
+        <OptionRow label={<FormattedMessage {...messages.task} />}>
+          <PropertyMenu
+            showCaret
+            name={intl.formatMessage(messages.task)}
+            icon={<JobsIcon />}
+            empty={!chosenJob}
+            value={chosenJob ? keyJobTitle(chosenJob) : intl.formatMessage(messages.chooseTask)}
+            searchPlaceholder={intl.formatMessage(messages.searchTasks)}
+            loading={openJobsQuery.isLoading}
+            error={openJobsQuery.isError ? intl.formatMessage(messages.loadTasksFailed) : null}
+            emptyMessage={intl.formatMessage(messages.noOpenTasks)}
+            disabled={pending}
+            groups={[
+              {
+                id: "tasks",
+                options: openJobs.map((job) => ({
+                  value: job.id,
+                  label: keyJobTitle(job),
+                  icon: <JobsIcon />,
+                  checked: job.id === jobId,
+                  onSelect: () => setJobId(job.id),
+                })),
+              },
+            ]}
+          />
+        </OptionRow>
+      )}
+    </FormDialog>
   );
 }

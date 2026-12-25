@@ -16,14 +16,14 @@ import { sql } from "drizzle-orm";
 import type { Page, Request, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -179,12 +179,9 @@ function keysOf(queue: QueuePage) {
 /** The count under the list once the editor has read every row of the filter. */
 async function expectLoadedCount(page: Page, count: number, more = false) {
   await page
-    .getByText(
-      uiText(contentEditorQueuePanelMessages.paginationSummary, { count, more: more ? "+" : "" }),
-      {
-        exact: true,
-      },
-    )
+    .getByText(uiText(stringListMessages.paginationSummary, { count, more: more ? "+" : "" }), {
+      exact: true,
+    })
     .waitFor({ timeout: UI_TIMEOUT });
 }
 
@@ -245,7 +242,7 @@ function advancedInUrl(page: Page) {
 
 function filterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 
@@ -296,7 +293,7 @@ async function apiKeys(api: Awaited<ReturnType<typeof editorApi>>, params: Recor
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: FilterLocale) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
@@ -341,7 +338,9 @@ const singleFieldCases: SingleFieldCase[] = [
   { name: "updated from", filter: { updatedFrom: "2026-11-10" } },
   { name: "updated to", filter: { updatedTo: "2026-11-10" } },
   { name: "updated from and to", filter: { updatedFrom: "2026-11-02", updatedTo: "2026-11-19" } },
-  ...(["include_all", "include_any"] as const).flatMap((mode) => [
+  // "Any" comes first: a new label filter is "any" until it is changed, and the editor doesn't read
+  // the same list again.
+  ...(["include_any", "include_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout"] },
@@ -351,7 +350,7 @@ const singleFieldCases: SingleFieldCase[] = [
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout", "cart"] },
     },
   ]),
-  ...(["exclude_all", "exclude_any"] as const).flatMap((mode) => [
+  ...(["exclude_any", "exclude_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { excludeLabelMode: mode, excludeLabelIds: ["cart"] },
@@ -493,7 +492,7 @@ describe("advanced filter in the editor", () => {
       const advanced: ContentEditorAdvancedQueueFilter = { approvalStatus: "not_approved" };
       await applyFilter(page, advanced);
 
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       const withSearch = seed.filter((string) => string.sourceText.includes(SEARCH_WORD));
       const searched = waitForQueue(page, { advanced, search: SEARCH_WORD });
       await search.fill(SEARCH_WORD);
@@ -890,11 +889,13 @@ describe("advanced filter in the editor", () => {
           includeLabelMode: "include_any",
           includeLabelIds: chosen,
         };
-        const full = waitForQueue(page, { advanced: filter });
+        let full: ReturnType<typeof waitForQueue> | undefined;
         await queueFilterField(page, fieldMessages.labels, async () => {
           const label = (index: number) =>
             page.getByRole("menuitemcheckbox", { name: tag(index), exact: true });
           for (let index = 0; index < limit; index += 1) {
+            // Ticking them all takes longer than the wait for one answer.
+            if (index === limit - 1) full = waitForQueue(page, { advanced: filter });
             if ((await label(index).getAttribute("aria-checked")) !== "true") {
               await label(index).click();
             }
@@ -908,7 +909,7 @@ describe("advanced filter in the editor", () => {
           await label(limit).click();
           expect(await label(limit).getAttribute("aria-checked")).toBe("false");
         });
-        await expectShown(page, await full, expectedKeys(seed, filter));
+        await expectShown(page, await full!, expectedKeys(seed, filter));
         const sizes = asked
           .map((url) => url.searchParams.get("queueAdvanced"))
           .filter((raw): raw is string => Boolean(raw))
@@ -963,10 +964,10 @@ describe("advanced filter in the editor", () => {
       expect(keysOf(shown)).toEqual(all);
       expect(shown.pagination?.totalCount).toBe(all.length);
       const loadMore = page.getByRole("button", {
-        name: uiText(contentEditorQueuePanelMessages.loadMore),
+        name: uiText(stringListMessages.loadMore),
       });
       const allLoaded = page.getByText(
-        uiText(contentEditorQueuePanelMessages.paginationSummary, { count: all.length, more: "" }),
+        uiText(stringListMessages.paginationSummary, { count: all.length, more: "" }),
         { exact: true },
       );
       await loadMore.or(allLoaded).first().waitFor({ timeout: UI_TIMEOUT });
@@ -1016,7 +1017,7 @@ describe("advanced filter in the editor", () => {
         const expectPagesShown = async () => {
           const offsets = [...reads.keys()].sort((a, b) => a - b);
           expect(offsets).toEqual(offsets.map((_, index) => index * limit));
-          const shown = uiText(contentEditorQueuePanelMessages.paginationSummary, {
+          const shown = uiText(stringListMessages.paginationSummary, {
             count: offsets.length * limit,
             more: "+",
           });
@@ -1028,9 +1029,7 @@ describe("advanced filter in the editor", () => {
           pages = await expectPagesShown();
         }, SAVED);
         if (pages === 1) {
-          await page
-            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-            .click();
+          await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
           await vi.waitFor(() => expect(reads.has(limit)).toBe(true), SAVED);
         }
 
@@ -1044,9 +1043,7 @@ describe("advanced filter in the editor", () => {
         await vi.waitFor(async () => {
           pages = await expectPagesShown();
         }, SAVED);
-        await page
-          .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-          .click();
+        await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
         await vi.waitFor(async () => {
           expect(await expectPagesShown()).toBeGreaterThan(pages);
         }, SAVED);

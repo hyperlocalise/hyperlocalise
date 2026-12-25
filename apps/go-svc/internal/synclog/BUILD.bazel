@@ -18,6 +18,7 @@ go_integration_test(
         "concurrent_test.go",
         "fixture_test.go",
         "reset_test.go",
+        "retention_benchmark_test.go",
         "triggers_test.go",
     ],
     embed = [":synclog"],

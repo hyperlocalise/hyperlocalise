@@ -12,7 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
+import type { ContentEditorSendBackInput } from "@/packages/content-editor/changing-strings/send-back";
+import type { ContentEditorSegmentEditInput } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
@@ -39,19 +42,19 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
   ContentEditorQueueSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
-import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
   loadedSegmentTargetText,
@@ -70,15 +73,15 @@ import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
-import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
+import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
   qaHistoryQueryKeyRoot,
-} from "../qa-history/content-editor-qa-history-model";
+} from "../qa-history/content-editor-qa-history-query-key";
 import {
   CONTENT_EDITOR_QUEUE_QUERY_ROOT,
   type ContentEditorPendingRowMutationHandle,
@@ -90,13 +93,6 @@ import {
 } from "./queue-sync/content-editor-row-mutation";
 
 /** A reviewer sending a translated string back to its translator, with the reason why. */
-export type ContentEditorSendBackInput = { externalStringId: string; reason: string };
-
-/** A split of one segment at a source offset, or a join of it with the file's next segment. */
-export type ContentEditorSegmentEditInput =
-  | { kind: "split"; externalStringId: string; offset: number }
-  | { kind: "join"; externalStringId: string };
-
 /** Live edits run without a network: Harmonia keeps them, and a REST request fails at once. */
 const LIVE_EDIT_OPTIONS = { networkMode: "always" } as const;
 
@@ -107,8 +103,6 @@ function isUnreachable(error: unknown) {
     (typeof navigator !== "undefined" && navigator.onLine === false)
   );
 }
-
-const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 
 /** The newer file a refused save names, or `undefined` when it was refused for another reason. */
 async function readStaleFileSrc(response: Response): Promise<string | null | undefined> {
@@ -396,6 +390,8 @@ export function useContentEditorMutations(input: {
   liveSync?: ContentEditorLiveSync | null;
   /** Shows a refused save where there is no live sync to do it. */
   refusedSaves?: ContentEditorRefusedSaves;
+  /** Shows under its string what a save or comment was refused for. */
+  failures: ContentEditorFailures;
   /** The server has approved a translation, which can be some time after it was sent. */
   onApprovalSynced?: () => void;
 }) {
@@ -496,6 +492,22 @@ export function useContentEditorMutations(input: {
       })
       .catch(() => undefined);
 
+  /**
+   * Says under a string why its save was refused, unless its field already shows the newer text
+   * next to the person's own.
+   */
+  const showChangedMeanwhile = (
+    { externalStringId, targetLocale }: { externalStringId: string; targetLocale: string },
+    reason: string,
+  ) => {
+    const conflicts = (liveSync ? liveSync.edits : input.refusedSaves)?.conflicts;
+    if (conflicts?.noticeOn([externalStringId], targetLocale)) return;
+    input.failures.showOnString(externalStringId, {
+      title: intl.formatMessage(useContentEditorMutationsMessages.failedToSaveTranslation),
+      reason,
+    });
+  };
+
   /** Finishes an edit once the server has answered, however long ago the editor sent it. */
   const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
     const { edit, segmentId, sourcePath, targetLocale } = settled;
@@ -503,12 +515,16 @@ export function useContentEditorMutations(input: {
     const { organizationSlug, projectId } = input;
     if ("rejection" in settled) {
       if (settled.isAwaited) return;
-      const message = rejectionMessage(intl, settled.rejection);
-      if (settled.rejection.reason === RejectReason.CONFLICT) {
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
-      } else {
-        toast.error(message);
-      }
+      // The conflict notice in its field already says that someone else changed the text.
+      if (liveSync?.edits.conflicts.noticeOn([segmentId], targetLocale)) return;
+      input.failures.showOnString(segmentId, {
+        title: intl.formatMessage(
+          intent.case === "addComment"
+            ? useContentEditorMutationsMessages.failedToPostComment
+            : useContentEditorMutationsMessages.failedToSaveTranslation,
+        ),
+        reason: rejectionMessage(intl, settled.rejection),
+      });
       return;
     }
     queueSync.noteRowsChanged([segmentId]);
@@ -581,7 +597,12 @@ export function useContentEditorMutations(input: {
       );
       const group = resolveGroupSave(input.groupScope, segment, mutationInput.variant);
       // Hidden is informational (hidden-string ADRs). Only an explicit lock blocks saves.
-      if (segment?.isLocked) {
+      // `isLocked` is for the queue's language: a string can be locked in that one only.
+      // go-svc refuses a save to another language that is locked too.
+      if (
+        segment?.isLocked &&
+        (mutationInput.targetLocale ?? input.targetLocale) === input.targetLocale
+      ) {
         throw new Error(
           intl.formatMessage(useContentEditorMutationsMessages.cannotEditLockedStringTranslation),
         );
@@ -649,8 +670,7 @@ export function useContentEditorMutations(input: {
         const message = intl.formatMessage(
           useContentEditorMutationsMessages.translationChangedSinceLoaded,
         );
-        // One toast however many rows a bulk approve finds changed.
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+        showChangedMeanwhile(cell, message);
         return new ContentEditorStaleTranslationError(message);
       };
       const saveLive = async () => {
@@ -685,7 +705,7 @@ export function useContentEditorMutations(input: {
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
           if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
-          toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+          showChangedMeanwhile(cell, message);
           throw new ContentEditorStaleTranslationError(message);
         }
       };
@@ -778,6 +798,7 @@ export function useContentEditorMutations(input: {
     // A save that writes every occurrence of a grouped row settles the row's summary: show that
     // at once, so Approve is not held back by a divergence the save just resolved.
     onMutate: (variables): RowMutationContext => {
+      input.failures.clearString(variables.externalStringId);
       const mutation = groupSettleMutation(variables, {
         text: variables.text,
         isApproved: Boolean(variables.approve),

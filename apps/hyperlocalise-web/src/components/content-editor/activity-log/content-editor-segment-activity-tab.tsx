@@ -29,7 +29,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
-import { ContentEditorSegmentActivityList } from "./content-editor-segment-activity-list";
+import { ContentEditorSegmentActivityList } from "@/packages/content-editor/viewing-activity/activity-list";
 import { segmentRevisionsQueryKey } from "./content-editor-segment-revisions-query-key";
 
 const SEGMENT_ACTIVITY_PAGE_SIZE = 25;

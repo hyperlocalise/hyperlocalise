@@ -75,6 +75,12 @@ type localeProgress struct {
 	Failures joblifecycle.FailureCounts
 }
 
+// tokenCount is the model tokens a locale used.
+type tokenCount struct {
+	Input  int
+	Output int
+}
+
 type finishStore interface {
 	// Lock takes the job's finish lock for this invocation. It reports false when another
 	// invocation holds it. unlock releases it.
@@ -86,8 +92,8 @@ type finishStore interface {
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
 	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
-	// TokenUsage sums the tokens every chunk of the job used.
-	TokenUsage(ctx context.Context, jobID string) (inputTokens, outputTokens int, err error)
+	// TokenUsage sums the tokens the chunks of each locale used.
+	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
 	OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error)
 }
 
@@ -261,14 +267,25 @@ func (s *postgresStore) RenderEntries(ctx context.Context, jobID, locale string)
 	})
 }
 
-func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (int, int, error) {
-	var inputTokens, outputTokens int64
-	if err := s.pool.QueryRow(ctx, `
-select coalesce(sum(input_tokens), 0)::bigint, coalesce(sum(output_tokens), 0)::bigint
-from file_translation_chunks where job_id = $1`, jobID).Scan(&inputTokens, &outputTokens); err != nil {
-		return 0, 0, fmt.Errorf("sum chunk tokens: %w", err)
+func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error) {
+	rows, err := s.pool.Query(ctx, `
+select locale, coalesce(sum(input_tokens), 0)::bigint, coalesce(sum(output_tokens), 0)::bigint
+from file_translation_chunks where job_id = $1 group by locale`, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("sum chunk tokens: %w", err)
 	}
-	return int(inputTokens), int(outputTokens), nil
+	usage := map[string]tokenCount{}
+	var (
+		locale string
+		count  tokenCount
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&locale, &count.Input, &count.Output}, func() error {
+		usage[locale] = count
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("sum chunk tokens: %w", err)
+	}
+	return usage, nil
 }
 
 func (s *postgresStore) OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error) {

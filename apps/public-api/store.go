@@ -172,7 +172,7 @@ type resourceStore interface {
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
 	deleteSourceFile(context.Context, principal, string, string) error
-	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	listProjectContentSyncs(context.Context, principal, string) ([]projectContentSync, error)
 	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
 	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
 	getQARun(context.Context, principal, string, string) (qaRun, error)
@@ -275,7 +275,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology, p.locale_code_mapping,
+	p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -334,6 +334,7 @@ func scanProject(row rowScanner) (project, error) {
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
+		&pretranslation.MemoryExamples,
 		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err

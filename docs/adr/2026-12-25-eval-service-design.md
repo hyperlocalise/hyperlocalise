@@ -1,0 +1,54 @@
+# Eval service
+
+## Status
+
+Accepted, behind the workspace flag `workspace-evals` (off by default).
+
+## Context
+
+We want to know whether another model, another prompt or, later, a model tuned on a customer's translations is better than what file translation jobs use today. `hl eval` cannot tell: it runs on one computer, uses a prompt of its own, and keeps no history. An automatic score such as BLEU mostly rewards wording close to one reference.
+
+## Decision
+
+A run compares two versions on a test set and says whether the second is better.
+
+- A **test set** is a random sample of a project's translations that a person approved, each source text once, 300 by default. It is a copy, so later edits do not change old results.
+- A **version** is a model with its prompt settings: another base prompt, extra instructions, and how many similar approved translations go with each string. It never changes.
+- Both versions translate every string through `internal/filetranslation/chunktranslate`, the code of file translation jobs, with the project's context, glossary and guidelines. An eval therefore measures what a job would do. The run records a fingerprint of the prompt's text.
+
+A pair of answers is decided in this order:
+
+1. The checks of file jobs: format, placeholders, glossary. If only one answer passes, it wins. If neither does, it is a tie.
+2. Two identical answers are a tie.
+3. A third model picks the better one without knowing which version wrote it. It is asked twice, each version shown first once. Unless both answers name the same version, it is a tie. The judge must come from another provider than both versions, because models tend to prefer their own family's wording.
+
+The candidate is **better** when its share of the pairs with a winner is one that chance rarely gives (95%, for example 56% of 300), and it breaks no more checks than the baseline. A run with fewer than 30 winners, or with more than 10% of its strings not compared, gives no result.
+
+People check the judge. They see pairs in a hidden, changing order and choose. After 50 choices, a judge that agrees with them less than 70% of the time is marked as not trusted.
+
+### The work
+
+go-svc has the API (`/v1/orgs/{organizationSlug}/evals`) and writes runs. `apps/eval-lambda` does the work, fed by one SQS queue:
+
+- A `prepare` message reads the project's part of the prompt and splits the test set into chunks of 20 strings.
+- A `chunk` message translates, checks and judges its strings. What was answered is saved even if something is missing, and the next delivery asks only for the rest. The chunk that settles last writes the result in the same transaction.
+- An EventBridge schedule invokes the same function to send lost chunks again and to end stuck runs.
+
+It is one function rather than one per step, as file translation has. The steps need the same secrets and access, runs are few, and the deployment role's policy has room for one more function.
+
+### Limits
+
+- Before each model call the run's row is counted up, only while the run is running and below its call limit, and the AI switch is read. Cancelling, the limit and switching AI off therefore work at the next call.
+- Memory entries for any string of the test set never appear among the examples, also when they differ only in case or spacing. They hold the answers.
+- A workspace has at most three runs at once.
+- Only admins and localization managers use evals, because a test set shows text of any project.
+- Logs carry ids, codes and counts, never text.
+
+## Consequences
+
+- Runs cost real model calls: four per string at least. The API gives the number of calls, not their price. Runs are not billed to the customer yet.
+- Glossary terms and guidelines may have been written with the test strings in mind. Both versions get the same, so the comparison stays fair, but absolute numbers may look better than on new text.
+- A file's own placeholder patterns and import settings are not used, only the project's.
+- File jobs in the Lambda pipeline send up to three examples when the project's **Show AI your past translations** setting is on (`projecttm.SimilarTranslations`, the same search). It is off by default. An eval of a version with three examples shows whether to turn it on for a project.
+- Only models of the AI Gateway can be compared. Tuned models on Bedrock need the provider added to the worker.
+- The pages are in `src/packages/ai/comparing-versions` of the web app, at `/org/{slug}/evals`, and people reach them from AI Engine. Blind review has a page of its own that never shows the versions or the result.

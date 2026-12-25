@@ -12,35 +12,11 @@
  */
 
 import type { OrganizationCapability } from "@/api/auth/policy";
+import type {
+  SettingsNavGroupId,
+  SettingsNavItemId,
+} from "@/packages/workspace/browsing-settings/settings-sections";
 import { stripAppLocalePrefix } from "@/components/app-shell/navigation-config";
-
-export const settingsNavItemIds = [
-  "general",
-  "project-templates",
-  "job-templates",
-  "activity-logs",
-  "members",
-  "integrations",
-  "ai-engine",
-  "domains",
-  "hyperlab",
-  "billing",
-  "api-keys",
-  "webhooks",
-  "account",
-  "preferences",
-] as const;
-
-export type SettingsNavItemId = (typeof settingsNavItemIds)[number];
-
-export const settingsNavGroupIds = [
-  "personal",
-  "workspace",
-  "integrations-features",
-  "developer",
-] as const;
-
-export type SettingsNavGroupId = (typeof settingsNavGroupIds)[number];
 
 export type SettingsNavItemConfig = {
   id: SettingsNavItemId;
@@ -67,6 +43,7 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
     items: [
       { id: "general", href: "" },
       { id: "members", href: "members" },
+      { id: "sign-in", href: "sign-in", requiredCapability: "workspace:manage" },
       {
         id: "project-templates",
         href: "project-templates",
@@ -180,6 +157,10 @@ export function resolveActiveSettingsNavItem(
 
   if (normalizedPath === settingsRoot) {
     return "general";
+  }
+
+  if (normalizedPath.startsWith(`${settingsRoot}/sign-in`)) {
+    return "sign-in";
   }
 
   if (normalizedPath.startsWith(`${settingsRoot}/project-templates`)) {

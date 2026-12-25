@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationSanityTool } from "@/lib/agents/workspace-automation-types";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -203,16 +203,6 @@ export async function fetchContentEditorSanityIngestCandidates(input: {
 export function sanityDocumentTitleFromSourcePath(sourcePath: string): string {
   const filename = sourcePath.split("/").pop() ?? sourcePath;
   return filename.replace(/\.json$/i, "") || sourcePath;
-}
-
-export function defaultSelectedSanityPushSourcePaths(
-  documents: readonly ContentEditorSanityPushDocument[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !documents.some((document) => document.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorSanityPushDocuments(input: {

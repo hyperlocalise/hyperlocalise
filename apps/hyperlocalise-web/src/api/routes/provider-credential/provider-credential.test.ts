@@ -142,6 +142,51 @@ describe("providerCredentialRoutes", () => {
       loadSandboxByokCredential(id, { source: "byok", provider: "openai", id: "gpt-5.4-mini" }),
     ).rejects.toThrow("translation_model_key_missing");
   });
+  it("saves a model for one language, protects its key, and takes it away again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const route = client.api.orgs[":organizationSlug"]["provider-credential"];
+    const own = { source: "byok", provider: "openai", id: "gpt-5.4-mini" } as const;
+    const save = (locale: string, choice: ModelChoice | null) =>
+      route.models.$put(
+        { param, json: { capability: "translationByLocale", locale, choice } },
+        { headers },
+      );
+    const saved = async () => {
+      const body = await (await route.models.$get({ param }, { headers })).json();
+      return "models" in body ? body.models.preferences.translationByLocale : null;
+    };
+    const removeKey = async () =>
+      (await route.$delete({ param, query: { provider: "openai" } }, { headers })).status;
+
+    // There is no key yet, and the engine is switched off for the workspace.
+    expect((await save("fr", own)).status).toBe(404);
+    expect((await save("fr", { source: "managed", provider: "lara", id: "lara" })).status).toBe(
+      403,
+    );
+    expect((await save("not a language", defaultChoice)).status).toBe(400);
+    expect(await saved()).toEqual({});
+
+    await fixture.upsertProviderCredentialViaApi(identity, {
+      provider: "openai",
+      apiKey: "sk-example-key",
+      defaultModel: "gpt-5.5",
+    });
+    expect((await save("fr", own)).status).toBe(200);
+    expect((await save("ja-JP", defaultChoice)).status).toBe(200);
+    expect(await saved()).toEqual({ fr: own, "ja-JP": defaultChoice });
+    expect(await removeKey()).toBe(400);
+
+    expect((await save("fr", null)).status).toBe(200);
+    expect(await saved()).toEqual({ "ja-JP": defaultChoice });
+    expect(await removeKey()).toBe(204);
+  });
+
   it("saves Lara as the translation default and refuses it for other capabilities", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);

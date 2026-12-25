@@ -1,0 +1,41 @@
+---
+title: "Notion OAuth (Pipes)"
+description: "Configure WorkOS Pipes and a Notion public connection so workspaces can connect Notion in Integrations."
+---
+
+End-user workflow is in [Use Notion pages as guidelines](/platform/connections/notion) and [Translate Notion pages](/platform/connections/notion-pages). This page is for Hyperlocalise operators enabling the connection on a deployment.
+
+Hyperlocalise connects through WorkOS Pipes with provider slug **`notion`**. Access tokens call the Notion API at `https://api.notion.com/v1`. The version it is written for is `apiVersion` in `internal/notion/client.go` and `API_VERSION` in `apps/hyperlocalise-web/src/lib/notion/client.ts`. Keep the two the same.
+
+## Capabilities
+
+Notion has no OAuth scopes. What a token may do is set as **capabilities** on the Notion connection itself:
+
+| Capability | Required |
+| --- | --- |
+| Read content | **Yes** |
+| Update content, insert content | **Yes**, to write translated pages. Guidelines only read. |
+| Read comments, insert comments | No |
+| User information | No |
+
+People choose which pages to share when they connect. A page that isn't shared answers `404`, the same as a deleted one.
+
+## Setup
+
+1. In Notion, create a **public** connection for Hyperlocalise with the capabilities above. A connection that belongs to one Notion workspace can't be used by customers.
+2. In the WorkOS Dashboard, open **Pipes** and enable **Notion** with slug **`notion`** (it must match `PIPES_PROVIDER_SLUGS`).
+3. Copy the **Redirect URI** that WorkOS shows into the Notion connection, then paste the connection's client ID and secret into WorkOS. The shared WorkOS credentials are for staging only.
+4. After you change capabilities, people must **Disconnect** and **Connect** again.
+
+## Hourly check
+
+The web app's cron route for the guideline sweep calls `POST /internal/guidelines/sources/sweep` on go-svc. It reads the linked pages that are due, so it needs no schedule of its own.
+
+## Smoke check after setup
+
+1. Connect Notion from **Integrations** and share one page.
+2. Link the page under **Guideline → Create Guideline → Notion**, and wait for **Ready**.
+3. Change a sentence in Notion and select **Check now**. The guideline shows the new text.
+4. Remove Hyperlocalise from the page's connections and select **Check now**. The guideline keeps its text and names the problem.
+5. Share another page with bold text next to punctuation, a table, a toggle and an uploaded picture. Translate it with an automation and select **Push to Notion**. Compare the new page with its source.
+6. Push again without a change. The run says `unchanged`. Change a sentence on the translated page, change its translation, and push: the run says `changed_in_notion`.

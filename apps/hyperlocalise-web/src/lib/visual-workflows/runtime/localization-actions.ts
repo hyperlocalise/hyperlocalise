@@ -22,16 +22,18 @@ import {
 import { db, schema } from "@/lib/database/client";
 import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { isErr } from "@/lib/primitives/result/results";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaEstimationSummary,
   TranslationQaGlossaryTerm,
   TranslationQaScanScope,
 } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 import type { WorkflowTaskAudienceEntry } from "@/lib/projects/jobs/create-workflow-task-job";
@@ -46,6 +48,8 @@ import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./parse-workflow-list";
 
 export { parseWorkflowList };
+
+const logger = createLogger("visual-workflow-localization");
 
 const FINISHED_JOB_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
 
@@ -1051,7 +1055,15 @@ export async function runQaChecksAction(
       if (scan.ok || scan.code !== "scan_in_progress" || Date.now() >= busyUntil) break;
       await qaBusyWait.sleep(QA_BUSY_POLL_MS);
     }
-  } catch {
+  } catch (error) {
+    logger.error(
+      {
+        runId: input.visualWorkflowRunId,
+        projectId: input.projectId,
+        ...safeErrorLogFields(error),
+      },
+      "workflow QA scan failed",
+    );
     return failure("qa_scan_failed", "The QA checks did not finish.");
   }
   if (!scan.ok) {

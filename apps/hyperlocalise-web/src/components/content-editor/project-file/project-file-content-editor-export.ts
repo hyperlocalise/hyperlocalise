@@ -15,8 +15,8 @@
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+} from "@/lib/projects/content-editor/queue-filter-schema";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { collectCatFilteredExportRows } from "@/components/content-editor/project-file/content-editor-filtered-export-collect";
 import { isErr } from "@/lib/primitives/result/results";

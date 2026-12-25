@@ -34,6 +34,18 @@ describe("resolveFileTranslationSourceTexts", () => {
     ).toBe(true);
   });
 
+  it("finds a glossary term in the bytes a workflow hands to its step", () => {
+    const source = '{"title":"Open the workspace – ワークスペース"}';
+    const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
+      new Uint8Array(Buffer.from(source)),
+    );
+
+    expect(guidelineSourceText).toBe(source);
+    expect(
+      sourceContainsTerm(glossarySourceText, { sourceTerm: "workspace", caseSensitive: false }),
+    ).toBe(true);
+  });
+
   it("leaves short sources unchanged for both uses", () => {
     const source = "Keep the brand name Checkout.";
     expect(resolveFileTranslationSourceTexts(source)).toEqual({

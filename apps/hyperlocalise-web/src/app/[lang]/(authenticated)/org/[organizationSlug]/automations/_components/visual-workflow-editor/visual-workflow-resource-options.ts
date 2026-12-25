@@ -23,7 +23,17 @@ import { useMemo } from "react";
 import { createApiClient } from "@/lib/api-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { ContentSyncProvider } from "@/lib/agents/content-sync/content-sync-types";
-import type { LlmProvider } from "@/lib/database/types";
+import type {
+  StepContentfulConnectionOption,
+  StepGithubRepositoryOption,
+  StepGitLabProjectOption,
+  StepMemberOption,
+  StepModelKeyOption,
+  StepProjectOption,
+  StepResourceOption,
+  StepTeamOption,
+  StepResources,
+} from "@/packages/workflows/changing-step-settings/step-resources";
 import { createVisualWorkflowsApi } from "../visual-workflows-api";
 import {
   LANGUAGE_GROUPS_STALE_MS,
@@ -33,60 +43,6 @@ import {
 
 const api = createApiClient();
 const visualWorkflowsApi = createVisualWorkflowsApi();
-
-export type VisualWorkflowProjectOption = {
-  id: string;
-  name: string;
-  source?: "native" | "external_tms";
-  sourceLocale?: string | null;
-};
-
-export type VisualWorkflowMemberOption = {
-  userId?: string;
-  workosUserId: string;
-  label: string;
-};
-
-export type VisualWorkflowTeamOption = {
-  id: string;
-  label: string;
-  isVendor?: boolean;
-};
-
-export type VisualWorkflowGithubRepositoryOption = {
-  id: string;
-  fullName: string;
-  enabled: boolean;
-  archived: boolean;
-};
-
-export type VisualWorkflowContentfulConnectionOption = {
-  id: string;
-  displayName: string;
-  spaceId: string;
-};
-
-export type VisualWorkflowGitLabProjectOption = {
-  id: number;
-  pathWithNamespace: string;
-};
-
-export type VisualWorkflowBitbucketRepositoryOption = {
-  uuid: string;
-  fullName: string;
-};
-
-/** A model key the workspace has saved, which AI translate can pick a model from. */
-export type VisualWorkflowModelKeyOption = {
-  provider: LlmProvider;
-  defaultModel: string;
-};
-
-export type VisualWorkflowResourceOption = {
-  id: string;
-  label: string;
-  resourceKey: string;
-};
 
 /** The workspace's projects and active members, which the canvas and the settings panel share. */
 function useVisualWorkflowPeopleAndProjects(organizationSlug?: string) {
@@ -98,14 +54,14 @@ function useVisualWorkflowPeopleAndProjects(organizationSlug?: string) {
     enabled: enabled && !accessTokenLoading,
     queryFn: async () => {
       const body = await goSvcClient.project.list(organizationSlug!);
-      return (body.projects ?? []) as VisualWorkflowProjectOption[];
+      return (body.projects ?? []) as StepProjectOption[];
     },
   });
 
   const membersQuery = useQuery({
     queryKey: ["org-members", organizationSlug, "visual-workflow"],
     enabled: enabled && !accessTokenLoading,
-    queryFn: async (): Promise<VisualWorkflowMemberOption[]> => {
+    queryFn: async (): Promise<StepMemberOption[]> => {
       const body = await goSvcClient.member.list(organizationSlug!);
       return body.members
         .filter((member) => member.status === "active")
@@ -155,7 +111,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
   const teamsQuery = useQuery({
     queryKey: ["org-teams", organizationSlug, "visual-workflow"],
     enabled: enabled && !accessTokenLoading,
-    queryFn: async (): Promise<VisualWorkflowTeamOption[]> => {
+    queryFn: async (): Promise<StepTeamOption[]> => {
       const body = await goSvcClient.team.list(organizationSlug!);
       return body.teams.map((team) => ({
         id: team.id,
@@ -182,8 +138,8 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         throw new Error("Couldn't fetch provider credential");
       }
       return (await response.json()) as {
-        providerCredentials: VisualWorkflowModelKeyOption[];
-        providerCredential: VisualWorkflowModelKeyOption | null;
+        providerCredentials: StepModelKeyOption[];
+        providerCredential: StepModelKeyOption | null;
       };
     },
   });
@@ -216,9 +172,9 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         query: {},
       });
       if (!response.ok) {
-        return [] as VisualWorkflowGithubRepositoryOption[];
+        return [] as StepGithubRepositoryOption[];
       }
-      return ((await response.json()).repositories ?? []) as VisualWorkflowGithubRepositoryOption[];
+      return ((await response.json()).repositories ?? []) as StepGithubRepositoryOption[];
     },
   });
 
@@ -230,10 +186,10 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         param: { organizationSlug: organizationSlug! },
       });
       if (!response.ok) {
-        return [] as VisualWorkflowContentfulConnectionOption[];
+        return [] as StepContentfulConnectionOption[];
       }
       return ((await response.json()).contentfulConnections ??
-        []) as VisualWorkflowContentfulConnectionOption[];
+        []) as StepContentfulConnectionOption[];
     },
   });
 
@@ -262,9 +218,9 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         param: { organizationSlug: organizationSlug! },
       });
       if (!response.ok) {
-        return [] as VisualWorkflowGitLabProjectOption[];
+        return [] as StepGitLabProjectOption[];
       }
-      return ((await response.json()).projects ?? []) as VisualWorkflowGitLabProjectOption[];
+      return ((await response.json()).projects ?? []) as StepGitLabProjectOption[];
     },
   });
 
@@ -331,7 +287,6 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     gitlabProjects,
     /** Bitbucket repositories on the workspace's connection, for repository pickers. */
     bitbucketRepositories,
-    contentfulConnections,
     workflows: (workflowsQuery.data ?? []).filter(
       (workflow) => workflow.publishedVersion !== null && workflow.publishedDefinition !== null,
     ),
@@ -339,7 +294,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     gitlabConnected: gitlabServerUrl !== null,
     // Unknown while loading, so the hint only shows once the answer is no.
     bitbucketConnected: bitbucketQuery.data?.connected ?? true,
-    resourceOptionsFor(provider: ContentSyncProvider): VisualWorkflowResourceOption[] {
+    resourceOptionsFor(provider: ContentSyncProvider): StepResourceOption[] {
       if (provider === "github") {
         return repositories.map((repository) => ({
           id: repository.id,
@@ -372,5 +327,5 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
       }
       return [];
     },
-  };
+  } satisfies StepResources;
 }

@@ -13,30 +13,27 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
-import { JobModelField } from "@/components/model-picker/job-model-field";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useJobModel } from "@/components/model-picker/use-job-model";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
-import { Language } from "@/components/ui/language";
+import { Language, LanguageList } from "@/components/ui/language";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -51,7 +48,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-api";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewPanelsMessages as messages } from "./project-overview-panels.messages";
@@ -128,10 +125,13 @@ export function TranslateConfirmDialog({
   /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
   onBack: () => void;
-  onStarted: () => void;
+  /** With what to say, such as "Started 2 agent jobs". */
+  onStarted: (label: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
+  const { clear: clearFailure } = failure;
   const [model, setModel] = useState<ModelChoice | null>(null);
   // Jobs that started before another one failed or the person stopped.
   const [startedUnitIds, setStartedUnitIds] = useState<ReadonlySet<string>>(new Set());
@@ -139,7 +139,8 @@ export function TranslateConfirmDialog({
     if (!open) return;
     setModel(null);
     setStartedUnitIds(new Set());
-  }, [open]);
+    clearFailure();
+  }, [open, clearFailure]);
   const wholeFileLocales = useMemo(
     () => targets.filter((target) => !target.changesOnly).map((target) => target.locale),
     [targets],
@@ -237,6 +238,7 @@ export function TranslateConfirmDialog({
   };
 
   const start = async () => {
+    failure.clear();
     const result = await startRun.run("start", {
       items: units,
       run: ([unit]) => createJob(unit),
@@ -254,17 +256,24 @@ export function TranslateConfirmDialog({
       ]);
     }
     const error = result.firstError instanceof Error ? result.firstError.message : failedMessage;
-    toastBulkResult(intl, result, {
-      success: (count) => intl.formatMessage(messages.translationStarted, { count }),
-      partial: ({ succeeded, total }) =>
-        intl.formatMessage(messages.translationPartial, { created: succeeded, total, error }),
-      failure: () => error,
-      stopped: ({ succeeded, total }) =>
-        intl.formatMessage(messages.translationStopped, { created: succeeded, total }),
-    });
-    if (result.failed.length + result.skipped.length === 0) {
-      onStarted();
+    const { succeeded, failed, skipped } = result;
+    const total = succeeded.length + failed.length + skipped.length;
+    if (failed.length + skipped.length === 0) {
+      onStarted(intl.formatMessage(messages.translationStarted, { count: total }));
       return;
+    }
+    if (succeeded.length === 0 && failed.length > 0) {
+      failure.show(failedMessage, error);
+    } else {
+      failure.show(
+        failed.length > 0
+          ? intl.formatMessage(messages.translationPartial, {
+              created: succeeded.length,
+              total,
+              error,
+            })
+          : intl.formatMessage(messages.translationStopped, { created: succeeded.length, total }),
+      );
     }
     // The dialog stays open on the jobs not made yet, so Start makes only those.
     setStartedUnitIds(
@@ -278,119 +287,135 @@ export function TranslateConfirmDialog({
     <FormattedMessage {...messages.filesValue} values={{ count: fileCount }} />
   );
 
+  const jobModel = useJobModel({
+    organizationSlug,
+    projectId,
+    enabled: open && units.length > 0,
+    jobs: units.map(jobInput),
+    value: model,
+    onChange: setModel,
+    disabled: startRun.isRunning,
+  });
+
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(next) => {
         if (next || !startRun.isRunning) onOpenChange(next);
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {targets.length === 1 ? (
-              <FormattedMessage
-                {...messages.translateTitleOne}
-                values={{ language: formatLocaleDisplayName(intl, targets[0]!.locale) }}
-              />
-            ) : (
-              <FormattedMessage
-                {...messages.translateTitleMany}
-                values={{ count: targets.length }}
-              />
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.translateDescription} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Rows spacing="2u">
-          <FieldList
-            fields={[
-              {
-                label: <FormattedMessage {...messages.fieldSource} />,
-                value: <Language locale={sourceLocale} />,
-              },
-              ...(branch
-                ? [{ label: <FormattedMessage {...messages.fieldBranch} />, value: branch }]
-                : []),
-              { label: <FormattedMessage {...messages.fieldFiles} />, value: filesValue },
-              ...targets.map((target) => ({
-                label: <Language locale={target.locale} />,
-                value: (
-                  <FormattedMessage {...messages.wordsValue} values={{ count: target.words }} />
-                ),
-              })),
-              {
-                label: <FormattedMessage {...messages.fieldTotal} />,
-                value: <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />,
-              },
-            ]}
+      title={
+        targets.length === 1 ? (
+          <FormattedMessage
+            {...messages.translateTitleOne}
+            values={{ language: formatLocaleDisplayName(intl, targets[0]!.locale) }}
           />
-          {filesQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={filesQuery.error.message}
-              onRetry={() => void filesQuery.refetch()}
-            />
-          ) : !filesQuery.isLoading && units.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.noTranslatableFiles} />
-            </Text>
-          ) : null}
-          {largeChangeCount > 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...messages.largeChangesNote}
-                values={{ count: largeChangeCount }}
-              />
-            </Text>
-          ) : null}
-          {units.length > 0 ? (
-            <JobModelField
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              estimateJobs={units.map(jobInput)}
-              value={model}
-              onChange={setModel}
-              disabled={startRun.isRunning}
-            />
-          ) : null}
-          {progress && progress.total > 1 ? (
-            <OperationProgress
-              label={<FormattedMessage {...messages.startingJobs} />}
-              {...progress}
-              onStop={startRun.stop}
-              isStopping={startRun.isStopping}
-            />
-          ) : null}
-        </Rows>
+        ) : (
+          <FormattedMessage {...messages.translateTitleMany} values={{ count: targets.length }} />
+        )
+      }
+      showDescription
+      description={<FormattedMessage {...messages.translateDescription} />}
+      properties={jobModel.property}
+      errors={[jobModel.error]}
+      failure={failure.notice}
+      progress={
+        progress && progress.total > 1 ? (
+          <OperationProgress
+            label={<FormattedMessage {...messages.startingJobs} />}
+            {...progress}
+            onStop={startRun.stop}
+            isStopping={startRun.isStopping}
+          />
+        ) : null
+      }
+      note={
+        <>
+          <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />
+          {jobModel.cost ? <> · {jobModel.cost}</> : null}
+        </>
+      }
+      otherAction={
+        fromSelection ? (
+          <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
+            <ArrowLeftIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.backToSelection} />
+          </Button>
+        ) : null
+      }
+      submitLabel={<FormattedMessage {...messages.startTranslation} />}
+      submitIcon={<UnicornIcon data-icon="inline-start" />}
+      // Until the files load, Start would leave out what is translated whole.
+      submitDisabled={
+        units.length === 0 || targets.length === 0 || (needsFiles && !filesQuery.data)
+      }
+      pending={startRun.isRunning}
+      onSubmit={() => void start()}
+    >
+      <Fact label={<FormattedMessage {...messages.fieldSource} />}>
+        <Language locale={sourceLocale} />
+      </Fact>
+      {branch ? (
+        <Fact label={<FormattedMessage {...messages.fieldBranch} />}>
+          <GitBranchIcon size={14} aria-hidden />
+          <Text tagName="span" size="small" breakBehavior="word">
+            {branch}
+          </Text>
+        </Fact>
+      ) : null}
+      <Fact label={<FormattedMessage {...messages.fieldFiles} />}>
+        <FilesIcon size={14} aria-hidden />
+        {filesValue}
+      </Fact>
+      <OptionRow label={<FormattedMessage {...messages.fieldTargets} />}>
+        <Box width="full" paddingStart="1u" paddingTop="0.5u">
+          <Rows spacing="1u">
+            {targets.map((target) => (
+              <Row key={target.locale} spacing="2u" alignX="spaceBetween" alignY="center">
+                <Language locale={target.locale} />
+                <Text tagName="span" size="small" tone="subtle">
+                  <FormattedMessage {...messages.wordsValue} values={{ count: target.words }} />
+                </Text>
+              </Row>
+            ))}
+          </Rows>
+        </Box>
+      </OptionRow>
+      {filesQuery.isLoadingError ? (
+        <LoadError
+          size="compact"
+          title={filesQuery.error.message}
+          onRetry={() => void filesQuery.refetch()}
+        />
+      ) : !filesQuery.isLoading && units.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.noTranslatableFiles} />
+        </Text>
+      ) : null}
+      {largeChangeCount > 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.largeChangesNote} values={{ count: largeChangeCount }} />
+        </Text>
+      ) : null}
+      {jobModel.note}
+    </FormDialog>
+  );
+}
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={startRun.isRunning}
-            onClick={() => (fromSelection ? onBack() : onOpenChange(false))}
-          >
-            <FormattedMessage {...(fromSelection ? messages.backToSelection : messages.cancel)} />
-          </Button>
-          <Button
-            type="button"
-            pending={startRun.isRunning}
-            pendingLabel={<FormattedMessage {...messages.starting} />}
-            // Until the files load, Start would leave out what is translated whole.
-            disabled={
-              units.length === 0 || targets.length === 0 || (needsFiles && !filesQuery.data)
-            }
-            onClick={() => void start()}
-          >
-            <FormattedMessage {...messages.startTranslation} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+/** What the translation covers, lined up with the values of an `OptionRow`. */
+function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <OptionRow label={label}>
+      <Box
+        tagName="span"
+        display="inline-flex"
+        alignY="center"
+        spacing="1u"
+        minWidth="0"
+        paddingStart="1u"
+      >
+        {children}
+      </Box>
+    </OptionRow>
   );
 }
 
@@ -410,54 +435,51 @@ export function NoCreditsDialog({
   targets: readonly TranslateTarget[];
   editorHref: string | null;
 }) {
-  const intl = useIntl();
   const words = targets.reduce((sum, target) => sum + target.words, 0);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.noCreditsTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.noCreditsDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            {
-              label: <FormattedMessage {...messages.fieldAvailableCredit} />,
-              value: (
-                <FormattedMessage
-                  {...messages.creditsValue}
-                  values={{ count: meter?.remaining ?? 0 }}
-                />
-              ),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldSelectedWork} />,
-              value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
-            },
-            {
-              label: <FormattedMessage {...messages.fieldScope} />,
-              value: intl.formatList(
-                targets.map((target) => formatLocaleDisplayName(intl, target.locale)),
-              ),
-            },
-          ]}
-        />
-        <DialogFooter>
-          {editorHref ? (
-            <Button render={<Link href={editorHref} />} variant="outline">
-              <FormattedMessage {...messages.openEditor} />
-            </Button>
-          ) : null}
-          <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-            <FormattedMessage {...messages.manageCredits} />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.noCreditsTitle} />}
+      description={<FormattedMessage {...messages.noCreditsDescription} />}
+      otherAction={
+        editorHref ? (
+          <Button render={<Link href={editorHref} />} variant="ghost">
+            <FormattedMessage {...messages.openEditor} />
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.manageCredits} />}
+      insteadOfConfirm={
+        <Button render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
+          <FormattedMessage {...messages.manageCredits} />
+        </Button>
+      }
+      onConfirm={() => {}}
+    >
+      <FieldList
+        fields={[
+          {
+            label: <FormattedMessage {...messages.fieldAvailableCredit} />,
+            value: (
+              <FormattedMessage
+                {...messages.creditsValue}
+                values={{ count: meter?.remaining ?? 0 }}
+              />
+            ),
+          },
+          {
+            label: <FormattedMessage {...messages.fieldSelectedWork} />,
+            value: <FormattedMessage {...messages.wordsValue} values={{ count: words }} />,
+          },
+          {
+            label: <FormattedMessage {...messages.fieldScope} />,
+            value: <LanguageList locales={targets.map((target) => target.locale)} />,
+          },
+        ]}
+      />
+    </ConfirmDialog>
   );
 }
 
@@ -476,14 +498,16 @@ export function ReconnectTmsDialog({
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   projectId: string;
-  project: ProjectListRow;
+  project: Pick<ProjectListRow, "name">;
   providerKind: TmsUserConnectProviderKind;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
 }) {
   const intl = useIntl();
   const values = { provider: providerLabel };
+  const failure = useFailureNotice();
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       startTmsUserOAuth({
         organizationSlug,
@@ -491,53 +515,43 @@ export function ReconnectTmsDialog({
         fallbackMessage: intl.formatMessage(messages.reconnectFailed),
       }),
     onSuccess: (url) => window.location.assign(url),
-    onError: () => toast.error(intl.formatMessage(messages.reconnectFailed)),
+    onError: (error) => failure.show(intl.formatMessage(messages.reconnectFailed), error),
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.reconnectTitle} values={values} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.reconnectDescription} values={values} />
-          </DialogDescription>
-        </DialogHeader>
-        <FieldList
-          fields={[
-            { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
-            {
-              label: <FormattedMessage {...messages.fieldLastSync} />,
-              value: project.lastSyncedAt
-                ? intl.formatDate(project.lastSyncedAt, { dateStyle: "medium", timeStyle: "short" })
-                : intl.formatMessage(messages.neverSynced),
-            },
-            {
-              label: <FormattedMessage {...messages.fieldDataToRefresh} />,
-              value: <FormattedMessage {...messages.dataToRefreshValue} />,
-            },
-          ]}
-        />
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(next) => {
+        failure.clear();
+        onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.reconnectTitle} values={values} />}
+      description={<FormattedMessage {...messages.reconnectDescription} values={values} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.continueToProvider} values={values} />}
+      icon={ArrowSquareOutIcon}
+      pending={connect.isPending}
+      failure={failure.notice}
+      insteadOfConfirm={
+        connectMethod === "oauth" ? undefined : (
+          <Button
+            render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
+          >
+            <FormattedMessage {...messages.continueToProvider} values={values} />
           </Button>
-          {connectMethod === "oauth" ? (
-            <Button type="button" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-              <ArrowSquareOutIcon data-icon="inline-end" />
-            </Button>
-          ) : (
-            <Button
-              render={<Link href={buildProjectPath(organizationSlug, projectId, "settings")} />}
-            >
-              <FormattedMessage {...messages.continueToProvider} values={values} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )
+      }
+      onConfirm={() => connect.mutate()}
+    >
+      <FieldList
+        fields={[
+          { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
+          {
+            label: <FormattedMessage {...messages.fieldDataToRefresh} />,
+            value: <FormattedMessage {...messages.dataToRefreshValue} />,
+          },
+        ]}
+      />
+    </ConfirmDialog>
   );
 }

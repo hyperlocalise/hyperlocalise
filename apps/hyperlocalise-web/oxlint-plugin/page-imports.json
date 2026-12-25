@@ -6,14 +6,10 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
   ],
   "src/components/app-shell/app-shell-command-menu-actions.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config"
   ],
   "src/components/app-shell/app-shell-command-menu-content.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-url-state",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-view-helpers",
@@ -22,9 +18,6 @@
   "src/components/app-shell/app-shell-command-menu.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects"
-  ],
-  "src/components/app-shell/app-shell-footer.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
   ],
   "src/components/app-shell/app-shell-navigation.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications-api",
@@ -35,23 +28,15 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider"
   ],
   "src/components/app-shell/chat-dock/chat-dock-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer"
-  ],
-  "src/components/app-shell/chat-dock/chat-dock-turn-controls.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer"
   ],
   "src/components/app-shell/chat-dock/chat-dock.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
   ],
   "src/components/app-shell/crowdin-user-pat-connect-dialog.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
-  ],
-  "src/components/app-shell/store/app-shell-session-context.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
   ],
   "src/components/app-shell/tms-user-connection-prompt.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
@@ -59,89 +44,16 @@
   "src/components/app-shell/vendor-shell-client.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog"
   ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-api.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-list.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-model.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/editor/content-editor-editor-comments-section.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-type-picker"
-  ],
-  "src/components/content-editor/files/content-editor-files-sidebar.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-project-files-tree-collapsed-folders"
-  ],
   "src/components/content-editor/guideline/use-content-editor-guidance.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
   ],
   "src/components/content-editor/issues/content-editor-editor-issues-section.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
-  ],
-  "src/components/content-editor/page/content-editor-braze-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-customer-io-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-google-drive-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-hubspot-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-intercom-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-iterable-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-loops-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-mailchimp-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-page-header.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers"
-  ],
-  "src/components/content-editor/page/content-editor-sanity-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-storyblok-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-zendesk-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/content-editor/page/content-editor-webflow-push-queries.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
-  ],
-  "src/components/marketing/content-ops/content-ops-flow-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages"
-  ],
-  "src/components/marketing/content-ops/content-ops-inbox-panel.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/marketing/product/visual-workflow-playground.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"

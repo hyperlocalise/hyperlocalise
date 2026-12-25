@@ -15,7 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -121,13 +121,20 @@ export async function chooseLaraForJob(page: Page, dialog: Locator, name = LARA_
 
 /** Waits until an open job dialog says that Lara would translate this many characters. */
 export async function expectEstimatedCharacters(dialog: Locator, characters: number) {
-  await dialog
+  const page = dialog.page();
+  // The cost is beside the buttons, and opens to what it is made of.
+  const cost = [modelMessages.costAbout, modelMessages.costUnder, modelMessages.costUnavailable]
+    .map((message) => uiPattern(message).source)
+    .join("|");
+  await dialog.getByRole("button", { name: new RegExp(cost) }).click({ timeout: UI_TIMEOUT_MS });
+  await page
     .getByText(
       uiPattern(modelMessages.estimateSize, {
         characters: uiText(modelMessages.estimateCharacters, { characters }),
       }),
     )
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await page.keyboard.press("Escape");
 }
 
 /**

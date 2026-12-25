@@ -12,7 +12,7 @@ import (
 )
 
 // qaQuality is the MQM score stored on a run's summary (TranslationQaQuality in
-// apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts). go-svc is the only scorer: it returns
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts). go-svc is the only scorer: it returns
 // the score when a scan finishes and rewrites it when a review changes the run's findings.
 type qaQuality struct {
 	Model              string                     `json:"model"`

@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "chunktranslate",
+    srcs = [
+        "review.go",
+        "translate.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/filetranslation/joblifecycle",
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/segmentvalidate",
+        "//internal/i18n/translator",
+    ],
+)

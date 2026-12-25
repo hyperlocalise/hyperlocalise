@@ -20,9 +20,9 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentAssignmentsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-assignments.messages";
-import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
+import { guidelineProjectsMessages } from "@/packages/guidelines/assigning-guidelines/guideline-projects.messages";
+import { guidelineListMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
 
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, getE2ePage, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -39,9 +39,9 @@ import {
   translationUses,
   waitUntilIndexed,
 } from "../helpers/guideline-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
-const listMessages = guidelineDocumentsSectionMessages;
+const listMessages = guidelineListMessages;
 const TEST_TIMEOUT_MS = 300_000;
 
 describe("Guideline assignment", () => {
@@ -62,7 +62,7 @@ describe("Guideline assignment", () => {
       await dismissUpdateAnnouncer(page, 1_000);
       const upload = page.getByTestId("page-guideline-upload");
       const submit = upload.getByRole("button", {
-        name: uiText(guidelineUploadMessages.uploadFile),
+        name: uiText(guidelineUploadFormMessages.uploadFile),
       });
       // The page renders before it hydrates, and a file chosen before that is ignored.
       await vi.waitFor(
@@ -116,7 +116,7 @@ describe("Guideline assignment", () => {
       await page.getByRole("option", { name: world.projectA.projectName, exact: true }).click();
       await assignments
         .getByRole("button", {
-          name: uiText(guidelineDocumentAssignmentsMessages.assign),
+          name: uiText(guidelineProjectsMessages.assign),
           exact: true,
         })
         .click();
@@ -146,9 +146,9 @@ describe("Guideline assignment", () => {
       await dismissUpdateAnnouncer(page, 1_000);
       const row = guidelineRow(page, world.title);
       await row.getByRole("button", { name: uiText(listMessages.delete) }).click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(listMessages.deleteTitle) });
       await confirm.waitFor({ state: "visible", timeout: 10_000 });
-      await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      await confirm.getByRole("button", { name: uiText(listMessages.deleteConfirm) }).click();
       // The open dialog hides the page behind it from role lookups, so the row alone can look gone
       // before the guideline is.
       await vi.waitFor(async () => expect(await findGuideline(world)).toBeNull(), {

@@ -19,22 +19,25 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { ReportsPage } from "./reports-page";
+import { reportsResponseBodies, type ReportsApiCall } from "./reports.fixture";
 import {
   createReportsSettings,
+  reportsMembers,
+  reportsTasks,
+} from "@/packages/reports/filtering-reports/report-settings.fixture";
+import {
   createReportsWordCounts,
   createReportsWordSeries,
   reportsAiUsage,
   reportsBandSeries,
-  reportsCostEstimate,
   reportsCosts,
-  reportsResponseBodies,
-  reportsMembers,
-  reportsTasks,
   reportsWordCountSeries,
-  type ReportsApiCall,
   type WordCountSeries,
-} from "./reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsCostEstimate } from "@/packages/reports/pricing-work/pricing-work.fixture";
 
 const mocks = vi.hoisted(() => ({
   search: "",
@@ -42,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   bodies: {} as Record<string, unknown>,
   statuses: {} as Record<string, number>,
   holds: {} as Record<string, Promise<void>>,
+  savedViews: [] as SavedViewRecord[],
 }));
 
 const PATHNAME = "/en/org/acme/reports";
@@ -148,6 +152,7 @@ beforeEach(() => {
   mocks.bodies = reportsResponseBodies();
   mocks.statuses = {};
   mocks.holds = {};
+  mocks.savedViews = [];
 });
 
 /** Finds a filter's chip, which shows the filter's name and its value as two parts. */
@@ -175,6 +180,30 @@ async function chooseFilter(field: string, value: string) {
 }
 
 describe("Reports page", () => {
+  it("opens a saved view of another report, and drops the filters that were on", async () => {
+    mocks.search = "tab=costs&language=de-DE&range=90";
+    mocks.savedViews = [
+      {
+        id: "view_1",
+        list: "reports",
+        projectId: null,
+        name: "French words",
+        description: "",
+        icon: null,
+        state: { tab: "words", range: "last_month", language: "fr-FR" },
+        createdAt: "2026-12-24T00:00:00Z",
+        updatedAt: "2026-12-24T00:00:00Z",
+      },
+    ];
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "French words" }));
+    await waitFor(() =>
+      expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=last_month&language=fr-FR"),
+    );
+    expect(await screen.findByRole("table", { name: "Word counts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "French words", pressed: true })).toBeInTheDocument();
+  });
+
   it("offers the open report by email, except an estimate or to roles that see no costs", async () => {
     const { unmount } = renderPage();
     const button = { name: "Email this report" };

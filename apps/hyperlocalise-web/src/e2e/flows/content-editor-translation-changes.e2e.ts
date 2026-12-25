@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorTranslationChangesMessages as messages } from "@/components/content-editor/changes/content-editor-translation-changes.messages";
+import { contentEditorTranslationChangesMessages as messages } from "@/packages/content-editor/comparing-versions/translation-changes.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -71,10 +71,10 @@ describe("changes in a translation", () => {
       await page.getByRole("option", { name: uiText(messages.baselineApproved) }).click();
       await changes.getByText(uiText(messages.noChanges)).waitFor({ state: "visible" });
 
-      const marked = async () => ({
-        removed: await changes.locator("del").allTextContents(),
-        added: await changes.locator("ins").allTextContents(),
-      });
+      // Each mark starts with a word for screen readers, on a line of its own.
+      const words = async (mark: "del" | "ins") =>
+        (await changes.locator(mark).allInnerTexts()).map((text) => text.split("\n").at(-1));
+      const marked = async () => ({ removed: await words("del"), added: await words("ins") });
       await typeTranslation(page, row, "Invitez votre équipe");
       const change = { removed: ["groupe"], added: ["équipe"] };
       await vi.waitFor(async () => expect(await marked()).toEqual(change), SHOWN);

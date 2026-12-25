@@ -15,10 +15,10 @@
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 
-import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { useContentEditorSegmentComments } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 

@@ -17,9 +17,9 @@ import { expect, screen } from "storybook/test";
 
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 
-import { deliveryNeedsMessages } from "../../_components/delivery-needs.messages";
+import { deliveryNeedsMessages } from "@/packages/projects/setting-editor-behavior/delivery-needs.messages";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
-import { projectContentEditorBehaviorMessages as messages } from "./project-content-editor-behavior-settings.messages";
+import { projectContentEditorBehaviorMessages as messages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 
 const PATH = "*/v1/orgs/acme/projects/project_1/content-editor-behavior";
 
@@ -82,6 +82,20 @@ export const DeliveryChoices: Story = {
     await userEvent.click(await canvas.findByRole("combobox", { name: "Deliver translations" }));
     await expect(await screen.findByRole("option", { name: /After one review/ })).toHaveTextContent(
       "1 reviewer",
+    );
+  },
+};
+
+/** "Saved" shows beside the name of the setting that changed, and nowhere else. */
+export const SettingSaved: Story = {
+  parameters: { msw: { handlers: handlers("two_reviews") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    const mark = await canvas.findByText("Saved");
+    await expect(mark.parentElement).toHaveTextContent(
+      "Review source text before translation Saved",
     );
   },
 };

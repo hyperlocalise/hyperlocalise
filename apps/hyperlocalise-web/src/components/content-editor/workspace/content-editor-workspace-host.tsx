@@ -64,45 +64,44 @@ import { ContentEditorLayoutOnboarding } from "./content-editor-layout-onboardin
 import { contentEditorLayoutOnboardingMessages as onboardingMessages } from "./content-editor-layout-onboarding.messages";
 import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
 import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
-import { ContentEditorViewBadge } from "./content-editor-view-badge";
-import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
-import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
-import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
+import { ContentEditorViewBadge } from "@/packages/content-editor/arranging-panels/panel-badge";
+import { contentEditorLayoutMessages as layoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { ContentEditorWorkspaceCompass } from "@/packages/content-editor/arranging-panels/docking-compass";
+import { contentEditorWorkspaceCompassMessages as compassMessages } from "@/packages/content-editor/arranging-panels/docking-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { useContentEditorDragThreshold } from "./use-content-editor-drag-threshold";
+import { useContentEditorDragThreshold } from "@/packages/content-editor/arranging-panels/use-drag-threshold";
 import { CONTENT_EDITOR_WORKSPACE_ID, isRightToLeft } from "./content-editor-workspace-dom";
 import {
   contentEditorDropPlaceFromModel,
   formatContentEditorDropPlace,
   panelName,
   type ContentEditorDropPlace,
-} from "./content-editor-workspace-drop-place";
+} from "@/packages/content-editor/arranging-panels/drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
+import { isContentEditorLayoutChangeBlockedByLock } from "@/packages/content-editor/arranging-panels/layout-store";
 import {
   CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewDefinition,
-} from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/panels";
 import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
 import { useViewAvailabilityContext } from "./views/use-content-editor-view-availability";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
-  contentEditorLayoutFamilyForFileFamily,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTab,
   type ContentEditorLayoutTabData,
   type ContentEditorLayoutTabset,
   type ContentEditorLayoutTabsetData,
-} from "./views/content-editor-workspace-layout-model";
-import { selectFileFamily, selectViewBadge } from "./views/content-editor-workspace-view-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
+import { selectViewBadge } from "./views/content-editor-workspace-view-model";
 
 import {
   ContentEditorEditorPanelSkeleton,
   ContentEditorIntelligencePanelSkeleton,
-} from "./content-editor-workspace-skeleton";
+} from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import { ContentEditorSideBySidePanelSkeleton } from "../side-by-side/content-editor-side-by-side-panel";
 
 /*
@@ -566,6 +565,7 @@ function ContentEditorDockedWorkspace({
   className,
   ...props
 }: WorkspaceProps<TabData, TabsetData>) {
+  const guidance = useContentEditorWorkspace().guidance;
   const containerRef = useRef<HTMLDivElement>(null);
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
@@ -576,7 +576,12 @@ function ContentEditorDockedWorkspace({
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
-      <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
+      <ContentEditorWorkspaceCompass
+        containerRef={containerRef}
+        keyboardPlace={keyboardPlace}
+        isHintSeen={() => guidance.hasSeen(CONTENT_EDITOR_TIPS.dragHint)}
+        onHintSeen={() => guidance.markSeen(CONTENT_EDITOR_TIPS.dragHint)}
+      />
     </Box>
   );
 }
@@ -710,7 +715,7 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   loading?: boolean;
 }) {
   const store = useContentEditorWorkspace();
-  const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
+  const family = store.layoutFamily;
   const layout = store.layout;
   // Open the family's layout before paint, not while rendering: other observers read it.
   useLayoutEffect(() => {

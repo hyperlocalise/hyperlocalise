@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,58 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
-import { PageHeader } from "@/components/ui/page-header";
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { EmptyScene } from "@/components/ui/empty-scene";
-import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useState } from "react";
-import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useRemovedRow } from "@/hooks/use-removed-row";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
-import { Text } from "@/components/ui/typography";
-import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
-import { List, ListItem } from "@/components/ui/list";
-
-import { defaultJobTemplateSelectMessages } from "../../projects/_components/default-job-template-select.messages";
-import { ProjectTemplateDialog } from "./project-template-dialog";
-import {
-  createEmptyProjectTemplateForm,
-  projectTemplateFormFromRecord,
-  toProjectTemplateBody,
-  type ProjectTemplateFormValues,
-} from "./project-template-form";
-import { projectTemplatesPageContentMessages as messages } from "./project-templates-page-content.messages";
-import { SettingsPageBody } from "./settings-page-chrome";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
+import { toProjectTemplateBody } from "@/packages/projects/setting-up-project-templates/project-template-form";
+import { ProjectTemplatesPageView } from "@/packages/projects/setting-up-project-templates/project-templates-page-view";
+import { projectTemplatesPageContentMessages as messages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
 
 const RESOURCE_PAGE_SIZE = 100;
-const EMPTY_FORM = createEmptyProjectTemplateForm();
 
-/** The form values are fixed when the dialog opens, so a refetch never replaces what was typed. */
-type DialogState =
-  | { mode: "create"; initialValues: ProjectTemplateFormValues }
-  | { mode: "edit"; template: ProjectTemplateRecord; initialValues: ProjectTemplateFormValues }
-  | null;
-
-const NO_TEMPLATES: ProjectTemplateRecord[] = [];
-const templateKey = (template: ProjectTemplateRecord) => template.id;
-
+/** Loads and saves the project templates of a workspace. */
 export function ProjectTemplatesPageContent({
   organizationSlug,
   canManage,
@@ -72,8 +37,6 @@ export function ProjectTemplatesPageContent({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  const [dialog, setDialog] = useState<DialogState>(null);
-  const [deleting, setDeleting] = useState<ProjectTemplateRecord | null>(null);
 
   const templatesQuery = useQuery({
     queryKey: projectTemplatesQueryKey(organizationSlug),
@@ -122,253 +85,31 @@ export function ProjectTemplatesPageContent({
     errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
   });
 
-  const done = useDoneMark();
-  const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
-
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
-
-  const saveTemplate = useMutation({
-    mutationFn: async ({
-      values,
-      templateId,
-    }: {
-      values: ProjectTemplateFormValues;
-      templateId?: string;
-    }) => {
-      try {
-        const body = toProjectTemplateBody(values);
-        return templateId
-          ? await client.projectTemplate.update(organizationSlug, templateId, body)
-          : await client.projectTemplate.create(organizationSlug, body);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: async ({ projectTemplate }, { templateId }) => {
-      setDialog(null);
-      await invalidate();
-      done.show(
-        intl.formatMessage(templateId ? doneMarkMessages.saved : doneMarkMessages.added),
-        projectTemplate.id,
-      );
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
-  const deleteTemplate = useMutation({
-    mutationFn: async (templateId: string) => {
-      try {
-        await client.projectTemplate.delete(organizationSlug, templateId);
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.deleteFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: async (_data, templateId) => {
-      const template = templatesQuery.data?.find(({ id }) => id === templateId);
-      if (template) {
-        removed.remove(template, intl.formatMessage(doneMarkMessages.removed));
-      }
-      setDeleting(null);
-      await invalidate();
-    },
-  });
-
-  // Roles for a template saved before roles depend on which memories can take writes, so the
-  // editor opens only once the memories have loaded.
-  const resources = resourcesQuery.data;
-  const openCreate = () => {
-    setDialog({ mode: "create", initialValues: createEmptyProjectTemplateForm() });
-  };
-  const openEdit = (template: ProjectTemplateRecord) => {
-    const writable = new Set(
-      (resources?.memories ?? []).filter((memory) => memory.canWrite).map((memory) => memory.id),
-    );
-    setDialog({
-      mode: "edit",
-      template,
-      initialValues: projectTemplateFormFromRecord(template, (id) => writable.has(id)),
-    });
-  };
-  const memoryNames = new Map(
-    (resourcesQuery.data?.memories ?? []).map((memory) => [memory.id, memory.name]),
-  );
-  const glossaryNames = new Map(
-    (resourcesQuery.data?.glossaries ?? []).map((glossary) => [glossary.id, glossary.name]),
-  );
-  const templates = removed.rows;
-
   return (
-    <SettingsPageBody data-testid="page-project-templates">
-      <PageHeader
-        titleVisibility="visible"
-        title={<FormattedMessage {...messages.pageTitle} />}
-        description={<FormattedMessage {...messages.pageDescription} />}
-        actions={
-          canManage ? (
-            <Button type="button" disabled={!resources} onClick={openCreate}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addButton} />
-            </Button>
-          ) : null
-        }
-      />
-
-      {canManage && resourcesQuery.isError ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.resourcesLoadFailed} />
-        </Text>
-      ) : null}
-
-      {templatesQuery.isPending ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
-      ) : templatesQuery.isError ? (
-        <LoadError
-          title={templatesQuery.error.message}
-          onRetry={() => void templatesQuery.refetch()}
-        />
-      ) : templates.length === 0 ? (
-        <Empty frame="dashed">
-          <EmptyHeader>
-            <EmptyScene scene="memory" />
-            <EmptyDescription>
-              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <List spacing="1.5u">
-          {templates.map((template) => (
-            <ListItem key={template.id}>
-              <Box borderRadius="panel" border="standard" padding="2u">
-                <Row
-                  spacing="2u"
-                  alignX="spaceBetween"
-                  alignY="start"
-                  wrap="wrap"
-                  constrainChildren={false}
-                >
-                  <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-                    <Box minWidth="0">
-                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                        <Text lineClamp={1} weight="medium" size="inherit">
-                          {template.name}
-                        </Text>
-                        {removed.markAt(template.id) ?? done.markAt(template.id)}
-                      </Row>
-                      {template.description ? (
-                        <Text size="small" tone="subtle">
-                          {template.description}
-                        </Text>
-                      ) : null}
-                    </Box>
-                    <Text size="small">
-                      {intl.formatMessage(messages.locales, {
-                        source: template.sourceLocale,
-                        targets: intl.formatList(template.targetLocales, { type: "conjunction" }),
-                      })}
-                    </Text>
-                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                      {template.memoryIds.map((id) => (
-                        <Badge key={id} variant="secondary">
-                          {intl.formatMessage(messages.memoryBadge, {
-                            name:
-                              memoryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                          })}
-                        </Badge>
-                      ))}
-                      {template.glossaryIds.map((id) => (
-                        <Badge key={id} variant="outline">
-                          {intl.formatMessage(messages.glossaryBadge, {
-                            name:
-                              glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                          })}
-                        </Badge>
-                      ))}
-                    </Row>
-                  </Box>
-                  {canManage && !removed.markAt(template.id) ? (
-                    <Box display="flex" flexSize="fixed" spacing="1u">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={!resources}
-                        onClick={() => openEdit(template)}
-                      >
-                        <PencilSimpleIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.edit} />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={intl.formatMessage(messages.deleteLabel, {
-                          name: template.name,
-                        })}
-                        onClick={() => setDeleting(template)}
-                      >
-                        <TrashIcon />
-                      </Button>
-                    </Box>
-                  ) : null}
-                </Row>
-              </Box>
-            </ListItem>
-          ))}
-        </List>
-      )}
-
-      <ProjectTemplateDialog
-        open={dialog !== null}
-        mode={dialog?.mode ?? "create"}
-        initialValues={dialog?.initialValues ?? EMPTY_FORM}
-        teams={resourcesQuery.data?.teams ?? []}
-        memories={resourcesQuery.data?.memories ?? []}
-        glossaries={resourcesQuery.data?.glossaries ?? []}
-        jobTemplates={jobTemplatesQuery.data ?? []}
-        isSaving={saveTemplate.isPending}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialog(null);
-          }
-        }}
-        onSubmit={(values) =>
-          saveTemplate.mutate({
-            values,
-            templateId: dialog?.mode === "edit" ? dialog.template.id : undefined,
-          })
-        }
-      />
-
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleting(null);
-            deleteTemplate.reset();
-          }
-        }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
-        icon={TrashIcon}
-        destructive
-        pending={deleteTemplate.isPending}
-        error={deleteTemplate.error?.message}
-        onConfirm={() => {
-          if (deleting) {
-            deleteTemplate.mutate(deleting.id);
-          }
-        }}
-      />
-    </SettingsPageBody>
+    <ProjectTemplatesPageView
+      templates={templatesQuery.data}
+      isPending={templatesQuery.isPending}
+      loadError={templatesQuery.isError ? templatesQuery.error.message : null}
+      canManage={canManage}
+      resources={resourcesQuery.data}
+      resourcesFailed={resourcesQuery.isError}
+      jobTemplates={jobTemplatesQuery.data ?? []}
+      onRetry={() => void templatesQuery.refetch()}
+      onReload={() =>
+        queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) })
+      }
+      onSave={async ({ values, templateId }) => {
+        const body = toProjectTemplateBody(values);
+        const { projectTemplate } = await withGoSvcErrorReason(
+          templateId
+            ? client.projectTemplate.update(organizationSlug, templateId, body)
+            : client.projectTemplate.create(organizationSlug, body),
+        );
+        return projectTemplate;
+      }}
+      onDelete={async (templateId) => {
+        await withGoSvcErrorReason(client.projectTemplate.delete(organizationSlug, templateId));
+      }}
+    />
   );
 }

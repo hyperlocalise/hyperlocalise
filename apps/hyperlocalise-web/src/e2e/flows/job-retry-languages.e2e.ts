@@ -28,7 +28,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { projectOverviewFocusMessages as focusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
@@ -37,6 +37,7 @@ import { E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { readTranslations } from "../helpers/content-editor-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   addSourceFile,
   downloadJobOutput,
@@ -58,7 +59,6 @@ import {
   displayNameOf,
   expectActivity,
   expectLanguageCounts,
-  expectToast,
   openJobPage,
   openJobPageWithAuthorization,
   readActionEvents,
@@ -221,7 +221,7 @@ async function readRetryButtons(panel: Locator, image: SourceImage) {
 async function retryFromPanel(page: Page, panel: Locator, name: string, jobId: string) {
   await panel.getByRole("button", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
   // The job is queued by the time the page says so.
-  await expectToast(page, uiText(panelsMessages.retryQueued));
+  await waitForDone(page, panelsMessages.retryQueued);
   await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   return waitForFileJob(jobId);
 }

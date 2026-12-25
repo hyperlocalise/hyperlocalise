@@ -15,16 +15,17 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { projectDueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-due-date.messages";
-import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
+import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
@@ -33,6 +34,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -54,10 +56,12 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -85,7 +89,7 @@ async function openProjects(page: Page, slug: string) {
 
 /** The table of projects, without the recently opened ones above it. */
 function projectsTable(page: Page) {
-  return page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+  return page.getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) });
 }
 
 /** The link to a project in the table. */
@@ -95,7 +99,7 @@ function projectLink(page: Page, name: string) {
 
 function createProjectButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(projectsPageContentMessages.createProject),
+    name: uiText(projectsPageViewMessages.createProject),
     exact: true,
   });
 }
@@ -104,7 +108,7 @@ async function openCreateDialog(page: Page) {
   return openDialog(
     page,
     createProjectButton(page),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
 }
 
@@ -124,7 +128,7 @@ async function openEditDialog(page: Page, projectName: string) {
     uiText(projectsTableMessages.editProject),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(projectsPageContentMessages.editProjectTitle),
+    name: uiText(projectsPageViewMessages.editProjectTitle),
   });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;
@@ -175,15 +179,6 @@ async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Pro
   return { status: response.status(), error: body.error };
 }
 
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-}
-
 async function openSettings(
   page: Page,
   project: Pick<NativeProjectFixture, "organizationSlug" | "projectId">,
@@ -216,7 +211,7 @@ async function saveIdentifier(page: Page, project: NativeProjectFixture, identif
   );
   expect(answer).toEqual({ status: 200, error: undefined });
   // Until the page says so, leaving it asks first.
-  await waitForToast(page, uiText(projectSettingsPageContentMessages.generalSaved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens a project by its link in the list and waits for its page to show the name. */
@@ -397,6 +392,30 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.leave
+  it(
+    "asks before the settings are left with changes that are not saved",
+    async () => {
+      const { page, identity } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Leave settings E2E");
+      await saveIdentifier(page, project, "KEPT");
+      await identifierField(page).fill("LOST");
+      await expectAsksBeforeLeaving(
+        page,
+        page.getByRole("link", { name: uiText(projectsPageViewMessages.pageTitle) }).first(),
+        async () => expect(await identifierField(page).inputValue()).toBe("LOST"),
+      );
+      await projectLink(page, project.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await readProject(project.projectId)).toMatchObject({ identifier: "KEPT" });
+      await openSettings(page, project, "general");
+      expect(await identifierField(page).inputValue()).toBe("KEPT");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey project.edit.issues
   it(
     "keeps the IDs of issues made before the identifier changed",
@@ -445,7 +464,7 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       await bothShown();
       const search = page.getByTestId("page-projects").getByRole("searchbox", {
-        name: uiText(projectsPageContentMessages.searchLabel),
+        name: uiText(projectsPageViewMessages.searchLabel),
         exact: true,
       });
       await search.fill("CHECKOUT");
@@ -456,7 +475,7 @@ describe("creating, editing and finding projects", () => {
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
       // The button is the part of the message inside <clear>.
       const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageContentMessages.noSearchResults.defaultMessage),
+        String(projectsPageViewMessages.noSearchResults.defaultMessage),
       )![1]!;
       // The search field has a clear button with the same name, which shows only an icon.
       await page
@@ -470,7 +489,7 @@ describe("creating, editing and finding projects", () => {
       const recentIds = () =>
         page
           .locator("section")
-          .filter({ hasText: uiText(projectsPageContentMessages.recentlyOpened) })
+          .filter({ hasText: uiText(projectsPageViewMessages.recentlyOpened) })
           .locator("a")
           .evaluateAll((links) =>
             links.map((link) => link.getAttribute("href")?.split("/projects/")[1]),
@@ -565,7 +584,7 @@ describe("creating, editing and finding projects", () => {
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await waitForToast(page, "This project identifier is already in use");
+      await expectFailure(page, "This project identifier is already in use");
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);
@@ -785,9 +804,7 @@ describe("creating, editing and finding projects", () => {
         });
         await field.fill(day);
         await field.press("Enter");
-        await page
-          .getByText(uiText(projectDueDateMessages.saved, { count: jobsMoved }))
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, projectDueDateMessages.saved, { count: jobsMoved });
       };
 
       await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);
@@ -830,8 +847,8 @@ describe("creating, editing and finding projects", () => {
       await projectsTable(page)
         .getByRole("row")
         .filter({ hasText: project.projectName })
-        .getByText(uiText(projectsTableMessages.overdue))
-        .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

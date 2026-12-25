@@ -20,12 +20,14 @@ import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { keywordScreenMessages as keywordMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-keyword-screen.messages";
-import { domainKeywordsViewMessages as ideaMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-keywords-view.messages";
-import { domainOverviewViewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-overview-view.messages";
-import { domainRanksViewMessages as rankMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-ranks-view.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { NO_VALUE_SIGN } from "@/components/ui/no-value";
+import { keywordScreenMessages as keywordMessages } from "@/packages/domains/researching-keywords/keyword-screen.messages";
+import { keywordResearchMessages as ideaMessages } from "@/packages/domains/researching-keywords/keyword-research.messages";
+import { domainOverviewMessages as overviewMessages } from "@/packages/domains/researching-domains/domain-overview.messages";
+import { keywordRanksMessages as rankMessages } from "@/packages/domains/researching-keywords/keyword-ranks.messages";
 import { domainResearchSharedMessages as sharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-research-shared.messages";
-import { domainSearchConsoleViewMessages as consoleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-search-console-view.messages";
+import { searchConsoleMessages as consoleMessages } from "@/packages/domains/following-search/search-console.messages";
 import { db, schema } from "@/lib/database/client";
 import { getResearchMarket } from "@/lib/domains/research-prototype";
 
@@ -38,6 +40,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   openDomainPage,
@@ -147,7 +150,7 @@ async function addTrackedKeywords(page: Page, keywords: string[]) {
 describe("search research", () => {
   useE2eBrowser();
 
-  // @journey connect.seo.keywords
+  // @journey connect.seo.keywords > connect.seo.overview
   it(
     "captures today's numbers, saves keyword ideas for one market, and says so when there are none",
     async () => {
@@ -191,7 +194,7 @@ describe("search research", () => {
         await selectKeyword(page, keyword).check();
       }
       await page.getByRole("button", { name: uiText(ideaMessages.save), exact: true }).click();
-      await page.getByText(uiText(ideaMessages.saved)).waitFor(LOADED);
+      await waitForDone(page, ideaMessages.savedCount, { count: kept.length });
       await page.reload();
       await selectKeyword(page, kept[1]!).waitFor(LOADED);
       expect(await selectKeyword(page, `${seed} price`).count()).toBe(0);
@@ -203,7 +206,7 @@ describe("search research", () => {
       await searchKeywords(page, seed);
       await selectKeyword(page, seed).check();
       await page.getByRole("button", { name: uiText(ideaMessages.save), exact: true }).click();
-      await page.getByText(uiText(ideaMessages.saved)).waitFor(LOADED);
+      await waitForDone(page, ideaMessages.savedCount, { count: 1 });
       const saved = await readSavedKeywords(id);
       expect(
         saved.map(({ keyword, marketId, volume, kd }) => [keyword, marketId, volume, kd]),
@@ -247,7 +250,7 @@ describe("search research", () => {
       await openDomainPage(page, admin, id, "ranks", FRANCE.id);
       await page.getByText(uiText(rankMessages.emptyTitle)).waitFor(LOADED);
       await addTrackedKeywords(page, typed);
-      const none = uiText(rankMessages.unranked);
+      const none = NO_VALUE_SIGN;
       await expect
         .poll(() => cells(climber), SOON)
         .toEqual(
@@ -264,7 +267,7 @@ describe("search research", () => {
       await searchKeywords(page, seed);
       await selectKeyword(page, `best ${seed}`).check();
       await page.getByRole("button", { name: uiText(ideaMessages.sendToRanks) }).click();
-      await page.getByText(uiText(ideaMessages.sentToRanks)).waitFor(LOADED);
+      await waitForDone(page, ideaMessages.sentToRanksCount, { count: 1 });
       // The same keyword in Canada is another one.
       await setSearchRankings(domain, CANADA.locationCode, [ranking(climber, 1)]);
       await openDomainPage(page, admin, id, "ranks", CANADA.id);
@@ -279,7 +282,10 @@ describe("search research", () => {
       await openDomainPage(page, admin, id, "ranks", FRANCE.id);
       expect((await cells(`best ${seed}`)).slice(3, 4)).toEqual(["4,900"]);
       await page.getByRole("button", { name: uiText(rankMessages.refreshCta) }).click();
-      await page.getByText(uiText(rankMessages.refreshSuccess)).waitFor({ timeout: 60_000 });
+      await page
+        .locator("[data-ui-sdk-announcer]")
+        .getByText(uiText(doneMarkMessages.updated), { exact: true })
+        .waitFor({ state: "attached", timeout: 60_000 });
       await expect.poll(async () => (await cells(climber)).slice(0, 2), SOON).toEqual(["3", "+5"]);
       expect((await cells(faller)).slice(0, 2)).toEqual(["6", "-4"]);
       expect((await cells(lost)).slice(0, 2)).toEqual([none, "0"]);

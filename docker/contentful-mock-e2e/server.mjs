@@ -9,13 +9,14 @@
 // - As on Contentful, an update needs the entry's current version (409 without it), replaces the whole
 //   entry, so what it leaves out is gone, and is refused with 422 when it names a locale or a field
 //   that the space does not have. Publishing is done by a person: the app cannot.
+// - A list of entries has those of one content type, published or not, in the order they were loaded.
 // - A webhook gets a publish event when all its filters match. Without any filter it gets those of the
 //   `master` environment only. The event has the entry's revision, and no version. Contentful sends it
 //   to the address the app registered; here the path of that address goes to APP_URL.
 // - Tests use the control API on plain HTTP port 4170:
 //     PUT    /tokens/{token}         load a space: { spaceId, environmentId, locales: [{ code, name,
-//                                    default }], contentTypes: [{ id, name, fields }], entries: [{ id,
-//                                    contentType, fields, metadata }], assets: [{ id, title, files:
+//                                    default }], contentTypes: [{ id, name, displayField, fields }],
+//                                    entries: [{ id, contentType, fields, metadata }], assets: [{ id, title, files:
 //                                    { <locale>: { fileName, contentType, base64 } } }] }
 //     PUT    /tokens/{token}/mode    { "mode": "normal" | "expired" | "busy", "times": 2 }
 //     GET    /spaces/{space}         { entries, assets, webhooks } as they are now. An asset's file has
@@ -403,13 +404,20 @@ async function handleSpaceCall(req, res, space, path, query) {
     return send(res, 200, list(space.locales, query));
   }
   if (kind === "content_types" && req.method === "GET") {
-    const typeJson = ({ id: typeId, name, fields }) => ({
+    const typeJson = ({ id: typeId, name, displayField, fields }) => ({
       sys: { type: "ContentType", id: typeId },
       name,
+      displayField,
       fields,
     });
     if (id) return send(res, 200, typeJson(found(space.contentTypes, id)));
     return send(res, 200, list([...space.contentTypes.values()].map(typeJson), query));
+  }
+  if (kind === "entries" && !id && req.method === "GET" && query.has("content_type")) {
+    const entries = [...space.entries.values()].filter(
+      ({ sys }) => sys.contentType.sys.id === query.get("content_type"),
+    );
+    return send(res, 200, list(entries, query));
   }
   if (kind === "entries" && id && rest.length === 0) return handleEntryCall(req, res, space, id);
   if (kind === "assets" && id) return handleAssetCall(req, res, space, id, rest.join("/"));

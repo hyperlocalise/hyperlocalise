@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationIterableTool } from "@/lib/agents/workspace-automation-types";
 import type { IterablePushItem } from "@/lib/iterable/push-eligibility";
@@ -196,16 +196,6 @@ export async function fetchContentEditorIterableIngestCandidates(input: {
     (entry): entry is { automationId: string; name: string; runInProgress: boolean } =>
       entry != null,
   );
-}
-
-export function defaultSelectedIterablePushSourcePaths(
-  items: readonly ContentEditorIterablePushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorIterablePushItems(input: {

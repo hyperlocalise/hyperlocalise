@@ -16,14 +16,17 @@
  * translates the texts inside campaigns and Canvases. Braze is docker/braze-mock-e2e, at its real
  * address.
  */
+
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { brazeConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/braze-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { brazeConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/braze-connection-panel.messages";
 import { brazePushUiMessages as pushMessages } from "@/lib/braze/braze-push-ui.messages";
 import { BRAZE_PIPES_SLUG, resolveBrazeRestBaseUrl } from "@/lib/braze/constants";
 import {
@@ -210,9 +213,7 @@ describe("Braze emails", () => {
       });
       await setBrazeMode(key, "normal");
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast), { exact: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       await openNewAutomation(page, project);
       await page

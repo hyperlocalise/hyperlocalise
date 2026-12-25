@@ -22,21 +22,22 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
   type InboxListItemVisual,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals";
+} from "@/packages/inbox/browsing-inbox/inbox-list-item-visuals";
 import {
   getSourceLabel,
   getStatusLabel,
-  conversationStatusIntents,
+  CONVERSATION_STATUS_KINDS,
   type Conversation,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+} from "@/packages/inbox/following-conversations/conversation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -248,9 +249,9 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
               </TypographyH4>
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <Badge variant="secondary">{getSourceLabel(item.source, intl)}</Badge>
-                <Badge intent={conversationStatusIntents.active} appearance="muted">
+                <StatusBadge status={CONVERSATION_STATUS_KINDS.active}>
                   {getStatusLabel("active", intl)}
-                </Badge>
+                </StatusBadge>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...conversationPanelMessages.createdAt}

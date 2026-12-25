@@ -13,9 +13,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectTargetLocaleRemovalDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-target-locale-removal-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { projectTargetLocaleRemovalDialogMessages } from "@/packages/projects/editing-project-settings/project-target-locale-removal-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -39,7 +39,8 @@ import {
   waitForLocalesSaved,
 } from "../helpers/project-locales";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { propertyField } from "../helpers/property-menu";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -132,14 +133,15 @@ describe("project languages", () => {
       const downloadDialog = page.getByRole("dialog", {
         name: uiText(downloadTranslationsDialogMessages.title),
       });
-      await downloadDialog
-        .getByRole("radio", { name: languageOptionText("de-DE"), exact: true })
+      await propertyField(
+        downloadDialog,
+        uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+      ).click({ timeout: UI_TIMEOUT_MS });
+      const locales = page.getByRole("option");
+      await locales
+        .filter({ hasText: "de-DE" })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(
-        await downloadDialog
-          .getByRole("radio", { name: languageOptionText("fr-FR"), exact: true })
-          .count(),
-      ).toBe(0);
+      expect(await locales.filter({ hasText: "fr-FR" }).count()).toBe(0);
 
       await toggleTargetLocale(page, project, "fr-FR");
       // Only removing a language asks first, so this click saves.

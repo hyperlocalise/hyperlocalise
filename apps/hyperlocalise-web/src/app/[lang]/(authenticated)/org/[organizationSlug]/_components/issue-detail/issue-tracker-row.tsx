@@ -13,8 +13,11 @@
 import type { ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import {
   IssueTrackerIcon,
   type IssueTrackerName,
@@ -24,7 +27,7 @@ import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import type { QueryIssue, TrackerIssue } from "@/lib/go-svc/go-svc-dev-tools-api";
 
-import { IssuePanelLink } from "./issue-panel-link";
+import { IssuePanelLink } from "@/packages/queries/answering-queries/issue-panel-link";
 
 export type IssueTrackerRowProps = {
   organizationSlug: string;
@@ -46,14 +49,17 @@ export function IssueTrackerRow({
 }: IssueTrackerRowProps & {
   tracker: IssueTrackerName;
   trackerIssue: TrackerIssue | null | undefined;
-  messages: Record<"trigger" | "link" | "sent" | "alreadySent" | "openIssue", MessageDescriptor>;
+  messages: Record<"trigger" | "link" | "alreadySent", MessageDescriptor>;
   menu: (parts: {
     trigger: (state: { sending: boolean }) => ReactElement;
-    /** Tells the person about the issue and shows it here. */
-    onCreated: (created: QueryIssue, destination: string) => Promise<void>;
+    /** Shows the issue here, and that it is new. */
+    onCreated: (created: QueryIssue) => Promise<void>;
+    failure: IssueTrackerMenuFailure;
   }) => ReactElement;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
 
   if (trackerIssue) {
@@ -65,45 +71,37 @@ export function IssueTrackerRow({
             <FormattedMessage {...messages.link} values={{ identifier: trackerIssue.identifier }} />
           </IssuePanelLink>
         }
+        detail={done.markAt()}
       />
     );
   }
   const isOpen = issue.status === "open" || issue.status === "in_progress";
   if (!issue.canSendToIssueTracker || !isOpen) return null;
 
-  async function onCreated({ issue: created, alreadySent }: QueryIssue, destination: string) {
-    const { identifier } = created;
-    toast.success(
-      intl.formatMessage(alreadySent ? messages.alreadySent : messages.sent, {
-        identifier,
-        destination,
-      }),
-      {
-        action: {
-          label: intl.formatMessage(messages.openIssue, { identifier }),
-          onClick: () => window.open(created.url, "_blank", "noopener,noreferrer"),
-        },
-      },
-    );
+  async function onCreated({ alreadySent }: QueryIssue) {
     await queryClient.invalidateQueries({
       queryKey: ["issue-detail", organizationSlug, projectId],
     });
+    done.show(intl.formatMessage(alreadySent ? messages.alreadySent : doneMarkMessages.created));
   }
 
   return (
     <StatusPanelControl>
-      {menu({
-        onCreated,
-        trigger: ({ sending }) => (
-          <PropertyPill
-            icon={<IssueTrackerIcon tracker={tracker} />}
-            empty
-            disabled={disabled || sending}
-          >
-            <FormattedMessage {...messages.trigger} />
-          </PropertyPill>
-        ),
-      })}
+      <WithFailureNotice notice={failure.notice}>
+        {menu({
+          onCreated,
+          failure,
+          trigger: ({ sending }) => (
+            <PropertyPill
+              icon={<IssueTrackerIcon tracker={tracker} />}
+              empty
+              disabled={disabled || sending}
+            >
+              <FormattedMessage {...messages.trigger} />
+            </PropertyPill>
+          ),
+        })}
+      </WithFailureNotice>
     </StatusPanelControl>
   );
 }

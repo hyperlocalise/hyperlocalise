@@ -16,13 +16,13 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
-import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -58,6 +58,7 @@ export function readSegments(projectId: string) {
       id: schema.projectTranslationKeys.id,
       key: schema.projectTranslationKeys.key,
       sourceText: schema.projectTranslationKeys.sourceText,
+      position: schema.projectTranslationKeys.position,
     })
     .from(schema.projectTranslationKeys)
     .where(
@@ -69,7 +70,10 @@ export function readSegments(projectId: string) {
     .orderBy(asc(schema.projectTranslationKeys.position));
 }
 
-/** Waits until the file's segments have these source texts, in this order. */
+/**
+ * Waits until the file's segments have these source texts, in this order. Files whose strings have
+ * keys of their own, such as PO and CSV, keep no order.
+ */
 export async function waitForSegments(
   projectId: string,
   sourceTexts: readonly string[],
@@ -77,7 +81,12 @@ export async function waitForSegments(
 ) {
   return vi.waitFor(async () => {
     const segments = await readSegments(projectId);
-    expect(segments.map(({ sourceText }) => sourceText)).toEqual(sourceTexts);
+    const found = segments.map(({ sourceText }) => sourceText);
+    if (segments.some(({ position }) => position === null)) {
+      expect(found.toSorted()).toEqual(sourceTexts.toSorted());
+    } else {
+      expect(found).toEqual(sourceTexts);
+    }
     return segments;
   }, options);
 }
@@ -216,7 +225,7 @@ export function multilingualLabel(key: string, locale: string) {
   return uiText(multilingualMessages.open, { key, language: languageName(locale) });
 }
 
-/** A closed cell of the All languages table: one string in one language. */
+/** A closed cell of the All languages table, whose name ends with its translation. */
 export function multilingualCell(page: Page, key: string, locale: string) {
-  return page.getByRole("button", { name: multilingualLabel(key, locale), exact: true });
+  return page.getByRole("button", { name: multilingualLabel(key, locale) });
 }

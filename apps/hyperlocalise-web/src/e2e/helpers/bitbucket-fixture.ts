@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { bitbucketConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/bitbucket-connection-panel.messages";
+import { bitbucketConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel.messages";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
 
 import { loginAsAdmin } from "../fixtures/browser";

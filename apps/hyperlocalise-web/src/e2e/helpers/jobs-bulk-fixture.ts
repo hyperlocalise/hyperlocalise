@@ -15,11 +15,11 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { jobsBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
+import { jobSelectionBarMessages } from "@/packages/jobs/tracking-jobs/job-selection-bar.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
@@ -159,7 +159,7 @@ export async function openJobsList(page: Page, organizationSlug: string) {
 
 export function jobCheckbox(page: Page, task: SeededTask) {
   return page.getByRole("checkbox", {
-    name: uiText(jobsGroupedListMessages.selectJobAria, { name: task.title }),
+    name: uiText(jobListMessages.selectJobAria, { name: task.title }),
     exact: true,
   });
 }
@@ -178,14 +178,17 @@ export function bulkBar(page: Page): Locator {
   return selectionBar(page);
 }
 
-export function bulkButton(page: Page, label: keyof typeof jobsBulkActionBarMessages) {
+export function bulkButton(page: Page, label: keyof typeof jobSelectionBarMessages) {
   return bulkBar(page).getByRole("button", {
-    name: uiText(jobsBulkActionBarMessages[label]),
+    name: uiText(jobSelectionBarMessages[label]),
     exact: true,
   });
 }
 
-/** Waits for a toast, by its whole text. */
-export async function waitForToast(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+/** Waits until the bar for selected jobs says this about the last action, by its whole line. */
+export async function waitForBulkResult(page: Page, text: string) {
+  await page
+    .locator('[data-slot="selection-result"]')
+    .getByText(text, { exact: true })
+    .waitFor({ state: "visible", timeout: 30_000 });
 }

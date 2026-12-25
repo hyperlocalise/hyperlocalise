@@ -18,16 +18,17 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
-import { tmImportOutcomeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-outcome.messages";
-import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
+import { memoryImportHistoryMessages } from "@/packages/memories/tracking-imports/memory-import-history.messages";
+import { memoryImportReportMessages } from "@/packages/memories/reviewing-imports/memory-import-report.messages";
+import { memoryImportOutcomeMessages } from "@/packages/memories/reviewing-imports/memory-import-outcome.messages";
+import { memoryImportReviewMessages } from "@/packages/memories/reviewing-imports/memory-import-review.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { downloadWith } from "../helpers/glossary-interchange-fixture";
 import { csvFile, localIds, seedMemory, waitForMemoryImport } from "../helpers/library-fixture";
 import {
   confirmMemoryImport,
+  importEntriesButton,
   importMemoryFile,
   previewMemoryImport,
   readAttempt,
@@ -41,7 +42,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 300_000;
 const UI_WAIT = { timeout: 30_000 };
 const HEADER = "source_locale,target_locale,source_text,target_text";
-const messages = tmImportOutcomeMessages;
+const messages = memoryImportOutcomeMessages;
 
 async function signInWithMemory(page: Page) {
   await page.context().clearCookies();
@@ -117,7 +118,7 @@ describe("translation memory import outcomes", () => {
         skippedReportReady: true,
       });
       await outcome(page, messages.partialTitle).waitFor({ state: "visible", ...UI_WAIT });
-      const missingText = problem(page, uiText(tmImportReviewMessages.reasonMissingText));
+      const missingText = problem(page, uiText(memoryImportReviewMessages.reasonMissingText));
       await missingText.getByText("3, 5", { exact: true }).waitFor({ state: "visible" });
       await missingText
         .getByText(uiText(messages.fixMissingText), { exact: true })
@@ -163,7 +164,7 @@ describe("translation memory import outcomes", () => {
         .or(report(page).getByRole("button", { name: uiText(messages.history) }))
         .first()
         .click();
-      const history = page.getByRole("dialog", { name: uiText(tmImportHistoryMessages.title) });
+      const history = page.getByRole("dialog", { name: uiText(memoryImportHistoryMessages.title) });
       await history
         .getByText("campaign-fixed.csv", { exact: true })
         .first()
@@ -179,26 +180,25 @@ describe("translation memory import outcomes", () => {
 
   // @journey tm.import > tm.import.nothing
   it(
-    "HL-1636: says that nothing was imported when every row is skipped",
+    "HL-1636: offers no import when every row is skipped, and says why",
     async () => {
       const page = getE2ePage();
       const { slug, memory } = await signInWithMemory(page);
       await seedEntries(memory.id, [{ sourceText: "Save changes", targetText: "Enregistrer" }]);
       const before = await snapshotEntries(memory.id);
 
-      const attempt = await importMemoryFile(
+      const attemptId = await startMemoryImport(
         page,
         slug,
         memory.id,
         csvFile("other-words.csv", [HEADER, "en-US,fr-FR,Save changes,Sauvegarder"]),
       );
-      expect(attempt.counts).toMatchObject({ summary: { new: 0, updated: 0, skipped: 1 } });
-      await outcome(page, messages.nothingTitle).waitFor({ state: "visible", ...UI_WAIT });
-      await problem(page, uiText(tmImportReviewMessages.reasonSourceExists))
-        .getByText(uiText(messages.fixSourceExists), { exact: true })
-        .waitFor({ state: "visible" });
-      const affected = uiText(tmImportAttemptDetailMessages.affectedEntries);
-      expect(await report(page).getByText(affected, { exact: true }).count()).toBe(0);
+      const preview = await previewMemoryImport(page, attemptId);
+      expect(preview.counts).toMatchObject({ summary: { new: 0, updated: 0, skipped: 1 } });
+      await report(page)
+        .getByText(uiText(memoryImportReviewMessages.reasonSourceExists), { exact: true })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await importEntriesButton(page).isDisabled()).toBe(true);
       expect(await snapshotEntries(memory.id)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

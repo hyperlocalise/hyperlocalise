@@ -18,6 +18,10 @@ import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -34,20 +38,27 @@ import {
   MEMORY_IMPORT_MAX_MEGABYTES,
 } from "@/lib/memory/interchange-formats";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import {
+  providerLabel,
+  type MemoryCreateForm,
+  type MemoryListLinks,
+} from "@/packages/memories/browsing-memories/memory-list";
+import { TranslationMemoriesPageView } from "@/packages/memories/browsing-memories/translation-memories-page-view";
+
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 
-import { CreateMemoryDialog } from "./create-memory-dialog";
-import { DeleteMemoryDialog } from "./delete-memory-dialog";
-import { MemoryDetailsDialog } from "./memory-details-dialog";
-import { providerLabel } from "./memory-list";
+import { buildMemoryDialogHref } from "./memory-page-dialog-url";
+import { WorkspaceCreateMemoryDialog } from "./workspace-create-memory-dialog";
+import { WorkspaceDeleteMemoryDialog } from "./workspace-delete-memory-dialog";
+import { WorkspaceMemoryDetailsDialog } from "./workspace-memory-details-dialog";
 import { readMemoryAddressFilters } from "./memory-list-url-state";
-import type { MemoryCreateForm } from "../store/translation-memories-page-store";
 import {
   TranslationMemoriesPageStoreProvider,
   useTranslationMemoriesPageStore,
 } from "../store/translation-memories-store-context";
-import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 import { translationMemoriesPageContentMessages } from "./translation-memories-page-content.messages";
 import { useMemoryLibrary } from "./use-memory-library";
 
@@ -72,6 +83,8 @@ const credentialsQueryKey = (organizationSlug: string) => [
   "translation-memory-credentials",
   organizationSlug,
 ];
+
+const memoryKey = (memory: { id: string }) => memory.id;
 
 export function TranslationMemoriesPageContent({
   organizationSlug,
@@ -166,7 +179,11 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ready: !activeTmsProviderQuery.isLoading,
   });
 
+  const createFailure = useFailureNotice();
+  const savedMark = useDoneMark();
+  const deletedRow = useRemovedRow(library.memories, memoryKey);
   const createMemory = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async (values: MemoryCreateForm) => {
       const file = values.importFile;
       if (!file) {
@@ -317,9 +334,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     onSuccess: async ({ memoryId, importAttemptId }) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       pageStore.resetImportDialog();
-      toast.success(
-        intl.formatMessage(translationMemoriesPageContentMessages.memoryCreatedAndImported),
-      );
       router.push(
         `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${importAttemptId}`,
       );
@@ -336,7 +350,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         router.push(`/org/${organizationSlug}/translation-memories/${error.memoryId}`);
         return;
       }
-      toast.error(error.message);
+      createFailure.show(error.message);
     },
   });
 
@@ -406,11 +420,41 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     createMemory.mutate(createForm);
   }
 
+  const memoryHref = (memoryId: string) =>
+    `/org/${organizationSlug}/translation-memories/${memoryId}`;
+  const links: MemoryListLinks = {
+    memory: ({ memoryId, children }) =>
+      children ? (
+        <OrgNavLink href={memoryHref(memoryId)} prefetch>
+          {children}
+        </OrgNavLink>
+      ) : (
+        <OrgNavLink href={memoryHref(memoryId)} />
+      ),
+    exportMemory: (memoryId) => (
+      <OrgNavLink href={buildMemoryDialogHref(organizationSlug, memoryId, "export")} />
+    ),
+    importHistory: (memoryId) => (
+      <OrgNavLink href={buildMemoryDialogHref(organizationSlug, memoryId, "import-history")} />
+    ),
+    project: ({ projectId, className }) => (
+      <OrgNavLink
+        href={`/org/${organizationSlug}/projects/${projectId}`}
+        prefetch
+        className={className}
+      />
+    ),
+    integrations: <OrgNavLink href={`/org/${organizationSlug}/integrations`} />,
+  };
+
   return (
     <>
       <TranslationMemoriesPageView
-        organizationSlug={organizationSlug}
-        memories={library.memories}
+        links={links}
+        renderProviderIcon={(providerKind) => <TmsProviderGroupIcon providerKind={providerKind} />}
+        memories={deletedRow.rows}
+        markAt={(memoryId) => deletedRow.markAt(memoryId) ?? savedMark.markAt(memoryId)}
+        isDeleted={(memoryId) => deletedRow.markAt(memoryId) !== null}
         query={library.query}
         hasMore={library.hasMore}
         isLoadingMore={library.isLoadingMore}
@@ -430,12 +474,14 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         needsTmsProject={library.needsTmsProject}
         importDialogOpen={pageStore.importDialogOpen}
         onImportDialogOpenChange={(open) => {
+          createFailure.clear();
           if (open) pageStore.openImportDialog();
           else pageStore.closeDialog("import");
         }}
         createForm={createForm}
         onCreateFormChange={(form) => pageStore.setCreateForm(form)}
         createErrors={createErrors}
+        createFailure={createFailure.notice}
         isCreating={createMemory.isPending}
         onSubmitCreateMemory={submitCreateMemory}
         onCreateMemory={() => pageStore.openCreateDialog()}
@@ -458,7 +504,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           })
         }
       />
-      <CreateMemoryDialog
+      <WorkspaceCreateMemoryDialog
         organizationSlug={organizationSlug}
         open={pageStore.createDialogOpen}
         onClose={() => pageStore.closeDialog("create")}
@@ -467,14 +513,19 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         }
         onImportFile={() => pageStore.openImportDialog()}
       />
-      <MemoryDetailsDialog
+      <WorkspaceMemoryDetailsDialog
         organizationSlug={organizationSlug}
         memory={pageStore.editingMemory}
+        onSaved={(memoryId) => savedMark.show(intl.formatMessage(doneMarkMessages.saved), memoryId)}
         onClose={() => pageStore.closeDialog("edit")}
       />
-      <DeleteMemoryDialog
+      <WorkspaceDeleteMemoryDialog
         organizationSlug={organizationSlug}
         memory={pageStore.deletingMemory}
+        onDeleted={(memoryId) => {
+          const memory = library.memories.find(({ id }) => id === memoryId);
+          if (memory) deletedRow.remove(memory, intl.formatMessage(doneMarkMessages.deleted));
+        }}
         onClose={() => pageStore.closeDialog("delete")}
       />
     </>

@@ -12,216 +12,60 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Column } from "@/components/ui/layout/column";
-import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
-import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
-import {
-  ContentEditorQueueEmptyState,
-  isContentEditorQueueFiltered,
-} from "@/components/content-editor/queue/content-editor-queue-empty-state";
-import { ContentEditorQueueSkeletonList } from "@/components/content-editor/queue/content-editor-queue-skeleton-list";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { resolveContentEditorQueueEmptyCopy } from "@/packages/content-editor/browsing-strings/no-strings-reason";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
+import { ContentEditorQueueSkeletonList } from "@/packages/content-editor/browsing-strings/string-list-skeleton";
 import {
   isQueueTagSearchEnabled,
   type ContentEditorQueueFilter,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { ContentEditorQueuePagination } from "@/components/content-editor/queue/content-editor-queue-panel";
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
+import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
+} from "@/packages/strings/describing-strings/string-types";
+import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Language } from "@/components/ui/language";
 
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
 import {
-  SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-  SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
-  sideBySideMatchAreaClassName,
-} from "./content-editor-side-by-side-grid";
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+  ContentEditorSideBySideColumnHeader,
+  ContentEditorSideBySideToolbar,
+} from "@/packages/content-editor/editing-side-by-side/side-by-side-header";
+import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
-function LocaleTag({ locale }: { locale?: string }) {
-  if (!locale) {
-    return null;
-  }
+import { ContentEditorWorkspaceSideBySideRow } from "./content-editor-workspace-side-by-side-row";
 
-  return (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      <Language locale={locale} show="code" />
-    </span>
-  );
-}
-
-function SideBySideColumnHeader({
-  sourceLocale,
-  targetLocale,
-  showSelection = false,
-  compact = false,
-  showSegmentNumbers = false,
-  showTmMatch = false,
-}: {
-  sourceLocale?: string;
-  targetLocale?: string;
-  showSelection?: boolean;
-  compact?: boolean;
-  showSegmentNumbers?: boolean;
-  showTmMatch?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        sideBySideGridClassName({
-          compact,
-          selection: showSelection,
-          index: showSegmentNumbers,
-          match: showTmMatch,
-        }),
-        "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
-      )}
-    >
-      {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
-      {showSegmentNumbers ? (
-        <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
-          <Text tagName="span" size="inherit" aria-hidden="true">
-            #
-          </Text>
-          <VisuallyHidden>
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
-          </VisuallyHidden>
-        </p>
-      ) : null}
-      {/* Compact's status column is a dot wide: its name stays for screen readers. */}
-      <p
-        className={cn(
-          SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
-          compact ? "sr-only" : "hidden @3xl:block",
-        )}
-      >
-        <FormattedMessage {...contentEditorSideBySidePanelMessages.statusColumn} />
-      </p>
-      {showTmMatch ? (
-        <p className={cn(sideBySideMatchAreaClassName(compact), "justify-center")}>
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.matchColumn} />
-        </p>
-      ) : null}
-      <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
-        </Text>
-        <LocaleTag locale={sourceLocale} />
-      </p>
-      <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.translationColumn} />
-        </Text>
-        <LocaleTag locale={targetLocale} />
-      </p>
-    </div>
-  );
-}
-
-function SideBySideFileToolbar({
-  filename,
-  totalCount,
-  position,
-  onPrevious,
-  onNext,
-}: {
-  filename?: string;
-  totalCount: number | null;
-  position: number;
-  onPrevious?: () => void;
-  onNext?: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Box
-      display="flex"
-      flexSize="fixed"
-      alignY="center"
-      spacing="1u"
-      border="bottom"
-      paddingX="2u"
-      paddingY="1u"
-    >
-      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <Tooltip whenTruncated>
-        <TooltipTrigger render={<Text minWidth="0" lineClamp={1} size="small" weight="medium" />}>
-          {filename}
-        </TooltipTrigger>
-        <TooltipContent>{filename}</TooltipContent>
-      </Tooltip>
-      {totalCount !== null ? (
-        <Badge variant="outline" font="mono" numeric="tabular">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.stringCount}
-            values={{ count: totalCount }}
-          />
-        </Badge>
-      ) : null}
-      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-        <ContentEditorRowSizeMenu />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-compact"
-          disabled={!onPrevious}
-          onClick={onPrevious}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
-        >
-          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
-        </Button>
-        <Column width="3.5rem" alignY="center">
-          <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
-            <FormattedMessage
-              {...contentEditorSideBySidePanelMessages.segmentPosition}
-              values={{ position, total: totalCount ?? "…" }}
-            />
-          </Text>
-        </Column>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-compact"
-          disabled={!onNext}
-          onClick={onNext}
-          aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
-        >
-          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
-        </Button>
-      </Box>
-    </Box>
-  );
-}
+/** One row that fails says so in its place, and the others stay. */
+const renderRow = (props: ComponentProps<typeof ContentEditorWorkspaceSideBySideRow>) => (
+  <ContentEditorSectionErrorBoundary
+    section="sideBySide.row"
+    className="mx-4 my-2"
+    resetKeys={[props.segment.id, props.segment.targetText]}
+  >
+    <ContentEditorWorkspaceSideBySideRow {...props} />
+  </ContentEditorSectionErrorBoundary>
+);
 
 export const ContentEditorSideBySidePanelSkeleton = observer(
   function ContentEditorSideBySidePanelSkeleton() {
@@ -238,7 +82,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
         >
           <Skeleton shape="tile" height={7} width={32} />
         </Box>
-        <SideBySideColumnHeader
+        <ContentEditorSideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}
           targetLocale={fileContext.targetLocale}
           compact={ui.density === "compact"}
@@ -425,7 +269,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   const showTmMatch = showTmMatchColumn ?? store.ui.showTmMatchColumn;
   const editor = (
     <div className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <SideBySideFileToolbar
+      <ContentEditorSideBySideToolbar
+        rowSizeMenu={<ContentEditorRowSizeMenu />}
         filename={fileContext.filename || fileContext.sourcePath}
         totalCount={totalSegments}
         position={segmentPosition}
@@ -433,8 +278,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         onNext={hasNextSegment ? onNextSegment : undefined}
       />
       <ContentEditorDensityPrompt />
-      <ContentEditorNewStringsNotice />
-      <SideBySideColumnHeader
+      <ContentEditorWorkspaceNewStringsNotice />
+      <ContentEditorSideBySideColumnHeader
         sourceLocale={fileContext.sourceLocale}
         targetLocale={fileContext.targetLocale}
         showSelection={showSelection && Boolean(onToggleSegmentChecked)}
@@ -447,7 +292,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
-          <ContentEditorQueueEmptyState
+          <ContentEditorWorkspaceQueueEmptyState
             className="py-8"
             copy={emptyCopy}
             showSpinner={showExtractingSpinner}
@@ -513,6 +358,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>
         )}
@@ -530,7 +376,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         >
           <Text size="inherit">
             <FormattedMessage
-              {...contentEditorQueuePanelMessages.paginationSummary}
+              {...stringListMessages.paginationSummary}
               values={{
                 count: loadedCount,
                 more: hasMoreQueue ? "+" : "",
@@ -544,7 +390,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onClick={onLoadMoreQueue}
               pending={isFetchingPage}
             >
-              <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
+              <FormattedMessage {...stringListMessages.loadMore} />
             </Button>
           ) : (
             <Text tagName="span" size="inherit" />

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedNote } from "@/components/ui/locked";
+import { NoValue } from "@/components/ui/no-value";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
@@ -20,13 +22,12 @@ import {
   SettingsIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
-  EyeIcon,
   GitBranchIcon,
   PlusCircleIcon,
   PlusIcon,
@@ -56,15 +57,19 @@ import {
   type PopoverController,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
-import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
-import { ProjectDueDateButton, ProjectDueDateText } from "../../_components/project-due-date";
-import type { ProjectListRow } from "../../_components/project-list";
+import {
+  ProjectDueDateButton,
+  ProjectDueDate,
+} from "@/packages/projects/tracking-projects/project-due-date";
+import { ConnectionState } from "@/packages/integrations/browsing-integrations/connection-state";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import { SourceState } from "@/packages/projects/tracking-syncs/source-state";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
@@ -239,9 +244,17 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Beside the New job button, after it made jobs. */
+  jobsCreated?: ReactNode;
   /** Saves when the whole project is due. Left out for people who can't change the project. */
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
+  /** Shown under the due date. */
+  dueDateFailure?: ReactNode;
+  /** The sync that speaks for all syncs of the project. Null when it has none. */
+  sync?: ContentSource | null;
+  /** "Saved" beside the due date. */
+  dueDateMark?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -259,8 +272,12 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  jobsCreated,
   onDueDateChange,
   isSavingDueDate = false,
+  dueDateFailure,
+  dueDateMark,
+  sync = null,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -279,7 +296,7 @@ export function ProjectOverviewHeader({
   const source = project?.sourceLocale ? (
     <Language locale={project.sourceLocale} show="name" />
   ) : (
-    "—"
+    <NoValue label={intl.formatMessage(messages.noSourceLanguage)} />
   );
   const providerLabel =
     project?.externalProviderKind &&
@@ -306,6 +323,7 @@ export function ProjectOverviewHeader({
         <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
+          <ConnectionState state={mode === "tms-disconnected" ? "sign-in-expired" : "connected"} />
         </Box>
       ) : showBranch ? (
         <BranchSwitcher
@@ -336,19 +354,14 @@ export function ProjectOverviewHeader({
               values={{ source, count: project.targetLocales.length }}
             />
           </Text>
-          {project.lastSyncedAt ? (
-            <>
-              <Dot />
-              <Text tagName="span" size="inherit">
-                <FormattedMessage
-                  {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
-                  values={{ when: <RelativeTime value={project.lastSyncedAt} /> }}
-                />
-              </Text>
-            </>
-          ) : null}
         </>
       )}
+      {sync ? (
+        <>
+          <Dot />
+          <SourceState source={sync} layout="inline" />
+        </>
+      ) : null}
       {!isTms && (onDueDateChange || project.dueAt) ? (
         <>
           <Dot />
@@ -359,8 +372,9 @@ export function ProjectOverviewHeader({
               onChange={onDueDateChange}
             />
           ) : (
-            <ProjectDueDateText project={project} />
+            <ProjectDueDate project={project} />
           )}
+          {dueDateMark}
         </>
       ) : null}
     </Row>
@@ -391,29 +405,12 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
+          {jobsCreated}
           {canCreateJob ? (
             <Button type="button" variant="outline" onClick={onCreateJob}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.createJob} />
             </Button>
-          ) : null}
-          {mode === "view-only" ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span
-                    tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  />
-                }
-              >
-                <EyeIcon className="size-4" />
-                <FormattedMessage {...messages.viewOnly} />
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.viewOnlyHint} />
-              </TooltipContent>
-            </Tooltip>
           ) : null}
         </>
       )}
@@ -439,6 +436,7 @@ export function ProjectOverviewHeader({
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
         </Row>
+        {jobsCreated ? <Box pushToEnd>{jobsCreated}</Box> : null}
         {project ? (
           <DropdownMenu presentation="auto">
             <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
@@ -511,6 +509,7 @@ export function ProjectOverviewHeader({
             </Text>
           ) : null}
           {meta}
+          {dueDateFailure}
           {isError ? (
             <Row spacing="1u" wrap="wrap" alignY="center">
               <Text tagName="span" size="small" tone="subtle">
@@ -530,6 +529,11 @@ export function ProjectOverviewHeader({
         </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </Row>
+      {mode === "view-only" ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnlyHint} />
+        </LockedNote>
+      ) : null}
     </Rows>
   );
 }

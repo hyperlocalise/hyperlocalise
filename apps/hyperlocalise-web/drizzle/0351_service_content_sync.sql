@@ -1,0 +1,3 @@
+ALTER TABLE "workspace_automations" ADD COLUMN "project_content_sync_id" uuid;--> statement-breakpoint
+ALTER TABLE "workspace_automations" ADD CONSTRAINT "workspace_automations_project_content_sync_id_project_content_syncs_id_fk" FOREIGN KEY ("project_content_sync_id") REFERENCES "public"."project_content_syncs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "workspace_automations_project_content_sync_key" ON "workspace_automations" USING btree ("project_content_sync_id");

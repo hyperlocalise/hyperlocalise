@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
@@ -55,7 +57,8 @@ import { RelativeTime } from "@/components/ui/relative-time";
 
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { getJobName, getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+import { percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import type {
   AttentionItem,
@@ -63,6 +66,10 @@ import type {
   ProjectOverviewFocus,
   TmsStatus,
 } from "./project-overview-focus-model";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import { sourceCauseMessage } from "@/packages/projects/tracking-syncs/source-state";
+import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
+import { sourcesTableMessages } from "@/packages/projects/tracking-syncs/sources-table.messages";
 import { jobLocales, jobSourceFiles, sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewFocusMessages as messages } from "./project-overview-focus.messages";
 import { stripTrailingJobTimestamp } from "./project-overview-view-model";
@@ -212,16 +219,18 @@ function ActionsRow({ children }: { children: ReactNode }) {
 
 const ATTENTION_ICON = {
   failed: { Icon: FailedIcon, tone: "destructive" },
-  "retry-queued": { Icon: QueuedIcon, tone: "primary" },
-  review: { Icon: NeedsReviewIcon, tone: "primary" },
+  "retry-queued": { Icon: QueuedIcon, tone: "subtle" },
+  review: { Icon: NeedsReviewIcon, tone: "warning" },
   qa: { Icon: QaIcon, tone: "warning" },
+  sync: { Icon: FailedIcon, tone: "destructive" },
 } as const;
 
 export type AttentionAction =
   | { kind: "inspect-job"; job: ApiJob }
   | { kind: "view-run"; job: ApiJob }
   | { kind: "review-job"; job: ApiJob }
-  | { kind: "open-qa" };
+  | { kind: "open-qa" }
+  | { kind: "open-sync"; source: ContentSource };
 
 function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) {
   switch (item.kind) {
@@ -271,6 +280,24 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         action: intl.formatMessage(viewOnly ? messages.viewFindings : messages.openQa),
         primary: false,
       };
+    case "sync": {
+      const { name, cause, lastSyncedAt } = item.source;
+      return {
+        title: intl.formatMessage(messages.syncFailedTitle, { name }),
+        subtitle: [
+          cause ? intl.formatMessage(sourceCauseMessage(cause)) : null,
+          lastSyncedAt
+            ? intl.formatMessage(sourceStateMessages.lastSyncedAt, {
+                time: formatRelativeTimestamp(lastSyncedAt, intl),
+              })
+            : intl.formatMessage(sourceStateMessages.nothingSyncedYet),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        action: intl.formatMessage(sourcesTableMessages.seeWhy),
+        primary: false,
+      };
+    }
     default:
       return assertNever(item);
   }
@@ -286,8 +313,21 @@ function attentionAction(item: AttentionItem): AttentionAction {
       return { kind: "review-job", job: item.job };
     case "qa":
       return { kind: "open-qa" };
+    case "sync":
+      return { kind: "open-sync", source: item.source };
     default:
       return assertNever(item);
+  }
+}
+
+function attentionKey(item: AttentionItem) {
+  switch (item.kind) {
+    case "qa":
+      return "qa";
+    case "sync":
+      return `sync:${item.source.id}`;
+    default:
+      return `${item.kind}:${item.job.id}`;
   }
 }
 
@@ -308,7 +348,7 @@ export function AttentionList({
       {items.slice(0, PROJECT_OVERVIEW_ATTENTION_LIMIT).map((item) => {
         const copy = attentionCopy(item, viewOnly, intl);
         const { Icon, tone } = ATTENTION_ICON[item.kind];
-        const key = item.kind === "qa" ? "qa" : `${item.kind}:${item.job.id}`;
+        const key = attentionKey(item);
         const icon = (
           <IconTile tone={tone}>
             <Icon className="size-4" />
@@ -391,9 +431,9 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
           textSize="small"
           textTone="content"
         >
-          <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <Text tagName="span" maxWidth="12rem" lineClamp={1} size="inherit">
-            {file.name}
+          <FileKindIcon path={file.name} size="small" />
+          <Text tagName="span" maxWidth="12rem" size="inherit">
+            <MiddleCutText>{file.name}</MiddleCutText>
           </Text>
           {file.count !== undefined ? (
             <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -410,17 +450,10 @@ function tmsCopy(status: TmsStatus) {
   switch (status) {
     case "connected":
       return { title: messages.tmsConnectedTitle, description: messages.tmsConnectedDescription };
-    case "delayed":
-      return { title: messages.tmsDelayedTitle, description: messages.tmsDelayedDescription };
     case "disconnected":
       return {
         title: messages.tmsDisconnectedTitle,
         description: messages.tmsDisconnectedDescription,
-      };
-    case "reconnected":
-      return {
-        title: messages.tmsReconnectedTitle,
-        description: messages.tmsReconnectedDescription,
       };
     default:
       return assertNever(status);
@@ -457,8 +490,8 @@ export type ProjectOverviewFocusPanelProps = {
   onChooseLanguages: () => void;
   onReviewJob: (job: ApiJob) => void;
   onDownloadTranslations: () => void;
-  onRetrySync: () => void;
-  isRetryingSync: boolean;
+  /** Set for two seconds after a download, for the button that started it. */
+  downloadedLabel?: string | null;
   onReconnect: () => void;
 };
 
@@ -600,7 +633,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
       const progress = props.agentProgress;
       const percent =
         progress && progress.total > 0
-          ? Math.min(99, Math.floor((progress.translated / progress.total) * 100))
+          ? Math.min(99, percentOf(progress.translated, progress.total))
           : null;
       const started = focus.jobs
         .map((job) => job.createdAt)
@@ -645,7 +678,10 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Text>
               {percent !== null ? (
                 <Text tagName="span" size="small" tone="subtle" numeric="tabular">
-                  <FormattedMessage {...messages.percent} values={{ percent }} />
+                  <FormattedMessage
+                    {...messages.percent}
+                    values={{ percent: percentDone(percent) }}
+                  />
                 </Text>
               ) : null}
             </Row>
@@ -835,7 +871,12 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" onClick={props.onDownloadTranslations}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={props.onDownloadTranslations}
+                done={props.downloadedLabel}
+              >
                 <DownloadSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.downloadTranslations} />
               </Button>
@@ -855,8 +896,10 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </EmptyTitle>
               <EmptyDescription>
                 <FormattedMessage
-                  {...messages.allCaughtUpDescription}
-                  values={{ count: props.languageCount, branch: props.branch ?? "—" }}
+                  {...(props.branch
+                    ? messages.allCaughtUpDescription
+                    : messages.allCaughtUpNoBranch)}
+                  values={{ count: props.languageCount, branch: props.branch }}
                 />
               </EmptyDescription>
               <EmptyDescription>
@@ -865,7 +908,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             </EmptyHeader>
             <EmptyContent>
               <Row spacing="1u" wrap="wrap" align="center">
-                <Button type="button" onClick={props.onDownloadTranslations}>
+                <Button
+                  type="button"
+                  onClick={props.onDownloadTranslations}
+                  done={props.downloadedLabel}
+                >
                   <DownloadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.downloadTranslations} />
                 </Button>
@@ -895,42 +942,8 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           <Description>
             <FormattedMessage {...copy.description} values={values} />
           </Description>
-          {focus.status === "connected" || focus.status === "reconnected" ? (
-            <StatusLine tone="success">
-              <FormattedMessage
-                {...(focus.status === "connected"
-                  ? messages.tmsLastSyncSucceeded
-                  : messages.tmsSyncComplete)}
-                values={{ count: props.languageCount }}
-              />
-            </StatusLine>
-          ) : focus.status === "delayed" ? (
-            <StatusLine tone="warning">
-              <FormattedMessage
-                {...messages.tmsLastAttempt}
-                values={{
-                  when: <RelativeTime value={project.lastSyncErrorAt} />,
-                  reason:
-                    project.lastSyncErrorMessage ?? intl.formatMessage(messages.tmsNoResponse),
-                }}
-              />
-            </StatusLine>
-          ) : (
-            <StatusLine tone="destructive">
-              <FormattedMessage {...messages.tmsAuthorizationRequired} />
-            </StatusLine>
-          )}
           <ActionsRow>
-            {focus.status === "delayed" ? (
-              <Button
-                type="button"
-                onClick={props.onRetrySync}
-                pending={props.isRetryingSync}
-                pendingLabel={<FormattedMessage {...messages.retryingSync} />}
-              >
-                <FormattedMessage {...messages.retrySync} />
-              </Button>
-            ) : focus.status === "disconnected" ? (
+            {focus.status === "disconnected" ? (
               <Button type="button" onClick={props.onReconnect}>
                 <FormattedMessage {...messages.reconnect} values={values} />
               </Button>

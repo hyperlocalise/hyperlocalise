@@ -166,6 +166,7 @@ var pushSummaryKeys = []string{
 	"hubspotPush",
 	"mailchimpPush",
 	"zendeskPush",
+	"notionPush",
 }
 
 var pushToolConfigKeys = []string{
@@ -182,6 +183,7 @@ var pushToolConfigKeys = []string{
 	"hubspot",
 	"mailchimp",
 	"zendesk",
+	"notion",
 }
 
 func automationHasPushTool(toolConfig json.RawMessage) bool {
@@ -633,6 +635,7 @@ var workspaceAutomationPipesToolKeys = map[string]struct{}{
 	"intercom":       {},
 	"sanity":         {},
 	"googleDrive":    {},
+	"notion":         {},
 	"brazeCampaigns": {},
 	"braze":          {},
 	"customerIo":     {},
@@ -856,7 +859,7 @@ func scanWorkspaceAutomation(scanner interface {
 
 func (api *automationAPI) loadWorkspaceAutomations(ctx context.Context, organizationID, status, projectID string, limit, offset int) ([]workspaceAutomationRecord, error) {
 	args := []any{organizationID, limit, offset}
-	filters := `a.organization_id=$1`
+	filters := `a.organization_id=$1 and a.project_content_sync_id is null`
 	if status != "" {
 		args = append(args, status)
 		filters += ` and a.status=$` + itoa(len(args))
@@ -964,7 +967,7 @@ func (api *automationAPI) loadWorkspaceAutomation(ctx context.Context, organizat
         select `+workspaceAutomationSelect+`
         from workspace_automations a
         left join users u on u.id = a.author_user_id
-        where a.organization_id=$1 and a.id=$2`, organizationID, automationID)
+        where a.organization_id=$1 and a.id=$2 and a.project_content_sync_id is null`, organizationID, automationID)
 	record, err := scanWorkspaceAutomation(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return workspaceAutomationRecord{}, automationFailure(http.StatusNotFound, "workspace_automation_not_found", "Automation not found")

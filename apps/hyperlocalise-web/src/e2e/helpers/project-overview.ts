@@ -106,11 +106,14 @@ export async function readLanguageOrder(page: Page) {
     .filter({ has: page.getByRole("meter") })
     .all();
   return Promise.all(
-    rows.map((row) => row.getByRole("cell").first().getByRole("button").innerText()),
+    // Without the flag before the name.
+    rows.map(async (row) =>
+      (await row.getByRole("rowheader").innerText()).split("\n").at(-1)!.trim(),
+    ),
   );
 }
 
-export type LanguageProgress = { translated: number; approved: number };
+export type LanguageProgress = { translated: number | "<1"; approved: number | "<1" };
 
 /** Waits until a language's row shows these percentages and this status. */
 export async function expectLanguageRow(
@@ -119,27 +122,27 @@ export async function expectLanguageRow(
   expected: LanguageProgress & { status?: string },
   timing: { timeout: number; interval: number } = { timeout: 30_000, interval: 250 },
 ) {
-  const percent = (value: number) =>
+  const percent = (value: number | "<1") =>
     uiText(projectOverviewLanguagesMessages.percent, { percent: value });
   const cells = languageRow(page, locale).getByRole("cell");
   await vi.waitFor(async () => {
-    // Language, progress bar, translated, approved, status, action.
+    // Progress bar, translated, approved, status, action. The language is the row's header.
     const texts = await cells.allInnerTexts();
-    expect({ translated: texts[2]?.trim(), approved: texts[3]?.trim() }).toEqual({
+    expect({ translated: texts[1]?.trim(), approved: texts[2]?.trim() }).toEqual({
       translated: percent(expected.translated),
       approved: percent(expected.approved),
     });
     if (expected.status !== undefined) {
-      expect(texts[4]?.trim()).toBe(expected.status);
+      expect(texts[3]?.trim()).toBe(expected.status);
     }
   }, timing);
 }
 
-/** A share of words in percent, with two decimals. Only complete work is 100, only none is 0. */
+/** A share of words as the page shows it, rounded down. Only complete work is 100, only none is 0. */
 function percentOf(words: number, total: number) {
   if (words === 0 || total === 0) return 0;
   if (words === total) return 100;
-  return Math.min(99.99, Math.max(0.01, Math.round((words / total) * 10_000) / 100));
+  return Math.floor((words * 100) / total) || "<1";
 }
 
 /**

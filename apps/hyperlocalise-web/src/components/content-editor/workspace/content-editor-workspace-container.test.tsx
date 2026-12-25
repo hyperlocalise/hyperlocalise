@@ -36,8 +36,8 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
-import { contentEditorLayoutStorageKey } from "./views/content-editor-workspace-layout-model";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 async function waitForTargetEditor() {

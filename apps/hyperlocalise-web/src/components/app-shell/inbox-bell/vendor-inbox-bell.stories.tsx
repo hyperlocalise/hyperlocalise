@@ -14,7 +14,15 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { AGENT, hoursFromNow, inboxHandlers, JONAS, MIA, update } from "./inbox-bell.fixture";
+import {
+  AGENT,
+  hoursFromNow,
+  JONAS,
+  MIA,
+  update,
+} from "@/packages/inbox/following-updates/inbox-updates.fixture";
+
+import { inboxHandlers } from "./inbox-bell.fixture";
 import { VendorShellClient } from "../vendor-shell-client";
 
 const WEEK = [

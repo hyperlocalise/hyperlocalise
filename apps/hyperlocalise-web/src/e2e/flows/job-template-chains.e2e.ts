@@ -19,12 +19,12 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { createJobHumanStepsSectionMessages as previewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
-import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
-import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { jobTemplateDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
-import { jobTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { jobTemplateStepsMessages as previewMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { jobTemplateDialogMessages as dialogMessages } from "@/packages/jobs/setting-up-job-templates/job-template-dialog.messages";
+import { jobTemplatesPageContentMessages as pageMessages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
@@ -50,7 +50,6 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import {
-  expectToast,
   jobButton,
   readJob,
   readStatuses,
@@ -74,11 +73,12 @@ import {
   readTemplate,
   readTemplateChains,
   saveTemplateDialog,
-  startWithAiSwitch,
+  startWithAiCheckbox,
   submitCreateJob,
   switchTo,
   templateCard,
   templatePicker,
+  stepKindField,
   templateStep,
   type TemplateTask,
   type Teammate,
@@ -167,7 +167,7 @@ const statusesOf = (tasks: readonly PersonTask[]) => readStatuses(tasks.map(({ i
 /** Makes a new template that a person starts: AI translation off, and Translate as step 1. */
 async function openTranslateFirstTemplate(page: Page, organizationSlug: string, name: string) {
   const dialog = await openNewTemplate(page, organizationSlug, name);
-  await startWithAiSwitch(dialog).click();
+  await startWithAiCheckbox(dialog).click();
   await editStep(page, dialog, 1, { kind: dialogMessages.stepKindTranslate });
   return dialog;
 }
@@ -219,7 +219,7 @@ async function expectCannotStart(
   await page
     .getByText(uiText(jobComesAfterFieldMessages.waiting))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  expect(await jobButton(page, jobMessages.markTaskDone).count()).toBe(0);
+  expect(await jobButton(page, jobStatusDialogsMessages.markTaskDone).count()).toBe(0);
   expect(await markDoneAs(owner, task)).toMatchObject({
     status: 409,
     body: { error: "job_action_unavailable" },
@@ -248,13 +248,15 @@ describe("job templates of any shape", () => {
       const pia = await add("Pia", "reviewer");
       const file = await seedFile(project, "checkout");
 
-      const dialog = await openNewTemplate(page, project.organizationSlug, "Replaced");
-      await choosePreset(dialog, dialogMessages.presetTepHint);
+      const dialog = await openNewTemplate(page, project.organizationSlug, "");
+      await choosePreset(dialog, dialogMessages.presetTep);
       const name = uiText(dialogMessages.presetTepName);
       expect(
-        await dialog.getByLabel(uiText(dialogMessages.nameLabel), { exact: true }).inputValue(),
+        await dialog
+          .getByRole("textbox", { name: uiText(dialogMessages.nameLabel), exact: true })
+          .inputValue(),
       ).toBe(name);
-      expect(await startWithAiSwitch(dialog).getAttribute("aria-checked")).toBe("false");
+      expect(await startWithAiCheckbox(dialog).getAttribute("aria-checked")).toBe("false");
       await assignStep(page, dialog, 1, eve);
       await assignStep(page, dialog, 2, pia);
       await saveTemplateDialog(dialog);
@@ -407,8 +409,10 @@ describe("job templates of any shape", () => {
 
       const name = "Two reviews";
       const dialog = await openNewTemplate(page, project.organizationSlug, name);
-      await choosePreset(dialog, dialogMessages.presetBlankHint);
-      await dialog.getByLabel(uiText(dialogMessages.nameLabel), { exact: true }).fill(name);
+      await choosePreset(dialog, dialogMessages.presetBlank);
+      await dialog
+        .getByRole("textbox", { name: uiText(dialogMessages.nameLabel), exact: true })
+        .fill(name);
       await editStep(page, dialog, 1, { kind: dialogMessages.stepKindProofread, person: ana });
       await dialogButton(dialog, dialogMessages.addProofread).click();
       await editStep(page, dialog, 2, { person: ben });
@@ -603,8 +607,10 @@ describe("job templates of any shape", () => {
 
       const name = "Reordered";
       let dialog = await openNewTemplate(page, project.organizationSlug, name);
-      await choosePreset(dialog, dialogMessages.presetBlankHint);
-      await dialog.getByLabel(uiText(dialogMessages.nameLabel), { exact: true }).fill(name);
+      await choosePreset(dialog, dialogMessages.presetBlank);
+      await dialog
+        .getByRole("textbox", { name: uiText(dialogMessages.nameLabel), exact: true })
+        .fill(name);
       await editStep(page, dialog, 1, { title: "Light edit", person: eve });
       await dialogButton(dialog, dialogMessages.addProofread).click();
       await editStep(page, dialog, 2, { title: "Legal check", person: lou });
@@ -678,11 +684,13 @@ describe("job templates of any shape", () => {
       const dialog = await openNewTemplate(page, project.organizationSlug, name);
       await editStep(page, dialog, 1, { title: "Kept" });
       await dialogButton(dialog, dialogMessages.save).click();
-      await expectToast(page, uiText(pageMessages.nameTaken));
+      await dialog
+        .getByText(uiText(dialogMessages.nameTaken), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await dialog.isVisible()).toBe(true);
       expect(
         await templateStep(dialog, 1)
-          .getByLabel(uiText(dialogMessages.stepTitleLabel), { exact: true })
+          .getByRole("textbox", { name: uiText(dialogMessages.stepTitleLabel), exact: true })
           .inputValue(),
       ).toBe("Kept");
       expect((await readTemplate(project.organizationId)).id).toBe(saved.id);
@@ -719,9 +727,7 @@ describe("job templates of any shape", () => {
       const name = "Long chain";
       const dialog = await openTranslateFirstTemplate(page, project.organizationSlug, name);
       // Translate is not offered for a later step.
-      await templateStep(dialog, 2)
-        .getByLabel(uiText(dialogMessages.stepKindLabel), { exact: true })
-        .click();
+      await stepKindField(templateStep(dialog, 2)).click();
       await page
         .getByRole("option", { name: uiText(dialogMessages.stepKindPostEdit), exact: true })
         .waitFor({ state: "visible" });
@@ -903,7 +909,8 @@ describe("job templates of any shape", () => {
       const { steps } = await readTemplate(project.organizationId);
 
       const dialog = await openTemplateForEdit(page, project.organizationSlug, name);
-      const title = templateStep(dialog, 1).getByLabel(uiText(dialogMessages.stepTitleLabel), {
+      const title = templateStep(dialog, 1).getByRole("textbox", {
+        name: uiText(dialogMessages.stepTitleLabel),
         exact: true,
       });
       await title.fill("Stale title");
@@ -980,7 +987,7 @@ describe("job templates of any shape", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-      await expectToast(page, uiText(createJobDialogMessages.createSuccessMany, { count: 12 }));
+      await waitForDone(page, createJobDialogMessages.createSuccessMany, { count: 12 });
 
       const chains = await readTemplateChains(project.projectId);
       const covers = ([task]: readonly TemplateTask[]) =>

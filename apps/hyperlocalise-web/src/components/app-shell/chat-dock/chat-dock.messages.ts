@@ -112,8 +112,9 @@ export const chatDockMessages = defineMessages({
     description: "Accessible label for a streaming chat tab indicator",
   },
   maxStreams: {
-    id: "1qSJUG0ezo",
-    defaultMessage: "You can run up to {count, plural, one {# chat} other {# chats}} at once.",
+    id: "tTe42MEa85",
+    defaultMessage:
+      "Couldn't start the reply. You can run up to {count, plural, one {# chat} other {# chats}} at once.",
     description: "Toast when the concurrent stream limit is reached",
   },
   createFailed: {
@@ -160,5 +161,10 @@ export const chatDockMessages = defineMessages({
     id: "CehX75+jj7",
     defaultMessage: "Couldn't send your queued message. It is still in the queue.",
     description: "Error when sending a message that was queued while the agent answered fails",
+  },
+  replyFailed: {
+    defaultMessage: "Couldn't finish the reply. Send your message again.",
+    id: "ZW4Mh9gFzu",
+    description: "Above the chat's message box, when the agent's reply stopped with an error",
   },
 });

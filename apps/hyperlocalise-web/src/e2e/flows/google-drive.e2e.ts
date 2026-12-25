@@ -21,13 +21,15 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
-import { googleDriveConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-connection-panel.messages";
-import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
+import { googleDriveConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-google-drive/google-drive-connection-panel.messages";
+import { googleDriveFolderManagementMessages as folderMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
 import { contentEditorGoogleDrivePushButtonMessages as pushMessages } from "@/components/content-editor/page/content-editor-google-drive-push-button.messages";
 import { db, schema } from "@/lib/database/client";
 import { GOOGLE_EXPORT_MIME } from "@/lib/google-drive/constants";
+import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
+import { runStatusBadgeMessages } from "@/packages/automations/following-runs/run-status-badge.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -237,7 +239,7 @@ describe("Google Drive files", () => {
         page,
         project,
         automationId,
-        uiText(formMessages.runStatusSucceeded),
+        uiText(runStatusBadgeMessages.runStatusSucceeded),
       );
       await details.getByText("photos.zip", { exact: true }).first().waitFor(UI_WAIT);
       await details.getByText("huge.json", { exact: true }).first().waitFor(UI_WAIT);
@@ -381,7 +383,7 @@ describe("Google Drive files", () => {
         page,
         project,
         automation.id,
-        uiText(formMessages.runStatusFailed),
+        uiText(runStatusBadgeMessages.runStatusFailed),
       );
       await details
         .getByText("Reconnect Google Drive in Integrations, then try again.")
@@ -547,7 +549,7 @@ async function openRunDetails(
   await openAutomation(page, project.organizationSlug, automationId);
   const row = await openRunHistoryRow(page, {
     status,
-    trigger: uiText(formMessages.triggerSourceGoogleDrive),
+    trigger: uiText(runHistoryMessages.triggerSourceGoogleDrive),
   });
   await row.click();
   return page.locator("dd");
@@ -571,8 +573,8 @@ async function createFromTemplate(
   await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
   await chooseFormMenuItem(
     page,
-    uiText(triggerMessages.scheduled),
-    uiText(triggerMessages.googleDrive),
+    uiText(choosingTriggersMessages.scheduled),
+    uiText(choosingTriggersMessages.googleDrive),
   );
   await page.getByRole("checkbox", { name: folder, exact: true }).click(UI_WAIT);
   await formButton(page, uiText(newPageMessages.createAutomation)).click();

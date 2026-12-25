@@ -15,10 +15,12 @@
  * back as one merge request. docker/gitlab-mock-e2e stands in for GitLab, with real Git
  * repositories, so each test reads the files a reviewer would see.
  */
+import { desc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
+import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
+import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -30,19 +32,25 @@ import {
   seedTranslations,
 } from "../helpers/content-editor-fixture";
 import {
+  chooseOption,
   newestSyncRun,
   openSyncSettings,
   readStrings,
+  readSyncRuns,
   runSync,
+  saveSyncSettings,
   setUpSync,
   syncNowInBrowser,
+  waitForSync,
 } from "../helpers/content-sync-fixture";
 import {
   commitToGitLab,
   connectGitLab,
   createGitLabProject,
+  forgeGitLabPush,
   gitlabWrites,
   provisionGitLabSync,
+  pushToGitLab,
   readGitLabFiles,
   readGitLabProject,
   reviewMergeRequest,
@@ -51,6 +59,7 @@ import {
 } from "../helpers/gitlab-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { translateFileAndWait } from "../helpers/project-files";
+import { BACKGROUND_WORK } from "../helpers/public-api";
 import { changeTranslation } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
 
@@ -71,6 +80,20 @@ const FILES = {
 `,
 };
 const FRENCH_FILE = "locales/fr.json";
+
+/** What each sync did with the translation files the repository already had, newest first. */
+async function readTakenFiles(projectId: string) {
+  const runs = schema.projectContentSyncRuns;
+  const rows = await db
+    .select({ summary: runs.summary })
+    .from(runs)
+    .where(eq(runs.projectId, projectId))
+    .orderBy(desc(runs.startedAt));
+  return rows.map(({ summary }) => {
+    const { pulled } = (summary ?? {}) as { pulled?: { existingTranslations?: unknown } };
+    return pulled?.existingTranslations ?? null;
+  });
+}
 
 function approved(text: string) {
   return { text, status: "approved" as const };
@@ -276,6 +299,112 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
 `);
   });
 
+  // @journey connect.existing
+  it("takes the translations the repository already has, for review, and only once", async () => {
+    const page = getE2ePage();
+    const identity = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(identity, "GitLab sync");
+    const gitlab = await createGitLabProject({
+      ...FILES,
+      // `checkout` was never translated, and `empty` is not in the file.
+      [FRENCH_FILE]: `{
+  "signOut": "Se déconnecter",
+  "cart": {
+    "checkout": "Go to checkout"
+  }
+}
+`,
+    });
+    await connectGitLab(page, identity, gitlab);
+    await setUpSync(page, project, { provider: "GitLab", repository: gitlab.projectPath });
+
+    // Off, the sync leaves the repository's translations where they are.
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1 },
+    });
+    expect(await readTranslations(project.projectId)).toEqual({});
+
+    await chooseOption(
+      page.getByRole("combobox", { name: uiText(syncMessages.existingLabel), exact: true }),
+      uiText(syncMessages.existingReview),
+    );
+    await saveSyncSettings(page);
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 0,
+    });
+    expect((await readTakenFiles(project.projectId))[0]).toEqual({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+    const taken = { signOut: { text: "Se déconnecter", status: "needs_review" } };
+    await vi.waitFor(async () => {
+      expect(await readTranslations(project.projectId)).toEqual(taken);
+    }, BACKGROUND_WORK);
+    // It waits for a review, so nothing goes back to GitLab.
+    expect(await gitlabWrites(gitlab)).toEqual([]);
+
+    await openContentEditor(page, project, syncedPath(gitlab, "en.json"));
+    await approveTranslation(editorRow(page, "Sign out"));
+    await vi.waitFor(async () => {
+      expect((await readTranslations(project.projectId)).signOut?.status).toBe("approved");
+    }, SAVED);
+
+    // From now on the project's translations count, not the repository's.
+    await commitToGitLab(gitlab, {
+      [FRENCH_FILE]:
+        '{\n  "signOut": "Quitter",\n  "cart": {\n    "empty": "Panier vide"\n  }\n}\n',
+    });
+    expect(await runSync({ page, project })).toMatchObject({
+      status: "succeeded",
+    });
+    expect((await readTakenFiles(project.projectId))[0]).toEqual({
+      queued: 0,
+      skipped: 1,
+      failed: 0,
+    });
+    expect(await readTranslations(project.projectId)).toEqual({
+      signOut: approved("Se déconnecter"),
+    });
+  });
+
+  // @journey connect.existing
+  it("approves the repository's translations when the sync says so, and AI leaves them", async () => {
+    const world = await provisionGitLabSync(
+      getE2ePage(),
+      { ...FILES, [FRENCH_FILE]: '{\n  "signOut": "Se déconnecter"\n}\n' },
+      { syncConfig: { importExistingTranslations: true, existingTranslationStatus: "approved" } },
+    );
+    const { page, project, gitlab } = world;
+    expect(await runSync(world)).toMatchObject({
+      status: "succeeded",
+      written: 0,
+    });
+    expect((await readTakenFiles(project.projectId))[0]).toEqual({
+      queued: 1,
+      skipped: 0,
+      failed: 0,
+    });
+    await vi.waitFor(async () => {
+      expect(await readTranslations(project.projectId)).toEqual({
+        signOut: approved("Se déconnecter"),
+      });
+    }, BACKGROUND_WORK);
+
+    // The AI job fills in only what the repository did not have.
+    await translateFileAndWait(page, project, syncedPath(gitlab, "en.json"));
+    expect(await readTranslations(project.projectId)).toMatchObject({
+      signOut: approved("Se déconnecter"),
+      "cart.checkout": { text: "[fr-FR] Go to checkout" },
+      "cart.empty": { text: "[fr-FR] Your cart is empty" },
+    });
+    // The approved text is what the repository has, so there is nothing to send.
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", written: 0 });
+    expect((await readGitLabProject(gitlab)).mergeRequests).toEqual([]);
+  });
+
   // @journey connect.gitlab
   it("sends an .xls file's translation as .xlsx once, not again after it is merged", async () => {
     const world = await provisionGitLabSync(
@@ -315,6 +444,60 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       { iid: 1, state: "merged" },
       { iid: 2, state: "opened" },
     ]);
+  });
+
+  // @journey connect.gitlab.push
+  it("syncs on a push to its branch, and refuses a forged push", async () => {
+    const world = await provisionGitLabSync(getE2ePage(), FILES, { accessLevel: 40 });
+    const { page, gitlab, project } = world;
+    await runSync(world);
+    // Sync on push is off, so GitLab has nobody to tell.
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
+
+    await openSyncSettings(page, project);
+    const syncOnPush = page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) });
+    await syncOnPush.click();
+    await saveSyncSettings(page);
+    expect((await readGitLabProject(gitlab)).hooks).toMatchObject([
+      { push_events: true, tag_push_events: false },
+    ]);
+
+    const earlier = await readSyncRuns(page, project);
+    expect(await forgeGitLabPush(gitlab)).toBe(401);
+    const update = { "locales/en.json": '{ "signOut": "Sign out", "help": "Get help" }' };
+    expect(await pushToGitLab(gitlab, update, "work-in-progress")).toEqual([204]);
+    expect(await readSyncRuns(page, project)).toEqual(earlier);
+
+    expect(await pushToGitLab(gitlab, update)).toEqual([202]);
+    expect(await waitForSync(page, project, earlier)).toMatchObject({
+      trigger: "push",
+      status: "succeeded",
+      pulled: { uploaded: 1 },
+    });
+    expect((await readStrings(project.projectId)).help).toEqual({
+      text: "Get help",
+      hidden: false,
+    });
+
+    // Turned off again, GitLab no longer tells the app.
+    await openSyncSettings(page, project);
+    await syncOnPush.click();
+    await saveSyncSettings(page);
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
+  });
+
+  // @journey connect.gitlab.failed
+  it("says who may turn on Sync on push when GitLab refuses the webhook", async () => {
+    // The Developer role may push, and may not add a webhook.
+    const { page, gitlab, project } = await provisionGitLabSync(getE2ePage(), FILES);
+    await openSyncSettings(page, project);
+    await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
+    await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
+    await page
+      .getByText(uiText(syncMessages.errorGitLabWebhookRefused))
+      .first()
+      .waitFor({ state: "visible", timeout: RUN_SHOWN_TIMEOUT_MS });
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
   });
 
   // @journey connect.gitlab.failed

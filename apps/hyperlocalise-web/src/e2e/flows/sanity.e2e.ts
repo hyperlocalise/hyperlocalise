@@ -23,8 +23,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { sanityConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/sanity-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { sanityConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/sanity-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { sanityPushUiMessages as pushMessages } from "@/lib/sanity/sanity-push-ui.messages";
@@ -75,6 +75,7 @@ import {
   translationLinks,
 } from "../helpers/sanity-fixture";
 import { uiText } from "../helpers/ui-text";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -159,9 +160,7 @@ describe("Sanity", () => {
       await page.getByRole("option", { name: uiText(panelMessages.apiTokenMethodOption) }).click();
       const input = row.getByTestId("sanity-api-token-input");
       const save = row.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Sanity refused this API token." });
+      const refusal = failureNotice(page, "Sanity refused this API token.");
 
       await input.fill(wrongToken);
       await save.click();

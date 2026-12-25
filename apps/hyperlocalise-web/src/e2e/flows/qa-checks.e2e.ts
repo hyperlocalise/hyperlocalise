@@ -20,13 +20,16 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
-import { qaCustomChecksMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-custom-checks.messages";
-import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/packages/qa/setting-checks/adding-checks/qa-custom-checks.messages";
+import { contentEditorFormatChecksMessages } from "../../packages/content-editor/showing-checks/format-checks.messages";
+import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
-import type { TranslationQaCheckType, TranslationQaSeverity } from "@/lib/qa/types";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -40,14 +43,17 @@ import {
   seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { openPanelByTitle } from "../helpers/editor-actions";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   changeTranslation,
   expectListedFindings,
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const CHECKED = { timeout: 30_000, interval: 500 };
@@ -195,9 +201,9 @@ const findingLines = (mistakes: readonly Mistake[]) =>
 
 /** Opens the editor's QA panel, which follows the open string. */
 async function openQaPanel(page: Page) {
-  await page
-    .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) })
-    .click({ timeout: UI_TIMEOUT_MS });
+  await editorRow(page, "").first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  // The editor remembers an open panel, and a click on its tab would close it.
+  await openPanelByTitle(page, "qa");
 }
 
 /** Opens a string and waits until the QA panel shows this problem and no other, or none. */
@@ -256,20 +262,15 @@ describe("QA checks", () => {
       for (const { key, checkType } of MISTAKES) {
         // The pinned release also lists the only-spaces string as untranslated.
         if (checkType === "not_localized") continue;
-        await filterFindings(page, "check", uiText(qaMessages[checkType]));
+        await filterFindings(page, "check", uiText(qaCheckMessages[checkType]));
         await expectListedFindings(page, [key]);
       }
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
-        await dialog
-          .getByRole("group", {
-            name: uiText(qaSettingsDialogMessages.levelLabel, {
-              check: uiText(qaMessages.character_case_mismatch),
-            }),
-            exact: true,
-          })
-          .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
-          .click();
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.character_case_mismatch)),
+          qaSettingsDialogMessages.levelWarning,
+        );
       });
       await expectInEditor([CAPITALIZATION], []);
       const second = await runScan(page, project);
@@ -297,7 +298,7 @@ describe("QA checks", () => {
       expect(await readFindings(last.id)).toEqual([]);
       expect(last.findingCount).toBe(0);
       await page
-        .getByText(uiText(qaMessages.clean), { exact: true })
+        .getByText(uiText(qaCleanScanMessages.title), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectInEditor(
         [],
@@ -395,7 +396,7 @@ describe("QA checks", () => {
       const forbidden = "Compare our cloud with others";
       const allowed = "Move your files to our cloud";
       const { page, project, file } = await provisionProject([
-        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec Globex" },
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec la concurrence" },
         { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
       ]);
       const custom: ExpectedCheck = {
@@ -411,7 +412,7 @@ describe("QA checks", () => {
           dialog.getByRole("textbox", { name: uiText(message), exact: true });
         await button(qaCustomChecksMessages.add).click();
         await field(qaCustomChecksMessages.name).fill("No competitor names");
-        await field(qaCustomChecksMessages.patternText).fill("globex");
+        await field(qaCustomChecksMessages.patternText).fill("concurrence");
         await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
         await button(qaCustomChecksMessages.applyAdd).click();
       });

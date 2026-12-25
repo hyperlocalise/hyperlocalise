@@ -17,8 +17,10 @@
 import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 
-import { automationsCreatePageViewMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as visualWorkflowEditorMessages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { automationBuildCardsMessages } from "@/packages/automations/starting-automations/automation-build-cards.messages";
 
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import { organizationPath } from "../constants";
@@ -51,7 +53,7 @@ export async function createWorkflowFrom(page: Page, card: MessageDescriptor) {
   return new URL(page.url()).pathname.split("/").at(-1)!;
 }
 
-export const EMPTY_WORKFLOW = createMessages.workflowDescription;
+export const EMPTY_WORKFLOW = automationBuildCardsMessages.workflowDescription;
 
 /** The panel beside the canvas: the list of steps to add, or the settings of the selected step. */
 export function stepPanel(page: Page) {
@@ -63,7 +65,7 @@ export async function selectStep(page: Page, stepId: string) {
   // The top edge of the card. Its middle can hold inputs and outputs.
   await stepCard(page, stepId).click({ position: { x: 40, y: 12 } });
   await stepPanel(page)
-    .getByRole("tab", { name: uiText(messages.configurationTab), exact: true })
+    .getByRole("tab", { name: uiText(visualWorkflowEditorMessages.configurationTab), exact: true })
     .waitFor({ state: "visible" });
 }
 
@@ -72,11 +74,14 @@ export async function addStep(page: Page, title: MessageDescriptor, afterStepId?
   const panel = stepPanel(page);
   if (afterStepId) {
     await stepCard(page, afterStepId)
-      .getByRole("button", { name: uiText(messages.addNode), exact: true })
+      .getByRole("button", { name: uiText(arrangingStepsMessages.addNode), exact: true })
       .first()
       .click();
   } else {
-    const back = panel.getByRole("button", { name: uiText(messages.backToPicker), exact: true });
+    const back = panel.getByRole("button", {
+      name: uiText(visualWorkflowEditorMessages.backToPicker),
+      exact: true,
+    });
     if (await back.isVisible()) await back.click();
   }
   await panel
@@ -132,4 +137,13 @@ export async function saveWorkflow(page: Page) {
 /** What keeps the workflow from being published, as the panel says it. */
 export function publishIssues(page: Page) {
   return page.getByTestId("visual-workflow-validation-issues");
+}
+
+/** A step's rows in the open run, one for each attempt. Other rows can name the step in their output. */
+export function runStepRows(page: Page, step: string, status: string) {
+  return page
+    .getByRole("table")
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: step, exact: true }) })
+    .filter({ hasText: status });
 }

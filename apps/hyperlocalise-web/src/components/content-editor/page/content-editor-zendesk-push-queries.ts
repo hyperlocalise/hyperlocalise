@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationZendeskTool } from "@/lib/agents/workspace-automation-types";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
@@ -188,16 +188,6 @@ export function contentEditorZendeskPushItemsQueryKey(
 export function zendeskItemTitleFromSourcePath(sourcePath: string): string {
   const filename = sourcePath.split("/").pop() ?? sourcePath;
   return filename.replace(/\.(?:html|json)$/i, "") || sourcePath;
-}
-
-export function defaultSelectedZendeskPushSourcePaths(
-  items: readonly ZendeskPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorZendeskPushItems(input: {

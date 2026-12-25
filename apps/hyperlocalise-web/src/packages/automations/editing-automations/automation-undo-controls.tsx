@@ -1,0 +1,201 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { ArrowUUpLeftIcon, ArrowUUpRightIcon } from "@phosphor-icons/react";
+import { useIntl, type IntlShape } from "react-intl";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useIsMac } from "@/hooks/use-is-mac";
+
+import type {
+  AutomationChange,
+  AutomationChangeGroup,
+  AutomationUndoStep,
+} from "./automation-change";
+import { ShortcutHintAnchor } from "./automation-shortcut-hint";
+import { AUTOMATION_SHORTCUT_KEYS, getAutomationShortcutText } from "./automation-shortcut-keys";
+import { automationUndoMessages } from "./automation-undo.messages";
+
+/** One toast for every undo and redo, so a run of presses replaces it instead of stacking. */
+export const AUTOMATION_UNDO_TOAST_ID = "automation-undo";
+
+const GROUP_MESSAGES: Record<AutomationChangeGroup, keyof typeof automationUndoMessages> = {
+  name: "changeName",
+  instructions: "changeInstructions",
+  status: "changeStatus",
+  model: "changeModel",
+  project: "changeProject",
+  trigger: "changeTrigger",
+  schedule: "changeSchedule",
+  skills: "changeSkills",
+  tools: "changeTools",
+  sync: "changeSync",
+  settings: "changeSettings",
+};
+
+export type AutomationUndoPhrase = "undo" | "redo" | "undone" | "redone";
+
+const PHRASES: Record<
+  "edit" | "discard" | "reload" | "assistant" | "unknown",
+  Record<AutomationUndoPhrase, keyof typeof automationUndoMessages>
+> = {
+  edit: { undo: "undoEdit", redo: "redoEdit", undone: "undoneEdit", redone: "redoneEdit" },
+  discard: {
+    undo: "undoDiscard",
+    redo: "redoDiscard",
+    undone: "undoneDiscard",
+    redone: "redoneDiscard",
+  },
+  reload: {
+    undo: "undoReload",
+    redo: "redoReload",
+    undone: "undoneReload",
+    redone: "redoneReload",
+  },
+  assistant: {
+    undo: "undoAssistant",
+    redo: "redoAssistant",
+    undone: "undoneAssistant",
+    redone: "redoneAssistant",
+  },
+  unknown: {
+    undo: "undoUnknown",
+    redo: "redoUnknown",
+    undone: "undoneUnknown",
+    redone: "redoneUnknown",
+  },
+};
+
+/** A sentence about a step: what undoing or redoing it would do, or did. */
+export function formatAutomationUndoText(
+  intl: IntlShape,
+  change: AutomationChange | null | undefined,
+  phrase: AutomationUndoPhrase,
+): string {
+  const kind = change?.kind ?? "unknown";
+  const message = automationUndoMessages[PHRASES[kind][phrase]];
+  if (change?.kind === "edit") {
+    return intl.formatMessage(message, {
+      target: intl.formatMessage(automationUndoMessages[GROUP_MESSAGES[change.group]]),
+    });
+  }
+  return intl.formatMessage(message);
+}
+
+/** The keys of the undo and redo shortcuts as text, for menus and notices. */
+export function useShortcutLabels() {
+  const isMac = useIsMac();
+  return {
+    undoText: getAutomationShortcutText(isMac, "undo"),
+    redoText: getAutomationShortcutText(isMac, "redo"),
+  };
+}
+
+/** Undo and redo buttons for the automation page's header, named after the step they apply. */
+export function AutomationUndoRedoButtons({
+  canUndo,
+  canRedo,
+  undoStep,
+  redoStep,
+  disabled = false,
+  onUndo,
+  onRedo,
+}: {
+  canUndo: boolean;
+  canRedo: boolean;
+  undoStep: AutomationUndoStep | null;
+  redoStep: AutomationUndoStep | null;
+  disabled?: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}) {
+  const intl = useIntl();
+
+  return (
+    <>
+      <ShortcutHintAnchor shortcut="undo">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={intl.formatMessage(automationUndoMessages.undo)}
+                disabled={disabled || !canUndo}
+                focusableWhenDisabled
+                onClick={onUndo}
+              >
+                <ArrowUUpLeftIcon />
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">
+            {formatAutomationUndoText(intl, undoStep?.description, "undo")}
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.undo} aria-hidden />
+          </TooltipContent>
+        </Tooltip>
+      </ShortcutHintAnchor>
+      <ShortcutHintAnchor shortcut="redo">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={intl.formatMessage(automationUndoMessages.redo)}
+                disabled={disabled || !canRedo}
+                focusableWhenDisabled
+                onClick={onRedo}
+              >
+                <ArrowUUpRightIcon />
+              </Button>
+            }
+          />
+          <TooltipContent side="bottom">
+            {formatAutomationUndoText(intl, redoStep?.description, "redo")}
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.redo} aria-hidden />
+          </TooltipContent>
+        </Tooltip>
+      </ShortcutHintAnchor>
+    </>
+  );
+}
+
+/** Raises the notice that follows an undo or a redo, with the way back on it. */
+export function useAutomationUndoNotice() {
+  const intl = useIntl();
+  const { undoText, redoText } = useShortcutLabels();
+
+  return {
+    notifyUndo: (step: AutomationUndoStep, redo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
+      toast.message(formatAutomationUndoText(intl, step.description, "undone"), {
+        id: AUTOMATION_UNDO_TOAST_ID,
+        description: intl.formatMessage(automationUndoMessages.redoHint, { shortcut: redoText }),
+        action: { label: intl.formatMessage(automationUndoMessages.redo), onClick: redo },
+      });
+    },
+    notifyRedo: (step: AutomationUndoStep, undo: () => void) => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A shortcut changed something that may be out of view.
+      toast.message(formatAutomationUndoText(intl, step.description, "redone"), {
+        id: AUTOMATION_UNDO_TOAST_ID,
+        description: intl.formatMessage(automationUndoMessages.undoHint, { shortcut: undoText }),
+        action: { label: intl.formatMessage(automationUndoMessages.undo), onClick: undo },
+      });
+    },
+  };
+}

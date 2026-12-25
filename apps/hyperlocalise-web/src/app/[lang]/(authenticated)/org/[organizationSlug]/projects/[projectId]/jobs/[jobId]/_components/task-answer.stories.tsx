@@ -53,6 +53,9 @@ function handlers(job: JobDetailRecord) {
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/events", () =>
       HttpResponse.json({ events: [] }),
     ),
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/reference-files", () =>
+      HttpResponse.json({ files: [] }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/assignable-owners", () =>
       HttpResponse.json({ members: [] }),
     ),
@@ -112,7 +115,7 @@ export const Offered: Story = {
 export const Declining: Story = {
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(dialog).toBeVisible());
     await userEvent.type(within(dialog).getByRole("textbox"), "On holiday until Monday");
   },
@@ -127,7 +130,9 @@ export const AcceptedTooLate: Story = {
   parameters: { msw: { handlers: [failing("accept"), ...handlers(offeredTask)] } },
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't accept");
+    await expect(
+      (await screen.findByText("Couldn't accept this task")).closest("[role=alert]"),
+    ).toBeVisible();
   },
 };
 
@@ -196,5 +201,44 @@ export const DeclinedForManager: Story = {
     await expect(
       screen.getByRole("heading", { level: 1, name: "Proofread the checkout" }),
     ).toBeInTheDocument();
+  },
+};
+
+const managerArgs = {
+  currentUserId: "user_mia",
+  taskOwnerOnly: false,
+  canEditJobFields: true,
+  canManageAnyJobs: true,
+};
+
+/** For a manager: a field of the side panel says it saved, and the page's buttons what they did. */
+export const ChangesSaved: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.put("*/v1/orgs/:organizationSlug/jobs/:jobId/urgent", () =>
+          HttpResponse.json({ job: { ...offeredTask, urgent: true } }),
+        ),
+        http.post("*/v1/orgs/:organizationSlug/jobs/:jobId/cancel", () =>
+          HttpResponse.json({
+            job: { ...offeredTask, urgent: true, status: "cancelled" },
+            cancelledLaterJobIds: ["job_review"],
+          }),
+        ),
+        ...handlers(offeredTask),
+      ],
+    },
+  },
+  args: managerArgs,
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
+    await waitFor(() => expect(screen.getByText("Saved")).toBeVisible());
+
+    await userEvent.click(screen.getByRole("button", { name: "More job actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel job" }));
+    await waitFor(() => expect(screen.getByText("Job cancelled, with 1 later task")).toBeVisible());
+    await expect(document.querySelector("[data-sonner-toast]")).toBeNull();
   },
 };

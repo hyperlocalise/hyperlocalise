@@ -22,6 +22,8 @@ import type {
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { createTranslationMemoryDetailMswHandlers } from "./translation-memory-detail-page-content-msw-handlers";
 import { TranslationMemoryDetailPageContent } from "./translation-memory-detail-page-content";
 
@@ -198,6 +200,7 @@ function createDetailStoryParameters(input: {
   search?: Record<string, string>;
   usage?: MemoryEntryUsageInfo;
   history?: MemoryEntryAuditEventRecord[];
+  savedViews?: SavedViewRecord[];
 }) {
   return {
     msw: {
@@ -211,6 +214,7 @@ function createDetailStoryParameters(input: {
         memoryLoading: input.memoryLoading,
         memoryMissing: input.memoryMissing,
         entriesLoading: input.entriesLoading,
+        savedViews: input.savedViews,
       }),
     },
     nextjs: {
@@ -275,13 +279,68 @@ export const FilteredEntries: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("button", { name: "Origin: Manual. Change" }),
+      await canvas.findByRole("button", { name: "Origin: Person. Change" }),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Creator" }));
     await expect(
       await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }),
     ).toBeInTheDocument();
+  },
+};
+
+const savedView = {
+  list: "translation-memory-entries",
+  projectId: null,
+  description: "",
+  createdAt: fixedNow,
+  updatedAt: fixedNow,
+};
+
+/** The person's views sit above the review states, and hold one, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    savedViews: [
+      {
+        ...savedView,
+        id: "view_french",
+        name: "French drafts",
+        icon: { type: "icon", name: "translate", color: "periwinkle" },
+        state: { reviewStatus: "pending", targetLocale: "fr-FR" },
+      },
+      {
+        ...savedView,
+        id: "view_import",
+        name: "Import of another memory",
+        icon: null,
+        state: {
+          importBatchId: "22222222-2222-4222-8222-222222222222",
+          memoryId: "99999999-9999-4999-8999-999999999999",
+        },
+      },
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "French drafts" }));
+    await expect(
+      await canvas.findByRole("button", { name: "French drafts", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("radio", { name: /^Drafts/ })).toBeChecked();
+    await expect(canvas.queryByRole("button", { name: "Import of another memory" })).toBeNull();
+  },
+};
+
+/** Choosing a file starts the import, and the changes are reviewed on the next page. */
+export const ImportDialog: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByRole("button", { name: "Choose file" })).toBeInTheDocument();
   },
 };
 
@@ -308,10 +367,10 @@ export const ExportDialog: Story = {
     ).toBeInTheDocument();
     // A locale that is not in the list can be typed.
     await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
-    await userEvent.keyboard("sw-ke");
-    await userEvent.click(await screen.findByRole("option", { name: "Use sw-KE" }));
+    await userEvent.keyboard("sw-ug");
+    await userEvent.click(await screen.findByRole("option", { name: "Use sw-UG" }));
     await expect(
-      dialog.getByRole("button", { name: "Target locale: Swahili (Kenya)" }),
+      dialog.getByRole("button", { name: "Target locale: Swahili (Uganda)" }),
     ).toBeInTheDocument();
   },
 };
@@ -328,10 +387,15 @@ export const AddEntry: Story = {
       "<b>Hi {{name}</b>, you have {{count} files",
     );
     const target = dialog.getByRole("textbox", { name: "Target text" });
-    await userEvent.type(target, "<b>Bonjour {{name}</b>, vous avez fichiers");
-    await userEvent.type(dialog.getByRole("textbox", { name: "Key (optional)" }), "home.greeting");
-    await userEvent.click(dialog.getByRole("radio", { name: "Draft" }));
+    await userEvent.type(target, "<b>مرحبًا {{name}</b>، لديك ملفات");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Key" }), "home.greeting");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Review state" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
     await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
+    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.type(await screen.findByRole("combobox", { name: /Search/ }), "ar-AE");
+    await userEvent.click(await screen.findByRole("option", { name: /ar-AE/ }));
+    await expect(target).toHaveAttribute("dir", "rtl");
     await expect(dialog.getByRole("button", { name: "Add entry" })).toBeEnabled();
   },
 };
@@ -347,7 +411,9 @@ export const EditApprovedEntry: Story = {
     ],
   }),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByText("<b>Hi {name}</b>, you have {count} files"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "<b>Hi {name}</b>, you have {count} files" }),
+    );
     const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
     await userEvent.click(await sheet.findByRole("button", { name: "Edit" }));
     await expect(
@@ -466,11 +532,13 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
-    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Find" }), "Acme Pay");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Replace with" }), "Nova");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Look in" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
+    // The new name is marked in both texts of the first entry, and in the second translation.
+    await expect(await dialog.findAllByRole("insertion")).toHaveLength(3);
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };
@@ -681,5 +749,15 @@ export const UnusedFilterNotKnownYet: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Usage" }));
     await expect(await screen.findByText(/Suggestions are counted since/)).toBeInTheDocument();
+  },
+};
+
+export const DeleteEntry: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Actions for / }))[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete this entry?" }));
+    await expect(dialog.getByRole("listitem")).toHaveTextContent("→");
   },
 };

@@ -15,13 +15,16 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
-import { tmExportSelectionDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-selection-dialog.messages";
-import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
-import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
-import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
+import { exportSelectedEntriesDialogMessages } from "@/packages/memories/exporting-entries/export-selected-entries-dialog.messages";
+import { exportFieldsMessages } from "@/packages/memories/exporting-entries/choosing-details/export-fields.messages";
+import { exportMemoryDialogMessages } from "@/packages/memories/exporting-entries/export-memory-dialog.messages";
+import { importMemoryDialogMessages } from "@/packages/memories/importing-entries/import-memory-dialog.messages";
+import { memoryImportOptionsFieldsMessages } from "@/packages/memories/importing-entries/memory-import-options-fields.messages";
+import { alignFilesPageMessages } from "@/packages/memories/aligning-files/align-files-page.messages";
+import { memoryImportReportMessages } from "@/packages/memories/reviewing-imports/memory-import-report.messages";
+import { memoryImportReviewMessages } from "@/packages/memories/reviewing-imports/memory-import-review.messages";
 import { db, schema } from "@/lib/database/client";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
@@ -32,9 +35,8 @@ import { downloadWith, parseCsv, type UploadFile } from "./glossary-interchange-
 import { chooseMenuItem, IMPORT_WORK, waitForMemoryImport, waitForPathId } from "./library-fixture";
 import { uiText } from "./ui-text";
 
-const pageMessages = translationMemoryDetailPageContentMessages;
-const panelMessages = tmImportExportPanelMessages;
-const explorerMessages = tmEntryExplorerMessages;
+const pageMessages = memoryHeaderMessages;
+const explorerMessages = memoryEntriesViewMessages;
 
 const UI_TIMEOUT_MS = 30_000;
 
@@ -42,10 +44,10 @@ export type MemoryFormat = "tmx" | "xliff" | "xlsx" | "csv";
 export type EntryReviewStatus = "approved" | "pending" | "rejected";
 
 const FORMAT_LABELS = {
-  tmx: panelMessages.exportFormatTmx,
-  xliff: panelMessages.exportFormatXliff,
-  xlsx: panelMessages.exportFormatXlsx,
-  csv: panelMessages.exportFormatCsv,
+  tmx: exportFieldsMessages.exportFormatTmx,
+  xliff: exportFieldsMessages.exportFormatXliff,
+  xlsx: exportFieldsMessages.exportFormatXlsx,
+  csv: exportFieldsMessages.exportFormatCsv,
 } as const;
 
 /** One entry as a file or the database holds it. A field the entry does not have is empty. */
@@ -250,7 +252,7 @@ export function entryButton(page: Page, sourceText: string) {
 
 /** An entry in the list, with its translation. */
 export function entryRow(page: Page, sourceText: string) {
-  return page.getByRole("presentation").filter({ has: entryButton(page, sourceText) });
+  return page.getByRole("row").filter({ has: entryButton(page, sourceText) });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -266,11 +268,11 @@ export async function openExportDialog(
 ) {
   await openMemoryPage(page, organizationSlug, memoryId);
   await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.exportAction));
-  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.exportTitle) });
+  const dialog = page.getByRole("dialog", { name: uiText(exportMemoryDialogMessages.exportTitle) });
   await dialog.waitFor({ state: "visible" });
   await chooseOption(
     dialog,
-    uiText(panelMessages.exportFormatLabel),
+    uiText(exportFieldsMessages.exportFormatLabel),
     uiText(FORMAT_LABELS[format]),
   );
   return dialog;
@@ -287,6 +289,15 @@ async function chooseOption(dialog: Locator, label: string, option: string) {
   await row.waitFor({ state: "hidden" });
 }
 
+/** Presses one of the buttons that stand side by side for an import option. */
+async function pressOption(scope: Locator, label: string, option: string) {
+  const button = scope
+    .getByRole("group", { name: label, exact: true })
+    .getByRole("button", { name: option, exact: true });
+  await button.click();
+  await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+}
+
 /** A field of an export dialog that says its name before its value, such as "Include: Keys". */
 export function exportField(dialog: Locator, name: string) {
   return dialog.getByRole("button", { name: `${name}:` });
@@ -294,11 +305,11 @@ export function exportField(dialog: Locator, name: string) {
 
 /** Adds the project names, the only detail that is off at first. */
 async function includeProjectNames(dialog: Locator) {
-  const include = exportField(dialog, uiText(panelMessages.exportMetadataLabel));
+  const include = exportField(dialog, uiText(exportFieldsMessages.exportMetadataLabel));
   await include.click();
   const project = dialog
     .page()
-    .getByRole("menuitemcheckbox", { name: uiText(panelMessages.exportMetadataProject) });
+    .getByRole("menuitemcheckbox", { name: uiText(exportFieldsMessages.exportMetadataProject) });
   await project.click();
   await vi.waitFor(async () => expect(await project.getAttribute("aria-checked")).toBe("true"));
   // The list stays open for more, and Escape closes only the list.
@@ -332,19 +343,27 @@ export async function exportMemory(
   if (options.reviewStatus === "all") {
     await chooseOption(
       dialog,
-      uiText(panelMessages.exportReviewStatusLabel),
-      uiText(panelMessages.exportReviewStatusAll),
+      uiText(exportMemoryDialogMessages.exportReviewStatusLabel),
+      uiText(exportMemoryDialogMessages.exportReviewStatusAll),
     );
   }
   await includeProjectNames(dialog);
   if (options.pair) {
     const { sourceLocale, targetLocale } = options.pair;
-    await chooseExportLocale(dialog, uiText(panelMessages.sourceLocaleLabel), sourceLocale);
+    await chooseExportLocale(
+      dialog,
+      uiText(exportMemoryDialogMessages.sourceLocaleLabel),
+      sourceLocale,
+    );
     // It shows once the source is one locale instead of all of them.
-    await chooseExportLocale(dialog, uiText(panelMessages.targetLocaleLabel), targetLocale);
+    await chooseExportLocale(
+      dialog,
+      uiText(exportMemoryDialogMessages.targetLocaleLabel),
+      targetLocale,
+    );
   }
   await dialog
-    .getByRole("button", { name: uiText(panelMessages.exportDownload), exact: true })
+    .getByRole("button", { name: uiText(exportMemoryDialogMessages.exportDownload), exact: true })
     .click();
   const attemptId = await waitForReport(page);
   expect(await waitForMemoryImport(attemptId, ["completed", "failed"])).toEqual({
@@ -354,7 +373,7 @@ export async function exportMemory(
   const file = await downloadWith(
     page,
     page.getByRole("button", {
-      name: uiText(tmImportAttemptDetailMessages.downloadExport),
+      name: uiText(memoryImportReportMessages.downloadExport),
       exact: true,
     }),
   );
@@ -364,13 +383,13 @@ export async function exportMemory(
 /** Exports from the open dialog for selected entries, with the project names, and downloads the file. */
 export async function downloadSelection(page: Page, format: MemoryFormat, count: number) {
   const dialog = page.getByRole("dialog", {
-    name: uiText(tmExportSelectionDialogMessages.title),
+    name: uiText(exportSelectedEntriesDialogMessages.title),
     exact: true,
   });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await chooseOption(
     dialog,
-    uiText(panelMessages.exportFormatLabel),
+    uiText(exportFieldsMessages.exportFormatLabel),
     uiText(FORMAT_LABELS[format]),
   );
   await includeProjectNames(dialog);
@@ -378,7 +397,7 @@ export async function downloadSelection(page: Page, format: MemoryFormat, count:
   const file = await downloadWith(
     page,
     dialog.getByRole("button", {
-      name: uiText(tmExportSelectionDialogMessages.submit, { count }),
+      name: uiText(exportSelectedEntriesDialogMessages.submit, { count }),
       exact: true,
     }),
   );
@@ -540,7 +559,9 @@ export async function startMemoryImport(
 ) {
   await openMemoryPage(page, organizationSlug, memoryId);
   await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.importAction));
-  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.importDialogTitle) });
+  const dialog = page.getByRole("dialog", {
+    name: uiText(importMemoryDialogMessages.importDialogTitle),
+  });
   await dialog.waitFor({ state: "visible" });
   await dialog.locator('input[type="file"]').setInputFiles(file);
   return waitForReport(page);
@@ -551,7 +572,10 @@ export type ImportChoices = { approved?: boolean; overwrite?: boolean };
 
 /** Presses the button of the languages step that previews the import. */
 export function previewImportButton(page: Page) {
-  return page.getByRole("button", { name: uiText(tmImportReviewMessages.preview), exact: true });
+  return page.getByRole("button", {
+    name: uiText(memoryImportReviewMessages.preview),
+    exact: true,
+  });
 }
 
 /** Chooses the options of the languages step, previews, and waits for the review of that preview. */
@@ -568,17 +592,17 @@ export async function previewMemoryImport(
   await preview.waitFor({ state: "visible", timeout: 60_000 });
   const report = page.getByTestId("page-translation-memory-import");
   if (choices.approved) {
-    await chooseOption(
+    await pressOption(
       report,
-      uiText(panelMessages.importReviewStatusLabel),
-      uiText(panelMessages.importReviewStatusApproved),
+      uiText(memoryImportOptionsFieldsMessages.importReviewStatusLabel),
+      uiText(memoryImportOptionsFieldsMessages.importReviewStatusApproved),
     );
   }
   if (choices.overwrite) {
-    await chooseOption(
+    await pressOption(
       report,
-      uiText(panelMessages.importConflictModeLabel),
-      uiText(panelMessages.importConflictModeOverwrite),
+      uiText(memoryImportOptionsFieldsMessages.importConflictModeLabel),
+      uiText(memoryImportOptionsFieldsMessages.importConflictModeOverwrite),
     );
   }
   const earlier = (await readAttempt(attemptId)).completedAt;
@@ -595,7 +619,7 @@ export async function previewMemoryImport(
 /** The button that writes a previewed file to the memory. */
 export function importEntriesButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(tmImportAttemptDetailMessages.importEntries),
+    name: uiText(memoryImportReportMessages.importEntries),
     exact: true,
   });
 }
@@ -627,14 +651,16 @@ export async function alignMemoryFiles(
     await page.locator('input[type="file"]').first().setInputFiles(file);
     await page.getByText(file.name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
   }
-  await chooseLocale(page, uiText(tmAlignPageMessages.sourceLocale), input.sourceLocale);
-  await chooseLocale(page, uiText(tmAlignPageMessages.targetLocale), input.targetLocale);
-  await page.getByRole("button", { name: uiText(tmAlignPageMessages.align), exact: true }).click();
+  await chooseLocale(page, uiText(alignFilesPageMessages.sourceLocale), input.sourceLocale);
+  await chooseLocale(page, uiText(alignFilesPageMessages.targetLocale), input.targetLocale);
+  await page
+    .getByRole("button", { name: uiText(alignFilesPageMessages.align), exact: true })
+    .click();
   await page.getByRole("table").waitFor({ timeout: 60_000 });
   await input.review();
   await page
     .getByRole("button", {
-      name: uiText(tmAlignPageMessages.import, { count: input.selected }),
+      name: uiText(alignFilesPageMessages.import, { count: input.selected }),
       exact: true,
     })
     .click();

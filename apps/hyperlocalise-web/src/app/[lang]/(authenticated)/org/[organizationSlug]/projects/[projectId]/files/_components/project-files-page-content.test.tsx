@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -98,6 +98,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 });
 
 vi.mock("./project-files-tree-panel", () => ({
+  ALL_LANGUAGES: "all",
   PROJECT_FILES_PAGE_SIZE: 500,
   PROJECT_FILES_MAX_LIMIT: 1000,
   projectFilesQueryKey: () => ["project-files"],
@@ -108,11 +109,17 @@ vi.mock("./project-files-tree-panel", () => ({
     contentEditorOpenHint,
     headerActions,
     fileActions,
+    uploadedMark,
+    doneLabelAt,
+    locale,
   }: {
+    locale?: string | null;
     onActivateFile?: (sourcePath: string) => void;
     onLoadedFilesChange?: (files: (typeof enUsFile)[]) => void;
     contentEditorOpenHint?: string | null;
     headerActions?: ReactNode;
+    uploadedMark?: ReactNode;
+    doneLabelAt?: (sourcePath: string) => string | null;
     fileActions?: {
       onDownloadFile?: (file: typeof pricingFile) => void;
       onTranslateFile?: (file: typeof pricingFile) => void;
@@ -126,6 +133,9 @@ vi.mock("./project-files-tree-panel", () => ({
     return (
       <div>
         {headerActions}
+        {uploadedMark}
+        <output aria-label="Language of the progress">{locale}</output>
+        <output aria-label="Result on en.json">{doneLabelAt?.("en.json")}</output>
         {contentEditorOpenHint ? <p>{contentEditorOpenHint}</p> : null}
         <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
           en-US.json
@@ -203,7 +213,6 @@ vi.mock("../../_components/project-page-shell", () => ({
       {actions}
     </header>
   ),
-  ProjectSectionTitle: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
   useProjectPageQuery: () => ({
     isLoading: false,
     isError: false,
@@ -285,6 +294,29 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
 
+    expect(routerPushMock).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
+    );
+  });
+
+  it("adds up all languages, and still opens a file in one of them", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+    expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("vi");
+
+    await user.click(screen.getByRole("button", { name: /Language of the work left/ }));
+    await user.click(await screen.findByText("All languages"));
+    expect(routerReplaceMock).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files?sourcePath=en-US.json&locale=all",
+      { scroll: false },
+    );
+
+    cleanup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+    expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("all");
+    expect(screen.getByRole("button", { name: /All languages/ })).toBeInTheDocument();
+
+    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
     );
@@ -478,7 +510,10 @@ describe("ProjectFilesPageContent for a role that cannot upload source files", (
           canUploadSources={canUploadSources}
         />,
       );
-      const names = screen.getByLabelText("File actions").textContent!.split(" ");
+      const names = screen
+        .getByLabelText("File actions")
+        .textContent!.split(" ")
+        .filter((name) => name.startsWith("on"));
       unmount();
       return names;
     };
@@ -629,6 +664,23 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(screen.getByText("en.json")).toBeInTheDocument();
     expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
+    expect(screen.getByText("File uploaded")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload en.json: offline")).toBeInTheDocument();
+  });
+
+  it("says on the row that one file uploaded, and at the list's title that several did", async () => {
+    await act(async () => {
+      await uploadMutation.succeed(await uploadMutation.run({ ...variables, files: [en] }));
+    });
+    expect(screen.getByRole("status", { name: "Result on en.json" })).toHaveTextContent(
+      "File uploaded",
+    );
+
+    await act(async () => {
+      await uploadMutation.succeed(await uploadMutation.run(variables));
+    });
+    expect(screen.getByRole("status", { name: "Result on en.json" })).toBeEmptyDOMElement();
+    expect(screen.getByText("2 files uploaded")).toBeInTheDocument();
   });
 
   it("starts no translation import for a file that did not upload", async () => {

@@ -257,7 +257,18 @@ async function trackUsageEventInAutumn(input: {
 
 export type AiTokenUsage = AiCreditTokenUsage;
 
+/** Tokens spent on one model, for work whose languages use different ones. */
+export type ModelTokenUsage = AiTokenUsage & {
+  modelId?: string;
+  credentialSource?: AiCreditCredentialSource;
+};
+
 type TrackAiTokensFn = (input: AutumnTrackTokensInput) => Promise<{ value: number }>;
+
+/** Tells the charges of one piece of work on several models apart. */
+export function modelUsageKeySuffix(usage: Pick<ModelTokenUsage, "modelId" | "credentialSource">) {
+  return `${usage.credentialSource ?? "gateway"}:${usage.modelId ?? "unknown"}`;
+}
 
 /**
  * Track AI Credit (`ai_tokens`) for model token burn after a billed job/run.
@@ -267,6 +278,8 @@ export async function trackAiCreditUsageInAutumn(input: {
   db?: DatabaseClient;
   organizationId: string;
   parentOperationKey: string;
+  /** Keeps the charges of one piece of work on several models apart. */
+  operationKeySuffix?: string;
   tokenUsage: AiTokenUsage;
   source: string;
   modelId?: string;
@@ -283,7 +296,9 @@ export async function trackAiCreditUsageInAutumn(input: {
     return ok({ status: "already_tracked" });
   }
 
-  const operationKey = `${input.parentOperationKey}:ai_tokens`;
+  const operationKey = [input.parentOperationKey, "ai_tokens", input.operationKeySuffix]
+    .filter(Boolean)
+    .join(":");
   if (!input.modelId) {
     return err({
       code: "ai_credit_pricing_not_configured",
@@ -578,6 +593,8 @@ export async function completeAndTrackBillableUsage(input: {
   tokenUsage?: AiTokenUsage | null;
   aiCreditModelId?: string;
   aiCreditCredentialSource?: AiCreditCredentialSource;
+  /** Tokens the same work spent on other models, each charged at its own price. */
+  otherModelUsage?: readonly ModelTokenUsage[];
   jobId?: string;
   interactionId?: string;
   aiCreditSource?: string;
@@ -587,6 +604,10 @@ export async function completeAndTrackBillableUsage(input: {
   trackTokens?: TrackAiTokensFn;
 }): Promise<Result<TrackUsageEventResult, UsageControlError>> {
   const tokenUsage = input.tokenUsage && input.tokenUsage.totalTokens > 0 ? input.tokenUsage : null;
+  const otherModelUsage = (input.otherModelUsage ?? []).filter((usage) => usage.totalTokens > 0);
+  const allUsage = [...(tokenUsage ? [tokenUsage] : []), ...otherModelUsage];
+  const tokenTotal = (pool: "inputTokens" | "outputTokens") =>
+    allUsage.length > 0 ? allUsage.reduce((total, usage) => total + usage[pool], 0) : null;
 
   const markUsageResult = await markUsageEventSucceededByOperationKey({
     db: input.db,
@@ -595,9 +616,9 @@ export async function completeAndTrackBillableUsage(input: {
     dimensions: {
       ...input.dimensions,
       autumn_event_name: input.autumnEventName,
-      unit: tokenUsage ? "model_tokens" : (input.unit ?? "unit"),
-      input_tokens: tokenUsage?.inputTokens ?? null,
-      output_tokens: tokenUsage?.outputTokens ?? null,
+      unit: allUsage.length > 0 ? "model_tokens" : (input.unit ?? "unit"),
+      input_tokens: tokenTotal("inputTokens"),
+      output_tokens: tokenTotal("outputTokens"),
     },
   });
 
@@ -620,15 +641,32 @@ export async function completeAndTrackBillableUsage(input: {
     fetchFn: input.fetchFn,
   });
 
-  if (tokenUsage) {
+  const charges = [
+    ...(tokenUsage
+      ? [
+          {
+            tokenUsage,
+            modelId: input.aiCreditModelId,
+            credentialSource: input.aiCreditCredentialSource,
+          },
+        ]
+      : []),
+    ...otherModelUsage.map(({ modelId, credentialSource, ...usage }) => ({
+      tokenUsage: usage,
+      modelId,
+      credentialSource,
+      operationKeySuffix: modelUsageKeySuffix({ modelId, credentialSource }),
+    })),
+  ];
+  // A charge that fails must not stop the ones for the other models.
+  let failed: Result<TrackUsageEventResult, UsageControlError> | null = null;
+  for (const charge of charges) {
     const aiCreditResult = await trackAiCreditUsageInAutumn({
+      ...charge,
       db: input.db,
       organizationId: input.organizationId,
       parentOperationKey: input.operationKey,
-      tokenUsage,
       source: input.aiCreditSource ?? "ai_token_usage",
-      modelId: input.aiCreditModelId,
-      credentialSource: input.aiCreditCredentialSource,
       jobId: input.jobId,
       interactionId: input.interactionId,
       autumnApiKey: input.autumnApiKey,
@@ -642,9 +680,9 @@ export async function completeAndTrackBillableUsage(input: {
         operationKey: input.operationKey,
         error: formatUsageControlError(aiCreditResult.error),
       });
-      return aiCreditResult;
+      failed ??= aiCreditResult;
     }
   }
 
-  return trackUsageResult;
+  return failed ?? trackUsageResult;
 }

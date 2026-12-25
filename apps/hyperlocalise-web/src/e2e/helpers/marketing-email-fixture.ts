@@ -17,13 +17,11 @@ import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { contentEditorQaSaveOverrideDialogMessages as overrideMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
-import {
-  contentEditorEditorPanelMessages as editorMessages,
-  contentEditorSideBySidePanelMessages as rowMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import type { WorkspaceAutomationToolConfig } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
@@ -175,9 +173,9 @@ export async function openEmail(page: Page, project: NativeProjectFixture, sourc
 export async function expectLostTagIsFlagged(page: Page, row: Locator, text: string, tag: string) {
   await typeTranslation(page, row, text);
   await row
-    .getByRole("button", { name: uiText(rowMessages.formatCheckFail, { count: 1 }) })
+    .getByRole("button", { name: uiText(rowChecksMessages.formatCheckFail, { count: 1 }) })
     .waitFor({ timeout: UI_TIMEOUT_MS });
-  await chooseStringAction(page, row, editorMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   const dialog = page.getByRole("alertdialog").filter({ hasText: uiText(overrideMessages.title) });
   await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
   expect(await dialog.textContent()).toContain(tag);
@@ -215,7 +213,7 @@ export async function createServiceAutomation(
   } else {
     // Some lists name the checkbox after the item only.
     const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
-    await checkbox(uiText(connectorSettingsMessages.selectItem, { name: item }))
+    await checkbox(uiText(choosingContentMessages.selectItem, { name: item }))
       .or(checkbox(item))
       .click({ timeout: UI_TIMEOUT_MS });
   }

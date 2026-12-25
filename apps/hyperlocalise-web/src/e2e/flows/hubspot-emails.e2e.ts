@@ -15,14 +15,15 @@
  * approved translations back from the editor as unpublished copies. HubSpot is docker/hubspot-mock-e2e,
  * at its real address. Connecting in the sign-in window is in pipes-connection.e2e.ts.
  */
+
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { hubspotConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/hubspot-connection-panel.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { hubspotConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/hubspot-connection-panel.messages";
 import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
 import { hubspotPushUiMessages as pushMessages } from "@/lib/hubspot/hubspot-push-ui.messages";
 
@@ -151,7 +152,7 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 /** Ticks an email in the open form, and creates the automation. */
 async function createWithEmail(page: Page, name: string) {
   await page
-    .getByRole("checkbox", { name: uiText(connectorSettingsMessages.selectItem, { name }) })
+    .getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) })
     .click({ timeout: UI_TIMEOUT_MS });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

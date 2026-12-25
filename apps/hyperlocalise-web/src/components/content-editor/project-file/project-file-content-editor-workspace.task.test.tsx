@@ -14,14 +14,14 @@
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
 import {
   useContentEditorStringQuestions,
   type ContentEditorStringQuestions,
 } from "@/components/content-editor/intelligence/content-editor-string-questions-context";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";

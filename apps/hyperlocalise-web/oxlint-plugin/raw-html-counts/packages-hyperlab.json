@@ -1,0 +1,11 @@
+{
+  "src/packages/hyperlab/browsing-library/audience-library.tsx": 1,
+  "src/packages/hyperlab/building-audiences/audience-page.tsx": 1,
+  "src/packages/hyperlab/building-audiences/criterion-builder.tsx": 1,
+  "src/packages/hyperlab/creating-experiments/choosing-content/flag-draft-row.tsx": 2,
+  "src/packages/hyperlab/editing-flags/assigning-flags/flag-assignments.tsx": 2,
+  "src/packages/hyperlab/editing-flags/flag-page.tsx": 1,
+  "src/packages/hyperlab/editing-flags/json-editor.tsx": 3,
+  "src/packages/hyperlab/managing-keys/keys-section.tsx": 1,
+  "src/packages/hyperlab/splitting-traffic/allocation-bar.tsx": 4
+}

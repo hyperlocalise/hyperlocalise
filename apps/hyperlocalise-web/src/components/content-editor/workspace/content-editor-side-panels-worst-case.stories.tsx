@@ -14,26 +14,28 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, fn, within } from "storybook/test";
 
-import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
-} from "@/components/content-editor/editor/content-editor-editor-comments-section.fixture";
-import { ContentEditorFormatChecks } from "@/components/content-editor/editor/content-editor-format-checks";
+} from "@/packages/content-editor/commenting-on-strings/comments.fixture";
+import { ContentEditorFormatChecks } from "@/packages/content-editor/showing-checks/format-checks";
 import {
   matchedGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
-} from "@/components/content-editor/intelligence/content-editor-glossary-concept-card.fixture";
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
-import { ContentEditorTmMatchList } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+} from "@/packages/content-editor/using-glossaries/glossary-concept-card.fixture";
+import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
   ContentEditorSegmentComment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import { ContentEditorSideBySideInlineQa } from "@/components/content-editor/side-by-side/content-editor-side-by-side-inline-qa";
+} from "@/packages/strings/describing-strings/string-types";
+import { ContentEditorSideBySideInlineQa } from "@/packages/content-editor/showing-checks/row-checks";
 
 type PanelData = {
   checks: ContentEditorFormatCheck[];
@@ -210,6 +212,7 @@ function SidePanels() {
       </Panel>
       <Panel name="Glossary" padded={false}>
         <ContentEditorGlossaryGuidance
+          renderGlossaryLink={renderGlossaryLink}
           variant="docked"
           intelligence={{ ...contentEditorIntelligenceFixture, glossaryConcepts: concepts }}
           sourceText="Resell"
@@ -219,6 +222,7 @@ function SidePanels() {
           projectTeamId="team-product"
           projectTeamSlug="product"
           canContributeTeamGlossary
+          renderAddToGlossary={(form) => <ContentEditorWorkspaceAddToGlossary {...form} />}
         />
       </Panel>
       <Panel name="TM" padded={false}>

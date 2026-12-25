@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import {
   createCatWorkspace,
@@ -1546,6 +1546,24 @@ describe("ContentEditorWorkspaceOrchestrator queue snapshot ingest", () => {
 });
 
 describe("ContentEditorWorkspaceOrchestrator file scope", () => {
+  it("opens File view for a document, but keeps the strings list in All Files", () => {
+    const state = createContentEditorWorkspaceState();
+    const layoutFamilyOf = (sourcePath: string) => {
+      const store = createCatWorkspace({
+        ...state,
+        fileContext: { ...state.fileContext, sourcePath, providerKind: null },
+      });
+      store.viewInputs.inputs = {
+        shell: { fileContext: store.fileContext },
+        selectedSegment: { sourcePath: "docs/intro.md" },
+      } as unknown as typeof store.viewInputs.inputs;
+      return store.layoutFamily;
+    };
+
+    expect(layoutFamilyOf("docs/intro.md")).toBe("visual");
+    expect(layoutFamilyOf("*")).toBe("strings");
+  });
+
   const generatedSegment = (store: ReturnType<typeof createCatWorkspace>) =>
     store.getSegmentView("seg-02")!;
 

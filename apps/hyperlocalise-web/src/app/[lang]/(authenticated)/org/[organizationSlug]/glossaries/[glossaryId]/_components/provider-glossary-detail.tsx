@@ -27,20 +27,15 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
-import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
+import { LockedNote } from "@/components/ui/locked";
+import { ProviderConceptTable } from "@/packages/glossaries/browsing-concepts/provider-concept-table";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
+import { type GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 import { useGlossary } from "./use-glossary";
 
 function ProviderGlossaryDetailSkeleton() {
@@ -176,11 +171,11 @@ export function ProviderGlossaryDetail({
         >
           <Box>
             <Text size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.conceptsTitle} />
+              <FormattedMessage {...glossaryConceptListMessages.conceptsTitle} />
             </Text>
-            <Text size="xsmall" tone="subtle">
+            <LockedNote kind="viewOnly">
               <FormattedMessage {...messages.providerReadOnly} />
-            </Text>
+            </LockedNote>
           </Box>
           {conceptsQuery.isError ? (
             <LoadError
@@ -190,23 +185,11 @@ export function ProviderGlossaryDetail({
               retrying={conceptsQuery.isFetching}
             />
           ) : (
-            <Table minWidth="large" frame="outline" rowHover>
-              <TableHeader background="muted">
-                <TableRow>
-                  <TableHead>
-                    <Language locale={sourceLanguage.locale} show="name" />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.definitionLabel} />
-                  </TableHead>
-                  <TableHead>
-                    <FormattedMessage {...messages.subjectLabel} />
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(conceptsQuery.data ?? []).map((concept) => {
-                  const primary = selectGlossaryPrimaryTerm(
+            <ProviderConceptTable
+              concepts={(conceptsQuery.data ?? []).map((concept) => ({
+                id: concept.id,
+                primaryTerm:
+                  selectGlossaryPrimaryTerm(
                     concept.terms.map((term) => ({
                       id: term.id,
                       locale: term.locale,
@@ -214,34 +197,23 @@ export function ProviderGlossaryDetail({
                       status: term.status as GlossaryTermStatus,
                     })),
                     glossary.sourceLocale,
-                  );
-                  return (
-                    <TableRow key={concept.id} onClick={() => router.push(conceptHref(concept.id))}>
-                      <TableRowHeader>
-                        <Link
-                          href={conceptHref(concept.id)}
-                          className="hover:underline"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          {primary?.text ?? concept.primaryTerm}
-                        </Link>
-                      </TableRowHeader>
-                      <TableCell tone="subtle" overflow="truncate" maxWidth="large">
-                        {concept.definition || "—"}
-                      </TableCell>
-                      <TableCell tone="subtle">{concept.subject || "—"}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                  )?.text ?? concept.primaryTerm,
+                definition: concept.definition,
+                subject: concept.subject,
+              }))}
+              sourceLocale={sourceLanguage.locale}
+              renderConceptLink={(conceptId, props) => (
+                <Link href={conceptHref(conceptId)} {...props} />
+              )}
+              onOpen={(conceptId) => router.push(conceptHref(conceptId))}
+            />
           )}
         </Box>
       ) : (
         <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
-          <Text size="small" tone="subtle">
+          <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.providerReadOnly} />
-          </Text>
+          </LockedNote>
         </Box>
       )}
     </Box>

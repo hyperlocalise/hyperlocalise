@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "tolgee",
+    srcs = [
+        "adapter.go",
+        "plural.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/tolgee",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/icuparser",
+        "//internal/i18n/storage",
+        "//internal/i18n/storage/remote",
+    ],
+)
+
+go_test(
+    name = "tolgee_test",
+    srcs = ["adapter_test.go"],
+    embed = [":tolgee"],
+    deps = ["//internal/i18n/storage"],
+)

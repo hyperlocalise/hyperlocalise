@@ -1,0 +1,668 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { ValueLoadError } from "@/components/ui/no-value";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { PlusIcon } from "@phosphor-icons/react";
+import { observer } from "mobx-react-lite";
+import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
+import { SearchField } from "@/components/ui/search-field";
+import { Table } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { useAction } from "@/hooks/use-action";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { cn } from "@/lib/primitives/cn";
+import { DeleteProjectDialog } from "@/packages/projects/editing-projects/delete-project-dialog";
+import { deleteProjectDialogMessages } from "@/packages/projects/editing-projects/delete-project-dialog.messages";
+import { ProjectDialog } from "@/packages/projects/editing-projects/project-dialog";
+import {
+  createEmptyProjectForm,
+  createProjectCopyForm,
+  createProjectFormFromRow,
+  type ProjectFormValues,
+  type ProjectTemplateChoice,
+} from "@/packages/projects/editing-projects/project-form";
+import { SaveAsTemplateDialog } from "@/packages/projects/editing-projects/save-as-template-dialog";
+
+import { ProjectAvatar } from "./project-avatar";
+import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
+import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
+import type { ProjectsPageStore, ProjectSourceFilter } from "./projects-page-store";
+import { projectsPageViewMessages } from "./projects-page-view.messages";
+import { ProjectsTable, ProjectsTableHeader, type ProjectProviderDisplay } from "./projects-table";
+import { projectsTableMessages } from "./projects-table.messages";
+
+const projectKey = (project: ProjectListRow) => project.id;
+
+function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <Rows spacing="0.5u">
+      <TypographyP size="small" weight="medium" tone="content">
+        {title}
+      </TypographyP>
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
+        {description}
+      </TypographyP>
+    </Rows>
+  );
+}
+
+function RecentProjectsStrip({
+  links,
+  projects,
+  onOpenProject,
+  allProjects,
+}: {
+  allProjects: ProjectListRow[];
+  links: ProjectListLinks;
+  projects: Array<{ id: string; name: string }>;
+  onOpenProject: (projectId: string) => void;
+}) {
+  if (projects.length === 0) {
+    return null;
+  }
+
+  return (
+    <Rows tagName="section" spacing="1u">
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
+        <FormattedMessage {...projectsPageViewMessages.recentlyOpened} />
+      </TypographyP>
+      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+        {projects.map((project) => (
+          <Button
+            key={project.id}
+            render={links.project({
+              projectId: project.id,
+              onClick: () => onOpenProject(project.id),
+            })}
+            variant="outline"
+            size="sm"
+            width="shrink"
+          >
+            <ProjectAvatar
+              compact
+              project={
+                allProjects.find((row) => row.id === project.id) ?? {
+                  id: project.id,
+                  name: project.name,
+                  icon: null,
+                  logoUrl: null,
+                }
+              }
+            />
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {project.name}
+            </Text>
+          </Button>
+        ))}
+      </Row>
+    </Rows>
+  );
+}
+
+type TotalState = "loading" | "ready" | "failed";
+
+/** The projects of a connected TMS, and what is known about the connection. */
+export type TmsProjectList = {
+  /** Whether it is known if a TMS is connected. */
+  isKnown: boolean;
+  /** Finding out whether a TMS is connected failed. */
+  isUnknown?: boolean;
+  /** Finds out again. */
+  onRetry?: () => void;
+  isConnected: boolean;
+  /** The name of the connected TMS. */
+  name?: string;
+  projects: readonly ProjectListRow[];
+  query: ProjectListQuery;
+  /** Also true while a list that shows is loaded again. */
+  isFetching: boolean;
+  /** What people must do before the projects can load, in place of the error. */
+  problem?: ReactNode;
+};
+
+/** Every project of the workspace and of a connected TMS, or how to make the first one. */
+export const ProjectsPageView = observer(function ProjectsPageView({
+  store: pageStore,
+  links,
+  provider,
+  nativeProjects,
+  nativeQuery,
+  tms,
+  templates,
+  canEditProjects = false,
+  canManageTemplates = false,
+  onCreate,
+  onEdit,
+  onDelete,
+  onSaveAsTemplate,
+  onReload,
+}: {
+  store: ProjectsPageStore;
+  links: ProjectListLinks;
+  provider: ProjectProviderDisplay;
+  nativeProjects: readonly ProjectListRow[];
+  nativeQuery: ProjectListQuery;
+  tms: TmsProjectList;
+  /** What a new project can start from. */
+  templates: readonly ProjectTemplateChoice[];
+  /** Lets people create, edit, copy and delete projects. */
+  canEditProjects?: boolean;
+  /** Lets people save projects as templates and share any project. */
+  canManageTemplates?: boolean;
+  /** Creates a project, or the copy of one. The message of an error is the reason to show. */
+  onCreate: (values: ProjectFormValues) => Promise<{ id: string }>;
+  onEdit: (project: ProjectListRow, values: ProjectFormValues) => Promise<unknown>;
+  onDelete: (input: { projectId: string; confirmName: string }) => Promise<unknown>;
+  onSaveAsTemplate: (input: { projectId: string; name: string }) => Promise<unknown>;
+  /** Loads the workspace's own projects again, after a change, and returns them. */
+  onReload: () => Promise<readonly ProjectListRow[]>;
+}) {
+  const intl = useIntl();
+  const projectFailure = useFailureNotice();
+  const templateFailure = useFailureNotice();
+  const deleteFailure = useFailureNotice();
+  const done = useDoneMark();
+  const createProject = useAction({
+    onStart: projectFailure.clear,
+    run: onCreate,
+    onDone: async ({ id }, values) => {
+      pageStore.closeProjectDialog(false);
+      const rows = await onReload();
+      if (pageStore.showsNativeProject(id, rows)) {
+        done.show(intl.formatMessage(doneMarkMessages.created), id);
+        return;
+      }
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A search or a filter hides the new row.
+      toast.success(
+        intl.formatMessage(
+          values.copyFromProjectId
+            ? projectsPageViewMessages.projectCopied
+            : projectsPageViewMessages.projectCreated,
+        ),
+      );
+    },
+    onFail: (values, error) =>
+      projectFailure.show(
+        intl.formatMessage(
+          values.copyFromProjectId
+            ? projectsPageViewMessages.copyProjectFailed
+            : projectsPageViewMessages.createProjectFailed,
+        ),
+        error,
+      ),
+  });
+  const saveAsTemplate = useAction({
+    onStart: templateFailure.clear,
+    run: onSaveAsTemplate,
+    onDone: (_result, { projectId }) => {
+      pageStore.setTemplateSourceProject(null);
+      done.show(intl.formatMessage(projectsPageViewMessages.templateSaved), projectId);
+    },
+    onFail: (_input, error) =>
+      templateFailure.show(intl.formatMessage(projectsPageViewMessages.saveTemplateFailed), error),
+  });
+  const updateProject = useAction({
+    onStart: projectFailure.clear,
+    run: ({ project, values }: { project: ProjectListRow; values: ProjectFormValues }) =>
+      onEdit(project, values),
+    onDone: async (_result, { project }) => {
+      pageStore.closeProjectDialog(false);
+      await onReload();
+      done.show(intl.formatMessage(doneMarkMessages.saved), project.id);
+    },
+    onFail: (_input, error) =>
+      projectFailure.show(intl.formatMessage(projectsPageViewMessages.updateProjectFailed), error),
+  });
+  const deleteProject = useAction({
+    onStart: deleteFailure.clear,
+    run: onDelete,
+    onDone: async (_result, { projectId }) => {
+      const project = nativeProjects.find((row) => row.id === projectId);
+      if (project) removed.remove(project, intl.formatMessage(doneMarkMessages.deleted));
+      pageStore.setDeleteProject(null);
+      await onReload();
+    },
+    onFail: (_input, error) =>
+      deleteFailure.show(intl.formatMessage(deleteProjectDialogMessages.failed), error),
+  });
+
+  const hasTmsConnection = tms.isConnected;
+  const tmsProjects = tms.projects;
+  const allProjects = useMemo(
+    () => [...tmsProjects, ...nativeProjects],
+    [nativeProjects, tmsProjects],
+  );
+  const filteredNativeProjects = pageStore.filterProjects(nativeProjects);
+  const filteredTmsProjects = pageStore.filterProjects(tmsProjects);
+  const visibleNativeProjects = filteredNativeProjects.slice(0, pageStore.nativeVisibleCount);
+  const visibleTmsProjects = filteredTmsProjects.slice(0, pageStore.tmsVisibleCount);
+  const removed = useRemovedRow(visibleNativeProjects, projectKey, pageStore.searchQuery);
+  const hasMoreNativeProjects = visibleNativeProjects.length < filteredNativeProjects.length;
+  const hasMoreTmsProjects = visibleTmsProjects.length < filteredTmsProjects.length;
+
+  useEffect(() => {
+    pageStore.syncRecentProjects(allProjects);
+  }, [allProjects, pageStore]);
+
+  const isSavingProject = createProject.isPending || updateProject.isPending;
+  const { copiedProject } = pageStore;
+  const projectDialogTitle =
+    pageStore.projectDialogMode === "edit"
+      ? intl.formatMessage(projectsPageViewMessages.editProjectTitle)
+      : copiedProject
+        ? intl.formatMessage(projectsPageViewMessages.copyProjectTitle)
+        : intl.formatMessage(projectsPageViewMessages.createProjectTitle);
+  const projectDialogDescription =
+    pageStore.projectDialogMode === "edit"
+      ? intl.formatMessage(projectsPageViewMessages.editProjectDescription)
+      : copiedProject
+        ? intl.formatMessage(projectsPageViewMessages.copyProjectDescription, {
+            projectName: copiedProject.name,
+          })
+        : intl.formatMessage(projectsPageViewMessages.createProjectDescription);
+  const initialProjectValues = useMemo(
+    () =>
+      pageStore.projectDialogMode === "edit" && pageStore.editingProject
+        ? createProjectFormFromRow(pageStore.editingProject)
+        : copiedProject
+          ? createProjectCopyForm(copiedProject, {
+              name: intl.formatMessage(projectsPageViewMessages.copyProjectName, {
+                projectName: copiedProject.name,
+              }),
+              copyAccess: canManageTemplates,
+            })
+          : createEmptyProjectForm(),
+    [
+      canManageTemplates,
+      copiedProject,
+      intl,
+      pageStore.editingProject,
+      pageStore.projectDialogMode,
+    ],
+  );
+
+  const hasAnyProjects = removed.hasRemoved || nativeProjects.length > 0 || tmsProjects.length > 0;
+  const isTmsProjectsLoading = tms.query.isLoading || tms.isFetching;
+  const showTmsSection =
+    (hasTmsConnection || isTmsProjectsLoading) &&
+    (pageStore.sourceFilter === "all" || pageStore.sourceFilter === "tms");
+  const showNativeSection = pageStore.sourceFilter === "all" || pageStore.sourceFilter === "native";
+  const hasFilteredResults =
+    (showNativeSection && visibleNativeProjects.length > 0) ||
+    (showTmsSection && visibleTmsProjects.length > 0);
+  const tmsProviderName = tms.name ?? intl.formatMessage(projectsPageViewMessages.tmsFallbackName);
+  const hasTmsPrimaryWorkflow = hasTmsConnection && tmsProjects.length > 0;
+  const compactNativeEmpty = hasTmsPrimaryWorkflow && nativeProjects.length === 0;
+
+  function saveProject(values: ProjectFormValues) {
+    if (pageStore.projectDialogMode === "edit" && pageStore.editingProject) {
+      updateProject.start({ project: pageStore.editingProject, values });
+      return;
+    }
+
+    createProject.start(values);
+  }
+
+  const createProjectAction =
+    hasTmsPrimaryWorkflow && nativeProjects.length === 0 ? (
+      <Button
+        type="button"
+        onClick={() => pageStore.openCreateProjectDialog()}
+        variant="outline"
+        width="full-on-mobile"
+        disabled={isSavingProject}
+      >
+        <PlusIcon />
+        <FormattedMessage {...projectsPageViewMessages.createNativeProject} />
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        onClick={() => pageStore.openCreateProjectDialog()}
+        width="full-on-mobile"
+        disabled={isSavingProject}
+      >
+        <PlusIcon />
+        <FormattedMessage {...projectsPageViewMessages.createProject} />
+      </Button>
+    );
+
+  const tmsSection = showTmsSection ? (
+    <ProjectsTable
+      grouped
+      groupLabel={tmsProviderName}
+      totalCount={filteredTmsProjects.length}
+      suppressEmpty={Boolean(pageStore.searchQuery.trim())}
+      projects={visibleTmsProjects}
+      projectsQuery={tms.query}
+      problem={tms.problem}
+      isSavingProject={isSavingProject}
+      isDeletingProject={deleteProject.isPending}
+      links={links}
+      provider={provider}
+      variant="tms"
+      hasMore={hasMoreTmsProjects}
+      onLoadMore={() => pageStore.loadMoreTmsProjects()}
+      onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
+    />
+  ) : null;
+
+  const nativeSection = showNativeSection ? (
+    <ProjectsTable
+      grouped
+      groupLabel={intl.formatMessage(projectsPageViewMessages.filterHyperlocalise)}
+      totalCount={filteredNativeProjects.length}
+      suppressEmpty={Boolean(pageStore.searchQuery.trim())}
+      projects={removed.rows}
+      projectsQuery={nativeQuery}
+      isSavingProject={isSavingProject}
+      isDeletingProject={deleteProject.isPending}
+      links={links}
+      provider={provider}
+      variant="native"
+      compactEmptyNative={compactNativeEmpty}
+      hasMore={hasMoreNativeProjects}
+      onLoadMore={() => pageStore.loadMoreNativeProjects()}
+      onEditProject={
+        canEditProjects ? (project) => pageStore.openEditProjectDialog(project) : undefined
+      }
+      onDeleteProject={
+        canEditProjects ? (project) => pageStore.setDeleteProject(project) : undefined
+      }
+      onCopyProject={
+        canEditProjects ? (project) => pageStore.openCopyProjectDialog(project) : undefined
+      }
+      onSaveAsTemplate={
+        canManageTemplates ? (project) => pageStore.setTemplateSourceProject(project) : undefined
+      }
+      onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
+      markAt={(projectId) => removed.markAt(projectId) ?? done.markAt(projectId)}
+      isRemoved={(projectId) => removed.markAt(projectId) !== null}
+      isNew={(projectId) =>
+        done.labelAt(projectId) === intl.formatMessage(doneMarkMessages.created)
+      }
+      onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
+    />
+  ) : null;
+
+  const connectProviderAction = (size?: "sm") => (
+    <Button render={links.integrations} variant="outline" size={size}>
+      <FormattedMessage {...projectsPageViewMessages.connectProvider} />
+    </Button>
+  );
+  // With a TMS connected, the page keeps its table so both sources stay visible.
+  const isFirstVisit = nativeQuery.isSuccess && tms.isKnown && !hasTmsConnection && !hasAnyProjects;
+
+  const connectTmsSection =
+    !hasTmsConnection && !isTmsProjectsLoading && tms.isKnown ? (
+      <Rows tagName="section" spacing="2u">
+        <ProjectsSectionHeader
+          title={intl.formatMessage(projectsPageViewMessages.connectTmsTitle)}
+          description={intl.formatMessage(projectsPageViewMessages.connectTmsDescription)}
+        />
+        <Box maxWidth="form" paddingY="2u">
+          {connectProviderAction("sm")}
+        </Box>
+      </Rows>
+    ) : null;
+
+  const nativeTotal: TotalState = nativeQuery.isSuccess
+    ? "ready"
+    : nativeQuery.isError
+      ? "failed"
+      : "loading";
+  const tmsTotal: TotalState = tms.isUnknown
+    ? "failed"
+    : !tms.isKnown
+      ? "loading"
+      : !hasTmsConnection || tms.query.isSuccess
+        ? "ready"
+        : tms.query.isError
+          ? "failed"
+          : "loading";
+  // A total over both sources is only right once both are in.
+  const allTotal: TotalState =
+    nativeTotal === "failed" || tmsTotal === "failed"
+      ? "failed"
+      : nativeTotal === "ready" && tmsTotal === "ready"
+        ? "ready"
+        : "loading";
+  const retryNative = nativeTotal === "failed" ? nativeQuery.onRetry : undefined;
+  // Signing in to the TMS is what helps then, and the list says so.
+  const retryTms =
+    tmsTotal !== "failed" || tms.problem
+      ? undefined
+      : tms.isUnknown
+        ? tms.onRetry
+        : tms.query.onRetry;
+  const retryAll =
+    retryNative || retryTms
+      ? () => {
+          retryNative?.();
+          retryTms?.();
+        }
+      : undefined;
+
+  return (
+    <PageShell minWidth="0" data-testid="page-projects">
+      <PageHeader
+        title={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+        actions={canEditProjects && !isFirstVisit ? createProjectAction : null}
+      />
+
+      {isFirstVisit ? null : (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            {
+              label: projectsPageViewMessages.pageTitle,
+              value: allProjects.length,
+              state: allTotal,
+              onRetry: retryAll,
+            },
+            {
+              label: projectsTableMessages.openJobsLabel,
+              value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
+              state: allTotal,
+              onRetry: retryAll,
+              accent: true,
+            },
+            {
+              label: projectsTableMessages.nativeSource,
+              value: nativeProjects.length,
+              state: nativeTotal,
+              onRetry: retryNative,
+            },
+            {
+              label: projectsPageViewMessages.tmsFallbackName,
+              value: tmsProjects.length,
+              state: tmsTotal,
+              onRetry: retryTms,
+            },
+          ].map((metric) => (
+            <Box
+              key={metric.label.id}
+              borderRadius="medium"
+              border="standard"
+              background="canvas"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
+              <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                <FormattedMessage {...metric.label} />
+              </dt>
+              <dd
+                className={cn(
+                  "mt-0.5 flex h-6 items-center text-xl leading-6 font-medium tabular-nums",
+                  metric.accent && "text-primary",
+                )}
+              >
+                {metric.state === "ready" ? (
+                  intl.formatNumber(metric.value)
+                ) : metric.state === "failed" ? (
+                  <ValueLoadError onRetry={metric.onRetry} />
+                ) : (
+                  <Skeleton height={5} width={10} />
+                )}
+              </dd>
+            </Box>
+          ))}
+        </dl>
+      )}
+
+      {hasAnyProjects ? (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <SearchField
+            pageSearch
+            width="large"
+            value={pageStore.searchQuery}
+            onValueChange={(value) => pageStore.setSearchQuery(value)}
+            label={intl.formatMessage(projectsPageViewMessages.searchLabel)}
+            placeholder={intl.formatMessage(projectsPageViewMessages.searchPlaceholder)}
+          />
+          {hasTmsConnection ? (
+            <Tabs
+              value={pageStore.sourceFilter}
+              onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
+            >
+              <TabsList>
+                <TabsTrigger value="all">
+                  <FormattedMessage {...projectsPageViewMessages.filterAll} />
+                </TabsTrigger>
+                <TabsTrigger value="native">
+                  <FormattedMessage {...projectsPageViewMessages.filterHyperlocalise} />
+                </TabsTrigger>
+                <TabsTrigger value="tms">{tmsProviderName}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : null}
+        </div>
+      ) : null}
+
+      {hasAnyProjects ? (
+        <RecentProjectsStrip
+          links={links}
+          projects={pageStore.recentProjects}
+          allProjects={allProjects}
+          onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
+        />
+      ) : null}
+
+      {hasAnyProjects &&
+      pageStore.searchQuery.trim() &&
+      !hasFilteredResults &&
+      !nativeQuery.isLoading &&
+      !isTmsProjectsLoading ? (
+        <Box border="top" paddingX="0.5u" paddingY="4u" textSize="small" textTone="subtle">
+          <FormattedMessage
+            {...projectsPageViewMessages.noSearchResults}
+            values={{
+              clear: (chunks) => (
+                <Button
+                  variant="link"
+                  onClick={() => pageStore.setSearchQuery("")}
+                  underline="always"
+                  tone="muted"
+                >
+                  {chunks}
+                </Button>
+              ),
+            }}
+          />
+        </Box>
+      ) : null}
+
+      {isFirstVisit ? (
+        canEditProjects ? (
+          <ProjectsEmptyState
+            action={createProjectAction}
+            connectAction={connectProviderAction()}
+          />
+        ) : (
+          <ProjectsEmptyStateReadOnly />
+        )
+      ) : (
+        <>
+          <Table
+            layout="fixed"
+            minWidth="xlarge"
+            frame="outline"
+            rowHover
+            aria-label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+          >
+            <ProjectsTableHeader />
+            {nativeSection}
+            {tmsSection}
+          </Table>
+          {connectTmsSection}
+        </>
+      )}
+
+      <ProjectDialog
+        open={pageStore.isProjectDialogOpen}
+        title={projectDialogTitle}
+        description={projectDialogDescription}
+        mode={pageStore.projectDialogMode === "edit" ? "edit" : "create"}
+        projectSource={pageStore.editingProject?.source ?? "native"}
+        initialValues={initialProjectValues}
+        templates={templates}
+        canCopyAccess={canManageTemplates}
+        isSaving={isSavingProject}
+        failure={projectFailure.notice}
+        onOpenChange={(open) => {
+          projectFailure.clear();
+          pageStore.closeProjectDialog(open);
+        }}
+        onSubmit={saveProject}
+      />
+      <SaveAsTemplateDialog
+        project={pageStore.templateSourceProject}
+        isSaving={saveAsTemplate.isPending}
+        failure={templateFailure.notice}
+        onOpenChange={(open) => {
+          if (!open) {
+            templateFailure.clear();
+            pageStore.setTemplateSourceProject(null);
+          }
+        }}
+        onSave={saveAsTemplate.start}
+      />
+      <DeleteProjectDialog
+        project={pageStore.deleteProject}
+        isDeleting={deleteProject.isPending}
+        failure={deleteFailure.notice}
+        onOpenChange={(open) => {
+          if (!open) {
+            pageStore.setDeleteProject(null);
+            deleteFailure.clear();
+          }
+        }}
+        onDelete={deleteProject.start}
+      />
+    </PageShell>
+  );
+});

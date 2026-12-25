@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import type { IntlShape } from "react-intl";
+import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { isDomainResearchSurface } from "@/lib/domains/research-prototype";
+
+import { settingsNavMessages } from "@/packages/workspace/browsing-settings/settings-nav.messages";
 
 import { buildDomainPath, parseContentEditorRoute } from "./navigation-config";
 
@@ -43,6 +45,7 @@ type RouteTitleKey =
   | "files"
   | "flags"
   | "glossaries"
+  | "evals"
   | "hyperlab"
   | "inbox"
   | "integrations"
@@ -97,6 +100,14 @@ const HYPERLAB_SECTION_KEYS = {
   keys: true,
 } as const;
 
+/** Settings pages that are named as in the settings menu. */
+const SETTINGS_PAGE_TITLES = new Map<string, MessageDescriptor>([
+  ["job-templates", settingsNavMessages.jobTemplates],
+  ["project-templates", settingsNavMessages.projectTemplates],
+  ["sign-in", settingsNavMessages.signIn],
+  ["webhooks", settingsNavMessages.webhooks],
+]);
+
 type ProjectSectionKey = keyof typeof PROJECT_SECTION_KEYS;
 type HyperlabSectionKey = keyof typeof HYPERLAB_SECTION_KEYS;
 
@@ -119,6 +130,7 @@ function isRouteTitleKey(value: string): value is RouteTitleKey {
     value === "files" ||
     value === "flags" ||
     value === "glossaries" ||
+    value === "evals" ||
     value === "hyperlab" ||
     value === "inbox" ||
     value === "integrations" ||
@@ -294,6 +306,12 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         defaultMessage: "Inbox",
         id: "2f2Oa8dJQI",
         description: "App shell breadcrumb title for the inbox page",
+      });
+    case "evals":
+      return intl.formatMessage({
+        defaultMessage: "Evals",
+        id: "mXAGqsSS7z",
+        description: "App shell breadcrumb title for the page that compares AI models and prompts",
       });
     case "hyperlab":
       return intl.formatMessage({
@@ -657,7 +675,11 @@ export function getAppShellBreadcrumbs(
       ];
     }
 
-    return [settingsCrumb, { label: routeTitle(intl, subsection) }];
+    const pageTitle = SETTINGS_PAGE_TITLES.get(subsection);
+    return [
+      settingsCrumb,
+      { label: pageTitle ? intl.formatMessage(pageTitle) : routeTitle(intl, subsection) },
+    ];
   }
 
   if (section === "domains") {
@@ -795,6 +817,16 @@ export function getAppShellBreadcrumbs(
 
   if (section === "projects") {
     return [{ label: formatRouteTitle(intl, "projects") }];
+  }
+
+  if (section === "evals") {
+    // The page of an eval has its own title, and the breadcrumb leads back to the list.
+    return [
+      {
+        label: formatRouteTitle(intl, "evals"),
+        href: subsection ? buildOrgPath(organizationSlug, "evals") : undefined,
+      },
+    ];
   }
 
   if (section === "hyperlab") {

@@ -18,10 +18,10 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectAccessPathMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.messages";
-import { projectPeoplePanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-people-panel.messages";
-import { memberProjectAccessSheetMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/member-project-access-sheet.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { projectAccessPathMessages } from "@/packages/projects/sharing-projects/project-access-path.messages";
+import { projectPeoplePanelMessages } from "@/packages/projects/sharing-projects/project-sharing.messages";
+import { memberProjectAccessSheetMessages } from "@/packages/workspace/managing-members/member-projects-sheet.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -462,7 +462,9 @@ describe("a project's access list", () => {
       // And the Members page opens the same list for the team translator.
       await openMembersPage(page, admin);
       await memberRow(page, teamTranslator.email)
-        .getByRole("button", { name: uiPattern(membersPageContentMessages.projectCountLabel) })
+        .getByRole("button", {
+          name: uiPattern(membersPageContentMessages.projectCountLabel, { count: 1 }),
+        })
         .click();
       const sheet = page.getByRole("dialog");
       await sheet

@@ -54,6 +54,32 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: the code font looks larger than the text font at the same size.
   <!-- 2026-12-24: same request as the type pairs -->
 
+- **Text in another language than the page says which: `lang={contentLang(locale)}` on every source and translation, and `lang=""` on text people wrote in any language, such as a name.**
+  Why: the size, the line breaks and the voice of a screen reader all follow `lang`. Without it, a Thai translation on an English page is treated as English.
+  Lint: `hyperlocalise/require-text-language` asks for `lang` wherever text has `dir="auto"`.
+  Example: [`string-row.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-side-by-side/string-row.tsx) and [`content-language.ts`](apps/hyperlocalise-web/src/lib/i18n/content-language.ts).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Scripts with tall or detailed letters, such as Thai, Arabic, Hindi, Chinese, Japanese and Korean, are one pixel larger in small text and in the content editor, with a higher line. Both sides of a row share that line height.**
+  Why: at 12px and 13px their vowels, tones and strokes run together, and translators read them all day. Latin, Cyrillic and Greek letters don't need it, so their rows stay as short as they are.
+  Check: `content-language.test.ts` keeps the list of languages the same in the code and in the styles.
+  Example: [`content-editor-side-by-side-scripts.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side-scripts.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Lines break the way the language does: Korean between words, Japanese between phrases. Never add a hyphen to a source or a translation.**
+  Why: a translator can't tell a hyphen we added from one in the text.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Text that is cut off is cut at its end, never above or below. Use `lineClamp={1}` or `truncate`, not `overflow-hidden` with a tight line.**
+  Why: Vietnamese, Thai and Arabic carry meaning in marks above and below their letters. A mark that is cut makes another word.
+  Not covered: a clamp of two or more lines still hides what is outside its lines, so give it the normal line height.
+  Example: `CutOffKeepsMarks` in [`text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/text.stories.tsx).
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
+- **Capitals, letter spacing and slanted text are for scripts that have them. The styles switch spacing and slant off for the others.**
+  Why: spacing pulls Arabic and Hindi letters apart, and a slanted Chinese or Thai letter is only a bent one.
+  <!-- 2026-12-25: "Text in every script" (HL-2442), approved from mock-ups with "Ok approve" -->
+
 ## Spacing & layout
 
 - **Space shows what belongs together. The space around a group is at least twice the space inside it.**
@@ -88,7 +114,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In grid surfaces (Side by side, Grid + context, Review, All languages), an editor for a message with parts (plural forms, `select` cases) never replaces the row with stacked cards. It shows one line per part: the source part in the source cell and its field in the target cell, with each pair lined up. Stacked cards, with the source above each field, are only for the Edit string panel.**
   Why: translators compare the source and translation line by line in the grid. Stacked cards break that comparison and make the row much taller.
-  Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-stacked.tsx) (Edit string panel).
+  Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/packages/content-editor/translating-plurals/showing-forms/plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/packages/content-editor/translating-plurals/showing-forms/plural-forms-stacked.tsx) (Edit string panel).
   <!-- 2026-12-19: "how about side-by-side condense?", then picked "Condensed + Stacked" over Ledger and Focus (HL-1374) -->
 
 - **In Compact rows of the content editor, extra information never makes a row taller or moves other rows. It opens in the side panel or floats over the text. Only the source and the translation themselves, including plural forms, set the height of a row.**
@@ -117,12 +143,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In a list that mixes kinds of updates, such as the Inbox or an activity feed, each kind has its own icon on a tinted circle. Never rows of plain text.**
   Why: people see what happened before they read it.
-  Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-update-row.tsx).
+  Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/packages/inbox/following-updates/inbox-update-row.tsx).
   <!-- 2026-12-24: "The design has no icon nor color", approved with "write all" -->
 
-- **Something that waits for an answer, such as a query, is a card with its status icon, its number and a status badge ("Waiting for an answer", "Answered"). It never looks like a comment.**
+- **Something that waits for an answer, such as a query, is a card with its status icon, its number and its status as a colored circle and a plain word ("Waiting for an answer", "Answered"). It never looks like a comment.**
   Why: a comment can be skipped, and a query can't.
-  Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
+  Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
 - **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
@@ -153,7 +179,20 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
 
-- **A status is a pale badge with its circle and its word: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the badge picks the look. The circle fills as work moves on.**
+- **A placeholder or a tag inside a source text or a translation is always a [`MessageChip`](apps/hyperlocalise-web/src/components/ui/message-chip.tsx): a variable such as `{name}` is purple, a plural or select block pink, and a tag or hidden formatting teal. Use [`MessageText`](apps/hyperlocalise-web/src/packages/strings/showing-messages/message-text.tsx) for the whole text. A chip is red only when it is missing from the translation, or not in the source.**
+  An opening and a closing tag are two chips, so the words between them stay readable. A source text doesn't turn red while someone types their first translation.
+  Why: translators must keep these exactly as they are, so they should find them at a glance, and know them again in a TM match, a check or an old version. Red has to mean that something is wrong.
+  Not for: blue, which marks glossary terms, or status colors. Tooltips show the text as it is saved.
+  Lint: `hyperlocalise/message-text-chips`.
+  Example: [`message-chip.stories.tsx`](apps/hyperlocalise-web/src/components/ui/message-chip.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", then "approve the look" about the mock-up of the chips and the scores -->
+
+- **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
+  Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
+  Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).
+  <!-- 2026-12-24: same request -->
+
+- **A status is a colored circle and a plain word, with no box around them: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the component picks the circle. The circle fills as work moves on.**
 
   | Kind      | Looks like                 | Means                                  | Such as                              |
   | --------- | -------------------------- | -------------------------------------- | ------------------------------------ |
@@ -165,16 +204,85 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
   | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
 
-  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a solid badge, and never colour alone.
-  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart.
+  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
+  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart. The color stays in the circle, so a long list is calm and the names in it stand out.
   Not for: a kind of thing, a count or a priority (`Badge`), and rows in a [`StatusPanel`](#progress-and-waiting).
+  Lint: `hyperlocalise/status-badge`, which also stops solid badges.
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
-  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384) -->
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
+
+- **A sync, or the account it runs with, always says how it is doing with [`SyncState`](apps/hyperlocalise-web/src/components/ui/sync-state.tsx): the status circle, a word, and a quiet second line that says when content last came in. When it stops working, the word names the cause ("Sign-in expired", "Key refused") and the button beside it fixes it ("Reconnect").**
+
+  The words are Not synced yet, Syncing, Synced, Couldn't sync and Paused, and for accounts Connected and Checking. "Synced" and not "Up to date", because a sync that people start by hand can't know that nothing changed since.
+  Why: an expired sign-in once looked like a service that nobody had connected. People need to see what stopped, and how old the content is that they work on.
+  Never: the time of a failed try, because it reads as fresh content. Leave the second line out when the time or the count isn't known. No status on a service that nobody connected, because its Connect button says that.
+  Example: [`sync-state.stories.tsx`](apps/hyperlocalise-web/src/components/ui/sync-state.stories.tsx), and [`integration-row.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integration-row.tsx).
+  <!-- 2026-12-25: chose "Build all of it" from mock-ups of one look for sync state -->
+
+- **Something people can't change has one icon, a filled padlock, and says why. "Locked" is amber: work on a string stopped, and a person can open it again. "View only" is dark: the person's role, or a connected TMS, doesn't let them change it. On a page or in a settings section the reason is one visible line under the title ([`LockedNote`](apps/hyperlocalise-web/src/components/ui/locked.tsx)), and it says who to ask or where to change it: "View only. Ask an admin or localization manager to change these settings."**
+  Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Wrap the form in [`ViewOnlyFields`](apps/hyperlocalise-web/src/components/ui/view-only-fields.tsx), which does this for every field, and put the buttons people can't use in `EditOnly`, which leaves them out. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
+  Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
+  Not for: a button that can't be used yet because a field is empty or something is running (`disabled`, `pending`), and a locked branch or a private item, which say so in their own words.
+  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks. Nothing checks the faded controls.
+  Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
+  <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
+
+- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
+  The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
+  Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
+  Not for: the file's format when it matters by itself, such as in download options. Write its name there.
+  Lint: `hyperlocalise/file-kind-icon`, which stops a plain file icon beside a file's name.
+  Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/opening-files/files-sidebar.stories.tsx).
+  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
+
+- **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
+
+  | When                | Looks like                                     |
+  | ------------------- | ---------------------------------------------- |
+  | More than a day off | Grey calendar, `Jun 18`                        |
+  | Within 24 hours     | Amber calendar, `Today, 5:00 PM` or `Tomorrow` |
+  | Past                | Red calendar, `Overdue, Jun 7`                 |
+
+  The time shows only today, and not for work due by the end of the day. The full date, time and distance show on hover. Never a colored box or a colored word around it.
+  Why: the board, My Jobs, the job page and Overview each warned in their own way, and the job page not at all. One look lets a translator find what is late in any list.
+  Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
+  Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
+
+- **Percent done is a whole number, rounded down: 99.6% reads as 99%, and 100% means nothing is left. Work that has started reads as "<1%", never 0%. Use `percentDone` in a message with a percent sign and `formatPercentDone` elsewhere, both from [`percent-done.ts`](apps/hyperlocalise-web/src/lib/primitives/percent-done.ts).**
+  [`Meter`](apps/hyperlocalise-web/src/components/ui/meter.tsx) keeps a gap at its end until everything is done. When the parts of one whole stand side by side, what is left gets the rest, so that they add up to 100%.
+  Why: French with 10 of 2,500 words left read 99%, 99.6% or 100%, depending on the screen. A translator who sees 100% stops looking for the last strings.
+  Not for: shares that are not progress, such as matches in a report.
+  Example: the Almost Done And Just Started story in [`meter.stories.tsx`](apps/hyperlocalise-web/src/components/ui/meter.stories.tsx).
+  <!-- 2026-12-25: "4 and 5 too" about five suggested patterns, then "Ok approve" about the mock-ups (HL-2443) -->
+
+- **Where there is no value, show [`NoValue`](apps/hyperlocalise-web/src/components/ui/no-value.tsx): a grey "—" that screen readers call "No value", or by what is missing, such as "No due date". Zero is a value and stays 0.**
+  While a value loads, show a `Skeleton`. When it did not load, show `ValueLoadError`: an amber warning, "Couldn't load" and a button to try again.
+  Why: a dash for "none", "still loading" and "failed" alike hides the failure, and a dash with no name is silent in a screen reader.
+  Not for: a place where a word says why there is nothing, such as "Not scanned" or "Not priced", or a field people can fill, which says what to do, such as "Set due date".
+  Lint: `hyperlocalise/no-hand-typed-dash`.
+  Example: the In A Table story in [`no-value.stories.tsx`](apps/hyperlocalise-web/src/components/ui/no-value.stories.tsx).
+  <!-- 2026-12-25: "4 and 5 too", about one way to show numbers, then "Ok approve" about the mock-ups of percent done and no value -->
+
+- **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
+
+  | Writer             | Looks like           | Means                                                       |
+  | ------------------ | -------------------- | ----------------------------------------------------------- |
+  | AI                 | The unicorn          | An AI model wrote it, whether a job or the agent ran it     |
+  | Translation memory | Teal, the menu icon  | It was filled in from the translation memory                |
+  | Person             | Blue, a person       | A person wrote it                                           |
+  | Import             | Pink, an upload      | It came with a file that doesn't say who wrote it           |
+
+  AI text that a person then changed is "AI, edited". Never "Machine", "Human", "Manual" or "Unknown". In a chart, each writer keeps its color.
+  Who saved or approved a translation is another question. Show that person's avatar and name beside it, or `AgentAvatar` for the agent.
+  Why: a reviewer reads AI text differently from a colleague's, and has to see which one it is without learning a new word on each screen.
+  Example: the Versions story in [`content-editor-segment-revisions.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/activity-log/content-editor-segment-revisions.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested rules; this is the fourth (HL-2404) -->
 
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
-  Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
+  Example: [`screenshots-page.tsx`](apps/hyperlocalise-web/src/packages/screenshots/managing-screenshots/screenshots-page.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
 
 - **The whole unicorn appears on an empty screen at five moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
@@ -193,7 +301,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   <!-- 2026-12-24: same request as the type pairs -->
 
-- **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text.**
+- **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.
   Example: [`issue-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.tsx) and [`job-properties-group.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-properties-group.tsx).
   <!-- 2026-12-23: "users should be able to update Status, People / Agent Links, don't need to repeat in Properties", approved with "write all" -->
@@ -209,7 +317,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A failure is explained once, on a red tint with a red icon and title, and the reason and the way to fix it in dark text. A warning looks the same in amber.**
   Why: translators work through many strings and must not miss a problem, and dark text keeps the reason and the fix easy to read.
-  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-format-checks.tsx).
+  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/packages/content-editor/showing-checks/format-checks.tsx).
   <!-- 2026-12-24: "The error is too muted", which replaces the neutral card approved on 2026-12-23 -->
 
 - **A failure message starts with "Couldn't" and what was not done: "Couldn't save the glossary". Then it says why, when we know, and what to do about it. Never "Could not", "Failed to" or "Unable to". When something else did work, say that first: "The file was saved, but its edits couldn't be written back to segments".**
@@ -217,15 +325,16 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.** In the content editor, `useContentEditorFailures()` puts it under one string (`showOnString`) or above the list (`showOnPage`).
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
 
 - **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
   - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
   - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Rows changed together: the [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx) says what changed, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx).
   - Something added to a list: its new row says "Added" and scrolls into view. In a table or a divided list it also flashes once, with `flash` on `TableRow` or `ListItem`.
-  - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list.
+  - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list. The row fades and the rows below slide into its place; the hook does this.
   - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
 
   A next step, a warning or a value to copy is not a success message. Keep it on the page until it is no longer needed.
@@ -233,13 +342,23 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
   <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
 
-- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
+- **Deleting works one way. If it can come back, do it at once and offer Undo where it was. If it can't, ask first with [`DeleteDialog`](apps/hyperlocalise-web/src/components/ui/delete-dialog.tsx). Only a whole project, translation memory or glossary asks people to type its name.**
+  - The title is the question with its name: "Delete Brand names?". The button repeats the verb and the kind of thing: "Delete dictionary", never only "Delete" or "Yes".
+  - The description says what goes with it, with numbers. The dialog adds "You can't undo this." beside an amber icon. Set `warning` when something more exact is true, such as "To connect again, you need the API key".
+  - What stops working, such as the projects that use it, is a list with icons (`DeleteDialogAffected`). The button stays off until that list has loaded.
+  - A way to keep it, such as Archive instead or Export first, is in the dialog too.
+
+  Why: a question before everything is a question nobody reads. When it is rare and names what is lost, people stop at it.
+  Example: [`delete-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.tsx).
+  <!-- 2026-12-24: "work on all 5", about "Asking before deleting: offer Undo when it can come back and a question when it can't. Typing the name is only for a whole project, memory or glossary" -->
+
+- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.** The lint rule `no-success-toast` reports the others. For a toast that belongs, disable the rule for that line and say why its place is gone.
   Why: when toasts are rare, the one that appears gets read.
   <!-- 2026-12-24: "Use toast sparely" -->
 
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
-  Example: [`content-editor-glossary-guidance.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-glossary-guidance.tsx).
+  Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).
   <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
@@ -248,11 +367,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
   Why: people see what narrows the list at a glance and correct it without starting over.
-- **A dialog has one main thing and one action, as [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx). Something new starts with its name, then its properties in one line above the buttons. Options are rows of a name and a value ([`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx)). Errors are red under their field, or above the properties when a property is wrong. What failed shows there too, and the dialog keeps what people typed (`errors` and `failure`). Amber is for warnings only, and the note beside the buttons says what will happen.**
+- **A dialog has one main thing and one action, as [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx). Something new starts with its name, then its properties in one line above the buttons. Options are rows of a name and a value ([`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx)). A dialog that sets up many things groups them in `OptionSection`s, with no boxes around fields. Errors are red under their field, or above the properties when a property is wrong. What failed shows there too, and the dialog keeps what people typed (`errors` and `failure`). Amber is for warnings only, and the note beside the buttons says what will happen.**
+- **A question about a status shows the thing by name, with its status now and the one it gets, as two `StatusBadge`s. What is unfinished goes in amber (`warning` of `ConfirmDialog`), and a choice is a checkbox, so there are never more than two buttons.**
   Why: a column of labelled boxes gives every field the same weight, and people had to read all of them to find the one they came for.
   Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
   <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
-- **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
+- **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/workspace/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
   Why: people come back to the same few filters every day, and saving should work the same way in every list.
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->
 - **A person is shown with their avatar and their name, everywhere: lists, filters, pickers, comments and the filters that are on. Use [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx), or [`personFilterOption`](apps/hyperlocalise-web/src/components/ui/view-toolbar-person-option.tsx) in a filter. Without a picture it shows initials in the person's own color. The agent has [`AgentAvatar`](apps/hyperlocalise-web/src/components/unicorn-icon/agent-avatar.tsx).**
@@ -283,12 +403,12 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A list that gathers updates or work from several projects for one person puts what needs them first and the rest after, as "Needs you" and "Other" do in the Inbox. Never by time alone. Tables that people sort themselves stay as they are.**
   Why: people open these lists to find out what to do next.
-  Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-updates.ts).
+  Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/packages/inbox/following-updates/inbox-updates.ts).
   <!-- 2026-12-24: picked the "Urgency" version of the Inbox, "urgency is good - similar to linear concept", approved with "write all" -->
 
 - **In a text box with several lines, a list that opens by itself while someone types never takes Enter until they have moved through it with the arrow keys. Tab takes the highlighted item. Lists people open themselves, such as with @, keep Enter.**
   Why: Enter should not insert a word nobody asked for.
-  Example: [`word-completion-extension.ts`](apps/hyperlocalise-web/src/components/content-editor/editor/word-completion/word-completion-extension.ts).
+  Example: [`word-completion-extension.ts`](apps/hyperlocalise-web/src/packages/content-editor/writing-translations/completing-words/word-completion-extension.ts).
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
@@ -325,15 +445,15 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
   <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
 
-- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. An agent that finished gets a grey check; green is for a result that is saved, passed a check or was approved.**
+- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
-  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
-  <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock" -->
+  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/agent-context.tsx) for one agent action inside a slim tool panel.
+  <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
 
-- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**
-  Why: two toasts, or a cleared selection, leave people to work out for themselves which items still need doing.
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.**
+  Why: people look at the bar when they press its button, and two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
-  <!-- 2026-12-22: same request -->
+  <!-- 2026-12-22: same request; 2026-12-24: the toast went, after "Use toast sparely" and "work on all 5" -->
 
 - **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, do not let its dialog close, and keep its progress on screen even when nothing is selected.**
   Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.

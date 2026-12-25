@@ -10,18 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { tmSettingsPageMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/settings/_components/tm-settings-page.messages";
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { translationMemoriesPageViewMessages as memoriesPageMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
+import { memorySettingsMessages as messages } from "@/packages/memories/setting-suggestions/memory-settings.messages";
+import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -50,6 +51,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, seedMemory } from "../helpers/library-fixture";
 import { attachMemoryWithRole } from "../helpers/memory-role-fixture";
 import {
@@ -106,7 +108,7 @@ const STARTING_SETTINGS = {
 /** Opens the settings from the memory's menu. */
 async function openSettings(page: Page, slug: string, memoryId: string) {
   const auth = await openMemoryPage(page, slug, memoryId);
-  await chooseMenuItem(page, memoryMenuButton(page), uiText(memoryPageMessages.settingsAction));
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(memoryHeaderMessages.settingsAction));
   const settings = page.getByTestId("page-translation-memory-settings");
   await minScoreBox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return { auth, settings };
@@ -137,7 +139,7 @@ async function expectToast(page: Page, text: string) {
 
 async function save(page: Page) {
   await saveButton(page).click();
-  await expectToast(page, uiText(messages.saved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens the project's string in the editor, with the TM tab showing. */
@@ -202,7 +204,7 @@ describe("translation memory settings", () => {
       const borrowed = await waitForTmMatch(page, canadian);
       await borrowed
         .getByText(
-          uiText(contentEditorIntelligencePanelMessages.matchLocale, {
+          uiText(tmMatchesMessages.matchLocale, {
             language: "French (Canada)",
           }),
           { exact: true },
@@ -331,6 +333,33 @@ describe("translation memory settings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.settings.leave
+  it(
+    "asks before it is left with changes that are not saved",
+    async () => {
+      const { page, slug, memory } = await provisionWorld("localization_manager");
+      await openSettings(page, slug, memory.id);
+      const otherPage = () =>
+        page
+          .getByRole("link", { name: uiText(memoriesPageMessages.pageTitle), exact: true })
+          .first();
+      const memoryLink = () => page.getByRole("link", { name: memory.name, exact: true }).first();
+      await minScoreBox(page).fill("75");
+      await expectAsksBeforeLeaving(page, otherPage(), async () =>
+        expect(await minScoreBox(page).inputValue()).toBe("75"),
+      );
+      await memoryLink().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await readSettings(memory.id)).toEqual(STARTING_SETTINGS);
+
+      // What was left behind is gone, and a page without changes is left at once.
+      await openSettings(page, slug, memory.id);
+      expect(await minScoreBox(page).inputValue()).toBe("50");
+      await otherPage().click();
+      await memoryLink().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey tm.settings.roles
   it(
     "HL-1641: a translator finds no settings, and the server refuses a change",
@@ -339,11 +368,11 @@ describe("translation memory settings", () => {
       const auth = await openMemoryPage(page, slug, memory.id);
       await memoryMenuButton(page).click();
       await page
-        .getByRole("menuitem", { name: uiText(memoryPageMessages.exportAction) })
+        .getByRole("menuitem", { name: uiText(memoryHeaderMessages.exportAction), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(
         await page
-          .getByRole("menuitem", { name: uiText(memoryPageMessages.settingsAction) })
+          .getByRole("menuitem", { name: uiText(memoryHeaderMessages.settingsAction) })
           .count(),
       ).toBe(0);
 

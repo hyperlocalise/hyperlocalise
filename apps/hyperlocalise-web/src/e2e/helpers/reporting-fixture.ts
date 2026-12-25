@@ -17,18 +17,22 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { timeTabMessages } from "@/components/reports/time-tab.messages";
-import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
+import { budgetsTabMessages } from "@/packages/reports/reading-reports/budgets-tab.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { postEditBandsTableMessages } from "@/packages/reports/showing-figures/post-edit-bands-table.messages";
+import { costEstimateTabMessages } from "@/packages/reports/reading-reports/cost-estimate-tab.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { reportSectionMessages } from "@/packages/reports/showing-figures/report-section.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { timeTabMessages } from "@/packages/reports/reading-reports/time-tab.messages";
+import { logTimeDialogMessages } from "@/packages/reports/logging-time/log-time-dialog.messages";
+import { wordCountsTabMessages } from "@/packages/reports/reading-reports/word-counts-tab.messages";
 import type { PostEditBucket } from "@/lib/go-svc/go-svc-reports-api";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
-import type { CompletionSource } from "@/lib/reporting/report-units";
-import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
+import type { CompletionSource } from "@/packages/reports/measuring-work/report-units";
+import { MATCH_BUCKETS, type MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 import { organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
@@ -452,7 +456,7 @@ type ApiAnswer = {
 export type ReportAnswer<Report extends keyof ApiAnswer> = Pick<ApiAnswer, Report>;
 
 const BAND_LABELS = Object.fromEntries(
-  MATCH_BUCKETS.map((bucket) => [bucket, uiText(reportsPageMessages[`band_${bucket}`])]),
+  MATCH_BUCKETS.map((bucket) => [bucket, uiText(reportFormatMessages[`band_${bucket}`])]),
 ) as Record<MatchBucket, string>;
 
 function count(text: string | undefined) {
@@ -502,6 +506,15 @@ async function readTable(table: Locator): Promise<Record<string, string>[]> {
         [...row.children].map((cell) => {
           // Without the initials of an avatar, which a person's name follows.
           const shown = cell.cloneNode(true) as Element;
+          // Languages by their codes, also where the name shows beside the code.
+          for (const language of shown.querySelectorAll(
+            '[data-slot="language"], [data-slot="language-list"]',
+          )) {
+            const codes = [...language.querySelectorAll(".font-mono")];
+            if (codes.length > 0) {
+              language.replaceWith(codes.map(({ textContent }) => textContent).join(", "));
+            }
+          }
           for (const hidden of shown.querySelectorAll("[aria-hidden=true]")) hidden.remove();
           return shown.textContent ?? "";
         }),
@@ -550,7 +563,7 @@ function csvRows(content: string): Record<string, string>[] {
 async function downloadRows(page: Page) {
   const { body } = await downloadWith(
     page,
-    page.getByRole("button", { name: uiText(reportsPageMessages.downloadCsv) }),
+    page.getByRole("button", { name: uiText(reportSectionMessages.downloadCsv) }),
   );
   return csvRows(body.toString("utf8"));
 }
@@ -677,7 +690,7 @@ export async function readEstimateRows(page: Page) {
     row[uiText(heading)]!;
   return (await readTable(table)).map((row) => ({
     language: cell(row, costEstimateTabMessages.languageColumn),
-    words: cell(row, reportsPageMessages.unitWords),
+    words: cell(row, reportFormatMessages.unitWords),
     weighted: cell(row, costEstimateTabMessages.weightedColumn),
     rate: cell(row, costEstimateTabMessages.rateColumn),
     pricedBy: cell(row, costEstimateTabMessages.pricedByColumn),
@@ -702,24 +715,24 @@ const POST_EDIT_BUCKETS = ["100", "95-99", "85-94", "75-84", "50-74", "new", ""]
 const POST_EDIT_LABELS = Object.fromEntries(
   POST_EDIT_BUCKETS.map((bucket) => [
     bucket,
-    uiText(contributorsTabMessages[`postEdit_${bucket || "none"}` as const]),
+    uiText(postEditBandsTableMessages[`postEdit_${bucket || "none"}` as const]),
   ]),
 ) as Record<PostEditBucket, string>;
 
 /** The Post-edit analysis under the open Contributors report. */
 export async function readPostEditTable(page: Page): Promise<PostEditLines> {
   const table = page.getByRole("table", {
-    name: uiText(contributorsTabMessages.postEditTableLabel),
+    name: uiText(postEditBandsTableMessages.postEditTableLabel),
     exact: true,
   });
   await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const rows = await readTable(table);
   return Object.fromEntries(
     rows.map((row) => {
-      const label = row[uiText(contributorsTabMessages.bandColumn)]!;
+      const label = row[uiText(postEditBandsTableMessages.bandColumn)]!;
       const bucket = POST_EDIT_BUCKETS.find((band) => POST_EDIT_LABELS[band] === label);
       if (bucket === undefined) throw new Error(`Not a post-edit band: "${label}"`);
-      return [bucket, count(row[uiText(contributorsTabMessages.unitsColumn)])];
+      return [bucket, count(row[uiText(postEditBandsTableMessages.unitsColumn)])];
     }),
   );
 }
@@ -810,8 +823,8 @@ export async function readTimeTable(page: Page): Promise<TimeLine[]> {
     page.getByRole("table", { name: uiText(timeTabMessages.tableLabel), exact: true }),
   );
   return rows.map((row) => ({
-    task: row[uiText(timeTabMessages.taskColumn)]!,
-    locale: row[uiText(timeTabMessages.languageColumn)]!,
+    task: row[uiText(logTimeDialogMessages.taskColumn)]!,
+    locale: row[uiText(logTimeDialogMessages.languageColumn)]!,
     minutes: minutesOf(row[uiText(timeTabMessages.timeColumn)]),
     people: count(row[uiText(timeTabMessages.peopleColumn)]),
   }));

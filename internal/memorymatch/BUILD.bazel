@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "memorymatch",
     srcs = [
+        "candidates.go",
         "index.go",
         "normalize.go",
         "scan.go",

@@ -16,12 +16,12 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
-import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
+import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
 import { db, schema } from "@/lib/database/client";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
@@ -45,6 +45,7 @@ import {
   openMergeDialog,
 } from "../helpers/project-branches";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import {
   button,
   card,
@@ -345,6 +346,41 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage.save
+  it(
+    "saves a search and a filter as a view, and opens it in another project",
+    async () => {
+      const { page, owner, project } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
+      await page.getByLabel(uiText(messages.searchLabel), { exact: true }).fill("Receipt");
+      await expectListed(page, ["Receipt"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Receipts to match");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+
+      const other = await provisionEditorFixture(owner, STRINGS);
+      await openScreenshotsPage(page, other.project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Receipt by email.png", "gold"),
+        await drawImage(page, "Terms.png", "navy"),
+      ]);
+      await expectListed(page, ["Receipt by email", "Terms"], { anyOrder: true });
+      await savedView(page, "Receipts to match").click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+      await expectListed(page, ["Receipt by email"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.screenshot.manage
   it(
     "downloads two screenshots as a zip, then deletes them",
@@ -375,7 +411,9 @@ describe("project Screenshots page", () => {
       const confirmation = page.getByRole("alertdialog", {
         name: uiText(messages.deleteTitle, { count: 2 }),
       });
-      await button(confirmation, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await confirmation
+        .getByRole("button", { name: uiText(messages.deleteConfirm, { count: 2 }), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
       await confirmation.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await expectListed(page, ["Terms"]);
       await expectSaved(projectId, [savedPng("Terms")]);
@@ -566,7 +604,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

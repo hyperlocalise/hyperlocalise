@@ -29,8 +29,8 @@ import {
   type QaCheckPolicy,
   type QaCustomCheck,
   resolveQaPolicy,
-} from "./qa-policy";
-import type { TranslationQaCheckType } from "./types";
+} from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const MUST_FIX_CHECK_TIMEOUT_MS = 10_000;
 const MUST_FIX_CHECK_CONCURRENCY = 8;

@@ -43,8 +43,6 @@ import {
   LIVE_FOLLOW_DELAY_MS,
   LIVE_LIST_REFRESH_DELAY_MS,
   LIVE_OPEN_TIMEOUT_MS,
-  LIVE_PROGRESS_DELAY_MS,
-  LIVE_PROGRESS_INTERVAL_MS,
   MAX_LIVE_FILES,
   MAX_LIVE_SCOPES,
   ContentEditorUnansweredSaveError,
@@ -95,6 +93,9 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    concepts: new Map(),
+    languageResources: new Map(),
+    lists: new Map(),
     jobs: new Map(),
     scans: new Map(),
     imports: new Map(),
@@ -231,6 +232,8 @@ describe("ContentEditorLiveSync", () => {
         setFocus,
         subscribeToStatus: () => () => {},
         subscribeToQueries: () => () => {},
+        subscribeToLanguage: () => () => {},
+        subscribeToList: () => () => {},
         canEditQueries: () => false,
         editQueries: async () => "",
         edit,
@@ -398,31 +401,6 @@ describe("ContentEditorLiveSync", () => {
         Array.from({ length: 20 }, (_, index) => isFollowed(index)).filter(Boolean),
       ).toHaveLength(MAX_LIVE_FILES);
     });
-  });
-
-  it("reads progress again for changes that count in it, and not too often", async () => {
-    configure();
-    const files = ["project-file-progress", "acme", "proj_1", "fr", null];
-    const locales = ["project-locale-progress", "acme", "proj_1", null];
-    const invalidated = async (wait: number) => {
-      for (const queryKey of [files, locales]) queryClient.setQueryData(queryKey, []);
-      await vi.advanceTimersByTimeAsync(wait);
-      return [files, locales].map(isStale);
-    };
-    receive(view({ rows: [translation("a", "Bonjour", 1)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    // Other words with the same status leave the counts as they are.
-    receive(view({ rows: [translation("a", "Salut", 2)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    receive(view({ rows: [translation("a", "Salut", 2), translation("b", "Oui", 1)] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([true, true]);
-    receive(view({ rows: [] }));
-    expect(await invalidated(LIVE_PROGRESS_DELAY_MS)).toEqual([false, false]);
-    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
-    // Strings weigh as many words as their source has.
-    const [first, ...others] = defaultKeys;
-    receive(view({ rows: [], keys: [{ ...first, sourceText: "A longer source" }, ...others] }));
-    expect(await invalidated(LIVE_PROGRESS_INTERVAL_MS)).toEqual([true, true]);
   });
 
   describe("strings a list that keeps its rows in place has gained", () => {

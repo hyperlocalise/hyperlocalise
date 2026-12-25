@@ -16,9 +16,9 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
-import { dictionaryLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-locale-picker.messages";
-import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { dictionaryLocalePickerMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-locale-picker.messages";
+import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { normalizeSpellcheckWord } from "@/lib/spellcheck-dictionary/normalize-word";
 
@@ -43,9 +43,10 @@ export async function seedDictionary(
     words: readonly SeededDictionaryWord[];
     projects?: readonly NativeProjectFixture[];
     sharedLocales?: string[];
+    name?: string;
   },
 ) {
-  const name = `Dictionary ${randomUUID().slice(0, 8)}`;
+  const name = input.name ?? `Dictionary ${randomUUID().slice(0, 8)}`;
   const [dictionary] = await db
     .insert(schema.spellcheckDictionaries)
     .values({ organizationId, name, sharedLocales: input.sharedLocales ?? [] })
@@ -182,9 +183,9 @@ export async function chooseDictionaryLocale(page: Page, locale: string) {
 
 /** Adds a word or phrase to the locale an open dictionary page shows. */
 export async function addDictionaryWord(page: Page, word: string) {
-  await page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }).fill(word);
+  await page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true }).fill(word);
   await page
-    .getByRole("button", { name: uiText(dictionaryDetailMessages.addWord), exact: true })
+    .getByRole("button", { name: uiText(dictionaryWordFormMessages.addWord), exact: true })
     .click();
 }
 

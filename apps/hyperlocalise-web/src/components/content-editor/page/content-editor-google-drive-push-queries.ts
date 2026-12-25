@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationGoogleDriveTool } from "@/lib/agents/workspace-automation-types";
 import { isGoogleDriveSourcePath } from "@/lib/google-drive/constants";
@@ -202,16 +202,6 @@ export async function fetchContentEditorGoogleDriveIngestCandidates(input: {
 
 export function googleDriveFileTitleFromSourcePath(sourcePath: string): string {
   return sourcePath.split("/").pop() || sourcePath;
-}
-
-export function defaultSelectedGoogleDrivePushSourcePaths(
-  files: readonly ContentEditorGoogleDrivePushFile[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !files.some((file) => file.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorGoogleDrivePushFiles(input: {

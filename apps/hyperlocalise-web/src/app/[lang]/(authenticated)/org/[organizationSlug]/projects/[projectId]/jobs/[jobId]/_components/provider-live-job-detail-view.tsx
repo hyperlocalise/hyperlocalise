@@ -15,10 +15,8 @@
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -31,26 +29,26 @@ import {
   encodeProviderProjectId,
   parseProviderJobId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
-import { JobDetailEditableTitle } from "./job-detail-editable-title";
-import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
+import { JobDetailEditableTitle } from "@/packages/jobs/editing-jobs/job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import {
   defaultRenderError,
   type JobDetailBackLinkRenderer,
   type JobDetailErrorRenderer,
-} from "./job-detail-shared";
+} from "@/packages/jobs/viewing-jobs/job-detail-shared";
 import {
   JobDetailTaskView,
   type JobDetailTaskDescriptionRenderer,
-  type JobDetailTaskFilesRenderer,
-} from "./job-detail-task-view";
-import { buildJobsListHref } from "./job-detail-types";
+} from "@/packages/jobs/viewing-jobs/job-detail-task-view";
+import { JobTmsActions } from "@/packages/jobs/viewing-jobs/job-tms-actions";
 import { jobDetailTaskLayoutFromLiveJob } from "./job-detail-layout-helpers";
-import { providerLiveJobDetailViewMessages as messages } from "./provider-live-job-detail-view.messages";
+import { TmsLiveJobCommentsSection } from "./tms/tms-live-job-comments-section";
 
 function readAssigneeExternalUserIds(payload: Record<string, unknown> | null | undefined) {
   const value = payload?.assigneeExternalUserIds;
@@ -70,7 +68,6 @@ export type ProviderLiveFilesSectionRenderer = (props: {
 }) => ReactNode;
 
 export function ProviderLiveJobDetailView({
-  buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   canEditJobFields = false,
   error,
   isLoading,
@@ -87,11 +84,9 @@ export function ProviderLiveJobDetailView({
   renderBackLink,
   renderDescriptionField,
   renderError = defaultRenderError,
-  renderExternalLink,
   renderFilesSection,
   showComments = false,
 }: {
-  buildJobsListHref?: typeof buildJobsListHref;
   canEditJobFields?: boolean;
   error?: unknown;
   isLoading: boolean;
@@ -108,7 +103,6 @@ export function ProviderLiveJobDetailView({
   renderBackLink?: JobDetailBackLinkRenderer;
   renderDescriptionField?: ProviderLiveDescriptionFieldRenderer;
   renderError?: JobDetailErrorRenderer;
-  renderExternalLink?: (props: { href: string; label: string }) => ReactNode;
   renderFilesSection?: ProviderLiveFilesSectionRenderer;
   showComments?: boolean;
 }) {
@@ -173,6 +167,7 @@ export function ProviderLiveJobDetailView({
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             dueDate={job.externalDueDate}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={isRefreshing || isDeleting}
           />
@@ -199,81 +194,28 @@ export function ProviderLiveJobDetailView({
   });
 
   const headerActions = job ? (
-    <>
-      {job.externalUrl ? (
-        renderExternalLink ? (
-          renderExternalLink({
-            href: job.externalUrl,
-            label: intl.formatMessage(messages.openInProvider, {
-              providerKind: getTmsProviderBranding(job.externalProviderKind).name,
-            }),
-          })
-        ) : (
-          <Button
-            render={
-              <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
-                <ArrowSquareOutIcon />
-                <FormattedMessage
-                  {...messages.openInProvider}
-                  values={{ providerKind: getTmsProviderBranding(job.externalProviderKind).name }}
-                />
-              </a>
+    <JobTmsActions
+      external={
+        job.externalUrl
+          ? {
+              url: job.externalUrl,
+              providerName: getTmsProviderBranding(job.externalProviderKind).name,
             }
-            size="sm"
-            variant="outline"
-          />
-        )
-      ) : null}
-      {onRefresh ? (
-        <Button
-          size="sm"
-          variant="outline"
-          pending={isRefreshing}
-          pendingLabel={<FormattedMessage {...messages.refreshing} />}
-          disabled={isDeleting}
-          onClick={onRefresh}
-        >
-          <ArrowClockwiseIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.refresh} />
-        </Button>
-      ) : null}
-      {onDelete ? (
-        <Button
-          size="sm"
-          variant="destructive"
-          pending={isDeleting}
-          pendingLabel={<FormattedMessage {...messages.deleting} />}
-          disabled={isRefreshing}
-          onClick={onDelete}
-        >
-          <FormattedMessage {...messages.deleteTask} />
-        </Button>
-      ) : null}
-      {showViewStrings && contentEditorHref ? (
-        <Button size="sm" render={<Link href={contentEditorHref} />}>
-          <ListBulletsIcon />
-          <FormattedMessage {...messages.openEditor} />
-        </Button>
-      ) : null}
-    </>
+          : undefined
+      }
+      isRefreshing={isRefreshing}
+      isDeleting={isDeleting}
+      editorLink={
+        showViewStrings && contentEditorHref ? <Link href={contentEditorHref} /> : undefined
+      }
+      onRefresh={onRefresh}
+      onDelete={onDelete}
+    />
   ) : null;
-
-  const filesRenderer: JobDetailTaskFilesRenderer | undefined = renderFilesSection
-    ? ({ jobId: encodedJobId, organizationSlug: orgSlug, projectId: projId }) =>
-        renderFilesSection({
-          job: job!,
-          jobId: encodedJobId,
-          organizationSlug: orgSlug,
-          projectId: projId,
-        })
-    : undefined;
 
   return (
     <JobDetailTaskView
-      buildJobsListHref={buildJobsListHrefProp}
       jobId={jobId}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
       title={
         <JobDetailEditableTitle
           title={layout?.title ?? jobId}
@@ -295,8 +237,18 @@ export function ProviderLiveJobDetailView({
       description={providerDescription}
       canEditDescription={canEditProviderFields}
       renderDescriptionField={renderDescriptionField}
-      renderFilesSection={filesRenderer}
-      showComments={showComments}
+      renderFilesSection={
+        renderFilesSection
+          ? () => renderFilesSection({ job: job!, jobId, organizationSlug, projectId })
+          : undefined
+      }
+      renderCommentsSection={
+        showComments
+          ? () => (
+              <TmsLiveJobCommentsSection organizationSlug={organizationSlug} encodedJobId={jobId} />
+            )
+          : undefined
+      }
     />
   );
 }

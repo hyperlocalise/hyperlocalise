@@ -20,6 +20,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -58,6 +59,7 @@ import {
   buildCustomerIoNewsletterSourcePath,
   buildCustomerIoTransactionalSourcePath,
   customerIoTranslationMapFromRemote,
+  hashCustomerIoTranslationMap,
   isCustomerIoLocalizableActionType,
   isSameCustomerIoText,
   mergeCustomerIoTranslationMap,
@@ -171,6 +173,21 @@ export function isRemoteNewer(
   return ours.every((date) => !date || remoteTime > date.getTime());
 }
 
+/** The same for a sync, which also keeps a change that somebody made before the last approval. */
+function isChangedThere(input: {
+  sync?: SyncPush;
+  sourcePath: string;
+  projectLocale: string;
+  remoteMap: CustomerIoTranslationMap;
+  remoteUpdatedAt: string | null | undefined;
+  ours: readonly (Date | null)[];
+}): boolean {
+  const lastSent = input.sync?.sent?.hashOf(input.sourcePath, input.projectLocale);
+  return lastSent
+    ? lastSent !== hashCustomerIoTranslationMap(input.remoteMap)
+    : isRemoteNewer(input.remoteUpdatedAt, input.ours);
+}
+
 function outdatedVariantWarning(label: string, locale: string, unapproved: number): string {
   return `${label}: skipped ${locale} (the message changed since this language was written; approve ${unapproved} more ${unapproved === 1 ? "text" : "texts"}, then push again)`;
 }
@@ -179,6 +196,8 @@ export async function runPushCustomerIoCampaigns(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
 }): Promise<PushCustomerIoCampaignsResult> {
   const config = input.automation.toolConfig.customerIo;
   if (!config?.enabled) {
@@ -206,7 +225,7 @@ export async function runPushCustomerIoCampaigns(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -247,6 +266,9 @@ export async function runPushCustomerIoCampaigns(input: {
       itemsProcessed: 0,
       warnings: [],
     };
+  }
+  for (const locale of localeMapping.unmappedProjectTargets) {
+    input.sync?.onSkipped("locale_unmapped", locale);
   }
 
   const actionSelections: Record<CustomerIoResourceKind, Record<string, string[]>> = {
@@ -372,6 +394,7 @@ export async function runPushCustomerIoCampaigns(input: {
         languageTags: localeMapping.customerIoSuffixes,
         overwriteWhenRemoteNewer: config.overwriteWhenRemoteNewer !== false,
         designStudioEmails,
+        sync: input.sync,
       }).catch((error: unknown) => {
         logger.warn({ error: permissionErrorMessage(error) }, "customer.io push failed");
         return {
@@ -578,6 +601,7 @@ async function pushCustomerIoAction(input: {
   languageTags: readonly string[];
   overwriteWhenRemoteNewer: boolean;
   designStudioEmails?: CustomerIoDesignStudioEmailSummary[] | null;
+  sync?: SyncPush;
 }): Promise<{
   pushedLocales: number;
   skippedLocales: number;
@@ -668,6 +692,7 @@ async function pushCustomerIoAction(input: {
       targetLocales: input.targetLocales,
       languageTags: input.languageTags,
       overwriteWhenRemoteNewer: input.overwriteWhenRemoteNewer,
+      sync: input.sync,
     });
     pushedLocales += designStudioResult.pushedLocales;
     skippedLocales += designStudioResult.skippedLocales;
@@ -708,6 +733,10 @@ async function pushCustomerIoAction(input: {
         approvedTranslationsOnly: true,
         readyTranslationsOnly: true,
       });
+      if (waitsForApproval(input.sync, approved, projectLocale)) {
+        skippedLocales += 1;
+        continue;
+      }
       if (approved.translatedKeyCount === 0) {
         pushWarning(`${label}: skipped ${projectLocale} (no approved translations yet)`);
         skippedLocales += 1;
@@ -721,6 +750,7 @@ async function pushCustomerIoAction(input: {
         language,
       });
       if (!remote) {
+        input.sync?.onSkipped("locale_unmapped", projectLocale);
         // Language variants are enabled in the Customer.io UI; the API only
         // updates existing variants, so there is nothing to push into yet.
         pushWarning(
@@ -755,15 +785,29 @@ async function pushCustomerIoAction(input: {
         remote: remoteMap,
         approved: translated.map,
       });
+      const remember = (saved: CustomerIoTranslationMap) =>
+        input.sync?.sent?.remember(
+          input.sourcePath,
+          projectLocale,
+          hashCustomerIoTranslationMap(saved),
+        );
       if (isSameCustomerIoText(translationMap, remoteMap)) {
+        await remember(remoteMap);
         pushWarning(`${label}: skipped ${projectLocale} (already up to date)`);
         skippedLocales += 1;
         continue;
       }
       if (
         !input.overwriteWhenRemoteNewer &&
-        isRemoteNewer(remote.updatedAt, [latest.createdAt, presence.approvedAt])
+        isChangedThere({
+          ...input,
+          projectLocale,
+          remoteMap,
+          remoteUpdatedAt: remote.updatedAt,
+          ours: [latest.createdAt, presence.approvedAt],
+        })
       ) {
+        input.sync?.onSkipped("remote_newer", projectLocale);
         pushWarning(`${label}: skipped ${projectLocale} (remote is newer and overwrite is off)`);
         skippedLocales += 1;
         continue;
@@ -779,6 +823,20 @@ async function pushCustomerIoAction(input: {
           payload,
         });
         pushedLocales += 1;
+        if (input.sync) {
+          // Customer.io may save the text in another form than it was sent in.
+          const saved = await getCustomerIoResourceTranslation({
+            client: input.client,
+            resource: input.resource,
+            actionId: input.action.id,
+            language,
+          }).catch(() => null);
+          await remember(
+            saved
+              ? customerIoTranslationMapFromRemote({ type: details.type, ...saved })
+              : translationMap,
+          );
+        }
       } catch (error) {
         if (isCustomerIoPushSkippedError(error)) {
           const reason =
@@ -847,6 +905,7 @@ async function pushCustomerIoDesignStudioAction(input: {
   targetLocales: readonly string[];
   languageTags: readonly string[];
   overwriteWhenRemoteNewer: boolean;
+  sync?: SyncPush;
 }): Promise<{
   pushedLocales: number;
   skippedLocales: number;
@@ -889,6 +948,10 @@ async function pushCustomerIoDesignStudioAction(input: {
         approvedTranslationsOnly: true,
         readyTranslationsOnly: true,
       });
+      if (waitsForApproval(input.sync, approved, projectLocale)) {
+        skippedLocales += 1;
+        continue;
+      }
       if (approved.translatedKeyCount === 0) {
         pushWarning(`${label}: skipped ${projectLocale} (no approved translations yet)`);
         skippedLocales += 1;
@@ -956,15 +1019,29 @@ async function pushCustomerIoDesignStudioAction(input: {
         remote: remoteMap,
         approved: translated.map,
       });
+      const remember = (saved: CustomerIoTranslationMap) =>
+        input.sync?.sent?.remember(
+          input.sourcePath,
+          projectLocale,
+          hashCustomerIoTranslationMap(saved),
+        );
       if (isSameCustomerIoText(translationMap, remoteMap)) {
+        await remember(remoteMap);
         pushWarning(`${label}: skipped ${projectLocale} (already up to date)`);
         skippedLocales += 1;
         continue;
       }
       if (
         !input.overwriteWhenRemoteNewer &&
-        isRemoteNewer(remoteUpdatedAt, [input.sourceCreatedAt, presence.approvedAt])
+        isChangedThere({
+          ...input,
+          projectLocale,
+          remoteMap,
+          remoteUpdatedAt,
+          ours: [input.sourceCreatedAt, presence.approvedAt],
+        })
       ) {
+        input.sync?.onSkipped("remote_newer", projectLocale);
         pushWarning(`${label}: skipped ${projectLocale} (remote is newer and overwrite is off)`);
         skippedLocales += 1;
         continue;
@@ -978,6 +1055,15 @@ async function pushCustomerIoDesignStudioAction(input: {
         content: buildCustomerIoDesignStudioTranslationContent(translationMap),
       });
       pushedLocales += 1;
+      if (input.sync) {
+        const saved = await getCustomerIoDesignStudioTranslation({
+          apiKey: input.client.apiKey,
+          region: input.client.region,
+          emailId: email.id,
+          language: putLanguage,
+        }).catch(() => null);
+        await remember(saved ? designStudioContentToMap(saved.content) : translationMap);
+      }
     } catch (error) {
       logger.warn({ error: permissionErrorMessage(error) }, "customer.io push failed");
       pushWarning(`${label}: failed (${permissionErrorMessage(error)})`);

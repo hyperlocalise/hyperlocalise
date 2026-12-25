@@ -15,21 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const automationDetailPageContentMessages = defineMessages({
-  updateSuccess: {
-    defaultMessage: "Automation updated",
-    id: "TqKPfOkj7i",
-    description: "Toast when a workspace automation is saved successfully",
-  },
   updateError: {
     defaultMessage: "Couldn't save the automation",
     id: "m8dT+WkANJ",
     description: "Toast when saving a workspace automation fails",
-  },
-  updateConflictTitle: {
-    defaultMessage: "Your changes were not saved",
-    id: "oaZs73E6ud",
-    description:
-      "Toast title when saving an automation that another person changed after it was opened",
   },
   updateConflictDescription: {
     defaultMessage:
@@ -38,21 +27,10 @@ export const automationDetailPageContentMessages = defineMessages({
     description:
       "Toast description when saving an automation that another person changed after it was opened",
   },
-  runQueued: {
-    defaultMessage: "Manual run queued",
-    id: "pMNkzc+47V",
-    description: "Toast when a manual automation run is queued successfully",
-  },
   runError: {
     defaultMessage: "Couldn't queue a manual run",
     id: "gKBw3/A59v",
     description: "Toast when queueing a manual automation run fails",
-  },
-  sourceFilesQueued: {
-    defaultMessage:
-      "{queued, plural, =0 {No automation runs queued} one {# automation run queued} other {# automation runs queued}}",
-    id: "Z9/shXBMll",
-    description: "Toast after existing source files are selected for automation runs",
   },
   sourceFilesRunError: {
     defaultMessage: "Couldn't run the automation for the selected files",
@@ -124,6 +102,11 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "oAaG6RQRA7",
     description: "Description for the existing source-file selection dialog",
   },
+  sourceFiles: {
+    defaultMessage: "Source files",
+    id: "q1jTCDZZ9n",
+    description: "Names the list of project files that an automation can run on",
+  },
   searchSourceFilesPlaceholder: {
     defaultMessage: "Search files…",
     id: "+2VYvugvF6",
@@ -158,11 +141,6 @@ export const automationDetailPageContentMessages = defineMessages({
     defaultMessage: "Loading more files…",
     id: "3M7qaHfyxJ",
     description: "Loading label while the next page of source files is fetched",
-  },
-  cancelSourceFileSelection: {
-    defaultMessage: "Cancel",
-    id: "VYElnDXHUS",
-    description: "Button to close the source-file selection dialog",
   },
   runSelectedSourceFiles: {
     defaultMessage: "Run {count, plural, one {# file} other {# files}}",
@@ -226,23 +204,19 @@ export const automationDetailPageContentMessages = defineMessages({
     description: "Button to delete a workspace automation",
   },
   deleteTitle: {
-    defaultMessage: "Delete automation?",
-    id: "+G79JE1NJw",
+    defaultMessage: "Delete {automationName}?",
+    id: "DMJ04zXEPW",
     description: "Title of the delete automation confirmation dialog",
   },
   deleteDescription: {
-    defaultMessage: "{automationName} will be removed from this workspace and will no longer run.",
-    id: "jlepO5Bf/R",
+    defaultMessage:
+      "It stops running at once, and its run history goes with it. Work it already did stays.",
+    id: "FnhNEdVplz",
     description: "Delete automation confirmation describing the selected automation",
   },
-  deleteCancel: {
-    defaultMessage: "Cancel",
-    id: "5LQhHEkaW9",
-    description: "Cancel button in the delete automation dialog",
-  },
   deleteConfirm: {
-    defaultMessage: "Delete",
-    id: "nCW7Lueszj",
+    defaultMessage: "Delete automation",
+    id: "0XEGz1PS37",
     description: "Confirm button to delete a workspace automation",
   },
   deleteSuccess: {

@@ -24,11 +24,12 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
-import { inboxListMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
-import { inboxNotificationsMessages as noticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { inboxListMessages as listMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import { inboxNotificationsMessages as noticeMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
@@ -58,6 +59,7 @@ import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fi
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs, seedPersonTasks, type PersonTask } from "../helpers/person-task-fixture";
 import { addQuery } from "../helpers/query-fixture";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for a click to reach the database. */
@@ -496,6 +498,50 @@ describe("inbox list", () => {
       await expectOpen("Stops the release");
       await expectReadTitles(reader, all);
       await expectUnreadBadge(page, organizationSlug, 0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.save
+  it(
+    "saves the filters as a view, and opens it again after a reload",
+    async () => {
+      const { page, project, reader, teammate } = await signInWithReaders();
+      const { organizationSlug } = project;
+      const forReader = { assigneeUserId: reader.userId };
+      await addQuery(project, { title: "Whenever you can", ...forReader });
+      await addQuery(project, { title: "Stops the release", priority: "P0", ...forReader });
+      await addQuery(project, { title: "Stops the launch", priority: "P0", ...forReader });
+      const all = ["Stops the launch", "Stops the release", "Whenever you can"];
+
+      await switchTo(page, reader);
+      await openInbox(page, organizationSlug);
+      await openRow(page, "Stops the launch");
+      await expectReadTitles(reader, ["Stops the launch"]);
+      await toggleFilter(page, uiText(listMessages.filterPriority), "P0");
+      await chooseReadFilter(page, listMessages.filterReadUnread);
+      await expectInboxRows(page, ["Stops the release"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Urgent and new");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Urgent and new", { open: true }).waitFor();
+
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, all);
+      await savedView(page, "Urgent and new").click();
+      await savedView(page, "Urgent and new", { open: true }).waitFor();
+      await expectInboxRows(page, ["Stops the release"]);
+
+      // Each person has their own.
+      await switchTo(page, teammate);
+      await openInbox(page, organizationSlug);
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+        .waitFor();
+      expect(await savedView(page, "Urgent and new").count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

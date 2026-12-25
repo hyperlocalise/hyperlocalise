@@ -479,7 +479,7 @@ function ButtonRoot({
         <PendingContent size={size} label={pendingLabel}>
           {children}
         </PendingContent>
-      ) : done ? (
+      ) : done !== undefined ? (
         <DoneContent label={done}>{children}</DoneContent>
       ) : (
         children
@@ -554,19 +554,47 @@ function PendingContent({
   );
 }
 
+/** Same as `--duration-exit`. */
+const DONE_LEAVE_MS = 120;
+
 function DoneContent({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  // Kept a moment after `label` goes, so it can fade while the button's own label comes back.
+  const [shown, setShown] = React.useState(label);
+  if (label && label !== shown) setShown(label);
+  const leaving = !label && Boolean(shown);
+
+  React.useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setShown(null), DONE_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  if (!label && !shown) return children;
+
   // The label is hidden, not removed: it still sets the button's width and its name.
   return (
     <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
-      <span className="inline-flex min-w-0 items-center gap-[inherit] opacity-0">{children}</span>
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-center gap-[inherit]",
+          leaving ? "animate-in duration-exit ease-out-quint fade-in-0" : "opacity-0",
+        )}
+      >
+        {children}
+      </span>
       <span
         aria-hidden
-        data-slot="button-done"
+        data-slot={leaving ? "button-done-leaving" : "button-done"}
         // "Saved" is a little longer than "Save", so it may use some of the padding.
-        className="-mx-1.5 inline-flex animate-in items-center gap-[inherit] whitespace-nowrap duration-feedback ease-out-quint fade-in-0"
+        className={cn(
+          "-mx-1.5 inline-flex items-center gap-[inherit] whitespace-nowrap ease-out-quint",
+          leaving
+            ? "animate-out fill-mode-forwards duration-exit fade-out-0"
+            : "animate-in duration-enter fade-in-0 motion-safe:zoom-in-95",
+        )}
       >
         <CheckIcon weight="bold" />
-        {label}
+        {shown}
       </span>
     </span>
   );

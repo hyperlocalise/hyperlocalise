@@ -21,21 +21,23 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages as translateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages as downloadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { importTranslationsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages as menuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { translateFileDialogMessages as translateMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { downloadTranslationsDialogMessages as downloadMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { importTranslationsDialogMessages as importMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
-import { contentEditorSyncStatusMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
+import { contentEditorSyncStatusMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
-import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -86,7 +88,8 @@ import { BACKGROUND_WORK } from "../helpers/public-api";
 import { openProjectQa, seedScannedFindings } from "../helpers/qa-findings-fixture";
 import { setAppearance } from "../helpers/releases-fixture";
 import { openScreenshotsPage } from "../helpers/screenshot-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { propertyField } from "../helpers/property-menu";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 240_000;
 const UI_TIMEOUT = 30_000;
@@ -148,14 +151,16 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       .getByText(new RegExp(`^${TASK}`))
       .first();
   const openEditor = (page: Page, locale: AppLocale) =>
-    page.getByRole("link", { name: uiText(jobMessages.openEditor, undefined, locale) }).first();
+    page
+      .getByRole("link", { name: uiText(jobActionsMessages.openEditor, undefined, locale) })
+      .first();
   return [
     {
       name: "Files",
       url: filesPageUrl(project),
       content: (page) => fileRow(page, file.sourcePath),
       actions: (page, locale) => [
-        named(page, filesMessages.addFiles, locale),
+        named(page, addFilesButtonMessages.addFiles, locale),
         named(page, filesMessages.importTranslations, locale),
         fileRow(page, file.sourcePath),
       ],
@@ -166,9 +171,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       // A phone shows one string at a time, without the rows.
       content: (page) =>
         page.getByRole("textbox").and(page.locator("[contenteditable=true]")).first(),
-      actions: (page, locale) => [
-        named(page, contentEditorEditorPanelMessages.approve, locale).first(),
-      ],
+      actions: (page, locale) => [named(page, translationActionsMessages.approve, locale).first()],
     },
     {
       name: "My jobs",
@@ -182,7 +185,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       content: (page) => page.getByTestId("page-job-detail").getByText(title).first(),
       actions: (page, locale) => [
         openEditor(page, locale),
-        named(page, jobMessages.markTaskDone, locale),
+        named(page, jobStatusDialogsMessages.markTaskDone, locale),
       ],
     },
     {
@@ -344,11 +347,9 @@ describe("Core pages: keyboard", () => {
       await chooseWithKeys(page, row, menuMessages.download);
       const download = page.getByRole("dialog", { name: uiText(downloadMessages.title) });
       await download.waitFor();
-      await press(
-        page,
-        download.getByRole("radio", { name: languageOptionText("fr-FR"), exact: true }),
-        "Space",
-      );
+      await press(page, propertyField(download, uiText(downloadMessages.targetLocaleLabel)));
+      await page.keyboard.type("fr-FR");
+      await page.keyboard.press("Enter");
       const downloading = page.waitForEvent("download", { timeout: 60_000 });
       await press(page, named(download, downloadMessages.download));
       expect(JSON.parse(String(await readPlaywrightDownload(await downloading)))).toEqual({
@@ -396,7 +397,7 @@ describe("Core pages: keyboard", () => {
       }
 
       await openJobPage(page, project, taskId);
-      const markDone = named(page, jobMessages.markTaskDone);
+      const markDone = named(page, jobStatusDialogsMessages.markTaskDone);
       await press(page, markDone);
       await expectDialogReturnsFocus(page, dialog, markDone);
 
@@ -592,8 +593,8 @@ describe("Core pages: layout", () => {
       await expectDialogReturnsFocus(page, dialog, row);
 
       await openJobPage(page, project, taskId);
-      await named(page, jobMessages.markTaskDone).click();
-      await named(dialog, jobMessages.markTaskDone).click();
+      await named(page, jobStatusDialogsMessages.markTaskDone).click();
+      await named(dialog, jobStatusDialogsMessages.markTaskDone).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
 
       await openContentEditor(page, project, file.sourcePath);

@@ -13,16 +13,16 @@
  * Version 2.0 or later.
  */
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
-import { findPreviewSegment } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { isParseBackDocumentPath } from "@/components/content-editor/project-file/content-editor-document-parse-back";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import {
@@ -171,7 +171,11 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       }
       onUpload={
         editing.onUploadImage && !isGeneratedFileView
-          ? (file, options) => editing.onUploadImage?.(fileViewSegment.id, file, options)
+          ? (file, options) =>
+              editing.onUploadImage?.(fileViewSegment.id, file, {
+                ...options,
+                onStringSave: (id, text) => savedTranslations.savedFromPreview(id, text),
+              })
           : undefined
       }
       selectionAi={

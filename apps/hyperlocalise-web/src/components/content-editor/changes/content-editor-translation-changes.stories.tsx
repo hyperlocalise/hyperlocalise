@@ -18,13 +18,13 @@ import {
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import {
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorTrackChanges,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";

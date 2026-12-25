@@ -25,8 +25,9 @@ import {
 } from "@/components/ui/hover-preview";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Text } from "@/components/ui/typography";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 
 import { navigationPreviewsMessages as messages } from "./navigation-previews.messages";
 import { PREVIEW_ROW_LIMIT } from "./preview-limits";

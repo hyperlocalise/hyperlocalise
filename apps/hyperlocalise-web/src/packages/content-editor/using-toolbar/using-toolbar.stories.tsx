@@ -1,0 +1,120 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+
+import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+
+import { ContentEditorMoreMenu } from "./more-menu";
+import { ContentEditorStringsToolbar } from "./strings-toolbar";
+import { ContentEditorDisplayMenu, type ContentEditorGroupingViewMode } from "./view-menu";
+
+type Args = {
+  selecting: boolean;
+  selectedCount: number;
+  oneTask: boolean;
+  isSearching: boolean;
+  isImporting: boolean;
+  onFindReplace: () => void;
+};
+
+function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }: Args) {
+  const [store] = useState(() => new ViewToolbarStore());
+  const [search, setSearch] = useState("");
+  const [selectionMode, setSelectionMode] = useState(selecting);
+  const [filesShown, setFilesShown] = useState(true);
+  const [preference, setPreference] = useState<ContentEditorGroupingViewMode | null>(null);
+  return (
+    <ContentEditorStringsToolbar
+      {...toolbar}
+      search={search}
+      onSearchChange={setSearch}
+      selectionMode={selectionMode}
+      onSelectionModeChange={setSelectionMode}
+      visibleCount={48}
+      onSelectAllVisible={fn()}
+      onBulkApprove={fn()}
+      onBulkCreateTask={fn()}
+      onShowAllStrings={oneTask ? fn() : undefined}
+      onDismissNewTaskHint={selecting ? fn() : undefined}
+      isImportingBilingualFile={isImporting}
+      viewMenu={
+        <ContentEditorDisplayMenu
+          toolbar={store}
+          availableQueueSorts={["file_order", "key_asc"]}
+          onQueueSortChange={fn()}
+          grouping={{ view: preference ?? "individual", preference, changeView: setPreference }}
+          filesPanelShown={filesShown}
+          onFilesPanelShownChange={setFilesShown}
+        />
+      }
+      moreMenu={
+        <ContentEditorMoreMenu
+          onFindReplace={onFindReplace}
+          onExport={fn()}
+          onImport={fn()}
+          isImporting={isImporting}
+          onShowActivity={fn()}
+        />
+      }
+    />
+  );
+}
+
+const meta = {
+  title: "Packages/Content editor/Using the toolbar",
+  component: Toolbar,
+  args: {
+    selecting: false,
+    selectedCount: 0,
+    oneTask: false,
+    isSearching: false,
+    isImporting: false,
+    onFindReplace: fn(),
+  },
+} satisfies Meta<typeof Toolbar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas, args }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "checkout");
+    await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
+    const item = await screen.findByRole("menuitem", { name: /^Find and replace/ });
+    await waitFor(() => expect(item).toBeVisible());
+    await userEvent.click(item);
+    await expect(args.onFindReplace).toHaveBeenCalled();
+  },
+};
+
+/** Sort, merging identical strings, and the files panel. */
+export const ViewOptions: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "View options" }));
+    const files = await screen.findByText(/^Files panel/);
+    await waitFor(() => expect(files).toBeVisible());
+  },
+};
+
+/** Opened from a task, so the list has only its strings. */
+export const OneTask: Story = { args: { oneTask: true } };
+
+/** Opened to make a task: tick boxes are on and a line says what to do. */
+export const NewTask: Story = { args: { selecting: true } };
+
+/** The bar for ticked strings takes the place of the search. */
+export const StringsSelected: Story = { args: { selecting: true, selectedCount: 3 } };
+
+export const Importing: Story = { args: { isImporting: true, isSearching: true } };

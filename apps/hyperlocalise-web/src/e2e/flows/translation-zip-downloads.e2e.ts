@@ -16,7 +16,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { parse as parseYaml } from "yaml";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
@@ -25,13 +25,13 @@ import type { SeededString } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch } from "../helpers/project-branches";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
+import { propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import {
   downloadZip,
   openDownloadDialog,
   parseJsonFiles,
   readBuild,
-  toast,
 } from "../helpers/zip-download";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -139,12 +139,24 @@ async function provisionProject(targetLocales: string[]) {
 
 /** Checks that the page names exactly these files and languages as left out of the zip. */
 async function expectLeftOut(page: Page, files: { sourcePath: string; locale: string }[]) {
-  const warning = toast(
-    page,
-    uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
-  );
+  const warning = page
+    .getByRole("dialog")
+    .getByRole("listitem")
+    .filter({
+      hasText: uiText(downloadTranslationsDialogMessages.buildIncomplete, { count: files.length }),
+    });
   await warning.waitFor({ state: "visible" });
-  expect(await warning.getByRole("listitem").allTextContents()).toEqual(
+  const lines = await warning.getByRole("listitem").evaluateAll((items) =>
+    items.map((item) => {
+      // The language shows as its flag and code. Its name is for screen readers.
+      const line = item.cloneNode(true) as Element;
+      for (const language of line.querySelectorAll('[data-slot="language"]')) {
+        language.replaceWith(language.querySelector(".font-mono")?.textContent ?? "");
+      }
+      return line.textContent;
+    }),
+  );
+  expect(lines).toEqual(
     files.map((file) => uiText(downloadTranslationsDialogMessages.buildLeftOutFile, file)),
   );
 }
@@ -291,6 +303,7 @@ describe("downloading translations as a zip", () => {
         sourcePaths: [HOME, SETTINGS],
         locale: FRENCH,
         skipUntranslatedFiles: true,
+        leavesOut: true,
       });
 
       expect(parseJsonFiles(files)).toEqual({
@@ -316,6 +329,7 @@ describe("downloading translations as a zip", () => {
       const { files, build } = await downloadZip(page, project, {
         sourcePaths: [HOME],
         skipUntranslatedFiles: true,
+        leavesOut: true,
       });
 
       expect(parseJsonFiles(files)).toEqual({
@@ -346,10 +360,11 @@ describe("downloading translations as a zip", () => {
       });
       await submit.click();
 
-      await toast(page, uiText(downloadTranslationsDialogMessages.buildEmpty)).waitFor({
-        state: "visible",
-        timeout: BACKGROUND_WORK.timeout,
-      });
+      // The notice's title has no full stop.
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: uiText(downloadTranslationsDialogMessages.buildEmpty).slice(0, -1) })
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -455,7 +470,7 @@ describe("downloading translations as a zip", () => {
 
       const { files, build } = await downloadZip(page, project, {
         sourcePaths: [HOME, markdown],
-        locale: uiText(downloadTranslationsDialogMessages.pseudo),
+        locale: "en-XC",
       });
 
       expect(build.skipped).toEqual([]);
@@ -514,16 +529,16 @@ describe("downloading translations as a zip", () => {
         locale: FRENCH,
       });
 
-      const choices = [FRENCH, uiText(downloadTranslationsDialogMessages.pseudo)];
-      for (const name of choices) {
-        await dialog.getByRole("radio", { name, exact: true }).waitFor({ state: "visible" });
+      await propertyField(
+        dialog,
+        uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+      ).click();
+      const choices = page.getByRole("option");
+      for (const name of [FRENCH, "en-XA", "en-XB", "en-XC", "en-XD"]) {
+        await choices.filter({ hasText: name }).first().waitFor({ state: "visible" });
       }
-      expect(await dialog.getByRole("radio").count()).toBe(choices.length);
-      expect(
-        await dialog
-          .getByRole("radio", { name: uiText(downloadTranslationsDialogMessages.allLocales) })
-          .count(),
-      ).toBe(0);
+      // With one language there is no choice for all of them.
+      expect(await choices.count()).toBe(5);
     },
     TEST_TIMEOUT_MS,
   );

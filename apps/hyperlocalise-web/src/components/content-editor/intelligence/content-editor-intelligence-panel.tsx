@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import { Fragment, type ComponentType } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -23,12 +24,12 @@ import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import {
   CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   type ContentEditorDetailsSectionId,
-} from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+} from "@/packages/content-editor/describing-keys/details-sections-store";
 import { cn } from "@/lib/primitives/cn";
 import { groupHtmlPreviewScreens } from "@/lib/visual-context/html-preview-captures";
 import { listVideoCaptures } from "@/lib/visual-context/video-captions";
@@ -43,15 +44,14 @@ import {
 } from "./content-editor-details-section-views";
 import {
   ContentEditorDetailsJumpChips,
-  ContentEditorDetailsSectionsProvider,
   type ContentEditorDetailsJumpChip,
-} from "./content-editor-details-sections";
-import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "./content-editor-details-sections.messages";
-import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
+} from "@/packages/content-editor/describing-keys/details-sections";
+import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "@/packages/content-editor/describing-keys/details-sections.messages";
+import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
 import { ContentEditorLottieContextPanel } from "./content-editor-lottie-context-panel";
-import { ContentEditorTmSearchBody } from "./content-editor-tm-search";
-import { useContentEditorTmSearch } from "./content-editor-tm-search-context";
-import { ContentEditorUnicodePanel } from "./content-editor-unicode-panel";
+import { ContentEditorWorkspaceTmSearch } from "@/components/content-editor/workspace/content-editor-workspace-tm-search";
+import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-translations/tm-search-context";
+import { ContentEditorUnicodePanel } from "@/packages/content-editor/inserting-characters/unicode-panel";
 
 export type ContentEditorIntelligencePanelProps = ContentEditorDetailsSectionProps & {
   canLookupFreshContext?: boolean;
@@ -181,7 +181,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           </Rows>
         )}
         {tmSearch ? (
-          <ContentEditorTmSearchBody
+          <ContentEditorWorkspaceTmSearch
             onInsert={canUseMatches ? onInsertCharacter : undefined}
             action={
               onFindContext ? (
@@ -204,7 +204,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
       </div>
 
       <ScrollArea height="fill">
-        <ContentEditorDetailsSectionsProvider resetKey={sectionResetKey}>
+        <ContentEditorWorkspaceDetailsSections resetKey={sectionResetKey}>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Rows spacing="1.5u">
               <ContentEditorDetailsJumpChips chips={jumpChips} />
@@ -228,7 +228,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
               )}
             </Rows>
           </Box>
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ScrollArea>
     </Box>
   );

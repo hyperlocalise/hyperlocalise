@@ -14,33 +14,32 @@ import { and, eq } from "drizzle-orm";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import {
   CONTENT_EDITOR_SHORTCUT_GROUPS,
   getCatShortcutDialogRows,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorOverflowMenuMessages,
-  contentEditorShortcutsDialogMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-  contentEditorTargetEditorMessages,
-  contentEditorWorkspaceContainerMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { stringHeaderMessages } from "../../packages/content-editor/editing-one-string/string-header.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { noStringsReasonMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorLayoutStorageKey } from "@/components/content-editor/workspace/views/content-editor-workspace-layout-model";
+import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -215,7 +214,7 @@ async function expectSegmentEditorOn(
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await segmentEditor(page)
     .getByText(
-      uiText(contentEditorEditorPanelMessages.segmentPosition, {
+      uiText(stringHeaderMessages.segmentPosition, {
         position: pad(position),
         total: pad(total),
       }),
@@ -296,7 +295,7 @@ const clickFileInFilesPanel = openFileFromFilesPanel;
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: string) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
@@ -312,7 +311,7 @@ async function chooseQueueFilter(page: Page, _filter: "all" | "untranslated") {
   await filterQueue(
     page,
     contentEditorQueueFilterCategoryMessages.status,
-    uiText(contentEditorQueuePanelMessages.filterUntranslated),
+    uiText(filterNameMessages.filterUntranslated),
   );
 }
 
@@ -389,10 +388,9 @@ describe("a translator's everyday loop in the content editor", () => {
         ]);
         await openContentEditor(page, project, file.sourcePath);
         const counter = (position: number, total: number) =>
-          page.getByText(
-            uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position, total }),
-            { exact: true },
-          );
+          page.getByText(uiText(sideBySideMessages.segmentPosition, { position, total }), {
+            exact: true,
+          });
         await counter(1, QUEUE.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await editorRow(page, REMOVE)
           .filter({ hasText: "Retirer du panier" })
@@ -441,7 +439,7 @@ describe("a translator's everyday loop in the content editor", () => {
         expect(await page.locator("[data-segment-row]").count()).toBe(1);
         await page
           .getByText(
-            uiText(contentEditorSideBySidePanelMessages.segmentPosition, {
+            uiText(sideBySideMessages.segmentPosition, {
               position: 1,
               total: 1,
             }),
@@ -451,7 +449,7 @@ describe("a translator's everyday loop in the content editor", () => {
 
         await openContentEditorFirstVisit(page, project, empty.sourcePath);
         await page
-          .getByText(uiText(contentEditorWorkspaceMessages.emptyQueue), { exact: true })
+          .getByText(uiText(noStringsReasonMessages.emptyQueue), { exact: true })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         expect(await page.locator("[data-segment-row]").count()).toBe(0);
@@ -582,9 +580,7 @@ describe("a translator's everyday loop in the content editor", () => {
           });
           if ((await select.getAttribute("aria-pressed")) !== "true") await select.click();
           await editorRow(page, ADD).getByRole("checkbox").check();
-          await page
-            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.bulkSkip) })
-            .click();
+          await page.getByRole("button", { name: uiText(bulkActionMessages.bulkSkip) }).click();
 
           await focusedRow(page)
             .filter({ hasText: REMOVE })
@@ -856,7 +852,7 @@ describe("a translator's everyday loop in the content editor", () => {
           expect(refused.status()).toBe(500);
           // The editor shows the failure on the string, not as a toast.
           await segmentEditor(page)
-            .getByText(uiText(contentEditorWorkspaceContainerMessages.saveFailedLabel))
+            .getByText(uiText(useContentEditorMutationsMessages.failedToSaveTranslation))
             .first()
             .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
           expect(await segmentText(page)).toBe(ADD_IN_FRENCH);
@@ -956,7 +952,7 @@ describe("a translator's everyday loop in the content editor", () => {
           await page.keyboard.type("   ");
           // Decided: the editor refuses blank text. Save draft stays off and Mod+S sends nothing.
           const saveButton = segmentEditor(page).getByRole("button", {
-            name: uiText(contentEditorEditorPanelMessages.saveAsDraft),
+            name: uiText(translationActionsMessages.saveAsDraft),
           });
           await vi.waitFor(async () => expect(await saveButton.isDisabled()).toBe(true), SAVED);
           await page.keyboard.press("ControlOrMeta+KeyS");

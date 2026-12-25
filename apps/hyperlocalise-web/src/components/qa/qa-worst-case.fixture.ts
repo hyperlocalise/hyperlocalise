@@ -12,11 +12,12 @@
  */
 import type {
   ProjectQaReport,
-  WorkspaceQaFinding,
   WorkspaceQaReportRow,
-} from "@/lib/qa/qa-report-client";
+} from "@/packages/qa/following-scans/qa-report";
+import type { WorkspaceQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
 
-import { createQaReport, qaOrganizationSlug } from "./qa.fixture";
+import { createQaReport } from "@/packages/qa/following-scans/qa-reports.fixture";
+import { qaOrganizationSlug } from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 
 type Seed = Partial<WorkspaceQaFinding> &
   Pick<WorkspaceQaFinding, "key" | "checkType" | "severity" | "targetLocale" | "message">;

@@ -14,14 +14,15 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { JobDueDateInput } from "./job-due-date-input";
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { jobDueDateInputMessages as messages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 
 /**
  * A Crowdin task's deadline, saved in Crowdin. It can be moved but not removed: Crowdin does not
@@ -31,17 +32,20 @@ export function CrowdinJobDueDateField({
   organizationSlug,
   encodedJobId,
   dueDate,
+  closed,
   queryKey,
   disabled = false,
 }: {
   organizationSlug: string;
   encodedJobId: string;
   dueDate: string | null;
+  closed?: boolean;
   queryKey: readonly unknown[];
   disabled?: boolean;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
 
@@ -67,16 +71,17 @@ export function CrowdinJobDueDateField({
           ? { ...current, externalDueDate: job.externalDueDate }
           : job,
       );
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
-    <WithFailureNotice notice={failure.notice}>
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <JobDueDateInput
         dueAt={dueDate}
+        closed={closed}
         disabled={disabled || saveDueDate.isPending}
         onSave={(nextDueDate) => saveDueDate.mutate(nextDueDate)}
       />

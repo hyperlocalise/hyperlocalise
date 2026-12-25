@@ -18,11 +18,15 @@ import {
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import type {
-  ContentEditorSegmentConcordanceResult,
   ContentEditorVisualContextPreviewError,
   ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
+import type {
+  ContentEditorSegmentConcordanceResult,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import { ApiResponseError } from "@/lib/api-error";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
   readHtmlPreviewBundle,
@@ -34,7 +38,7 @@ import {
   concordanceFailedCheckId,
   contextLookupFailedCheckId,
 } from "./content-editor-lookup-failure-checks";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 
 /** What the controller fetches for a string, keyed by the views that show it. */
 export type ContentEditorIntelligenceFetch = "concordance" | "agentContext" | "visualContext";
@@ -66,6 +70,12 @@ export function isContentEditorIntelligenceFetchVisible(
  * every bundle the session has opened.
  */
 export const CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE = 6;
+
+/** Terms that change closer together than this are answered with one lookup. */
+export const GLOSSARY_REFRESH_DELAY_MS = 1000;
+
+/** How long to wait before repeating a lookup that got no answer, so the cause can pass. */
+export const CONCORDANCE_RETRY_DELAY_MS = 1000;
 
 type PreviewBundleResult = Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>;
 
@@ -108,12 +118,17 @@ export class ContentEditorIntelligenceController {
   private previewBundles = new Map<string, Promise<PreviewBundleResult>>();
   private disposed = false;
   private visibleViewsDisposer?: IReactionDisposer;
+  private syncedGlossary?: ContentEditorWorkspaceServices["lookupSyncedGlossaryTerms"];
+  private glossaryRefresh?: ReturnType<typeof setTimeout>;
+  /** Goes up when terms change, so that an answer from before it does not count as loaded. */
+  private glossaryVersion = 0;
 
   constructor(
     private readonly workspace: ContentEditorIntelligenceWorkspace,
     ports: ContentEditorIntelligenceControllerPorts,
   ) {
     this.ports = ports;
+    this.syncedGlossary = ports.services?.lookupSyncedGlossaryTerms;
   }
 
   configure(ports: ContentEditorIntelligenceControllerPorts) {
@@ -128,6 +143,7 @@ export class ContentEditorIntelligenceController {
       }
       this.inFlight.clear();
     }
+    this.followSyncedGlossary();
     if (previousServices?.lookupSegmentContext !== ports.services?.lookupSegmentContext) {
       this.invalidateContextLookupGeneration();
       if (this.visibleViewsDisposer) {
@@ -178,6 +194,8 @@ export class ContentEditorIntelligenceController {
     this.disposed = true;
     this.visibleViewsDisposer?.();
     this.visibleViewsDisposer = undefined;
+    clearTimeout(this.glossaryRefresh);
+    this.glossaryRefresh = undefined;
     this.inFlight.clear();
     this.previewBundles.clear();
   }
@@ -239,19 +257,24 @@ export class ContentEditorIntelligenceController {
     }
 
     const generation = this.nextConcordanceGeneration(segmentId);
+    const { glossaryVersion } = this;
     const promise = (async () => {
       this.workspace.beginConcordanceLoad(segmentId);
       try {
-        const concordance = await lookup(segment);
+        const concordance = await this.lookUpConcordance(lookup, segment, generation);
         if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) {
           return undefined;
         }
-        this.loadedSegmentIds.add(segmentId);
+        this.markConcordanceLoaded(segmentId, glossaryVersion);
         this.workspace.mergeSegmentIntelligence(segmentId, concordance);
         this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
         return concordance;
       } catch (error) {
         if (!this.disposed && this.isCurrentConcordanceGeneration(segmentId, generation)) {
+          const glossaryTerms = this.ports.services?.lookupSyncedGlossaryTerms?.(segment);
+          const shown = this.workspace.intelligenceState.bySegment[segmentId]?.glossaryTerms;
+          if (glossaryTerms && !shown?.length)
+            this.workspace.mergeSegmentIntelligence(segmentId, { glossaryTerms });
           this.workspace.upsertFormatCheck(segmentId, {
             id: concordanceFailedCheckId(segmentId),
             label: this.ports.intl.formatMessage(
@@ -493,6 +516,79 @@ export class ContentEditorIntelligenceController {
         this.workspace.endContextLookup(segmentId);
       }
     }
+  }
+
+  /** Looks strings up again after a term changed on the server. */
+  private followSyncedGlossary() {
+    const lookup = this.ports.services?.lookupSyncedGlossaryTerms;
+    // Without one, sync is down. The next one is new too, for what changed in the meantime.
+    if (!lookup || lookup === this.syncedGlossary) return;
+    this.syncedGlossary = lookup;
+    // The first one too: a term can change after a string was looked up and before sync is ready.
+    const hasLookedUp = this.concordanceGenerationBySegmentId.size > 0;
+    if (!hasLookedUp || this.disposed) return;
+    this.glossaryRefresh ??= setTimeout(() => {
+      this.glossaryRefresh = undefined;
+      const { selectedSegmentId } = this.workspace.queue;
+      // The other strings are looked up again when they are next selected.
+      this.glossaryVersion += 1;
+      this.loadedSegmentIds.clear();
+      this.concordanceAttempts.clear();
+      if (this.inFlight.has(selectedSegmentId)) {
+        void this.reloadConcordance(selectedSegmentId);
+      } else if (this.concordanceGenerationBySegmentId.has(selectedSegmentId)) {
+        void this.refreshConcordance(selectedSegmentId);
+      }
+    }, GLOSSARY_REFRESH_DELAY_MS);
+  }
+
+  /** Reads a string's matches again without showing that it does, and keeps the old ones on failure. */
+  private async refreshConcordance(segmentId: string) {
+    const lookup = this.ports.services?.lookupSegmentConcordance;
+    const segment = this.workspace.getSegmentView(segmentId);
+    if (!lookup || !segment) return;
+    this.concordanceAttempts.add(segmentId);
+    const generation = this.nextConcordanceGeneration(segmentId);
+    const { glossaryVersion } = this;
+    const concordance = await this.lookUpConcordance(lookup, segment, generation).catch(
+      () => undefined,
+    );
+    if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) return;
+    if (!concordance) {
+      this.concordanceAttempts.delete(segmentId);
+      return;
+    }
+    this.markConcordanceLoaded(segmentId, glossaryVersion);
+    this.workspace.mergeSegmentIntelligence(segmentId, concordance);
+    this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
+  }
+
+  /**
+   * Asks once more when the network or the server gave no answer, as when the person changes Wi-Fi.
+   * Without one, the string looks as if it had no terms. A refused lookup is not repeated.
+   */
+  private async lookUpConcordance(
+    lookup: (segment: ContentEditorSegment) => Promise<ContentEditorSegmentConcordanceResult>,
+    segment: ContentEditorSegment,
+    generation: number,
+  ) {
+    try {
+      return await lookup(segment);
+    } catch (error) {
+      // A TypeError is what fetch throws without a response.
+      const unanswered =
+        error instanceof TypeError || (error instanceof ApiResponseError && error.status >= 500);
+      if (!unanswered) throw error;
+      await new Promise((resolve) => setTimeout(resolve, CONCORDANCE_RETRY_DELAY_MS));
+      if (this.disposed || !this.isCurrentConcordanceGeneration(segment.id, generation)) {
+        throw error;
+      }
+      return lookup(segment);
+    }
+  }
+
+  private markConcordanceLoaded(segmentId: string, glossaryVersion: number) {
+    if (glossaryVersion === this.glossaryVersion) this.loadedSegmentIds.add(segmentId);
   }
 
   private nextConcordanceGeneration(segmentId: string) {

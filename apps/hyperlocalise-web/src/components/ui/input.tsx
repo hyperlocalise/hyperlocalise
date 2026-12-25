@@ -17,6 +17,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 const inputAppearance = cva(
@@ -116,6 +117,14 @@ function Input({
   defaultValue,
   ...props
 }: InputProps) {
+  const viewOnly = useViewOnly();
+  if (viewOnly && type !== "password" && type !== "file") {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]} font={font} dir={props.dir}>
+        {String(value ?? defaultValue ?? "")}
+      </ViewOnlyValue>
+    );
+  }
   // Numeric size still controls the native input's character width.
   const nativeSize = typeof size === "number" ? size : undefined;
   const controlSize = typeof size === "number" ? undefined : size;

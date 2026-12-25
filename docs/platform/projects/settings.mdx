@@ -53,7 +53,7 @@ A mistake in the source text ends up in every language. Under **Translation & Co
 While it is on:
 
 - A new string waits until an admin, a localization manager or a developer approves its source text in the [Content Editor](/platform/cat#review-source-text). Correcting the source text approves it too.
-- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). It can still be part of a job for people.
+- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). Restoring an earlier version is refused too, and **Find and replace** and undo leave the string as it is. It can still be part of a job for people.
 - An AI job leaves waiting strings out. If all its strings wait, the job is refused.
 - An uploaded file with waiting strings does not start automations. They start by themselves, within a few minutes, once all of the file's strings are approved.
 - When the source text of an approved string changes, for example in a new upload, the string waits again. Its translations stay as they are.
@@ -110,6 +110,7 @@ Under **Pre-translation**, choose how translation jobs fill strings from transla
 - **Confirm exact matches.** Saves 100% matches as approved instead of sending them to review.
 - **Lock confirmed exact matches.** Also locks those strings, so they skip post-editing. Turn on **Confirm exact matches** first.
 - **Translate the rest with AI.** On by default. Turn it off to leave strings without a memory match empty for your team. The translated file keeps their source text.
+- **Show AI your past translations.** Off by default. Turn it on to have AI see up to three approved translations of similar strings with each string of a string file, such as JSON or XLIFF, so it follows their wording and style. See [Show AI your past translations](/platform/projects/pre-translation#show-ai-your-past-translations).
 - **Strict terminology.** When AI's translation of a string breaks a glossary term, the job asks AI once more. Off by default: a translation that still breaks a term is saved for review and stays out of translation memory, since a correctly inflected term can read as missing. Turn it on to leave such strings empty for your team instead. The translated file keeps their source text.
 
 AI translation of chosen strings follows the same settings: strings a match fills are saved from memory, and with **Translate the rest with AI** off the others stay empty for your team.
@@ -120,7 +121,7 @@ For the order a job works in and recommended setups, see [Pre-translation](/plat
 
 ## Connect delivery tools
 
-For a native project, **Sync** moves source files in from a GitLab or Bitbucket repository when you select **Sync now** or on a schedule, and sends approved translations back as a merge request (GitLab) or pull request (Bitbucket). A GitHub repository syncs from its **Automation** settings under **Integrations** instead. See [Sync content with a repository](/platform/automation/content-sync).
+Repository syncs are on the project's **Sync** page, under **Files** in the project sidebar. A native project can have several, with GitHub, GitLab or Bitbucket. See [Sync content with a repository](/platform/automation/content-sync).
 
 For a native project, **Connect CLI & CI** shows the project ID and sample `i18n.yml`. Follow [Connect the CLI](/platform/cli) to configure credentials, source paths, and target paths.
 

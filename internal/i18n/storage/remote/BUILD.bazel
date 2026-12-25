@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "remote",
+    srcs = [
+        "client.go",
+        "config.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/remote",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/storage"],
+)
+
+go_test(
+    name = "remote_test",
+    srcs = ["remote_test.go"],
+    embed = [":remote"],
+    deps = ["//internal/i18n/storage"],
+)

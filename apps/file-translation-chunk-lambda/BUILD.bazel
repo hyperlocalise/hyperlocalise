@@ -10,18 +10,17 @@ go_library(
     srcs = [
         "handler.go",
         "main.go",
-        "review.go",
         "store.go",
-        "translate.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/file-translation-chunk-lambda",
     visibility = ["//visibility:private"],
     deps = [
         "//internal/aipolicy",
+        "//internal/filetranslation/chunktranslate",
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
-        "//internal/i18n/segmentvalidate",
         "//internal/i18n/translator",
         "//internal/secretsmanager",
         "//internal/servicelog",
@@ -52,6 +51,7 @@ go_integration_test(
     embed = [":file-translation-chunk-lambda_lib"],
     deps = [
         "//internal/aipolicy",
+        "//internal/filetranslation/chunktranslate",
         "//internal/filetranslation/promptctx",
         "//internal/i18n/translator",
         "//internal/testenv",

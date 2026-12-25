@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
 
@@ -271,7 +272,7 @@ export function translatableCheckbox(page: Page) {
   return page
     .getByTestId("page-glossary-concept")
     .locator("label")
-    .filter({ hasText: uiText(messages.translatableLabel) })
+    .filter({ hasText: uiText(glossaryConceptEditorMessages.translatableLabel) })
     .getByRole("checkbox");
 }
 
@@ -281,9 +282,9 @@ export async function addTermInLocale(page: Page, locale: string) {
     page,
     page
       .getByTestId("page-glossary-concept")
-      .getByRole("button", { name: uiText(messages.addTerm), exact: true })
+      .getByRole("button", { name: uiText(glossaryConceptEditorMessages.addTerm), exact: true })
       .first(),
-    uiText(messages.chooseTermLanguage),
+    uiText(glossaryConceptEditorMessages.chooseTermLanguage),
   );
   await dialog.getByRole("button", { name: new RegExp(`${escapeRegExp(locale)}$`) }).click();
   await dialog.waitFor({ state: "hidden" });
@@ -293,7 +294,7 @@ export async function addTermInLocale(page: Page, locale: string) {
 /** Opens the details of the first term in a locale's box. */
 export async function expandTerm(group: Locator) {
   await group
-    .getByRole("button", { name: uiText(messages.expandTerm), exact: true })
+    .getByRole("button", { name: uiText(glossaryConceptEditorMessages.expandTerm), exact: true })
     .first()
     .click();
 }
@@ -316,11 +317,12 @@ export async function addConceptInApp(
 ) {
   await openPage(page, conceptPath(organizationSlug, glossaryId, "new"), "page-glossary-concept");
   await termText(page, sourceLocale).fill(sourceTerm);
-  await page.getByRole("button", { name: uiText(messages.saveTerm), exact: true }).click();
+  await page
+    .getByRole("button", { name: uiText(glossaryConceptEditorMessages.saveTerm), exact: true })
+    .click();
   await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
     timeout: 30_000,
   });
-  await waitForText(page, uiText(messages.conceptAdded));
   return decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 }
 

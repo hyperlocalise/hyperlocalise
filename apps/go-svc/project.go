@@ -434,7 +434,8 @@ func (api *projectAPI) contentEditorBehaviorHandler(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, err
 	}
-	behavior, err := loadContentEditorBehavior(r.Context(), api.pool, projectID, actor)
+	// The editor needs it for everyone who can open the project.
+	behavior, err := loadContentEditorBehaviorWith(r.Context(), api.pool, projectID, actor, formatProjectReadAccessSQL(3, 4, 2))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectNotFound()
 	}
@@ -465,21 +466,28 @@ type contentEditorBehavior struct {
 	grantOnly bool
 }
 
-func loadContentEditorBehavior(ctx context.Context, db interface {
+type contentEditorBehaviorDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, projectID string, actor projectActor,
-) (contentEditorBehavior, error) {
+}
+
+// loadContentEditorBehavior is for changing a project: a share counts only when it lets the actor
+// manage the project.
+func loadContentEditorBehavior(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor) (contentEditorBehavior, error) {
 	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
 	if actor.canMutateProjects() {
 		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
 	}
+	return loadContentEditorBehaviorWith(ctx, db, projectID, actor, accessSQL)
+}
+
+func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehaviorDB, projectID string, actor projectActor, accessSQL string) (contentEditorBehavior, error) {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
 			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
 		join organizations ai_org on ai_org.id = p.organization_id
@@ -492,7 +500,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology, &behavior.pretranslation.MemoryExamples,
 		&behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err

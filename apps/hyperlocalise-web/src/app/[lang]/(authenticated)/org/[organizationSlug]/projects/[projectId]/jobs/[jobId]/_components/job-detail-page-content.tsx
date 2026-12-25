@@ -24,7 +24,7 @@ import {
 
 import { useActiveTmsProvider } from "../../../../../_hooks/use-active-tms-provider";
 
-import { JobDetailSkeleton } from "./job-detail-skeleton";
+import { JobDetailSkeleton } from "@/packages/jobs/viewing-jobs/job-detail-skeleton";
 
 import type { JobDetailRecord } from "./job-detail-types";
 import { NativeJobDetailContent } from "./native-job-detail-content";

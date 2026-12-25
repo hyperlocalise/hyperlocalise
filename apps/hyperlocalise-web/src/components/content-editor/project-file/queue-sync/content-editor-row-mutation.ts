@@ -116,7 +116,11 @@ function applyToOneRow(
     case "set_hidden":
       return applyFlag(row, "isHidden", mutation.isHidden);
     case "set_locked":
-      return applyFlag(row, "isLocked", mutation.isLocked);
+      return applyFlag(
+        mutation.isLocked ? row : withoutKey(row, "lockedBy"),
+        "isLocked",
+        mutation.isLocked,
+      );
     case "set_source_review":
       return applyFlag(row, "sourceReviewPending", mutation.isPending);
     case "set_max_length": {

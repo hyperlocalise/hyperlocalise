@@ -24,8 +24,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { pretranslationFieldsMessages } from "@/components/projects/pretranslation-fields.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { pretranslationFieldsMessages } from "@/packages/projects/setting-editor-behavior/pretranslation-fields.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
@@ -61,6 +61,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { chooseOption } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import {
   openTranslateDialog,
@@ -224,7 +225,12 @@ async function changeFields(
       await openThresholds(page, scope);
       await page.getByRole("option", { name: thresholdLabel(Number(value)), exact: true }).click();
     } else {
-      const toggle = field(scope, "switch", SWITCHES[name as keyof typeof SWITCHES]);
+      const label = SWITCHES[name as keyof typeof SWITCHES];
+      // A dialog has a tick box beside the name, and a page has a switch.
+      const toggle =
+        scope === page
+          ? field(scope, "switch", label)
+          : scope.getByRole("group", { name: uiText(label), exact: true }).getByRole("checkbox");
       await toggle.click();
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(value), SAVED);
     }
@@ -282,8 +288,12 @@ async function translate(
   }, FILE_JOB_WORK);
 }
 
-function dialogOption(dialog: Locator, label: MessageDescriptor) {
-  return dialog.getByRole("checkbox", { name: uiText(label), exact: true });
+/** Chooses what fills strings before the agent does: the project's settings, the job's or nothing. */
+function choosePretranslation(page: Page, dialog: Locator, option: MessageDescriptor) {
+  const select = dialog.getByRole("combobox", {
+    name: uiText(translateFileDialogMessages.pretranslationLabel),
+  });
+  return chooseOption(page, select, uiText(option));
 }
 
 describe("pre-translation settings", () => {
@@ -428,10 +438,11 @@ describe("pre-translation settings", () => {
         };
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(
+          await choosePretranslation(
+            page,
             dialog,
-            createTranslationJobDialogMessages.pretranslationOverride,
-          ).click();
+            translateFileDialogMessages.pretranslationOverride,
+          );
           await changeFields(page, dialog, changes);
         });
         expectSucceeded(job);
@@ -497,7 +508,7 @@ describe("pre-translation settings", () => {
         await changeSettings(page, project, { aiFill: false });
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(dialog, createTranslationJobDialogMessages.forceUntranslated).click();
+          await choosePretranslation(page, dialog, translateFileDialogMessages.forceUntranslated);
         });
         expectSucceeded(job);
 

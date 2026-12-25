@@ -13,8 +13,8 @@
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { memoryImportHistoryMessages } from "@/packages/memories/tracking-imports/memory-import-history.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 
 import { callGoSvc, goSvcOrgUrl, type GoSvcAuth } from "./glossary-access-fixture";
 import { chooseMenuItem, waitForMemoryImport, waitForPathId } from "./library-fixture";
@@ -97,17 +97,13 @@ export async function openImportReport(
   filename: string,
 ) {
   await openMemoryPage(page, organizationSlug, memoryId);
-  await chooseMenuItem(
-    page,
-    memoryMenuButton(page),
-    uiText(translationMemoryDetailPageContentMessages.importHistory),
-  );
-  const history = page.getByRole("dialog", { name: uiText(tmImportHistoryMessages.title) });
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(memoryHeaderMessages.importHistory));
+  const history = page.getByRole("dialog", { name: uiText(memoryImportHistoryMessages.title) });
   // The newest run is first.
   await history.getByText(filename, { exact: true }).first().waitFor(UI_WAIT);
   await history
-    .getByRole("link", { name: uiText(tmImportHistoryMessages.viewReport), exact: true })
-    .or(history.getByRole("button", { name: uiText(tmImportHistoryMessages.viewReport) }))
+    .getByRole("link", { name: uiText(memoryImportHistoryMessages.viewReport), exact: true })
+    .or(history.getByRole("button", { name: uiText(memoryImportHistoryMessages.viewReport) }))
     .first()
     .click(UI_WAIT);
   const attemptId = await waitForPathId(page, /\/translation-memories\/[^/]+\/imports\/[^/]+$/);

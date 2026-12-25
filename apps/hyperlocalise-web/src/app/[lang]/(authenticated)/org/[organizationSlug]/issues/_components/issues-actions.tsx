@@ -21,20 +21,25 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
 import { Row } from "@/components/ui/layout/row";
 
-import { IssueSheetCreateIssueDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
-import { IssueSheetImportMenu } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu";
+import { WorkspaceCreateIssueDialog } from "../../projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
+import { ImportIssuesMenu } from "@/packages/queries/creating-queries/import-issues-menu";
 import { issuesActionsMessages } from "./issues-actions.messages";
 import { IssuesProjectImportDialog } from "./issues-project-import-dialog";
 
 export function IssuesActions({
   organizationSlug,
   onIssuesChanged,
+  onIssueCreated,
+  createdLabel = null,
 }: {
   organizationSlug: string;
   onIssuesChanged: () => Promise<void>;
+  onIssueCreated: (issue: { id: string }) => Promise<void>;
+  /** The `labelAt()` of `useDoneMark`, for a query just created. */
+  createdLabel?: string | null;
 }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -49,6 +54,7 @@ export function IssuesActions({
         return body.projects.map((project) => ({
           id: project.id,
           name: project.name,
+          icon: project.icon,
           targetLocales: project.targetLocales ?? [],
         }));
       } catch (error) {
@@ -63,7 +69,7 @@ export function IssuesActions({
   return (
     <>
       <Row spacing="1u" alignY="center" width="auto">
-        <IssueSheetImportMenu
+        <ImportIssuesMenu
           variant="quiet"
           size="compact"
           disabled={projectsQuery.isLoading}
@@ -75,6 +81,7 @@ export function IssuesActions({
         <Button
           type="button"
           size="compact"
+          done={createdLabel}
           onClick={() => setCreateOpen(true)}
           disabled={projectsQuery.isLoading}
         >
@@ -83,12 +90,12 @@ export function IssuesActions({
         </Button>
       </Row>
 
-      <IssueSheetCreateIssueDialog
+      <WorkspaceCreateIssueDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
         organizationSlug={organizationSlug}
         projects={projects}
-        onCreated={onIssuesChanged}
+        onCreated={onIssueCreated}
       />
       <IssuesProjectImportDialog
         open={importOpen}

@@ -15,16 +15,15 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
-import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
-import {
-  getJobStatusMessage,
-  getJobsStatusFilterMessage,
-  jobsPageViewMessages,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -100,8 +99,8 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
 function toggleAvailableToMe(page: Page) {
   return toggleFilter(
     page,
-    uiText(jobsListToolbarMessages.availabilityLabel),
-    uiText(jobsListToolbarMessages.availableToMe),
+    uiText(jobToolbarMessages.availabilityLabel),
+    uiText(jobToolbarMessages.availableToMe),
   );
 }
 
@@ -116,8 +115,8 @@ function activeFilter(page: Page, field: string, value: string) {
 function activeStatus(page: Page, status: JobsListStatus) {
   return activeFilter(
     page,
-    uiText(jobsListToolbarMessages.statusLabel),
-    uiText(getJobsStatusFilterMessage(status)),
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
   );
 }
 
@@ -140,7 +139,7 @@ async function openWorkspaceJobs(page: Page) {
 async function showProjectAs(page: Page, projectId: string, view: "row" | "board") {
   await openPage(page, projectJobsPath(projectId), "page-project-jobs");
   const message =
-    view === "row" ? jobsPageViewMessages.viewModeRow : jobsPageViewMessages.viewModeBoard;
+    view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
   await page.getByRole("button", { name: uiText(message), exact: true }).click();
 }
 
@@ -191,7 +190,7 @@ describe("finding jobs on the jobs list", () => {
     );
     await waitForListQuery(page, { status: "failed", search: world.projectB.name });
 
-    await removeFilterButton(page, uiText(jobsListToolbarMessages.statusLabel)).click();
+    await removeFilterButton(page, uiText(jobToolbarMessages.statusLabel)).click();
     await expectShownJobs(
       page,
       jobsWhere((job) => job.project === "b"),
@@ -249,8 +248,8 @@ describe("finding jobs on the jobs list", () => {
 
     await toggleAvailableToMe(page);
     await expectShownJobs(page, [world.openTask]);
-    const availability = uiText(jobsListToolbarMessages.availabilityLabel);
-    await activeFilter(page, availability, uiText(jobsListToolbarMessages.availableToMe)).waitFor();
+    const availability = uiText(jobToolbarMessages.availabilityLabel);
+    await activeFilter(page, availability, uiText(jobToolbarMessages.availableToMe)).waitFor();
     await waitForListQuery(page, { available: "1" });
 
     await removeFilterButton(page, availability).click();
@@ -265,7 +264,7 @@ describe("finding jobs on the jobs list", () => {
 
     await expect(page.getByRole("tablist").count()).resolves.toBe(0);
     await expect(
-      page.getByRole("tab", { name: uiText(jobsGroupedListMessages.tms), exact: true }).count(),
+      page.getByRole("tab", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
     ).resolves.toBe(0);
   }, 120_000);
 
@@ -277,15 +276,13 @@ describe("finding jobs on the jobs list", () => {
     const groupNames = await page
       .getByRole("button", {
         name: new RegExp(
-          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])).join("|")}) \\d+$`,
+          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])).join("|")}) \\d+$`,
         ),
         expanded: true,
       })
       // The button ends with the number of jobs in the group.
       .evaluateAll((buttons) => buttons.map((button) => button.textContent?.replace(/\d+$/, "")));
-    expect(groupNames).toEqual(
-      DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])),
-    );
+    expect(groupNames).toEqual(DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])));
 
     for (const group of DATE_GROUP_ORDER) {
       // The page's own section holds every group: the group's section is the last, innermost one.
@@ -293,7 +290,7 @@ describe("finding jobs on the jobs list", () => {
         .locator("section")
         .filter({
           has: page.getByRole("button", {
-            name: new RegExp(`^${uiText(jobsGroupedListMessages[group])} \\d+$`),
+            name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
             expanded: true,
           }),
         })
@@ -330,7 +327,7 @@ describe("finding jobs on the jobs list", () => {
           .click();
       }
       const column = page.getByRole("region", {
-        name: uiText(jobsKanbanBoardMessages.columnAriaLabel, {
+        name: uiText(jobBoardMessages.columnAriaLabel, {
           status: label,
           count: expected.length,
         }),
@@ -401,7 +398,7 @@ describe("finding jobs on the jobs list", () => {
     await openWorkspaceJobs(page);
 
     await searchBox(page).fill(`no job matches ${randomUUID()}`);
-    await page.getByText(uiText(jobsPageViewMessages.noMatches), { exact: true }).waitFor();
+    await page.getByText(uiText(jobsSectionMessages.noMatches), { exact: true }).waitFor();
     await expectShownJobs(page, []);
     await expect(
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),

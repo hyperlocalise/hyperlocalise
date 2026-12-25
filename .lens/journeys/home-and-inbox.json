@@ -119,6 +119,11 @@
               "who": "Anyone"
             }
           ]
+        },
+        {
+          "id": "home.failed",
+          "title": "A page does not load, and is tried again",
+          "who": "Anyone"
         }
       ]
     },
@@ -154,6 +159,11 @@
             {
               "id": "home.inbox.keys",
               "title": "Filter by priority and move with the keyboard",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.inbox.save",
+              "title": "Save the filters as a view, and open it again",
               "who": "Anyone"
             },
             {

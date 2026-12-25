@@ -26,8 +26,8 @@ import { parse as parseYaml } from "yaml";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 
-import { useE2eBrowser } from "../fixtures/browser";
-import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
+import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText, openAiEngine } from "../helpers/ai-provider-fixture";
 import { readBilledUsage } from "../helpers/billing";
 import {
   addGlossaryTerm,
@@ -43,6 +43,14 @@ import {
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
+import {
+  CLAUDE_AT_GATEWAY,
+  CLAUDE_MODEL,
+  DEFAULT_AT_GATEWAY,
+  giveLanguageModel,
+  modelsAsked,
+  removeLanguageModel,
+} from "../helpers/language-model-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
   invokeFunction,
@@ -600,6 +608,55 @@ describe("file translation pipeline", () => {
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
           mockTranslations(strings, "fr-FR"),
         );
+      },
+      TEST_TIMEOUT,
+    );
+  });
+
+  describe("in a workspace with models by language", () => {
+    // @journey translate.models
+    // @journey translate.models.base
+    // @journey translate.models.keep
+    it(
+      "mixes models in one job, which keeps them when the setting changes",
+      async () => {
+        const page = getE2ePage();
+        const workspace = await signInToNewWorkspace();
+        await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+        const id = randomUUID().slice(0, 8);
+        const strings = { title: `Welcome back ${id}`, action: `Sign out ${id}` };
+        const targetLocales = ["fr-FR", "fr-CA", "de-DE"];
+        const file = await addSourceFile(workspace, { strings, targetLocales });
+        await openAiEngine(page, file.project.organizationSlug);
+        // French, wherever it is spoken.
+        await giveLanguageModel(page, "fr", CLAUDE_MODEL);
+
+        const jobId = await withWorkerPaused(CHUNK, async () => {
+          const started = await startFileJob(file);
+          await waitForRun(started, "translating");
+          await waitForWaitingMessages(CHUNK, targetLocales.length);
+          await removeLanguageModel(page, "fr");
+          return started;
+        });
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        for (const locale of targetLocales) {
+          expect(await readTranslations(file.projectId, locale)).toEqual(
+            mockTranslations(strings, locale),
+          );
+        }
+        expect(await modelsAsked(id, "fr-FR")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "fr-CA")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "de-DE")).toEqual([DEFAULT_AT_GATEWAY]);
+
+        // One job, and the tokens of each model apart.
+        await waitForRun(jobId, "done");
+        expect(await readBilling(jobId)).toEqual([
+          "ai_tokens: tracking_succeeded",
+          "ai_tokens: tracking_succeeded",
+          "translation_jobs: tracking_succeeded",
+        ]);
       },
       TEST_TIMEOUT,
     );

@@ -24,14 +24,14 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectCaptureVideoDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-capture-video-dialog.messages";
-import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { captureVideoDialogMessages as dialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
+import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { videoWorkspaceMessages } from "@/components/content-editor/file-view/content-editor-video-workspace.messages";
-import { contentEditorVideoPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-video-preview.messages";
+import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
+import { contentEditorVideoPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/video-preview.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
-import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 import { VIDEO_CAPTURE_MAX_BYTES } from "@/lib/visual-context/video-capture-upload";
 
 import {
@@ -75,6 +75,7 @@ import {
 } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import { mp4WithText, textInMp4, VIDEO_SECONDS } from "../helpers/video-file";
 
@@ -410,10 +411,7 @@ describe("screen recordings", () => {
       await waitForStrings(secret, project.projectId, captions, 2);
 
       const dialog = await uploadRecording(page, project, "Cart tour");
-      await dialog
-        .getByRole("combobox", { name: uiText(dialogMessages.captionsTitle), exact: true })
-        .click();
-      await page.getByRole("option", { name: captions, exact: true }).click();
+      await chooseProperty(dialog, uiText(dialogMessages.captionsTitle), captions);
       await dialog
         .getByText(uiText(dialogMessages.captionsCues, { count: 2 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

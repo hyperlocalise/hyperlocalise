@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationMailchimpTool } from "@/lib/agents/workspace-automation-types";
 import type { MailchimpPushItem } from "@/lib/mailchimp/push-eligibility";
@@ -167,16 +167,6 @@ export async function fetchContentEditorMailchimpPushCandidates(input: {
   );
 
   return details.filter((entry): entry is ContentEditorMailchimpPushCandidate => entry != null);
-}
-
-export function defaultSelectedMailchimpPushSourcePaths(
-  items: readonly ContentEditorMailchimpPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
 }
 
 export async function fetchContentEditorMailchimpPushItems(input: {

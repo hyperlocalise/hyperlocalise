@@ -18,8 +18,8 @@ import { useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
@@ -49,6 +49,8 @@ import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
 import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
 import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
+import { ContentEditorNotionIngestButton } from "@/components/content-editor/page/content-editor-notion-ingest-button";
+import { ContentEditorNotionPushButton } from "@/components/content-editor/page/content-editor-notion-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -57,6 +59,8 @@ import {
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useIsUnconfirmed } from "@/lib/harmonia/use-is-unconfirmed";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -83,9 +87,13 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
-import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
+import {
+  ProjectPageShell,
+  translationProjectQueryKey,
+  useProjectPageQuery,
+} from "../../_components/project-page-shell";
 import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";
 import {
   fetchProjectFiles,
@@ -175,6 +183,7 @@ function ProjectFileContentEditorPageContentInner({
   canHideFiles?: boolean;
 }) {
   const intl = useIntl();
+  const hideFailure = useFailureNotice();
   const router = useRouter();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const queryClient = useQueryClient();
@@ -205,8 +214,14 @@ function ProjectFileContentEditorPageContentInner({
     highlightLocale,
   });
 
+  const filesQueryKey = projectFilesQueryKey(
+    organizationSlug,
+    projectId,
+    PROJECT_FILES_MAX_LIMIT,
+    branch,
+  );
   const filesQuery = useQuery({
-    queryKey: projectFilesQueryKey(organizationSlug, projectId, PROJECT_FILES_MAX_LIMIT, branch),
+    queryKey: filesQueryKey,
     queryFn: () =>
       fetchProjectFiles(
         goSvcClient,
@@ -237,9 +252,23 @@ function ProjectFileContentEditorPageContentInner({
   );
 
   const canUseAllFiles = contentEditorAllFilesEnabled;
+  // With Harmonia, a page starts with what an earlier visit loaded. That is good to look at, but not
+  // to choose a file or a language by, or to say that a file is missing. The same goes for what
+  // another page loaded, and for the files of another list that stand in for these.
+  const keepsAnswers = useHarmoniaReads() !== null;
+  const isProjectSaved = useIsUnconfirmed(translationProjectQueryKey(organizationSlug, projectId));
+  const areFilesSaved = useIsUnconfirmed(filesQueryKey);
+  const isProjectUnconfirmed =
+    isProjectSaved ||
+    (keepsAnswers && projectQuery.isFetching && !projectQuery.isFetchedAfterMount);
+  const areFilesUnconfirmed =
+    areFilesSaved || (keepsAnswers && filesQuery.isFetching && !filesQuery.isFetchedAfterMount);
 
   useEffect(() => {
     if (!allFiles || canUseAllFiles || !projectQuery.data) {
+      return;
+    }
+    if (isProjectUnconfirmed || areFilesUnconfirmed) {
       return;
     }
 
@@ -262,11 +291,13 @@ function ProjectFileContentEditorPageContentInner({
     }
   }, [
     allFiles,
+    areFilesUnconfirmed,
     branch,
     canUseAllFiles,
     contentEditorFiles,
     filesHref,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -282,7 +313,7 @@ function ProjectFileContentEditorPageContentInner({
   });
 
   useEffect(() => {
-    if (!allFiles || highlightLocale || !projectQuery.data) {
+    if (!allFiles || highlightLocale || !projectQuery.data || isProjectUnconfirmed) {
       return;
     }
 
@@ -302,6 +333,7 @@ function ProjectFileContentEditorPageContentInner({
     allFiles,
     branch,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -327,7 +359,14 @@ function ProjectFileContentEditorPageContentInner({
     );
   }
 
-  if (projectQuery.isLoading || (!canOpenFromUrlIdentity && filesQuery.isLoading)) {
+  const mayBeNewFile =
+    areFilesUnconfirmed &&
+    !allFiles &&
+    !filesQuery.data?.some((entry) => entry.sourcePath === sourcePath);
+  if (
+    projectQuery.isLoading ||
+    (!canOpenFromUrlIdentity && (filesQuery.isLoading || mayBeNewFile))
+  ) {
     return (
       <ContentEditorPageRoot
         initialState={createContentEditorLoadingWorkspaceState({
@@ -357,12 +396,13 @@ function ProjectFileContentEditorPageContentInner({
     );
   }
 
-  if (projectQuery.isError || (!canOpenFromUrlIdentity && filesQuery.isError)) {
+  // Not when a read in the background fails: that must not close the editor on someone who types.
+  if (projectQuery.isLoadingError || (!canOpenFromUrlIdentity && filesQuery.isLoadingError)) {
     return (
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
-            {projectQuery.error instanceof Error
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : filesQuery.error instanceof Error
                 ? filesQuery.error.message
@@ -638,23 +678,21 @@ function ProjectFileContentEditorPageContentInner({
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : (sourcePath as string);
   const handleSetFileHidden = async (fileSourcePath: string, hidden: boolean) => {
+    hideFailure.clear();
     try {
       await goSvcClient.project.setFileHidden(organizationSlug, projectId, {
         sourcePath: fileSourcePath,
         isHidden: hidden,
         branch,
       });
-    } catch {
-      toast.error(intl.formatMessage(messages.setFileHiddenFailed));
-      return;
+    } catch (error) {
+      hideFailure.show(intl.formatMessage(messages.setFileHiddenFailed), error);
+      return false;
     }
     await queryClient.invalidateQueries({
       queryKey: projectFilesQueryKey(organizationSlug, projectId),
     });
-    const filename = fileSourcePath.split("/").pop() || fileSourcePath;
-    toast.success(
-      intl.formatMessage(hidden ? messages.fileHidden : messages.fileUnhidden, { filename }),
-    );
+    return true;
   };
   // Provider files are hidden in their TMS, not here.
   const canHideNativeFiles = canHideFiles && !parseProviderProjectId(projectId);
@@ -777,6 +815,20 @@ function ProjectFileContentEditorPageContentInner({
               sourcePath={sourcePath}
               pageNavigationGuardRef={pageNavigationGuardRef}
             />
+            <ContentEditorNotionIngestButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorNotionPushButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
             <ContentEditorBrazeIngestButton
               organizationSlug={organizationSlug}
               projectId={projectId}
@@ -880,6 +932,15 @@ function ProjectFileContentEditorPageContentInner({
       }
       banners={
         <>
+          {hideFailure.notice ? (
+            <Box
+              flexSize="fixed"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="1u"
+            >
+              {hideFailure.notice}
+            </Box>
+          ) : null}
           {repositoryBanner}
           {localeFallbackMessage ? (
             <Box

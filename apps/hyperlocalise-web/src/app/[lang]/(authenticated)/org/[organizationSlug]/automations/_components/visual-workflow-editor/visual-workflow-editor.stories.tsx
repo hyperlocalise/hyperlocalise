@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   fromVisualWorkflowV3Definition,
   toVisualWorkflowV3Definition,
@@ -38,7 +40,7 @@ import {
   visualWorkflowCallWorkflowDraft,
   visualWorkflowObjectNodesDraft,
 } from "./visual-workflow-editor.fixture";
-import { SHOW_WIRING_STORAGE_KEY } from "./visual-workflow-canvas";
+import { SHOW_WIRING_STORAGE_KEY } from "@/packages/workflows/arranging-steps/canvas";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const edgeKindsDraft = {
@@ -542,6 +544,97 @@ export const SwitchCaseDelete: Story = {
     await expect(
       await canvas.findByRole("button", { name: /Connect every step to the workflow/ }),
     ).toBeInTheDocument();
+  },
+};
+
+/** The test run needs values first; the notice is above the button and opens the first step. */
+export const TestNotStarted: Story = {
+  args: {
+    initialName: "Upload, translate, tell the team",
+    initialNodes: tepTemplateDraft.nodes,
+    initialEdges: tepTemplateDraft.edges,
+    actionsFailure: (
+      <FailureNotice
+        title="Couldn't publish the workflow"
+        reason="Fix the issues in the workflow before publishing."
+        onDismiss={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    const notice = await canvas.findByText(/test values? (is|are) missing/);
+    await expect(notice).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Show" })).toBeEnabled();
+  },
+};
+
+const testRun = (status: string) => ({
+  id: "run-test",
+  status,
+  triggerSource: "manual",
+  mode: "test",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: null,
+  nodeRuns: [
+    {
+      id: "node-run-1",
+      nodeId: "request",
+      status: "succeeded",
+      outputSnapshot: { status: 200, ok: true, headers: {}, body: "ok" },
+    },
+  ],
+});
+
+/** A test run that waits for a person says so above the button, and leads to the run. */
+export const TestNeedsAttention: Story = {
+  args: {
+    initialName: edgeKindsDraft.name,
+    initialNodes: edgeKindsDraft.nodes,
+    initialEdges: edgeKindsDraft.edges.filter((edge) => edge.data.kind === "execution"),
+    initialTestSetup: {
+      data: {
+        trigger: { triggeredAt: "2026-12-24T02:00:00.000Z" },
+        request: { status: 200, ok: true, headers: {}, body: "ok", items: [] },
+      },
+      realNodeIds: [],
+      failures: {},
+    },
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    workflowStatus: "active",
+    onSave: fn(),
+    onStatusChange: fn(),
+    visualWorkflowsApi: {
+      createVisualWorkflowRun: async () => ({ run: testRun("needs_attention") }),
+      listVisualWorkflowRuns: async () => [testRun("needs_attention")],
+      getVisualWorkflowRun: async () => testRun("needs_attention"),
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    await expect(await canvas.findByText("The test run needs your attention")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "See run" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Use as test data" }));
+    await waitFor(() => expect(canvas.getByText("Copied to 1 step")).toBeVisible());
+  },
+};
+
+/** For two seconds the Save button says that it saved, and the switch what it changed. */
+export const JustSaved: Story = {
+  args: {
+    ...TestNeedsAttention.args,
+    savedLabel: "Saved",
+    statusMark: <DoneMark>Active</DoneMark>,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("switch", { name: "Active" })).toBeChecked();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
 

@@ -16,14 +16,21 @@ import JSZip from "jszip";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "./project-files";
+import {
+  chooseApprovedOnly,
+  chooseFileAction,
+  openFilesPage,
+  readPlaywrightDownload,
+} from "./project-files";
+import { chooseProperty, toggleProperties } from "./property-menu";
 import { BACKGROUND_WORK } from "./public-api";
-import { languageOptionText, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
+import { waitForDone } from "./done-mark";
 
 type ZipOptions = {
   /** Every file to put in the zip. The first is the one whose menu opens the dialog. */
@@ -34,6 +41,8 @@ type ZipOptions = {
   approvedOnly?: boolean;
   skipUntranslatedStrings?: boolean;
   skipUntranslatedFiles?: boolean;
+  /** The zip misses some files, so the dialog stays open and names them. */
+  leavesOut?: boolean;
 };
 
 /** Opens the Download dialog from the first file's menu and makes these choices. */
@@ -49,22 +58,22 @@ export async function openDownloadDialog(
     name: uiText(downloadTranslationsDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  for (const sourcePath of others) {
-    await dialog.getByRole("checkbox", { name: sourcePath, exact: true }).check();
+  if (others.length > 0) {
+    await toggleProperties(
+      dialog,
+      uiText(downloadTranslationsDialogMessages.sourceFilesLabel),
+      others,
+    );
   }
-  await dialog
-    .getByRole("radio", {
-      name: locale
-        ? languageOptionText(locale)
-        : uiText(downloadTranslationsDialogMessages.allLocales),
-      exact: true,
-    })
-    .check();
-  for (const option of [
-    "approvedOnly",
-    "skipUntranslatedStrings",
-    "skipUntranslatedFiles",
-  ] as const) {
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale ?? "target locales",
+  );
+  if (options.approvedOnly) {
+    await chooseApprovedOnly(dialog);
+  }
+  for (const option of ["skipUntranslatedStrings", "skipUntranslatedFiles"] as const) {
     if (options[option]) {
       await dialog
         .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages[option]) })
@@ -76,10 +85,6 @@ export async function openDownloadDialog(
     exact: true,
   });
   return { dialog, submit };
-}
-
-export function toast(page: Page, text: string) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
 }
 
 /** The project's only build, as the database has it. */
@@ -119,10 +124,14 @@ export async function downloadZip(page: Page, project: NativeProjectFixture, opt
     }
   }
   const count = Object.keys(files).length;
-  await toast(page, uiText(downloadTranslationsDialogMessages.buildSuccess, { count })).waitFor({
-    state: "visible",
-  });
-  await dialog.waitFor({ state: "hidden" });
+  if (options.leavesOut) {
+    await dialog
+      .getByText(uiText(downloadTranslationsDialogMessages.buildSuccess, { count }))
+      .waitFor({ state: "visible" });
+  } else {
+    await waitForDone(page, downloadTranslationsDialogMessages.buildSuccess, { count });
+    await dialog.waitFor({ state: "hidden" });
+  }
 
   const build = await readBuild(project.projectId);
   expect(build).toMatchObject({

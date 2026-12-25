@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
-import { expect } from "vite-plus/test";
+import { expect, vi } from "vite-plus/test";
 
-import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 
 import { e2eUrl } from "../constants";
 import { loginAsAdmin } from "../fixtures/browser";
@@ -42,6 +43,8 @@ const GITLAB_MOCK_URL = process.env.E2E_GITLAB_MOCK_URL ?? "http://localhost:415
 export const GITLAB_HOST = "gitlab.com";
 export const GITLAB_URL = `https://${GITLAB_HOST}`;
 const UI_TIMEOUT = 30_000;
+/** GitLab sends its push events without making anyone wait. */
+const DELIVERY = { timeout: 30_000, interval: 250 };
 /** An access token for GitLab, and the one project it can reach. */
 export type GitLabAccount = { token: string; username: string; projectPath: string };
 
@@ -57,11 +60,14 @@ export type GitLabMergeRequest = {
   web_url: string;
 };
 
-/** A project in GitLab: its id, the last commit of each branch and its merge requests. */
+/** A project in GitLab: its id, the last commit of each branch, its merge requests and webhooks. */
 export type GitLabProject = {
   id: number;
   branches: Record<string, string>;
   mergeRequests: GitLabMergeRequest[];
+  hooks: { id: number; url: string; push_events: boolean; tag_push_events: boolean }[];
+  /** The push events sent so far, with the status the app answered, or 0 without an answer. */
+  deliveries: { hook: number; branch: string; status: number }[];
 };
 
 /** A project that syncs with GitLab, and the person signed in as its admin. */
@@ -81,11 +87,11 @@ function projectControl({ projectPath }: GitLabAccount, path = "") {
 
 /**
  * Makes a GitLab project with these files on `main`, and an access token for it. With the `api`
- * scope the token may write, with `read_api` only read.
+ * scope the token may write, with `read_api` only read. Webhooks take the Maintainer role, 40.
  */
 export async function createGitLabProject(
   files: NewRepositoryFiles,
-  { scopes = ["api"] }: { scopes?: string[] } = {},
+  { scopes = ["api"], accessLevel }: { scopes?: string[]; accessLevel?: number } = {},
 ): Promise<GitLabAccount> {
   const suffix = randomUUID().slice(0, 8);
   const account = {
@@ -96,7 +102,7 @@ export async function createGitLabProject(
   const response = await gitlabMock(`/tokens/${account.token}`, "PUT", {
     username: account.username,
     scopes,
-    projects: [{ path: account.projectPath, files }],
+    projects: [{ path: account.projectPath, accessLevel, files }],
   });
   expect(response.status, await response.text()).toBe(204);
   return account;
@@ -134,6 +140,30 @@ export async function readGitLabFiles(
 export async function commitToGitLab(account: GitLabAccount, files: RepositoryFiles) {
   const response = await gitlabMock(projectControl(account, "/commits"), "POST", { files });
   expect(response.status, await response.text()).toBe(201);
+}
+
+/** Pushes to a branch, and answers the status that the app gave each webhook's event. */
+export async function pushToGitLab(
+  account: GitLabAccount,
+  files: RepositoryFiles,
+  branch = "main",
+) {
+  const { hooks, deliveries } = await readGitLabProject(account);
+  const response = await gitlabMock(projectControl(account, "/commits"), "POST", { branch, files });
+  expect(response.status, await response.text()).toBe(201);
+  return vi.waitFor(async () => {
+    const sent = (await readGitLabProject(account)).deliveries.slice(deliveries.length);
+    expect(sent).toHaveLength(hooks.length);
+    return sent.map(({ status }) => status);
+  }, DELIVERY);
+}
+
+/** Sends the app a push event with a token that is not the webhook's. */
+export async function forgeGitLabPush(account: GitLabAccount) {
+  const response = await gitlabMock(projectControl(account, "/deliveries"), "POST", {
+    token: `forged-${randomUUID()}`,
+  });
+  return ((await response.json()) as { status: number }).status;
 }
 
 /** Merges or closes a merge request, as a reviewer in GitLab. */
@@ -204,8 +234,19 @@ export async function provisionGitLabSync(
   {
     schedule = "manual",
     pathTemplate = PATH_TEMPLATE,
+    syncConfig,
     ...options
-  }: { scopes?: string[]; schedule?: SyncSchedule; pathTemplate?: string } = {},
+  }: {
+    scopes?: string[];
+    accessLevel?: number;
+    schedule?: SyncSchedule;
+    pathTemplate?: string;
+    /** What to do with translations the repository already has. By default they stay there. */
+    syncConfig?: {
+      importExistingTranslations: boolean;
+      existingTranslationStatus: "approved" | "needs_review";
+    };
+  } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -225,6 +266,7 @@ export async function provisionGitLabSync(
         providerFolder: REPOSITORY_FOLDER,
         projectFolder: `gitlab/${gitlab.projectPath}`,
         pathTemplate,
+        ...syncConfig,
       },
     },
   });

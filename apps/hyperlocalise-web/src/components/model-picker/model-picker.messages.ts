@@ -64,31 +64,6 @@ export const modelMessages = defineMessages({
     id: "qFqs2Q9BNT",
     description: "AI engine and job model selection · proofreadingHint",
   },
-  providers: {
-    defaultMessage: "Providers & API keys",
-    id: "f8FCmT5iX4",
-    description: "AI engine and job model selection · providers",
-  },
-  connected: {
-    defaultMessage: "Connected",
-    id: "lP6TpBI/L0",
-    description: "AI engine and job model selection · connected",
-  },
-  notConnected: {
-    defaultMessage: "Not connected",
-    id: "7d98YJS86Q",
-    description: "AI engine and job model selection · notConnected",
-  },
-  manage: {
-    defaultMessage: "Manage",
-    id: "JtTAO1nqfU",
-    description: "AI engine and job model selection · manage",
-  },
-  connect: {
-    defaultMessage: "Connect",
-    id: "zaUczcYljb",
-    description: "AI engine and job model selection · connect",
-  },
   managedHeading: {
     defaultMessage: "Managed · Workspace credits",
     id: "wooVH4HJn3",
@@ -98,36 +73,6 @@ export const modelMessages = defineMessages({
     defaultMessage: "Your {provider} key",
     id: "F71nj5K1OB",
     description: "AI engine and job model selection · ownHeading",
-  },
-  keyHint: {
-    defaultMessage: "Use your {provider} API key",
-    id: "O6GRF+QJha",
-    description: "AI engine and job model selection · keyHint",
-  },
-  verified: {
-    defaultMessage: "Verified {date}",
-    id: "hU0TI+yS2U",
-    description: "AI engine and job model selection · verified",
-  },
-  included: {
-    defaultMessage: "Included models",
-    id: "TtdThwPuOZ",
-    description: "AI engine and job model selection · included",
-  },
-  includedHint: {
-    defaultMessage: "Text to speech, transcription, image and video generation",
-    id: "luOa78ATGw",
-    description: "AI engine and job model selection · includedHint",
-  },
-  view: {
-    defaultMessage: "View models",
-    id: "zpomKOj4VZ",
-    description: "AI engine and job model selection · view",
-  },
-  hide: {
-    defaultMessage: "Hide models",
-    id: "pwQ6lf9z/S",
-    description: "AI engine and job model selection · hide",
   },
   inherit: {
     defaultMessage: "Use translation default",
@@ -144,25 +89,15 @@ export const modelMessages = defineMessages({
     id: "xUUeklfrB9",
     description: "AI engine and job model selection · model",
   },
+  models: {
+    defaultMessage: "Models",
+    id: "EyzLBTR29C",
+    description: "Property of a job whose languages use different AI models: the list of them",
+  },
   connection: {
     defaultMessage: "Connection",
     id: "vuseDcIbZV",
     description: "AI engine and job model selection · connection",
-  },
-  inherited: {
-    defaultMessage: "Using the translation default. Choose another model for this job only.",
-    id: "9zhj3pvtdt",
-    description: "AI engine and job model selection · inherited",
-  },
-  override: {
-    defaultMessage: "This job uses workspace credits. The translation default stays {model}.",
-    id: "m19JRklCrU",
-    description: "AI engine and job model selection · override",
-  },
-  ownOverride: {
-    defaultMessage: "This job uses your {provider} key. The translation default stays {model}.",
-    id: "5MCJCIAuFh",
-    description: "AI engine and job model selection · ownOverride",
   },
   loadFailed: {
     defaultMessage: "Couldn't load models. Try again.",
@@ -174,16 +109,6 @@ export const modelMessages = defineMessages({
     id: "cQ2cUbVRbZ",
     description: "AI engine and job model selection · retry",
   },
-  saveFailed: {
-    defaultMessage: "Couldn't save this model. Check the connection and try again.",
-    id: "6dt/ditboq",
-    description: "AI engine and job model selection · saveFailed",
-  },
-  saved: {
-    defaultMessage: "Model updated",
-    id: "whBaV3U/o8",
-    description: "AI engine and job model selection · saved",
-  },
   missing: {
     defaultMessage: "This key is no longer connected. Choose another model.",
     id: "bUV+Nnz1nV",
@@ -193,6 +118,12 @@ export const modelMessages = defineMessages({
     defaultMessage: "You do not have permission to manage AI providers in this workspace.",
     id: "9K0GPXNq96",
     description: "AI engine and job model selection · noAccess",
+  },
+  modelsByLanguage: {
+    defaultMessage: "Models by language",
+    id: "L/fFWar45J",
+    description:
+      "Above the languages of a new job that have a model of their own, each with the name of its AI model or translation engine",
   },
   unavailable: {
     defaultMessage: "Model selection is unavailable. This job will use the translation default.",
@@ -251,23 +182,6 @@ export const modelMessages = defineMessages({
     id: "R8N4IKcyfm",
     description: "Shown while the cost of a Lara translation is worked out",
   },
-  estimateCost: {
-    defaultMessage: "Estimated cost: {cost}",
-    id: "yIAXldpXgf",
-    description: "Estimated price of a Lara translation. {cost} is an amount such as $1.20",
-  },
-  estimateCostUnder: {
-    defaultMessage: "Estimated cost: under {cost}",
-    id: "WmSsUJr6em",
-    description:
-      "Estimated price of a very small Lara translation. {cost} is the smallest amount shown, such as $0.01",
-  },
-  estimateCostUnavailable: {
-    defaultMessage: "Estimated cost isn’t available right now",
-    id: "OAv7D7AUT1",
-    description:
-      "Shown instead of the estimated price of a Lara translation when no price is known",
-  },
   estimateWords: {
     defaultMessage: "{words, plural, one {# word} other {# words}}",
     id: "fIBl4CU9Lz",
@@ -308,18 +222,6 @@ export const modelMessages = defineMessages({
     id: "XDEdROBIYz",
     description:
       "Under the estimated price of a Lara translation of files: tags in HTML and similar files are sent as longer placeholders, which are charged too",
-  },
-  estimateNothing: {
-    defaultMessage: "Lara has nothing to translate here, so it costs nothing.",
-    id: "/rRvjO2FlF",
-    description:
-      "Shown instead of the estimated price of a Lara translation when no string needs it in the chosen languages",
-  },
-  estimateFailed: {
-    defaultMessage: "Couldn't estimate the cost.",
-    id: "PNp4O4h8cN",
-    description:
-      "Shown when working out the price of a Lara translation failed, before a Retry button",
   },
   costAbout: {
     defaultMessage: "about {cost}",

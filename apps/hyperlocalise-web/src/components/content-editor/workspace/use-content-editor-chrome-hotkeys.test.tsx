@@ -23,7 +23,7 @@ import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "./content-editor-workspace-dom";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { useContentEditorChromeHotkeys } from "./use-content-editor-chrome-hotkeys";
-import { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID } from "./views/content-editor-workspace-layout-model";
+import { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID } from "@/packages/content-editor/arranging-panels/layout-model";
 
 type Workspace = ReturnType<typeof createCatWorkspace>;
 

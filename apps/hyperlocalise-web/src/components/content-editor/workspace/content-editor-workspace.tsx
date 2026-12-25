@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { needsLargerText } from "@/lib/i18n/content-language";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -23,10 +24,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorEditorIssuesSection } from "@/components/content-editor/issues/content-editor-editor-issues-section";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
-import { contentEditorWorkspaceSkeletonMessages } from "./content-editor-workspace-skeleton.messages";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
+import { contentEditorWorkspaceSkeletonMessages } from "@/packages/content-editor/arranging-panels/panel-skeletons.messages";
 import type { ContentEditorWorkspaceViewProps } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
@@ -34,12 +35,12 @@ import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspa
 import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
-import { ContentEditorCompactWorkspaceSkeleton } from "./content-editor-workspace-skeleton";
-import type { ContentEditorCompactPanel } from "./store/content-editor-workspace-view-inputs-store";
+import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
+import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
 import {
   CONTENT_EDITOR_COMPACT_LAYOUT,
   CONTENT_EDITOR_FILE_LAYOUT,
-} from "./views/content-editor-view-layouts";
+} from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import { ContentEditorLayoutPane } from "./views/content-editor-view-outlet";
 import {
   selectDetailsSegment,
@@ -181,6 +182,12 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-density={density}
+      data-larger-text={
+        needsLargerText(selectedSegment.sourceLocale) ||
+        needsLargerText(selectedSegment.targetLocale)
+          ? ""
+          : undefined
+      }
       data-one-line={oneLine}
       className={workspaceClassName}
     >

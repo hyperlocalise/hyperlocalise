@@ -1,0 +1,12 @@
+{
+  "src/packages/projects/choosing-project-icons/project-icon-picker.tsx": 1,
+  "src/packages/projects/choosing-project-icons/project-icon-tile.tsx": 2,
+  "src/packages/projects/choosing-project-icons/resource-identity.tsx": 2,
+  "src/packages/projects/editing-project-settings/project-settings-nav.tsx": 3,
+  "src/packages/projects/importing-translations/translation-import-protection-options.tsx": 2,
+  "src/packages/projects/importing-translations/translation-import-status-toggle.tsx": 1,
+  "src/packages/projects/linking-repositories/linked-repositories-panel.tsx": 1,
+  "src/packages/projects/sharing-projects/project-access-path.tsx": 3,
+  "src/packages/projects/tracking-projects/project-avatar.tsx": 1,
+  "src/packages/projects/tracking-projects/projects-page-view.tsx": 1
+}

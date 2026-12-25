@@ -12,11 +12,27 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { FileCodeIcon, FileXlsIcon, PaperclipIcon } from "@phosphor-icons/react";
+import {
+  CurrencyDollarIcon,
+  FileCodeIcon,
+  FileXlsIcon,
+  PaperclipIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
-import { OptionMultiSelect, OptionRow, OptionSelect } from "./option-row";
-import { Switch } from "./switch";
+import { Button } from "./button";
+import { PersonAvatar } from "./person-avatar";
+import {
+  OptionCheckbox,
+  OptionEntry,
+  OptionInput,
+  OptionMultiSelect,
+  OptionRow,
+  OptionSection,
+  OptionSelect,
+  OptionText,
+} from "./option-row";
 
 const FORMATS = [
   {
@@ -44,13 +60,21 @@ type Detail = (typeof DETAILS)[number]["value"];
 const meta = {
   title: "UI/Option Row",
   component: OptionRow,
-  subcomponents: { OptionSelect, OptionMultiSelect },
+  subcomponents: {
+    OptionSelect,
+    OptionMultiSelect,
+    OptionCheckbox,
+    OptionInput,
+    OptionText,
+    OptionSection,
+  },
   tags: ["autodocs"],
   args: { label: "File format", children: null },
   argTypes: { children: { control: false } },
   render: function Options() {
     const [format, setFormat] = useState<(typeof FORMATS)[number]["value"]>("tmx");
     const [details, setDetails] = useState<ReadonlySet<Detail>>(new Set<Detail>(["keys"]));
+    const [budget, setBudget] = useState("5000");
     const [skip, setSkip] = useState(true);
     return (
       <div className="max-w-lg">
@@ -75,8 +99,22 @@ const meta = {
             onValueChange={setDetails}
           />
         </OptionRow>
-        <OptionRow label="Skip empty files">
-          <Switch aria-label="Skip empty files" checked={skip} onCheckedChange={setSkip} />
+        <OptionRow
+          label="Budget (USD)"
+          error={/^\d*$/.test(budget) ? null : "Enter an amount in US dollars, such as 5000."}
+        >
+          <OptionInput
+            label="Budget (USD)"
+            icon={<CurrencyDollarIcon />}
+            value={budget}
+            invalid={!/^\d*$/.test(budget)}
+            onValueChange={setBudget}
+          />
+        </OptionRow>
+        <OptionRow label="Empty files">
+          <OptionCheckbox checked={skip} onCheckedChange={setSkip}>
+            Skip files with no translations
+          </OptionCheckbox>
         </OptionRow>
       </div>
     );
@@ -102,4 +140,68 @@ export const Default: Story = {
     await expect(include).toHaveAccessibleName("Include: Text only");
     await userEvent.keyboard("{Escape}");
   },
+};
+
+/** A row that holds several things, each with a value of its own. A long name goes above it. */
+export const Entries: Story = {
+  render: () => (
+    <div className="max-w-lg">
+      <OptionRow label="People">
+        {["Ana Ruiz", "Aleksandra Wiśniewska-Kowalczyk, North Wind Industries"].map((name) => (
+          <OptionEntry
+            key={name}
+            icon={<PersonAvatar name={name} size="xs" />}
+            name={name}
+            removeLabel={`Remove ${name}`}
+            onRemove={() => {}}
+          >
+            <OptionMultiSelect
+              label={`Roles for ${name}`}
+              value={new Set(["reviewer"])}
+              empty="Any role"
+              options={[{ value: "reviewer", label: "Reviewer" }]}
+              onValueChange={() => {}}
+            />
+          </OptionEntry>
+        ))}
+      </OptionRow>
+    </div>
+  ),
+};
+
+/** For a dialog that sets up many things. A section can have a value and buttons of its own. */
+export const Sections: Story = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-2">
+      <OptionSection
+        title="Step 1"
+        value={<OptionSelect label="Task" value="tmx" options={FORMATS} onValueChange={() => {}} />}
+        actions={
+          <Button variant="ghost" size="icon-sm" aria-label="Remove step 1">
+            <TrashIcon />
+          </Button>
+        }
+      >
+        <OptionRow label="Budget (USD)">
+          <OptionInput label="Budget (USD)" value="5000" onValueChange={() => {}} />
+        </OptionRow>
+      </OptionSection>
+      <OptionSection title="Quality">
+        <OptionRow label="Empty files">
+          <OptionCheckbox checked onCheckedChange={() => {}}>
+            Skip files with no translations
+          </OptionCheckbox>
+        </OptionRow>
+        <OptionRow label="Placeholders" help="One regular expression per line.">
+          <OptionText
+            label="Placeholders"
+            font="mono"
+            spellCheck={false}
+            value={"%\\w+%\n\\{\\w+\\}"}
+            onValueChange={() => {}}
+          />
+        </OptionRow>
+      </OptionSection>
+    </div>
+  ),
 };

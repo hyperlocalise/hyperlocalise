@@ -14,9 +14,10 @@
  * HL-1246: connecting a provider through WorkOS Pipes. HubSpot stands for the providers whose row
  * opens the sign-in window itself. The emulator shows an Allow page in place of HubSpot's own.
  */
+
 import { describe, expect, it } from "vite-plus/test";
 
-import { hubspotConnectionPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/hubspot-connection-panel.messages";
+import { hubspotConnectionPanelMessages } from "@/packages/integrations/connecting-marketing-tools/hubspot-connection-panel.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {

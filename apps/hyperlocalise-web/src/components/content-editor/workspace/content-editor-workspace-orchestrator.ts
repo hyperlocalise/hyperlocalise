@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   compareStructural,
   computed,
@@ -19,6 +20,7 @@ import {
 } from "mobx";
 
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 import type {
   ProjectFileContentEditorComment,
@@ -32,8 +34,8 @@ import {
   statusFromQueueTargetStatus,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import type {
   ContentEditorFileContext,
@@ -44,7 +46,7 @@ import type {
   ContentEditorSegmentStatus,
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
@@ -59,10 +61,7 @@ import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import { ContentEditorPanelLocaleController } from "./controllers/content-editor-panel-locale-controller";
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
-import {
-  ContentEditorQueueStore,
-  type ContentEditorRowSelectGesture,
-} from "./store/content-editor-queue-store";
+import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
 import {
@@ -76,23 +75,24 @@ import {
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
+} from "@/packages/content-editor/arranging-panels/starting-layouts";
 import {
   contentEditorVisibleViewsEqual,
   resolveContentEditorCompactVisibleViews,
-} from "./views/content-editor-visible-views";
-import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/visible-panels";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import {
   contentEditorLayoutFamilyForFileFamily,
   selectVisibleLayoutViews,
   type ContentEditorLayoutFamily,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
-import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
-import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
-import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { ContentEditorGroupVariantsRegistry } from "@/packages/content-editor/translating-identical-strings/group-variants-registry";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import { ContentEditorImageGenerationController } from "@/packages/content-editor/translating-images/image-generation-controller";
+import { ContentEditorImageGenerationStore } from "@/packages/content-editor/translating-images/image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
@@ -101,7 +101,7 @@ import {
 import {
   ContentEditorLayoutStore,
   fixedContentEditorLayoutDeps,
-} from "./store/content-editor-layout-store";
+} from "@/packages/content-editor/arranging-panels/layout-store";
 
 export { resolveFileContext } from "./content-editor-queue-hydrator";
 
@@ -165,6 +165,7 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly imageGenerations = new ContentEditorImageGenerationStore();
   readonly imageGenerationController = new ContentEditorImageGenerationController(
     this.imageGenerations,
+    isAiCreditExhaustedError,
   );
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
@@ -585,9 +586,18 @@ export class ContentEditorWorkspaceOrchestrator {
     }).family;
   }
 
-  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  /**
+   * The layout family of the open file, which picks the docked layout and the narrow one.
+   * All Files keeps the list of strings when the selected one comes from a document: File view
+   * shows one file, so it would hide the strings of the others.
+   */
   get layoutFamily(): ContentEditorLayoutFamily {
-    return contentEditorLayoutFamilyForFileFamily(this.fileViewFamily);
+    const family = this.fileViewFamily;
+    const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
+    if (family === "document" && fileContext.sourcePath === CONTENT_EDITOR_ALL_FILES_SOURCE_PATH) {
+      return "strings";
+    }
+    return contentEditorLayoutFamilyForFileFamily(family);
   }
 
   /**
@@ -911,6 +921,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   markSegmentSaved(segmentId: string, targetText: string, status?: ContentEditorSegmentStatus) {
     this.targets.markSaved(segmentId, targetText, status);
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
   }
 
   /**

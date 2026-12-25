@@ -10,6 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type {
+  ContentEditorLiveDrafts,
+  ContentEditorLiveEditing,
+  ContentEditorStringFocus,
+} from "@/packages/content-editor/working-together/live-editing";
 import { hashKey } from "@tanstack/react-query";
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -38,9 +43,9 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import {
   ContentEditorPresenceStore,
   presenceFileKey as liveFileKey,
-} from "../../presence/content-editor-presence-store";
+} from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
-import type { ContentEditorFormatCheck } from "../../shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import {
   parseProjectFileCatSegmentCommentsQueryKey,
@@ -52,7 +57,7 @@ import {
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
   segmentTargetQueryIdentity,
 } from "../content-editor-segment-target-key";
-import type { ContentEditorCell, ContentEditorCellNotice } from "./content-editor-conflicts-store";
+import type { ContentEditorCellNotice } from "@/packages/content-editor/working-together/conflicts-store";
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import { ContentEditorNewStringsStore } from "./content-editor-new-strings-store";
 import {
@@ -80,11 +85,6 @@ export const LIVE_LIST_REFRESH_INTERVAL_MS = 5_000;
 
 /** Scrolling settles this long before the files on screen are followed. */
 export const LIVE_FOLLOW_DELAY_MS = 200;
-/** File progress is read again this long after a change, when the change can be counted in it. */
-export const LIVE_PROGRESS_DELAY_MS = 1_500;
-/** And at most this often while changes keep coming. */
-export const LIVE_PROGRESS_INTERVAL_MS = 10_000;
-
 /** How long a string changed by someone else stays marked. */
 export const CHANGE_HIGHLIGHT_MS = 2_000;
 
@@ -119,31 +119,6 @@ type LiveFile = {
   targetLocale: string;
   view?: ScopeView;
   stop: () => void;
-};
-
-/** The editor's unsaved text. A row that has some keeps the translation it was typed over. */
-export type ContentEditorLiveDrafts = {
-  isDirty: (segmentId: string, targetLocale: string) => boolean;
-  /** Calls back when a row stops being dirty. */
-  subscribe: (listener: () => void) => () => void;
-  /**
-   * Puts text the server refused back as unsaved text, unless the person has typed something
-   * newer. Returns whether an input holds it now.
-   */
-  restore?: (refused: {
-    sourcePath: string;
-    targetLocale: string;
-    segmentId: string;
-    text: string;
-    /** The server's text, which the row shows without it. */
-    savedText: string;
-  }) => boolean;
-  /** The unsaved text of a string, or undefined when it has none. */
-  unsavedText?: (cell: ContentEditorCell) => string | undefined;
-  /** The checks the editor shows for a string, for a save that has to pass them. */
-  reportedChecks?: (cell: ContentEditorCell) => readonly ContentEditorFormatCheck[] | undefined;
-  /** Drops unsaved text, so that the row shows `savedText`, the translation in the cache. */
-  discard?: (cell: ContentEditorCell & { savedText: string }) => void;
 };
 
 /** One string in one language. */
@@ -208,9 +183,6 @@ export type ContentEditorSaveCheck = (save: {
   reportedChecks?: readonly ContentEditorFormatCheck[];
 }) => Promise<TranslationSaveQaReport | undefined>;
 
-/** Where this person's caret is. */
-type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editing: boolean };
-
 /**
  * Keeps the open editor's cached translations, comments and rows in step with Harmonia.
  *
@@ -220,11 +192,11 @@ type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editin
  * else reads as it did without Harmonia: languages not on screen, files past
  * {@link MAX_LIVE_FILES}, connected TMS projects, and every file while the feed cannot be reached.
  */
-export class ContentEditorLiveSync {
+export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   /** Who else is in the files this follows. */
   readonly presence = new ContentEditorPresenceStore();
   /** The fields the person is in, the latest last. An open image stays while they type elsewhere. */
-  private readonly fields = new Map<object, StringFocus>();
+  private readonly fields = new Map<object, ContentEditorStringFocus>();
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
@@ -242,7 +214,6 @@ export class ContentEditorLiveSync {
   private listRefreshedAt = Number.NEGATIVE_INFINITY;
   private listMembersChanged = false;
   private followTimer: ReturnType<typeof setTimeout> | undefined;
-  private progressTimer: ReturnType<typeof setTimeout> | undefined;
   /** By {@link cellKey}. */
   private readonly highlightTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** What a target query held before the read it is making, which may land under unsaved text. */
@@ -250,7 +221,6 @@ export class ContentEditorLiveSync {
   /** By {@link cellKey}: newer translations REST read under unsaved text, kept out of the cache. */
   private readonly unseen = new Map<string, UnseenTarget>();
   private checkSave: ContentEditorSaveCheck | null = null;
-  private progressReadAt = Number.NEGATIVE_INFINITY;
   /** Strings the open files gained that its list has not shown. */
   private readonly addedIds = new Set<string>();
   /** Whether the open list leaves out new strings, because showing them would move its rows. */
@@ -326,8 +296,6 @@ export class ContentEditorLiveSync {
     this.stopWaiting();
     this.fields.clear();
     this.clearFiles();
-    clearTimeout(this.progressTimer);
-    this.progressTimer = undefined;
   }
 
   /** Latest inputs from React. */
@@ -390,7 +358,7 @@ export class ContentEditorLiveSync {
    * The person is in the input for this string: any one of them, when it saves to several. A whole
    * document also gives its file's id, for when it has no strings.
    */
-  focusString(field: object, focus: StringFocus) {
+  focusString(field: object, focus: ContentEditorStringFocus) {
     this.fields.delete(field);
     this.fields.set(field, focus);
     this.sendFocus();
@@ -401,7 +369,7 @@ export class ContentEditorLiveSync {
     if (this.fields.delete(field)) this.sendFocus();
   }
 
-  private get focus(): StringFocus | undefined {
+  private get focus(): ContentEditorStringFocus | undefined {
     return [...this.fields.values()].at(-1);
   }
 
@@ -1162,7 +1130,6 @@ export class ContentEditorLiveSync {
       this.syncTargets(file, new Set(saves));
       this.syncPendingComments(file);
     }
-    if (view.status === "live" && previous && changesProgress(previous, view)) this.noteProgress();
     if (view.status === "live" && previous) this.noteDeletedStrings(file, previous, view);
     this.settleRefusals(file);
     this.settleOpen();
@@ -1494,24 +1461,6 @@ export class ContentEditorLiveSync {
     if (this.addedIds.size === 0) this.newStrings.setWaiting(false);
   }
 
-  /** Reads the progress of files and languages again, once for changes that come together. */
-  private noteProgress() {
-    const { input } = this;
-    if (!input || this.progressTimer) return;
-    const { organizationSlug, projectId } = input;
-    const wait = Math.max(
-      LIVE_PROGRESS_DELAY_MS,
-      this.progressReadAt + LIVE_PROGRESS_INTERVAL_MS - Date.now(),
-    );
-    this.progressTimer = setTimeout(() => {
-      this.progressTimer = undefined;
-      this.progressReadAt = Date.now();
-      for (const root of ["project-file-progress", "project-locale-progress"]) {
-        void this.queryClient.invalidateQueries({ queryKey: [root, organizationSlug, projectId] });
-      }
-    }, wait);
-  }
-
   /** The feed stopped for a file: read what it kept current once, as without Harmonia. */
   private readOverRest(file: LiveFile) {
     for (const root of [SEGMENT_TARGET_QUERY_KEY_PREFIX, SEGMENT_COMMENTS_QUERY_KEY_PREFIX]) {
@@ -1611,23 +1560,6 @@ function isCorrected(cached: Target, record: Translation) {
       cached.origin !== server.origin ||
       cached.isApproved !== server.isApproved ||
       Boolean(cached.sourceOutdated) !== Boolean(server.sourceOutdated))
-  );
-}
-
-/** Whether a change can move the percentages, which weigh the source words by status. */
-function changesProgress(previous: ScopeView, next: ScopeView) {
-  // The person's own save shows before the server counts it.
-  if (next.pending.length < previous.pending.length) return true;
-  const isKeyCounted = [...changedIds(previous.keys, next.keys)].some((id) => {
-    const [before, after] = [previous.keys.get(id), next.keys.get(id)];
-    return before?.hidden !== after?.hidden || before?.sourceText !== after?.sourceText;
-  });
-  return (
-    isKeyCounted ||
-    [...changedIds(previous.rows, next.rows)].some((id) => {
-      const [before, after] = [previous.rows.get(id), next.rows.get(id)];
-      return before?.status !== after?.status || Boolean(before?.text) !== Boolean(after?.text);
-    })
   );
 }
 

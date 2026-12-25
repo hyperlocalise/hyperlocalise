@@ -60,7 +60,13 @@ func newHTTPClient(cfg Config, httpClient *http.Client) *HTTPClient {
 		userIdentifier: cfg.UserIdentifier,
 		userSecret:     cfg.UserSecret,
 	}
-	c.api = tmsapi.NewSmartling(tmsapi.Config{HTTP: httpClient, Auth: c.authorization})
+	c.api = tmsapi.NewSmartling(tmsapi.Config{
+		HTTP: httpClient,
+		Auth: c.authorization,
+		// Smartling asks clients to slow down and try again after a 429.
+		Retries:   tmsapi.SyncMaxRetries,
+		RetryWhen: tmsapi.RetryLimited,
+	})
 	return c
 }
 
@@ -673,24 +679,68 @@ type GlossaryDownloadResult struct {
 }
 
 type smartlingGlossaryEntry struct {
-	EntryUID     string                         `json:"entryUid"`
-	Term         string                         `json:"term"`
+	EntryUID string `json:"entryUid"`
+	// Term is the entry's term in the glossary's first language that wasn't asked
+	// for. Smartling answers it as one of the translations.
+	Term         string                         `json:"-"`
 	Definition   string                         `json:"definition"`
 	PartOfSpeech string                         `json:"partOfSpeech"`
 	LabelUIDs    []string                       `json:"labelUids"`
+	Archived     bool                           `json:"archived"`
 	Translations []smartlingGlossaryTranslation `json:"translations"`
 }
 
 type smartlingGlossaryTranslation struct {
-	LocaleID   string `json:"localeId"`
-	Term       string `json:"term"`
-	Notes      string `json:"notes"`
-	Definition string `json:"definition"`
+	LocaleID string `json:"localeId"`
+	Term     string `json:"term"`
+	Notes    string `json:"notes"`
 }
 
-func (c *HTTPClient) listGlossaryEntries(ctx context.Context, accountUID, glossaryUID string) ([]smartlingGlossaryEntry, error) {
-	return listItems[smartlingGlossaryEntry](ctx, c, "list glossary entries",
-		tmsapi.SmartlingGlossary.Account(accountUID, "glossaries", glossaryUID, "entries"), tmsapi.List{Limit: glossaryLimit})
+func (c *HTTPClient) listGlossaryEntries(ctx context.Context, accountUID, glossaryUID string, requested []string) ([]smartlingGlossaryEntry, error) {
+	const action = "list glossary entries"
+	var glossary GlossarySummary
+	if err := c.api.Glossary(ctx, accountUID, glossaryUID, &glossary); err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	found, err := tmsapi.SmartlingGlossaryEntries[smartlingGlossaryEntry](ctx, c.api, accountUID, glossaryUID, glossary.LocaleIDs, tmsapi.List{Limit: glossaryLimit})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	// The requested languages come last, because they are wanted as translations.
+	termLocales := slices.Clone(glossary.LocaleIDs)
+	slices.SortStableFunc(termLocales, func(left, right string) int {
+		rank := func(locale string) int {
+			if slices.Contains(requested, locale) {
+				return 1
+			}
+			return 0
+		}
+		return rank(left) - rank(right)
+	})
+	entries := make([]smartlingGlossaryEntry, 0, len(found))
+	for _, entry := range found {
+		if entry.Archived {
+			continue
+		}
+		entries = append(entries, entry.splitTerm(termLocales))
+	}
+	return entries, nil
+}
+
+// splitTerm takes the term in the first of these languages that has one out of the
+// translations.
+func (e smartlingGlossaryEntry) splitTerm(localeIDs []string) smartlingGlossaryEntry {
+	for _, localeID := range localeIDs {
+		index := slices.IndexFunc(e.Translations, func(translation smartlingGlossaryTranslation) bool {
+			return translation.LocaleID == localeID && strings.TrimSpace(translation.Term) != ""
+		})
+		if index >= 0 {
+			e.Term = e.Translations[index].Term
+			e.Translations = slices.Delete(slices.Clone(e.Translations), index, index+1)
+			break
+		}
+	}
+	return e
 }
 
 var smartlingGlossaryCSVHeader = []string{
@@ -719,7 +769,7 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, req GlossaryDownloadR
 		return GlossaryDownloadResult{}, fmt.Errorf("smartling glossary download: writer is nil")
 	}
 
-	entries, err := c.listGlossaryEntries(ctx, req.AccountUID, req.GlossaryUID)
+	entries, err := c.listGlossaryEntries(ctx, req.AccountUID, req.GlossaryUID, splitLocales(req.Languages))
 	if err != nil {
 		return GlossaryDownloadResult{}, err
 	}
@@ -743,14 +793,23 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, req GlossaryDownloadR
 	return GlossaryDownloadResult{Entries: len(rows)}, nil
 }
 
-func smartlingGlossaryCSVRows(accountUID, glossaryUID string, entries []smartlingGlossaryEntry, locales []string) [][]string {
-	localeSet := make(map[string]struct{}, len(locales))
-	for _, value := range locales {
+// splitLocales reads a list whose items can be comma-separated lists.
+func splitLocales(values []string) []string {
+	var out []string
+	for _, value := range values {
 		for _, part := range strings.Split(value, ",") {
 			if locale := strings.TrimSpace(part); locale != "" {
-				localeSet[locale] = struct{}{}
+				out = append(out, locale)
 			}
 		}
+	}
+	return out
+}
+
+func smartlingGlossaryCSVRows(accountUID, glossaryUID string, entries []smartlingGlossaryEntry, locales []string) [][]string {
+	localeSet := make(map[string]struct{}, len(locales))
+	for _, locale := range splitLocales(locales) {
+		localeSet[locale] = struct{}{}
 	}
 
 	sortedEntries := slices.Clone(entries)
@@ -804,7 +863,6 @@ func smartlingGlossaryCSVRow(accountUID, glossaryUID string, entry smartlingGlos
 		row[7] = translation.LocaleID
 		row[8] = translation.Term
 		row[9] = translation.Notes
-		row[10] = translation.Definition
 	}
 	return row
 }

@@ -216,6 +216,34 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
     },
   },
   {
+    id: "translate-notion-pages",
+    category: "popular",
+    name: "Translate Notion pages",
+    description:
+      "Import Notion pages and databases into a native project on a schedule, localise in Jobs, then push approved translations when you are ready.",
+    instructions: formatWorkspaceAutomationTemplateInstructions({
+      role: "a Notion localisation connector",
+      capabilities: [
+        "Import changed pages and rows of databases as source files in the attached project",
+        "Open native translation jobs for the project's target locales",
+        "Never push translations automatically on import. Operators enqueue push separately",
+      ],
+      goal: "Keep Notion pages in sync for localisation and write approved translations to pages of their own in Notion.",
+    }),
+    activatable: true,
+    defaultForm: {
+      instructions: "",
+      skillIds: ["translate-notion-pages"],
+      name: "Translate Notion pages",
+      triggerMode: "scheduled",
+      scheduledCadence: "daily",
+      notionEnabled: true,
+      createNativeTmsJobEnabled: true,
+      createNativeTmsJobUseProjectTargetLocales: true,
+      assignTranslateWithAgentEnabled: true,
+    },
+  },
+  {
     id: "translate-sanity-documents",
     category: "popular",
     name: "Translate Sanity documents",
@@ -1361,6 +1389,10 @@ export function getWorkspaceAutomationTemplateFlow(
 
   if (form.zendeskEnabled) {
     tools.push({ id: "zendesk", label: "Zendesk" });
+  }
+
+  if (form.notionEnabled) {
+    tools.push({ id: "notion", label: "Notion" });
   }
 
   if (form.googleDriveEnabled) {

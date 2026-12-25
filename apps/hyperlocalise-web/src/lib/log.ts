@@ -13,6 +13,7 @@
 import { initLogger, log as evlog } from "evlog";
 import type { DrainFn, LogLevel, LoggerConfig } from "evlog";
 
+import { readLogContext } from "@/lib/log-context-source";
 import { errorToLogObject, isError } from "@/lib/serialize-error-for-log";
 
 export { serializeErrorForLog } from "@/lib/serialize-error-for-log";
@@ -182,7 +183,8 @@ function initializeLogger(config: Pick<LoggerConfig, "drain" | "silent"> = {}) {
   initLogger({
     env: {
       service: "hyperlocalise-web",
-      environment: process.env.NODE_ENV ?? "development",
+      // Previews run with NODE_ENV=production too.
+      environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
     },
     minLevel: logLevelFromEnv(process.env.LOG_LEVEL),
     pretty: !isProduction,
@@ -276,7 +278,7 @@ function mergeLogContext(bindings: LogBindings, input: LogInput, messageOrContex
 }
 
 function emit(level: LogLevel, bindings: LogBindings, input: LogInput, messageOrContext?: unknown) {
-  evlog[level](mergeLogContext(bindings, input, messageOrContext));
+  evlog[level](mergeLogContext({ ...readLogContext(), ...bindings }, input, messageOrContext));
 }
 
 /**

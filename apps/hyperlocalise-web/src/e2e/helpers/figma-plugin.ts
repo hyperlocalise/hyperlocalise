@@ -31,13 +31,19 @@ import {
   DEFAULT_UPLOAD_OPTIONS,
   type UploadOptions,
 } from "../../../../figma-plugin/src/upload-options";
+import { variablePageName } from "../../../../figma-plugin/src/variables-model";
 import { E2E_BASE_URL } from "../constants";
-import { askFigma, type FigmaFile, type FigmaPage } from "../plugins/figma-app";
+import {
+  askFigma,
+  type FigmaFile,
+  type FigmaPage,
+  type FigmaVariableCollection,
+} from "../plugins/figma-app";
 
 /**
  * The Figma plugin's window in an open file, for one signed-in person and one project. It makes the
- * plugin's requests in the plugin's order (`store/translate-actions.ts`), with its own client and
- * canvas code. Only the window's buttons are left out.
+ * plugin's requests in the plugin's order (`store/translate-actions.ts` and
+ * `store/variables-actions.ts`), with its own client and canvas code. Only the window's buttons are left out.
  */
 export function openFigmaPlugin(
   file: FigmaFile,
@@ -81,8 +87,8 @@ export function openFigmaPlugin(
       });
     },
 
-    /** Starts AI translation of an uploaded page, and returns the job. */
-    async translate(page: FigmaPage, targetLocales: string[]) {
+    /** Starts AI translation of an uploaded page or collection, and returns the job. */
+    async translate(page: Pick<FigmaPage, "id">, targetLocales: string[]) {
       const { jobId } = await generateFigmaLocaleJob({
         ...connection,
         fileKey: file.fileKey,
@@ -175,6 +181,56 @@ export function openFigmaPlugin(
         "applied",
       );
       return file.find(canvasPageId) as FigmaPage;
+    },
+
+    /** The collections the plugin's Variables tab offers. */
+    async listVariables() {
+      const answer = await askFigma(file, { type: "variables-list" }, "variables-listed");
+      return answer.collections;
+    },
+
+    /** Sends the text of a variable collection, which becomes a file of its own. */
+    async sendVariables({ id }: FigmaVariableCollection) {
+      const { collection, segments } = await askFigma(
+        file,
+        { type: "variables-extract", collectionId: id, uploadOptions: DEFAULT_UPLOAD_OPTIONS },
+        "variables-extracted",
+      );
+      return collectFigmaPage({
+        ...connection,
+        fileKey: file.fileKey,
+        pageId: id,
+        fileName: file.root.name,
+        pageName: variablePageName(collection.name),
+        segments,
+        labels: DEFAULT_UPLOAD_OPTIONS.labels,
+        keepApprovedTranslations: DEFAULT_UPLOAD_OPTIONS.keepApprovedTranslations,
+      });
+    },
+
+    /** Writes each language into a mode of a collection, and returns what the plugin did. */
+    async syncVariables({ id }: FigmaVariableCollection, locales: string[]) {
+      const place = { ...connection, fileKey: file.fileKey, pageId: id };
+      const source = await pullFigmaSourcePage({ ...place, locale: sourceLocale });
+      if (source.needsReupload || source.entries.length === 0) {
+        throw new Error("The collection was never sent.");
+      }
+      const translationsByLocale: Record<string, Record<string, string>> = {};
+      for (const locale of locales) {
+        // The plugin counts a language that has nothing to pull yet as one without translations.
+        const pulled = await pullFigmaTranslations({ ...place, locale }).catch(() => ({}));
+        translationsByLocale[locale] =
+          pickTranslationsForLocale(
+            isFigmaPageJobPayload(pulled) ? pulled.translationsByLocale : pulled,
+            locale,
+          ) ?? {};
+      }
+      const { result } = await askFigma(
+        file,
+        { type: "variables-sync", collectionId: id, translationsByLocale },
+        "variables-synced",
+      );
+      return result;
     },
   };
 }

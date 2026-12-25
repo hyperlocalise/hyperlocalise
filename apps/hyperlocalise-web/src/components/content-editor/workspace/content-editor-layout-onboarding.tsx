@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Grid } from "@/components/ui/layout/grid";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";
@@ -23,30 +22,27 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/packages/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/packages/onboarding/onboarding-flow-host";
-import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+} from "@/packages/workspace/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/workspace/onboarding/onboarding-flow-host";
 
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import {
   CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR,
   useContentEditorLayoutPresets,
 } from "./content-editor-layout-menu";
 import { contentEditorLayoutOnboardingMessages as messages } from "./content-editor-layout-onboarding.messages";
-import { ContentEditorLayoutPresetThumbnail } from "./content-editor-layout-preset-thumbnail";
+import { ContentEditorLayoutPicker as LayoutPicker } from "@/packages/content-editor/arranging-panels/layout-picker";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "./content-editor-workspace-dom";
-import { panelName } from "./content-editor-workspace-drop-place";
+import { panelName } from "@/packages/content-editor/arranging-panels/drop-place";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import type { ContentEditorLayoutChangeSummary } from "./views/content-editor-layout-change-summary";
-import { getContentEditorView } from "./views/content-editor-view-registry";
+import type { ContentEditorLayoutChangeSummary } from "@/packages/content-editor/arranging-panels/layout-changes";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
-import { listLayoutTabsets } from "./views/content-editor-workspace-layout-slots";
+} from "@/packages/content-editor/arranging-panels/layout-model";
+import { listLayoutTabsets } from "@/packages/content-editor/arranging-panels/layout-slots";
 
 /** One nudge toast at a time. */
 export const CONTENT_EDITOR_NUDGE_TOAST_ID = "content-editor-layout-nudge";
@@ -59,40 +55,20 @@ const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
 const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
   controls,
 }: OnboardingStepContentProps) {
-  const intl = useIntl();
   const family = useContentEditorWorkspace().layout.family;
   const { presets, applyPreset } = useContentEditorLayoutPresets();
   if (!family) {
     return null;
   }
   return (
-    <Grid tagName="ul" columns={{ base: 2, small: 3, large: 4 }} spacing="1u">
-      {presets.map((preset) => {
-        const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
-        const name = intl.formatMessage(labels.name);
-        const hint = intl.formatMessage(labels.hint);
-        return (
-          <Box tagName="li" key={preset}>
-            <button
-              type="button"
-              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              onClick={() => {
-                applyPreset(preset);
-                controls.complete();
-              }}
-            >
-              <ContentEditorLayoutPresetThumbnail preset={preset} family={family} />
-              <Text tagName="span" size="small" weight="medium" tone="content">
-                {name}
-              </Text>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {hint}
-              </Text>
-            </button>
-          </Box>
-        );
-      })}
-    </Grid>
+    <LayoutPicker
+      layouts={presets}
+      family={family}
+      onPick={(preset) => {
+        applyPreset(preset);
+        controls.complete();
+      }}
+    />
   );
 });
 
@@ -232,6 +208,7 @@ export function ContentEditorLayoutOnboarding() {
           return;
         }
         const { from, to, tipId } = nudge;
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- A tip about two panels, not the result of an action.
         toast(
           intl.formatMessage(messages.nudge, {
             first: panelName(intl, from),

@@ -19,29 +19,30 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorKeyContextEditorMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
+import { dateInputMessages } from "@/components/ui/date-input.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorSegmentActionsMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
+import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -55,7 +56,8 @@ import {
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { languageOptionText, uiPattern, uiText } from "./ui-text";
+import { setProperties } from "./property-menu";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 60_000;
@@ -76,7 +78,7 @@ function escapeRegExp(text: string) {
 // Panels
 // ---------------------------------------------------------------------------------------------
 
-export type EditorPanel = "comments" | "visual" | "key" | "source" | "activity";
+export type EditorPanel = "comments" | "visual" | "key" | "source" | "activity" | "unicode";
 
 /** Opens a panel. The editor remembers open ones, and a click on an open tab would close it. */
 export async function openPanel(page: Page, id: EditorPanel) {
@@ -126,15 +128,24 @@ export async function editTagsOfSelected(
   page: Page,
   { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] },
 ) {
-  await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
+  await chooseBulkAction(page, bulkActionMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
-    has: page.getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true }),
+    has: page.getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.addLabel),
+      exact: true,
+    }),
   });
   await dialog
-    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true })
+    .getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.addLabel),
+      exact: true,
+    })
     .fill(add.join(", "));
   await dialog
-    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.removeLabel), { exact: true })
+    .getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.removeLabel),
+      exact: true,
+    })
     .fill(remove.join(", "));
   await button(dialog, contentEditorKeyTagsDialogMessages.save).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -147,7 +158,7 @@ export async function addTagsToSelected(page: Page, tags: readonly string[]) {
 
 /** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
 export async function openTaskDialog(page: Page) {
-  await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkCreateTask);
+  await chooseBulkAction(page, bulkActionMessages.bulkCreateTask);
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorKeyTaskDialogMessages.title),
   });
@@ -155,15 +166,8 @@ export async function openTaskDialog(page: Page) {
   return dialog;
 }
 
-/** Ticks exactly these languages in a task dialog. The editor's own language starts ticked. */
-async function chooseLanguages(dialog: Locator, all: readonly string[], wanted: readonly string[]) {
-  for (const locale of all) {
-    const box = dialog.getByRole("checkbox", { name: languageOptionText(locale), exact: true });
-    if ((await box.count()) === 0) continue;
-    const checked = (await box.getAttribute("aria-checked")) === "true" || (await box.isChecked());
-    if (checked !== wanted.includes(locale)) await box.click();
-  }
-}
+const chooseLanguages = (dialog: Locator, all: readonly string[], wanted: readonly string[]) =>
+  setProperties(dialog, uiText(contentEditorKeyTaskDialogMessages.languages), all, wanted);
 
 /**
  * Opens the task dialog on the ticked strings for an AI translation into these languages, and
@@ -175,10 +179,7 @@ export async function openAiTranslationDialog(
 ) {
   const dialog = await openTaskDialog(page);
   await dialog
-    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
-    .click();
-  await page
-    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .getByRole("radio", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
   await chooseLanguages(dialog, languages.all, languages.wanted);
   return dialog;
@@ -201,6 +202,18 @@ export async function startAiTranslation(
   await submitAiTranslation(await openAiTranslationDialog(page, languages));
 }
 
+/** Types the due date (YYYY-MM-DD) of a new task. */
+export async function setTaskDueDate(dialog: Locator, day: string) {
+  await button(dialog, contentEditorKeyTaskDialogMessages.noDueDate).click();
+  const field = dialog
+    .page()
+    .getByRole("dialog", { name: uiText(dateInputMessages.chooseDate) })
+    .getByLabel(uiText(contentEditorKeyTaskDialogMessages.dueDate));
+  await field.fill(day);
+  await field.press("Enter");
+  await field.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
 /**
  * Makes a new task of the ticked strings in these languages, due on this day (YYYY-MM-DD), and
  * waits for the dialog to close. The task has no owner until someone hands it out.
@@ -218,7 +231,7 @@ export async function createTask(
     .getByLabel(uiText(contentEditorKeyTaskDialogMessages.taskTitle), { exact: true })
     .fill(input.title);
   await chooseLanguages(dialog, input.languages.all, input.languages.wanted);
-  await dialog.getByLabel(uiText(contentEditorKeyTaskDialogMessages.dueDate)).fill(input.dueDate);
+  await setTaskDueDate(dialog, input.dueDate);
   await button(dialog, contentEditorKeyTaskDialogMessages.create).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
@@ -230,7 +243,7 @@ export async function createTask(
 /** Types `tag:name ` in the queue's search box, which turns it into a tag filter. */
 export async function filterByTag(page: Page, tag: string) {
   const search = page.getByRole("combobox", {
-    name: uiText(contentEditorQueuePanelMessages.searchAria),
+    name: uiText(stringsToolbarMessages.searchAria),
   });
   // Click first: a menu closed just before hands the focus back to its button, which would take
   // the keys after the first.
@@ -255,10 +268,10 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await openRow(row);
   await openPanelByTitle(page, "key");
   await page
-    .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
+    .getByRole("button", { name: uiText(lengthLimitMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
   const input = page.getByRole("textbox", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
+    name: uiText(lengthLimitMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
   await input.press("Enter");
@@ -277,7 +290,10 @@ export async function writeContextNote(page: Page, row: Locator, note: string) {
 }
 
 /** Opens a panel by its tab's title, as `openPanel` does by its id. */
-async function openPanelByTitle(page: Page, title: keyof typeof contentEditorViewTitleMessages) {
+export async function openPanelByTitle(
+  page: Page,
+  title: keyof typeof contentEditorViewTitleMessages,
+) {
   const open = await page.evaluate((id) => {
     const tab = document.querySelector<HTMLElement>(`[data-tab][data-tab-id="${id}"]`);
     return Boolean(
@@ -328,7 +344,7 @@ export async function typeAnyTranslation(page: Page, row: Locator, text: string,
 
 /** Saves the open row as a draft. */
 export async function saveOpenRow(page: Page, row: Locator) {
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
 }
 
 /** The row's QA badge with this label, whatever number of findings it counts. */
@@ -341,7 +357,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
 
 /** The row's QA badge for blocking findings, whatever number it counts. */
 export function blockingQaBadge(row: Locator) {
-  return qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail);
+  return qaBadge(row, rowChecksMessages.formatCheckFail);
 }
 
 /**
@@ -350,7 +366,7 @@ export function blockingQaBadge(row: Locator) {
  */
 async function waitForCheckToStart(row: Locator) {
   await row
-    .getByRole("status", { name: uiText(contentEditorSideBySidePanelMessages.formatCheckLoading) })
+    .getByRole("status", { name: uiText(rowChecksMessages.formatCheckLoading) })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => undefined);
 }
@@ -365,8 +381,8 @@ export async function waitForBlockingFinding(row: Locator) {
 export async function expectNoBlockingFinding(row: Locator) {
   await waitForCheckToStart(row);
   await row
-    .getByRole("button", { name: uiText(contentEditorSideBySidePanelMessages.qaStatusClear) })
-    .or(qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckWarn))
+    .getByRole("button", { name: uiText(rowChecksMessages.qaStatusClear) })
+    .or(qaBadge(row, rowChecksMessages.formatCheckWarn))
     .waitFor({ timeout: UI_TIMEOUT_MS });
   expect(await blockingQaBadge(row).count()).toBe(0);
 }
@@ -406,14 +422,15 @@ export async function skipRow(page: Page, sourceText: string) {
   const select = button(page, contentEditorBulkBarMessages.select);
   if ((await select.getAttribute("aria-pressed")) === "false") await select.click();
   await editorRow(page, sourceText).getByRole("checkbox").check();
-  await button(page, contentEditorQueuePanelMessages.bulkSkip).click();
+  await button(page, bulkActionMessages.bulkSkip).click();
   await leaveSelection(page);
 }
 
 /** Sends a translated string back to its translator with a reason, from the string's menu. */
 export async function sendBackString(page: Page, row: Locator, reason: string) {
+  await openRow(row);
   await chooseStringAction(page, row, sendBackMessages.sendBackAction);
-  const dialog = page.getByTestId("content-editor-send-back-dialog");
+  const dialog = page.getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) });
   await dialog
     .getByRole("textbox", { name: uiText(sendBackMessages.reasonLabel) })
     .fill(reason, { timeout: UI_TIMEOUT_MS });
@@ -423,7 +440,7 @@ export async function sendBackString(page: Page, row: Locator, reason: string) {
 
 /** Approves the ticked strings and waits for the toast that counts them. */
 export async function bulkApprove(page: Page, toast: string) {
-  await button(page, contentEditorQueuePanelMessages.bulkApprove).click();
+  await button(page, bulkActionMessages.bulkApprove).click();
   await page.getByText(toast, { exact: true }).first().waitFor({ timeout: SAVED.timeout });
 }
 
@@ -446,7 +463,8 @@ export async function postComment(page: Page, row: Locator, text: string, mentio
 /** As `postComment`, on the string or the image that is open. */
 export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
-  await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
+  // An image or a video has its comments beside the translation too, and either place will do.
+  await commentComposer(page).first().click({ timeout: UI_TIMEOUT_MS });
   if (mention) {
     await page.keyboard.type(`@${mention.firstName}`);
     await page
@@ -456,7 +474,7 @@ export async function postCommentOnOpen(page: Page, text: string, mention?: Pers
     await page.keyboard.type(" ");
   }
   await page.keyboard.type(text);
-  await button(page, contentEditorEditorPanelMessages.addComment).click();
+  await button(page, commentsMessages.addComment).and(page.locator(":enabled")).click();
 }
 
 /** The open string's thread that starts with, or has a reply with, this text. */
@@ -561,13 +579,13 @@ export async function openTaskFromMyJobs(
     timeout: UI_TIMEOUT_MS,
   });
   await page
-    .getByText(uiText(nativeJobDetailContentMessages.openEditor))
+    .getByText(uiText(jobActionsMessages.openEditor))
     .first()
     .click({ timeout: UI_TIMEOUT_MS });
 }
 
 function markDoneButton(scope: Page | Locator) {
-  return button(scope, nativeJobDetailContentMessages.markTaskDone);
+  return button(scope, jobStatusDialogsMessages.markTaskDone);
 }
 
 /** Opens a task's page, marks it done and confirms. */
@@ -664,8 +682,8 @@ export async function readStringEvents(keyId: string) {
 export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
   // The compact grid has no room for the suggestion: the menu item changes once it is ready.
   for (const message of [
-    contentEditorEditorPanelMessages.generateAiSuggestion,
-    contentEditorEditorPanelMessages.useAiSuggestion,
+    suggestionsMessages.generateAiSuggestion,
+    translationActionsMessages.useAiSuggestion,
   ]) {
     await row
       .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })

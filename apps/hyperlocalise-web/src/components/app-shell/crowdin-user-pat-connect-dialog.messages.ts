@@ -22,8 +22,8 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Paste your personal access token from Crowdin. Your admin already configured the API base URL for this workspace, so you only need your token.",
-    id: "SbpLxFnz6Q",
+      "Your admin has set up Crowdin for this workspace. You only need your own token.",
+    id: "/nr4C2DpSr",
     description:
       "Dialog description explaining how to connect Crowdin with a personal access token",
   },
@@ -43,6 +43,11 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
     id: "TiPe1DO4xa",
     description: "Placeholder for the Crowdin personal access token input",
   },
+  tokenRequired: {
+    defaultMessage: "Paste your token.",
+    id: "Vo9iXCkl6O",
+    description: "Error under the Crowdin personal access token field when it is empty",
+  },
   hideToken: {
     defaultMessage: "Hide token",
     id: "jeSX+Yj7ku",
@@ -53,25 +58,16 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
     id: "toaWaws2L2",
     description: "Accessible label to reveal the personal access token value",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "jbZZYRafrx",
-    description: "Cancel button that closes the Crowdin PAT connect dialog",
-  },
   connect: {
     defaultMessage: "Connect",
     id: "qySc0NPK9C",
     description: "Primary button to submit the Crowdin personal access token",
   },
-  connecting: {
-    defaultMessage: "Connecting...",
-    id: "jCBwr9gFgn",
-    description: "Pending label while Crowdin personal access token connection is in progress",
-  },
   connectFailed: {
     defaultMessage: "Couldn't connect Crowdin",
-    id: "uNM+UaFhib",
-    description: "Toast error when Crowdin personal access token connection fails",
+    id: "WXVGi6BoP/",
+    description:
+      "Title of the notice in the dialog when Crowdin personal access token connection fails",
   },
   connected: {
     defaultMessage: "{provider} connected",

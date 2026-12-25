@@ -12,43 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { List } from "@/components/ui/list";
-import { PageHeader } from "@/components/ui/page-header";
-import { useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  ClockIcon,
-  ColumnsIcon,
-  DotsThreeIcon,
-  DownloadSimpleIcon,
-  FolderSimpleIcon,
-  GearIcon,
-  MagnifyingGlassIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
+import { ColumnsIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { Language } from "@/components/ui/language";
+import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -56,19 +34,28 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import {
+  MemoryHeader,
+  type MemoryHeaderDialog,
+} from "@/packages/memories/viewing-memories/memory-header";
 
-import { DeleteMemoryDialog } from "../../_components/delete-memory-dialog";
-import { MemoryDetailsDialog } from "../../_components/memory-details-dialog";
+import { WorkspaceDeleteMemoryDialog } from "../../_components/workspace-delete-memory-dialog";
+import { WorkspaceMemoryDetailsDialog } from "../../_components/workspace-memory-details-dialog";
 import { useOpenMemoryDialogFromUrl } from "../../_components/memory-page-dialog-url";
-import { TmAddEntryDialog } from "./tm-add-entry-dialog";
-import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
-import { TmEntryExplorer } from "./tm-entry-explorer";
-import { TmFindReplaceDialog } from "./tm-find-replace-dialog";
-import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
-import { TmImportExportPanel } from "./tm-import-export-panel";
+import { memoryImportAttemptsQueryKey } from "./memory-import-attempts";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
-import { TmProjectsDialog, tmProjectsQueryKey } from "./tm-projects-dialog";
+import { WorkspaceAddMemoryEntryDialog } from "./workspace-add-memory-entry-dialog";
+import { WorkspaceExportMemoryDialog } from "./workspace-export-memory-dialog";
+import { WorkspaceImportMemoryDialog } from "./workspace-import-memory-dialog";
+import { WorkspaceMemoryCleanupSubmenu } from "./workspace-memory-cleanup-submenu";
+import { WorkspaceMemoryEntries } from "./workspace-memory-entries";
+import { WorkspaceMemoryImportHistory } from "./workspace-memory-import-history";
+import { WorkspaceReplaceInMemoryDialog } from "./workspace-replace-in-memory-dialog";
+import {
+  tmProjectsQueryKey,
+  WorkspaceMemoryProjectsDialog,
+} from "./workspace-memory-projects-dialog";
 import { translationMemoryDetailPageContentMessages as messages } from "./translation-memory-detail-page-content.messages";
 import { newTmEntryLocales } from "../store/translation-memory-detail-store";
 import {
@@ -107,8 +94,8 @@ const TranslationMemoryDetailPageContentView = observer(
     const router = useRouter();
     const { client: goSvcClient } = useGoSvcClient();
     const pageStore = useTranslationMemoryDetailStore();
-    const importActionRef = useRef<(() => void) | null>(null);
-    const exportActionRef = useRef<(() => void) | null>(null);
+    const headerMark = useDoneMark();
+    const entriesResult = useSelectionResult();
 
     const memoryQuery = useQuery({
       queryKey: translationMemoryQueryKey(organizationSlug, memoryId),
@@ -151,7 +138,7 @@ const TranslationMemoryDetailPageContentView = observer(
       ]);
     const invalidateImports = () =>
       queryClient.invalidateQueries({
-        queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
+        queryKey: memoryImportAttemptsQueryKey(organizationSlug, memoryId),
       });
     const deleteEntry = useMutation({
       mutationFn: async (entryId: string) => {
@@ -165,10 +152,6 @@ const TranslationMemoryDetailPageContentView = observer(
             },
           );
         }
-      },
-      onSuccess: async () => {
-        await invalidateEntries();
-        toast.success(intl.formatMessage(messages.entryDeleted));
       },
     });
 
@@ -184,13 +167,9 @@ const TranslationMemoryDetailPageContentView = observer(
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
     const projectCount = attachedProjectsQuery.data?.length ?? memory?.projectCount ?? 0;
-    useOpenMemoryDialogFromUrl(
-      (dialog) => {
-        if (dialog === "import-history") pageStore.openDialog("import-history");
-        else exportActionRef.current?.();
-      },
-      { ready: Boolean(memory) },
-    );
+    useOpenMemoryDialogFromUrl((dialog) => pageStore.openDialog(dialog), {
+      ready: Boolean(memory),
+    });
 
     if (memoryQuery.isLoading) {
       return (
@@ -219,6 +198,10 @@ const TranslationMemoryDetailPageContentView = observer(
           projects: attachedProjectsQuery.data ?? [],
         }),
       );
+    const openDialog = (dialog: MemoryHeaderDialog) => {
+      if (dialog === "add-entry") openAddEntry();
+      else pageStore.openDialog(dialog);
+    };
 
     return (
       <main
@@ -226,175 +209,39 @@ const TranslationMemoryDetailPageContentView = observer(
         data-testid="page-translation-memory"
       >
         <Box tagName="section" display="grid" spacing="1.5u">
-          <PageHeader
-            titleVisibility="visible"
-            back={{
-              label: <FormattedMessage {...messages.backToList} />,
-              link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />,
+          <MemoryHeader
+            memory={{
+              name: memory.name,
+              description: memory.description,
+              isExternal: memory.source !== "native",
+              isLive: isLiveProviderMemory,
+              entryCount: memory.segmentCount ?? 0,
+              projectCount,
+              localeCoverage: memory.localeCoverage,
             }}
-            title={memory.name}
-            badge={
-              <Badge intent="neutral" appearance="muted">
-                {memory.source === "native" ? (
-                  <FormattedMessage {...messages.sourceWorkspace} />
-                ) : (
-                  <FormattedMessage {...messages.sourceProvider} />
-                )}
-              </Badge>
+            can={{ edit: canEdit, replace: canFindReplace, delete: canDeleteMemory }}
+            links={{
+              list: <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />,
+              align: <OrgNavLink href={alignHref} />,
+              settings: <OrgNavLink href={settingsHref} />,
+            }}
+            cleanup={
+              <WorkspaceMemoryCleanupSubmenu
+                organizationSlug={organizationSlug}
+                memoryId={memoryId}
+                store={pageStore}
+                canReview={canReview}
+                canDelete={canEdit}
+              />
             }
-            description={memory.description}
-            meta={
-              <>
-                <Text tagName="span" size="inherit">
-                  <FormattedMessage
-                    {...messages.entryCount}
-                    values={{ count: memory.segmentCount ?? 0 }}
-                  />
-                </Text>
-                <Text tagName="span" size="inherit" aria-hidden="true">
-                  ·
-                </Text>
-                {memory.localeCoverage.length > 0 ? (
-                  <Popover>
-                    <PopoverTrigger render={<Button type="button" variant="link" tone="muted" />}>
-                      <FormattedMessage
-                        {...messages.languageCount}
-                        values={{ count: memory.localeCoverage.length }}
-                      />
-                    </PopoverTrigger>
-                    <PopoverContent align="start" width="lg" spacing="1u">
-                      <TypographyP size="small" weight="medium">
-                        <FormattedMessage {...messages.languagesTitle} />
-                      </TypographyP>
-                      <List direction="row" spacing="1u">
-                        {memory.localeCoverage.map((locale) => (
-                          <Box tagName="li" key={locale}>
-                            <Badge intent="neutral" appearance="muted">
-                              <Language locale={locale} />
-                            </Badge>
-                          </Box>
-                        ))}
-                      </List>
-                    </PopoverContent>
-                  </Popover>
-                ) : (
-                  <Text tagName="span" size="inherit">
-                    <FormattedMessage {...messages.noLocaleCoverage} />
-                  </Text>
-                )}
-                {!isLiveProviderMemory ? (
-                  <>
-                    <Text tagName="span" size="inherit" aria-hidden="true">
-                      ·
-                    </Text>
-                    <Button
-                      type="button"
-                      variant="link"
-                      tone="muted"
-                      onClick={() => pageStore.openDialog("projects")}
-                    >
-                      <FormattedMessage
-                        {...messages.projectUsageCount}
-                        values={{ count: projectCount }}
-                      />
-                    </Button>
-                  </>
-                ) : null}
-              </>
-            }
-            actions={
-              <>
-                {" "}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="pill"
-                        size="icon-sm"
-                        aria-label={intl.formatMessage(messages.moreActions)}
-                      />
-                    }
-                  >
-                    <DotsThreeIcon className="size-4" weight="bold" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" minWidth="xs">
-                    {canEdit ? (
-                      <DropdownMenuItem onClick={() => pageStore.openDialog("details")}>
-                        <PencilSimpleIcon className="size-4" />
-                        <FormattedMessage {...messages.editDetails} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canEdit ? (
-                      <>
-                        <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                          <UploadSimpleIcon className="size-4" />
-                          <FormattedMessage {...messages.importAction} />
-                        </DropdownMenuItem>
-                        <DropdownMenuItem render={<OrgNavLink href={alignHref} />}>
-                          <ColumnsIcon className="size-4" />
-                          <FormattedMessage {...messages.alignAction} />
-                        </DropdownMenuItem>
-                      </>
-                    ) : null}
-                    {canFindReplace ? (
-                      <DropdownMenuItem onClick={() => pageStore.openDialog("find-replace")}>
-                        <MagnifyingGlassIcon className="size-4" />
-                        <FormattedMessage {...messages.findReplaceAction} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
-                      <DownloadSimpleIcon className="size-4" />
-                      <FormattedMessage {...messages.exportAction} />
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => pageStore.openDialog("import-history")}>
-                      <ClockIcon className="size-4" />
-                      <FormattedMessage {...messages.importHistory} />
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    {!isLiveProviderMemory ? (
-                      <DropdownMenuItem onClick={() => pageStore.openDialog("projects")}>
-                        <FolderSimpleIcon className="size-4" />
-                        <FormattedMessage {...messages.manageProjects} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canEdit ? (
-                      <DropdownMenuItem render={<OrgNavLink href={settingsHref} />}>
-                        <GearIcon className="size-4" />
-                        <FormattedMessage {...messages.settingsAction} />
-                      </DropdownMenuItem>
-                    ) : null}
-                    <TmEntryCleanupSubmenu
-                      organizationSlug={organizationSlug}
-                      memoryId={memoryId}
-                      store={pageStore}
-                      canReview={canReview}
-                      canDelete={canEdit}
-                    />
-                    {canDeleteMemory ? (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => pageStore.openDialog("delete")}
-                        >
-                          <TrashIcon className="size-4" />
-                          <FormattedMessage {...messages.deleteMemory} />
-                        </DropdownMenuItem>
-                      </>
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                {canEdit ? (
-                  <Button type="button" size="sm" onClick={openAddEntry}>
-                    <PlusIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.addEntry} />
-                  </Button>
-                ) : null}
-              </>
-            }
+            doneMarks={{
+              details: headerMark.markAt("details"),
+              projects: headerMark.markAt("projects"),
+              addEntry: headerMark.labelAt("add-entry"),
+            }}
+            onOpenDialog={openDialog}
           />
-          <TmImportHistory
+          <WorkspaceMemoryImportHistory
             organizationSlug={organizationSlug}
             memoryId={memoryId}
             open={pageStore.dialog === "import-history"}
@@ -403,23 +250,23 @@ const TranslationMemoryDetailPageContentView = observer(
               else pageStore.closeDialog("import-history");
             }}
           />
-          <TmImportExportPanel
+          <WorkspaceImportMemoryDialog
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            open={canEdit && pageStore.dialog === "import"}
+            onImported={() => Promise.all([invalidateEntries(), invalidateImports()])}
+            onClose={() => pageStore.closeDialog("import")}
+          />
+          <WorkspaceExportMemoryDialog
             organizationSlug={organizationSlug}
             memoryId={memoryId}
             localeCoverage={memory.localeCoverage}
-            canEdit={canEdit}
-            onImported={async () => {
-              await Promise.all([invalidateEntries(), invalidateImports()]);
-            }}
-            renderActions={({ openImport, openExport }) => {
-              importActionRef.current = openImport;
-              exportActionRef.current = openExport;
-              return null;
-            }}
+            open={pageStore.dialog === "export"}
+            onClose={() => pageStore.closeDialog("export")}
           />
         </Box>
 
-        <TmEntryExplorer
+        <WorkspaceMemoryEntries
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           localeCoverage={memory.localeCoverage}
@@ -429,7 +276,7 @@ const TranslationMemoryDetailPageContentView = observer(
           canReview={canReview}
           canBulkDelete={canEdit}
           canExport={canExport}
-          isDeleting={deleteEntry.isPending}
+          result={entriesResult}
           onDeleteEntry={(entryId) => deleteEntry.mutateAsync(entryId)}
           emptyActions={
             canEdit ? (
@@ -441,7 +288,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => importActionRef.current?.()}
+                  onClick={() => pageStore.openDialog("import")}
                 >
                   <UploadSimpleIcon className="size-4" />
                   <FormattedMessage {...messages.importTmxAction} />
@@ -456,24 +303,28 @@ const TranslationMemoryDetailPageContentView = observer(
         />
 
         {pageStore.dialog === "find-replace" ? (
-          <TmFindReplaceDialog
+          <WorkspaceReplaceInMemoryDialog
             organizationSlug={organizationSlug}
             memoryId={memoryId}
             localeCoverage={memory.localeCoverage}
-            onReplaced={invalidateEntries}
+            onChanged={invalidateEntries}
+            onReplaced={entriesResult.show}
             onClose={() => pageStore.closeDialog("find-replace")}
           />
         ) : null}
 
-        <TmAddEntryDialog
+        <WorkspaceAddMemoryEntryDialog
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           localeCoverage={memory.localeCoverage}
           canReview={canReview}
-          onAdded={invalidateEntries}
+          onAdded={async () => {
+            await invalidateEntries();
+            headerMark.show(intl.formatMessage(doneMarkMessages.added), "add-entry");
+          }}
         />
 
-        <MemoryDetailsDialog
+        <WorkspaceMemoryDetailsDialog
           organizationSlug={organizationSlug}
           memory={
             pageStore.dialog === "details"
@@ -485,9 +336,10 @@ const TranslationMemoryDetailPageContentView = observer(
                 }
               : null
           }
+          onSaved={() => headerMark.show(intl.formatMessage(doneMarkMessages.saved), "details")}
           onClose={() => pageStore.closeDialog("details")}
         />
-        <DeleteMemoryDialog
+        <WorkspaceDeleteMemoryDialog
           organizationSlug={organizationSlug}
           memory={
             pageStore.dialog === "delete"
@@ -495,10 +347,14 @@ const TranslationMemoryDetailPageContentView = observer(
               : null
           }
           onClose={() => pageStore.closeDialog("delete")}
-          onDeleted={() => router.push(`/org/${organizationSlug}/translation-memories`)}
+          onDeleted={() => {
+            // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
+            toast.success(intl.formatMessage(messages.memoryDeleted));
+            router.push(`/org/${organizationSlug}/translation-memories`);
+          }}
         />
 
-        <TmProjectsDialog
+        <WorkspaceMemoryProjectsDialog
           organizationSlug={organizationSlug}
           memory={memory}
           canEdit={canEdit}
@@ -506,6 +362,7 @@ const TranslationMemoryDetailPageContentView = observer(
           onOpenChange={(open) => {
             if (!open) pageStore.closeDialog("projects");
           }}
+          onSaved={() => headerMark.show(intl.formatMessage(doneMarkMessages.saved), "projects")}
         />
       </main>
     );

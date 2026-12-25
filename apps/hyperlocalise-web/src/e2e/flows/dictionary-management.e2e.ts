@@ -10,22 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { dictionaryActivityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-activity-sheet.messages";
-import { dictionaryDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-delete-dialog.messages";
+import { dictionaryActivityMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-activity-sheet.messages";
+import { dictionaryDeleteDialogMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-delete-dialog.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
-import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
-import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
-import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
-import { dictionaryStatusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionary-status.messages";
-import { contentEditorAddToDictionaryMessages } from "@/components/content-editor/editor/content-editor-add-to-dictionary.messages";
-import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
+import { dictionaryHeaderMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-header.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
+import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/dictionary-import.messages";
+import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
+import { dictionaryWordsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel.messages";
+import { dictionaryStatusMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-status.messages";
+import { contentEditorAddToDictionaryMessages } from "@/packages/content-editor/showing-checks/add-to-dictionary.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { fullName, uniqueName, waitForActivityEvents } from "../helpers/activity-log-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
@@ -54,6 +58,7 @@ import {
   waitForDictionary,
   waitForFlaggedWords,
 } from "../helpers/dictionary-fixture";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { failRequests } from "../helpers/failing-requests";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
@@ -96,7 +101,7 @@ function button(scope: Page | Locator, name: string) {
 }
 
 function moreActions(page: Page) {
-  return button(page, uiText(dictionaryDetailMessages.moreActions));
+  return button(page, uiText(dictionaryHeaderMessages.moreActions));
 }
 
 /** The words a dictionary has, as `locale word`. */
@@ -121,6 +126,19 @@ async function openImport(page: Page) {
     button(page, uiText(dictionaryDetailMessages.importWords)),
     uiText(dictionaryImportMessages.importTitle),
   );
+}
+
+/** The choice between the locales that the file names and the open one. */
+function importIntoField(dialog: Locator) {
+  return dialog.getByRole("combobox", {
+    name: uiText(dictionaryImportMessages.importInto),
+    exact: true,
+  });
+}
+
+/** Takes the chosen file out of the import dialog, so that another can be chosen. */
+function removeImportFile(dialog: Locator, name: string) {
+  return button(dialog, uiText(fileDropAreaMessages.removeFile, { name })).click();
 }
 
 /** Starts the import in the open dialog, and returns the panel that reports it. */
@@ -163,9 +181,11 @@ function addToDictionaryButton(page: Page, word: string) {
 /** Opens "Add to dictionary" for a flagged word of the open string. */
 async function openAddToDictionary(page: Page, word: string) {
   await addToDictionaryButton(page, word).click();
-  const popover = page.getByRole("dialog").filter({
-    hasText: uiText(contentEditorAddToDictionaryMessages.title, { word, locale: "fr-FR" }),
-  });
+  // The language is a flag, a code and a name for screen readers.
+  const popover = page
+    .getByRole("dialog")
+    .filter({ hasText: uiPattern(contentEditorAddToDictionaryMessages.title, { word }) })
+    .filter({ hasText: "fr-FR" });
   await popover.waitFor({ state: "visible", ...UI_WAIT });
   return popover;
 }
@@ -221,14 +241,14 @@ describe("Managing a spellcheck dictionary", () => {
       await expectEditorFlags(page, string, [CONTROL]);
 
       await openDictionary(page, slug, dictionary.id);
-      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.archive));
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryHeaderMessages.archive));
       await waitForDictionary(organizationId, { status: "archived" });
       await openDictionary(page, slug, dictionary.id);
       await page
         .getByText(uiText(dictionaryDetailMessages.archivedReadOnly))
         .waitFor({ state: "visible", ...UI_WAIT });
       for (const control of [
-        page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }),
+        page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true }),
         button(page, uiText(dictionaryDetailMessages.addMany)),
         button(page, uiText(dictionaryDetailMessages.importWords)),
         button(page, uiText(dictionaryWordsPanelMessages.removeWord, { word: PRODUCT })),
@@ -257,7 +277,7 @@ describe("Managing a spellcheck dictionary", () => {
       await button(page, uiText(dictionaryStatusMessages.restore)).click();
       await waitForDictionary(organizationId, { status: "active" });
       await page
-        .getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true })
+        .getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
       await expectEditorFlags(page, string, [CONTROL]);
     },
@@ -277,21 +297,25 @@ describe("Managing a spellcheck dictionary", () => {
         { locale: "fr-FR", word: PRODUCT },
       ];
       const dictionary = await seedDictionary(organizationId, { words, projects: [project] });
-      const dialog = page.getByRole("alertdialog", {
-        name: uiText(dictionaryDeleteDialogMessages.title),
+      const {
+        dialog,
+        confirm: confirmDelete,
+        cancel,
+      } = deleteDialog(page, {
+        title: uiText(dictionaryDeleteDialogMessages.title, { dictionaryName: dictionary.name }),
+        confirm: uiText(dictionaryDeleteDialogMessages.confirm),
       });
       const openDelete = async () => {
         await chooseMenuItem(
           page,
           moreActions(page),
-          uiText(dictionaryDetailMessages.deleteDictionary),
+          uiText(dictionaryHeaderMessages.deleteDictionary),
         );
         await dialog.waitFor({ state: "visible", ...UI_WAIT });
       };
       const says = (text: string) =>
         dialog.getByText(text).waitFor({ state: "visible", ...UI_WAIT });
       const archiveInstead = button(dialog, uiText(dictionaryDeleteDialogMessages.archiveInstead));
-      const confirmDelete = button(dialog, uiText(dictionaryDeleteDialogMessages.confirm));
       const isDictionary = (url: URL) => url.pathname.endsWith(`/dictionaries/${dictionary.id}`);
       const deletes: string[] = [];
       page.on("request", (request) => {
@@ -303,7 +327,6 @@ describe("Managing a spellcheck dictionary", () => {
       // The words of both languages, and the project that uses them.
       await says(
         uiText(dictionaryDeleteDialogMessages.deletes, {
-          dictionaryName: dictionary.name,
           count: 3,
         }),
       );
@@ -313,7 +336,7 @@ describe("Managing a spellcheck dictionary", () => {
           count: 3,
         }),
       );
-      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       await waitForDictionary(organizationId, { status: "active" });
 
@@ -348,7 +371,7 @@ describe("Managing a spellcheck dictionary", () => {
         }),
       );
       expect(await archiveInstead.count()).toBe(0);
-      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       await button(page, uiText(dictionaryStatusMessages.restore)).click();
       await waitForDictionary(organizationId, { status: "active" });
@@ -368,7 +391,8 @@ describe("Managing a spellcheck dictionary", () => {
       }
       expect(await readDictionaries(organizationId)).toEqual([]);
 
-      const unassigned = await seedDictionary(organizationId, { words });
+      // The same name, so the dialog has the same title.
+      const unassigned = await seedDictionary(organizationId, { name: dictionary.name, words });
       await openDictionary(page, slug, unassigned.id);
       await openDelete();
       await says(uiText(dictionaryDeleteDialogMessages.noProjects));
@@ -526,11 +550,9 @@ describe("Managing a spellcheck dictionary", () => {
           `fr-FR,${PRODUCT}`,
         ]),
       );
-      const everyLocale = dialog.getByRole("radio", {
-        name: uiPattern(dictionaryImportMessages.allLocales),
-      });
-      await everyLocale.waitFor({ state: "visible", ...UI_WAIT });
-      expect(await everyLocale.isChecked()).toBe(true);
+      await importIntoField(dialog)
+        .filter({ hasText: uiText(dictionaryImportMessages.allLocales) })
+        .waitFor({ state: "visible", ...UI_WAIT });
       const result = await importChosenFile(page, dialog, 2);
       for (const [line, word, reason] of [
         [4, "C++, C#", uiText(dictionaryImportMessages.reasonInvalid)],
@@ -599,14 +621,15 @@ describe("Managing a spellcheck dictionary", () => {
         'fr-FR,"C++, C#"',
       ]);
 
-      // A file that cannot be imported is explained in the dialog, and replaces the good one.
+      // A file that cannot be imported is explained in the dialog, and there is nothing to import.
       for (const [bad, message] of [
         [{ name: "words.pdf", content: "%PDF-1.7" }, "unsupportedFile"],
         [{ name: "empty.txt", content: "\n" }, "emptyFile"],
         [{ name: "large.txt", content: "mot\n".repeat(2_700_000) }, "fileTooLarge"],
       ] as const) {
         await file.setInputFiles(good);
-        await dialog.getByText("names.csv").waitFor({ state: "visible", ...UI_WAIT });
+        await submit.and(page.locator(":enabled")).waitFor({ state: "visible", ...UI_WAIT });
+        await removeImportFile(dialog, "names.csv");
         await file.setInputFiles({
           name: bad.name,
           mimeType: "text/plain",
@@ -621,24 +644,22 @@ describe("Managing a spellcheck dictionary", () => {
       }
 
       await file.setInputFiles(good);
-      const oneLocale = dialog.getByRole("radio", {
-        name: uiText(dictionaryImportMessages.localeOnly, { locale: "fr-FR" }),
-      });
-      await oneLocale.click();
+      const oneLocale = uiText(dictionaryImportMessages.localeOnly, { locale: "fr-FR" });
+      await importIntoField(dialog).click();
+      await page.getByRole("option").filter({ hasText: oneLocale }).click();
       const broken = await failRequests(page, "POST", (url) =>
         url.pathname.endsWith(`/dictionaries/${dictionary.id}/words/import`),
       );
       try {
         await submit.click();
-        const failure = page.getByText(uiText(dictionaryImportMessages.importFailed), {
-          exact: true,
-        });
-        await failure.waitFor({ state: "visible", ...UI_WAIT });
-        // Only the notification says so.
-        expect(await failure.count()).toBe(1);
-        expect(await dialog.getByRole("alert").count()).toBe(0);
-        expect(await dialog.getByText("names.csv").count()).toBe(1);
-        expect(await oneLocale.isChecked()).toBe(true);
+        await dialog
+          .getByRole("alert")
+          // The notice shows it without its full stop.
+          .filter({ hasText: uiText(dictionaryImportMessages.importFailed).replace(/\.$/, "") })
+          .waitFor({ state: "visible", ...UI_WAIT });
+        // The file and the choice stay for another try.
+        expect(await submit.isEnabled()).toBe(true);
+        expect(await importIntoField(dialog).textContent()).toContain(oneLocale);
         expect(await readWords(organizationId, dictionary.name)).toEqual([`fr-FR ${PRODUCT}`]);
 
         broken.recover();
@@ -693,12 +714,13 @@ describe("Managing a spellcheck dictionary", () => {
         button(page, uiText(dictionaryWordsPanelMessages.moveToLocale)),
         languageOptionText("de-DE"),
       );
-      await page
-        .getByText(uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }))
-        .waitFor({ state: "visible", ...UI_WAIT });
-      await page
-        .getByText(uiText(dictionaryDetailMessages.wordsMovedSkipped, { count: 1 }))
-        .waitFor({ state: "visible", ...UI_WAIT });
+      for (const text of [
+        uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }),
+        uiText(dictionaryDetailMessages.wordsMovedSkipped, { count: 1 }),
+      ]) {
+        // Exact: the announcement for screen readers has both sentences in one.
+        await page.getByText(text, { exact: true }).waitFor({ state: "visible", ...UI_WAIT });
+      }
       const named = async () =>
         (await readWords(organizationId, dictionary.name)).filter((word) => !word.includes(" mot"));
       expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]);
@@ -710,7 +732,7 @@ describe("Managing a spellcheck dictionary", () => {
         async () => expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`]),
         SAVED,
       );
-      await button(page, uiText(dictionaryDetailMessages.undo)).click();
+      await button(page, uiText(doneMarkMessages.undo)).click();
       await vi.waitFor(
         async () =>
           expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]),
@@ -721,7 +743,7 @@ describe("Managing a spellcheck dictionary", () => {
       await waitForActivityEvents(organizationId, "dictionary_words_removed", 1);
       await waitForActivityEvents(organizationId, "dictionary_words_moved", 1);
       await openDictionary(page, slug, dictionary.id);
-      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.activity));
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryHeaderMessages.activity));
       const activity = page.getByRole("dialog", { name: uiText(dictionaryActivityMessages.title) });
       const entries = activity.getByRole("listitem").getByRole("paragraph");
       await vi.waitFor(async () => {
@@ -767,7 +789,9 @@ describe("Managing a spellcheck dictionary", () => {
         .getByRole("checkbox", { name: uiText(dictionaryWordsPanelMessages.selectAll) })
         .click();
       await button(page, uiText(dictionaryWordsPanelMessages.delete)).click();
+      // On the page: the announcement for screen readers has the same text.
       await page
+        .getByTestId("page-dictionary")
         .getByText(uiText(dictionaryDetailMessages.wordsRemoved, { count: 510, locale: "fr-FR" }))
         .waitFor({ state: "visible", ...UI_WAIT });
       expect(await readWords(organizationId, dictionary.name)).toEqual([`de-DE ${PRODUCT}`]);
@@ -791,7 +815,9 @@ describe("Managing a spellcheck dictionary", () => {
       const loadError = (message: keyof typeof dictionaryWordsPanelMessages, locale: string) =>
         page
           .getByRole("alert")
-          .filter({ hasText: uiText(dictionaryWordsPanelMessages[message], { locale }) });
+          // The language is a flag, a code and a name for screen readers.
+          .filter({ hasText: uiPattern(dictionaryWordsPanelMessages[message]) })
+          .filter({ hasText: locale });
       const retry = (alert: Locator) => button(alert, uiText(loadErrorMessages.retry));
       const rows = page.getByRole("table").getByRole("row");
       const search = page.getByRole("searchbox", {
@@ -803,7 +829,9 @@ describe("Managing a spellcheck dictionary", () => {
         await openDictionary(page, slug, dictionary.id);
         await loadError("loadFailed", "fr-FR").waitFor({ state: "visible", ...UI_WAIT });
         // The rest of the page works: a word typed now is still there after the retry.
-        const field = page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true });
+        const field = page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), {
+          exact: true,
+        });
         await field.fill(PRODUCT);
         broken.recover();
         await retry(loadError("loadFailed", "fr-FR")).click();
@@ -874,7 +902,7 @@ describe("Managing a spellcheck dictionary", () => {
       const [original] = await readDictionaries(organizationId);
 
       await openDictionary(page, slug, dictionary.id);
-      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.duplicate));
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryHeaderMessages.duplicate));
       const copyName = uiText(dictionaryDetailMessages.copyName, { name: dictionary.name });
       await page
         .getByRole("heading", { name: copyName, exact: true })
@@ -899,7 +927,7 @@ describe("Managing a spellcheck dictionary", () => {
       expect((await readDictionaries(organizationId))[0]).toEqual(original);
 
       const exportAll = page.getByRole("menuitem", {
-        name: uiText(dictionaryDetailMessages.exportAll),
+        name: uiText(dictionaryHeaderMessages.exportAll),
       });
       await moreActions(page).click();
       const { filename, body } = await downloadWith(page, exportAll);
@@ -1060,14 +1088,7 @@ describe("Adding a word from the editor's spelling warning", () => {
       const choice = (name: string) => popover.getByRole("radio", { name: new RegExp(name) });
       expect(await choice(first.name).isChecked()).toBe(true);
       await addWordButton(popover).click();
-      await page
-        .getByText(
-          uiText(spellcheckDictionaryContextMessages.addSuccess, {
-            word: PRODUCT,
-            dictionary: first.name,
-          }),
-        )
-        .waitFor({ state: "visible", ...UI_WAIT });
+      await waitForDone(page, doneMarkMessages.added);
       // Neither string was opened again or reloaded.
       await waitForFlaggedWords(page, ["Quuxify", CONTROL]);
       await openRow(editorRow(page, otherText));
@@ -1123,11 +1144,17 @@ describe("Adding a word from the editor's spelling warning", () => {
 
       const popover = await openAddToDictionary(page, PRODUCT);
       await seedDictionaryWords(dictionary.id, [{ locale: "fr-FR", word: PRODUCT }]);
-      await addWordButton(popover).click();
-      await page
-        // The reason comes from go-svc: the app has no message to import for it.
-        .getByText("That word is already in this locale")
-        .waitFor({ state: "visible", ...UI_WAIT });
+      // The reason is in the popover, which goes away together with the warning.
+      const [refusal] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            response.request().method() === "POST" &&
+            new URL(response.url()).pathname.endsWith(`/dictionaries/${dictionary.id}/words`),
+          UI_WAIT,
+        ),
+        addWordButton(popover).click(),
+      ]);
+      expect(refusal.status()).toBe(409);
       await waitForFlaggedWords(page, [CONTROL]);
       expect(await readWords(organizationId, dictionary.name)).toEqual([
         "fr-FR Brimzo",

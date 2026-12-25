@@ -146,7 +146,7 @@ func jobPayloadLocales(raw []byte) []string {
 func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, error) {
 	var job actionJob
 	var locales []byte
-	var modelSource, modelProvider, modelID *string
+	var modelSource, modelProvider, modelID, languageModels *string
 	err := tx.QueryRow(ctx, `
         select j.id, j.project_id, j.kind::text, j.status::text, j.owner_user_id::text, j.assignee_type::text,
             j.created_by_user_id::text,
@@ -155,12 +155,12 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
             (select d.type::text from translation_job_details d where d.job_id = j.id),
             coalesce(j.input_payload->'targetLocales', '[]'::jsonb),
             j.input_payload->'metadata'->>'modelSource', j.input_payload->'metadata'->>'modelProvider',
-            j.input_payload->'metadata'->>'modelId'
+            j.input_payload->'metadata'->>'modelId', j.input_payload->'metadata'->>'languageModels'
         from jobs j
         where `+scope.where+`
         for update of j`, scope.args...).Scan(&job.ID, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
 		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales,
-		&modelSource, &modelProvider, &modelID)
+		&modelSource, &modelProvider, &modelID, &languageModels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return actionJob{}, projectJobNotFound()
 	}
@@ -170,6 +170,7 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
 	job.TargetLocales = jobPayloadLocales(locales)
 	job.ModelSource = joblifecycle.ModelSourceFromMetadata(modelMetadata(map[string]*string{
 		"modelSource": modelSource, "modelProvider": modelProvider, "modelId": modelID,
+		"languageModels": languageModels,
 	}))
 	return job, nil
 }

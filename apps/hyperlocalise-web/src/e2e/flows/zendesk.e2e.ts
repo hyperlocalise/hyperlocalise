@@ -14,16 +14,18 @@
  * Zendesk: connect a help center, import its articles, sections and categories as files, and push approved
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { zendeskConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/zendesk-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { zendeskConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/zendesk-connection-panel.messages";
 import { zendeskPushUiMessages as pushMessages } from "@/lib/zendesk/zendesk-push-ui.messages";
 
 import { organizationPath } from "../constants";
@@ -82,6 +84,7 @@ import {
   type ZendeskSeedItem,
   zendeskText as text,
 } from "../helpers/zendesk-fixture";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -168,11 +171,7 @@ describe("Zendesk", () => {
       const field = (label: { defaultMessage: string }) =>
         row.getByLabel(uiText(label), { exact: true });
       const save = row.getByRole("button", { name: uiText(panelMessages.save) });
-      const refusal = (message: { defaultMessage: string }) =>
-        page
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: uiText(message) })
-          .first();
+      const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
@@ -302,7 +301,7 @@ describe("Zendesk", () => {
         Object.fromEntries(
           sources.flatMap((source) => {
             const words = french.find(([english]) => source.startsWith(english));
-            return words ? [[source, source.replace(...words)]] : [];
+            return words ? [[source, source.replace(words[0], words[1])]] : [];
           }),
         ),
       );
@@ -685,6 +684,10 @@ describe("Zendesk", () => {
         .getByRole("button", {
           name: uiText(panelMessages.disconnectLabel, { name: "Harbour Help" }),
         })
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Zendesk" }) })
         .click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toEqual([]);

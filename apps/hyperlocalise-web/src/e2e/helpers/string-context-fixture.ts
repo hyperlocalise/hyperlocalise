@@ -20,11 +20,13 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 
-import { projectRepositoriesPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-repositories-panel.messages";
-import { contentEditorKeyContextEditorMessages as noteMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { projectRepositoriesPanelMessages as panelMessages } from "@/packages/projects/linking-repositories/linked-repositories-panel.messages";
+import { contentEditorKeyContextEditorMessages as noteMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { findContextButtonMessages } from "../../packages/content-editor/describing-keys/find-context-button.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "./done-mark";
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import { openPanel } from "./editor-actions";
@@ -37,7 +39,6 @@ import {
   type GithubRepository,
 } from "./github-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { expectToast } from "./job-page-fixture";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -86,7 +87,7 @@ export async function linkRepository(
   await page.getByRole("option").filter({ hasText: repository.fullName }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
-  await expectToast(page, uiText(panelMessages.saved));
+  await waitForDone(page, doneMarkMessages.saved);
   expect(
     await db
       .select({ repository: schema.projectRepositories.repositoryFullName })
@@ -103,7 +104,7 @@ export async function openKeyDetails(page: Page, sourceText: string) {
 
 /** Presses Find context for the open string. */
 export async function pressFindContext(page: Page) {
-  await keyDetailsButton(page, contentEditorEditorPanelMessages.findContext).click({
+  await keyDetailsButton(page, findContextButtonMessages.findContext).click({
     timeout: UI_TIMEOUT_MS,
   });
 }

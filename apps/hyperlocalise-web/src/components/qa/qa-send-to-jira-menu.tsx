@@ -14,6 +14,7 @@
 
 import { useIntl } from "react-intl";
 
+import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
 import { JiraProjectMenu } from "@/components/jira/jira-project-menu";
 import { jiraProjectMenuMessages } from "@/components/jira/jira-project-menu.messages";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
@@ -22,7 +23,8 @@ import type { JiraProjectOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { JIRA_QA_FINDING_ISSUES_MAX } from "@/lib/jira/constants";
 
-import { toastFindingsSent } from "./qa-findings-sent-toast";
+import type { SelectionResult } from "@/components/ui/selection-result";
+import { findingsSentResult } from "./qa-findings-sent-result";
 import { qaSendToJiraMenuMessages as messages } from "./qa-send-to-jira-menu.messages";
 
 /** Files the selected QA findings as Jira issues in a project the person picks. */
@@ -30,13 +32,16 @@ export function QaSendToJiraMenu({
   organizationSlug,
   findingIds,
   disabled,
+  failure,
   onSent,
 }: {
   organizationSlug: string;
   findingIds: readonly string[];
   disabled: boolean;
-  /** Called with the findings that got an issue. The others stay selected, to send again. */
-  onSent: (findingIds: string[]) => void;
+  /** Shows why nothing was sent. */
+  failure: IssueTrackerMenuFailure;
+  /** Called with the findings that got an issue, and what to show. The others stay selected. */
+  onSent: (findingIds: string[], result: SelectionResult) => void;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -48,7 +53,10 @@ export function QaSendToJiraMenu({
       findingIds: [...findingIds],
     });
     const texts = { ...messages, openIssue: jiraProjectMenuMessages.openIssue };
-    onSent(toastFindingsSent(intl, texts, project.name, sent));
+    onSent(
+      [...sent.issues, ...(sent.alreadySent ?? [])].map((issue) => issue.findingId),
+      findingsSentResult(intl, texts, project.name, sent),
+    );
   }
 
   return (
@@ -60,6 +68,7 @@ export function QaSendToJiraMenu({
           ? intl.formatMessage(messages.tooMany, { max: JIRA_QA_FINDING_ISSUES_MAX })
           : undefined
       }
+      failure={failure}
       onSend={send}
       trigger={({ sending }) => (
         <SelectionBarAction

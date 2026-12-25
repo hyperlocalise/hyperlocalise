@@ -179,7 +179,7 @@ describe("IssueNotificationEmailService", () => {
       to: assignee.email,
       notificationIds: [notification!.id],
     });
-    expect(event!.subject).toContain("1 unread notification");
+    expect(event!.subject).toMatch(/ assigned Email me to you$/);
     expect(event!.html).toContain("Open your Inbox");
     expect(event!.text).toContain("Open your Inbox");
 
@@ -190,6 +190,70 @@ describe("IssueNotificationEmailService", () => {
       .where(eq(schema.issueNotifications.id, notification!.id))
       .limit(1);
     expect(updated?.emailedAt).toBeNull();
+  });
+
+  it("writes to people in the language and time zone of their Preferences", async () => {
+    const { notification, assigneeUserId } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db.insert(schema.userPreferences).values({
+      userId: assigneeUserId,
+      theme: "light",
+      locale: "vi-VN",
+      timezone: "Not/AZone",
+      hourCycle: "h23",
+    });
+
+    await emailService.deliverImmediate([notification!.id]);
+    // A time zone that this server does not know does not stop the email.
+    expect(enqueueMock.mock.calls[0]?.[0].html).toContain('lang="vi-VN"');
+  });
+
+  it.each([
+    ["a group that is off", ["queries" as const], null],
+    ["a muted project", [], "muted" as const],
+  ])("emails nothing of %s, now or later", async (_, emailOff, level) => {
+    const { notification, assigneeUserId, project } = await createAssignedNotification();
+    const save = (emailOff: "queries"[] = []) =>
+      userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+        emailEnabled: true,
+        emailFormat: "immediate",
+        emailOff,
+      });
+    await save([...emailOff]);
+    if (level) {
+      await db
+        .insert(schema.userProjectNotificationLevels)
+        .values({ userId: assigneeUserId, projectId: project!.id, level });
+    }
+
+    await emailService.deliverImmediate([notification!.id]);
+    await save();
+    await db
+      .delete(schema.userProjectNotificationLevels)
+      .where(eq(schema.userProjectNotificationLevels.userId, assigneeUserId));
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock).not.toHaveBeenCalled();
+    const [row] = await db
+      .select({ readAt: schema.issueNotifications.readAt })
+      .from(schema.issueNotifications)
+      .where(eq(schema.issueNotifications.id, notification!.id));
+    expect(row?.readAt).toBeNull();
+  });
+
+  it("emails work given to someone in a project set to mentions only", async () => {
+    const { notification, assigneeUserId, project } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db
+      .insert(schema.userProjectNotificationLevels)
+      .values({ userId: assigneeUserId, projectId: project!.id, level: "mentions" });
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock).toHaveBeenCalledOnce();
   });
 
   it("links a vendor to the task and My jobs, since the Inbox is closed to them", async () => {
@@ -301,6 +365,44 @@ describe("IssueNotificationEmailService", () => {
     }
   });
 
+  it("sends the other digests when one person's fails", async () => {
+    // More people than are handled at once, so some come after the one that fails.
+    const recipients: string[] = [];
+    for (let index = 0; index < 7; index += 1) {
+      const { notification, assigneeUserId } = await createAssignedNotification();
+      await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+        emailEnabled: true,
+        emailFormat: "digest",
+      });
+      const age = ISSUE_NOTIFICATION_DIGEST_MIN_AGE_MS + (10 - index) * 1000;
+      await db
+        .update(schema.issueNotifications)
+        .set({ createdAt: new Date(Date.now() - age), emailedAt: null, readAt: null })
+        .where(eq(schema.issueNotifications.id, notification!.id));
+      recipients.push(assigneeUserId);
+    }
+    const [failing, ...others] = recipients;
+    enqueueMock.mockClear();
+    const getForUser = userNotificationPreferencesService.getForUser.bind(
+      userNotificationPreferencesService,
+    );
+    const preferenceSpy = vi
+      .spyOn(userNotificationPreferencesService, "getForUser")
+      .mockImplementation(async (userId, database) => {
+        if (userId === failing) throw new Error("connection lost");
+        return getForUser(userId, database);
+      });
+    try {
+      const results = await emailService.runDigestTick();
+      expect(results.recipientsFailed).toBe(1);
+      const emailed = enqueueMock.mock.calls.map(([email]) => email.recipientUserId);
+      expect(emailed).toEqual(expect.arrayContaining(others));
+      expect(emailed).not.toContain(failing);
+    } finally {
+      preferenceSpy.mockRestore();
+    }
+  });
+
   it("suppresses email and skips enqueue when recipient lacks project access", async () => {
     const { notification, assigneeUserId, project } = await createAssignedNotification();
     expect(notification).toBeTruthy();
@@ -396,6 +498,41 @@ describe("IssueNotificationEmailService", () => {
       );
     await emailService.deliverImmediate([(await createDecision()).id]);
     expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it("emails about AI credit and webhooks to admins only", async () => {
+    const { organization, assigneeUserId } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    const deliverAs = async (role: "admin" | "localization_manager") => {
+      await db
+        .update(schema.organizationMemberships)
+        .set({ role })
+        .where(
+          and(
+            eq(schema.organizationMemberships.userId, assigneeUserId),
+            eq(schema.organizationMemberships.organizationId, organization.id),
+          ),
+        );
+      const [row] = await db
+        .insert(schema.issueNotifications)
+        .values({
+          organizationId: organization.id,
+          recipientUserId: assigneeUserId,
+          type: "ai_credit_low",
+          dedupeKey: `ai_credit_low:${randomUUID()}`,
+          payload: { issueTitle: "Acme" },
+        })
+        .returning();
+      enqueueMock.mockClear();
+      await emailService.deliverImmediate([row!.id]);
+      return enqueueMock.mock.calls.length;
+    };
+
+    expect(await deliverAs("admin")).toBe(1);
+    expect(await deliverAs("localization_manager")).toBe(0);
   });
 
   it("clears emailed_at when a notification is re-opened via dedupe upsert", async () => {

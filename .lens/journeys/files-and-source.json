@@ -136,6 +136,26 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.apps",
+              "title": "Files of Android, Apple, Flutter, Java and .NET apps",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.exchange",
+              "title": "XLIFF, gettext, Qt, CSV and tables with a column for each language",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.documents",
+              "title": "Subtitles, MDX, AsciiDoc, plain text and PDF",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.scanned",
+              "title": "Read the text of a scanned PDF",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.encoding",
               "title": "Other encodings, line endings and file names",
               "who": "Manager",
