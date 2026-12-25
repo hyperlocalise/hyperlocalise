@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -149,6 +150,7 @@ export function createOrgIntegrationsRoutes() {
   return new Hono()
     .route("/contentful-connections", createContentfulConnectionRoutes())
     .route("/zendesk-connections", createZendeskConnectionRoutes())
+    .route("/account-syncs", createAccountSyncsRoutes())
     .route("/mcp-server-connections", createMcpServerConnectionRoutes())
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())

@@ -44,3 +44,39 @@ export const EveryState: Story = {
     </Rows>
   ),
 };
+
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+/** With the syncs that use the account. A broken account says how many stopped with it. */
+export const WithSyncs: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      <ConnectionState
+        state="connected"
+        syncs={{ lastSyncedAt: minutesAgo(2), stopped: 0, needLook: 0 }}
+      />
+      <ConnectionState
+        state="connected"
+        syncs={{ lastSyncedAt: minutesAgo(3 * 24 * 60), stopped: 1, needLook: 1 }}
+      />
+      <ConnectionState
+        state="sign-in-expired"
+        syncs={{ lastSyncedAt: minutesAgo(24 * 60), stopped: 3, needLook: 0 }}
+      />
+      <ConnectionState
+        state="key-refused"
+        syncs={{ lastSyncedAt: minutesAgo(24 * 60), stopped: 0, needLook: 0 }}
+      />
+      <ConnectionState
+        state="checking"
+        syncs={{ lastSyncedAt: minutesAgo(2), stopped: 0, needLook: 0 }}
+      />
+      <ConnectionState state="off" syncs={{ lastSyncedAt: null, stopped: 0, needLook: 0 }} />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 syncs need a look")).toBeVisible();
+    await expect(canvas.getByText("3 syncs stopped")).toBeVisible();
+    await expect(canvas.getByText(/^Last synced/)).toBeVisible();
+  },
+};

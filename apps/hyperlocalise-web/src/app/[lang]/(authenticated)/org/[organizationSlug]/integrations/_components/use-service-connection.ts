@@ -24,6 +24,7 @@ import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import type { ConnectionPanelProps } from "@/packages/integrations/browsing-integrations/service-connection";
 
 import { usePipesStatus } from "./pipes-connection-panel";
+import { useAccountSyncs } from "./use-account-syncs";
 
 export type ServiceConnectionPanelProps = { organizationSlug: string; disabled?: boolean };
 
@@ -46,6 +47,7 @@ export function useServiceConnection({
   const { client, loading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
   const status = usePipesStatus(organizationSlug, provider, expanded);
+  const syncs = useAccountSyncs(organizationSlug, provider);
   const summary = useMemo(
     () => resolveWorkspaceIntegrationSummary(intl, provider),
     [intl, provider],
@@ -72,6 +74,7 @@ export function useServiceConnection({
       needsReauthorization: Boolean(status.data?.needsReauthorization),
       apiKeyLast4: status.data?.apiKeyLast4 ?? null,
     },
+    syncs,
     canManage: !disabled,
     expanded,
     onExpandedChange: setExpanded,

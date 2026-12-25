@@ -2216,6 +2216,72 @@ describe("project content sync routes", () => {
       ]);
     });
 
+    it("sums up the syncs of each service for Integrations", async () => {
+      const { admin, organization, project, repository } = await seedWorkspace();
+      const readAccounts = async (identity: WorkosAuthIdentity) =>
+        client.api.orgs[":organizationSlug"]["account-syncs"].$get(
+          { param: { organizationSlug: identity.organization.slug ?? "missing-slug" } },
+          { headers: await projectFixture.authHeadersFor(identity) },
+        );
+      expect(await (await readAccounts(admin)).json()).toEqual({ accountSyncs: [] });
+
+      const owner = { organizationId: organization.id, projectId: project.id };
+      const addSync = async (
+        provider: string,
+        connectionId: string,
+        runs: { status: "succeeded" | "failed" | "running"; day: number; failed?: number }[],
+      ) => {
+        const [sync] = await db
+          .insert(schema.projectContentSyncs)
+          .values({
+            ...owner,
+            syncConfig: {
+              ...syncBody(connectionId).syncConfig,
+              provider,
+              resourceKey: "acme/web",
+              projectFolder: `${provider}/${randomUUID()}`,
+            },
+          })
+          .returning();
+        await db.insert(schema.projectContentSyncRuns).values(
+          runs.map(({ status, day, failed = 0 }) => ({
+            ...owner,
+            syncId: sync!.id,
+            trigger: "manual" as const,
+            status,
+            summary: status === "succeeded" ? { pulled: { uploaded: 1, failed } } : null,
+            createdAt: new Date(Date.UTC(2026, 0, day)),
+            completedAt: status === "running" ? null : new Date(Date.UTC(2026, 0, day)),
+          })),
+        );
+      };
+      await addSync("github", repository.id, [
+        { status: "succeeded", day: 1 },
+        { status: "failed", day: 2 },
+        // It runs again, and until that ends it is still one that stopped.
+        { status: "running", day: 3 },
+      ]);
+      await addSync("github", repository.id, [{ status: "succeeded", day: 4, failed: 2 }]);
+      await addSync("gitlab", "42", [{ status: "succeeded", day: 5 }]);
+      // A member's own account, so nobody else sees how it does.
+      await addSync("notion", "user_someone_else", [{ status: "failed", day: 5 }]);
+      await addSync("hubspot", "user_someone_else", [{ status: "failed", day: 5 }]);
+      await addSync("google_drive", admin.user.workosUserId, [{ status: "failed", day: 5 }]);
+
+      expect(await (await readAccounts(admin)).json()).toEqual({
+        accountSyncs: [
+          {
+            provider: "github",
+            lastSyncedAt: "2026-01-04T00:00:00.000Z",
+            stopped: 1,
+            needLook: 1,
+          },
+          { provider: "gitlab", lastSyncedAt: "2026-01-05T00:00:00.000Z", stopped: 0, needLook: 0 },
+          { provider: "google_drive", lastSyncedAt: null, stopped: 1, needLook: 0 },
+        ],
+      });
+    });
+
     it("is for native projects", async () => {
       const { admin, project } = await seedWorkspace({ source: "external_tms" });
       const response = await routeFor().sources.$get(

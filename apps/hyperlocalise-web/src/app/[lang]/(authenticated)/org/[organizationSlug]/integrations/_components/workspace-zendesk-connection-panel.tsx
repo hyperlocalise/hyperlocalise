@@ -19,6 +19,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { ZendeskConnectionPanel } from "@/packages/integrations/connecting-content-systems/zendesk-connection-panel";
 import { zendeskConnectionPanelMessages as messages } from "@/packages/integrations/connecting-content-systems/zendesk-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { readApiFailure } from "./read-api-failure";
 import { useConnectedService } from "./use-connected-service";
 
@@ -39,6 +40,7 @@ export function WorkspaceZendeskConnectionPanel({
   organizationSlug: string;
   disabled?: boolean;
 }) {
+  const syncs = useAccountSyncs(organizationSlug, "zendesk");
   const intl = useIntl();
   const queryClient = useQueryClient();
   const queryKey = ["zendesk-connections", organizationSlug];
@@ -57,6 +59,7 @@ export function WorkspaceZendeskConnectionPanel({
 
   return (
     <ZendeskConnectionPanel
+      syncs={syncs}
       service={service}
       connections={connections}
       isLoading={connectionsQuery.isPending}

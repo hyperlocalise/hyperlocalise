@@ -24,6 +24,7 @@ import {
   type GitHubConnectResult,
 } from "@/packages/integrations/connecting-repositories/github-integration-row";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { readApiFailure } from "./read-api-failure";
 import { WorkspaceRepositoryAutomationSettingsPanel } from "./workspace-repository-automation-settings-panel";
 
@@ -43,6 +44,7 @@ export function WorkspaceGitHubIntegrationRow({
   organizationSlug: string;
   userCanManage: boolean;
 }) {
+  const syncs = useAccountSyncs(organizationSlug, "github");
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const param = { organizationSlug };
@@ -102,6 +104,7 @@ export function WorkspaceGitHubIntegrationRow({
 
   return (
     <GitHubIntegrationRow
+      syncs={syncs}
       installation={installationQuery.data ?? null}
       repositories={repositoriesQuery.data ?? []}
       isLoading={installationQuery.isLoading}

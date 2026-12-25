@@ -23,6 +23,7 @@ import { WEBFLOW_PIPES_SLUG } from "@/lib/webflow/constants";
 import { WebflowConnectionPanel } from "@/packages/integrations/connecting-content-systems/webflow-connection-panel";
 import { webflowConnectionPanelMessages as messages } from "@/packages/integrations/connecting-content-systems/webflow-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { useConnectedService } from "./use-connected-service";
 
 export function WorkspaceWebflowConnectionPanel({
@@ -33,6 +34,7 @@ export function WorkspaceWebflowConnectionPanel({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const syncs = useAccountSyncs(organizationSlug, WEBFLOW_PIPES_SLUG);
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const queryKey = ["webflow-connections", organizationSlug];
@@ -50,6 +52,7 @@ export function WorkspaceWebflowConnectionPanel({
   return (
     <WebflowConnectionPanel
       service={service}
+      syncs={syncs}
       connection={connection}
       isLoading={connectionsQuery.isPending}
       isError={connectionsQuery.isError}
