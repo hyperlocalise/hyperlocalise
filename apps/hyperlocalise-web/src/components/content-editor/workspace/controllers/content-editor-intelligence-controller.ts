@@ -23,6 +23,8 @@ import type {
   ContentEditorVisualContextVideoLoader,
   ContentEditorWorkspaceServices,
 } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { ApiResponseError } from "@/lib/api-error";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
   readHtmlPreviewBundle,
@@ -69,6 +71,9 @@ export const CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE = 6;
 
 /** Terms that change closer together than this are answered with one lookup. */
 export const GLOSSARY_REFRESH_DELAY_MS = 1000;
+
+/** How long to wait before repeating a lookup that got no answer, so the cause can pass. */
+export const CONCORDANCE_RETRY_DELAY_MS = 1000;
 
 type PreviewBundleResult = Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>;
 
@@ -254,7 +259,7 @@ export class ContentEditorIntelligenceController {
     const promise = (async () => {
       this.workspace.beginConcordanceLoad(segmentId);
       try {
-        const concordance = await lookup(segment);
+        const concordance = await this.lookUpConcordance(lookup, segment, generation);
         if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) {
           return undefined;
         }
@@ -543,7 +548,9 @@ export class ContentEditorIntelligenceController {
     this.concordanceAttempts.add(segmentId);
     const generation = this.nextConcordanceGeneration(segmentId);
     const { glossaryVersion } = this;
-    const concordance = await lookup(segment).catch(() => undefined);
+    const concordance = await this.lookUpConcordance(lookup, segment, generation).catch(
+      () => undefined,
+    );
     if (this.disposed || !this.isCurrentConcordanceGeneration(segmentId, generation)) return;
     if (!concordance) {
       this.concordanceAttempts.delete(segmentId);
@@ -552,6 +559,30 @@ export class ContentEditorIntelligenceController {
     this.markConcordanceLoaded(segmentId, glossaryVersion);
     this.workspace.mergeSegmentIntelligence(segmentId, concordance);
     this.workspace.removeFormatCheck(segmentId, concordanceFailedCheckId(segmentId));
+  }
+
+  /**
+   * Asks once more when the network or the server gave no answer, as when the person changes Wi-Fi.
+   * Without one, the string looks as if it had no terms. A refused lookup is not repeated.
+   */
+  private async lookUpConcordance(
+    lookup: (segment: ContentEditorSegment) => Promise<ContentEditorSegmentConcordanceResult>,
+    segment: ContentEditorSegment,
+    generation: number,
+  ) {
+    try {
+      return await lookup(segment);
+    } catch (error) {
+      // A TypeError is what fetch throws without a response.
+      const unanswered =
+        error instanceof TypeError || (error instanceof ApiResponseError && error.status >= 500);
+      if (!unanswered) throw error;
+      await new Promise((resolve) => setTimeout(resolve, CONCORDANCE_RETRY_DELAY_MS));
+      if (this.disposed || !this.isCurrentConcordanceGeneration(segment.id, generation)) {
+        throw error;
+      }
+      return lookup(segment);
+    }
   }
 
   private markConcordanceLoaded(segmentId: string, glossaryVersion: number) {

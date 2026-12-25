@@ -16,11 +16,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
+import { ApiResponseError } from "@/lib/api-error";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import { applyPendingContentEditorLayout } from "../store/content-editor-layout-store.fixture";
 import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
 import {
+  CONCORDANCE_RETRY_DELAY_MS,
   CONTENT_EDITOR_PREVIEW_BUNDLE_CACHE_SIZE,
   ContentEditorIntelligenceController,
   GLOSSARY_REFRESH_DELAY_MS,
@@ -155,6 +157,56 @@ describe("ContentEditorIntelligenceController", () => {
 
       expect(lookup).toHaveBeenCalledTimes(1);
       expect(cached).toEqual(concordance);
+    });
+
+    describe("when a lookup fails", () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      const concordance: ContentEditorSegmentConcordanceResult = {
+        glossaryTerms: [
+          { id: "term-1", source: "Second", target: "Deuxième", approved: true, forbidden: false },
+        ],
+        translationMemoryMatches: [],
+      };
+      const load = (lookup: () => Promise<ContentEditorSegmentConcordanceResult>) => {
+        const created = createController(undefined, {
+          intl,
+          services: { lookupSegmentConcordance: lookup },
+        });
+        return { ...created, result: created.controller.loadConcordance("seg-02") };
+      };
+      const dropped = () => new TypeError("Failed to fetch");
+      const answered = (status: number) => new ApiResponseError("Failed", { code: null, status });
+
+      it.each([
+        ["the network dropped the request", dropped()],
+        ["the server failed", answered(500)],
+      ])("asks again when %s", async (_, error) => {
+        const lookup = vi.fn().mockRejectedValueOnce(error).mockResolvedValue(concordance);
+        const { result, workspace } = load(lookup);
+        await vi.advanceTimersByTimeAsync(CONCORDANCE_RETRY_DELAY_MS);
+        await expect(result).resolves.toEqual(concordance);
+        expect(workspace.intelligenceState.bySegment["seg-02"]?.glossaryTerms).toEqual(
+          concordance.glossaryTerms,
+        );
+      });
+
+      it("asks only once more", async () => {
+        const lookup = vi.fn().mockRejectedValue(dropped());
+        const { result } = load(lookup);
+        await vi.advanceTimersByTimeAsync(CONCORDANCE_RETRY_DELAY_MS * 5);
+        await expect(result).resolves.toBeUndefined();
+        expect(lookup).toHaveBeenCalledTimes(2);
+      });
+
+      it("does not repeat a refused lookup", async () => {
+        const lookup = vi.fn().mockRejectedValue(answered(403));
+        const { result } = load(lookup);
+        await vi.advanceTimersByTimeAsync(CONCORDANCE_RETRY_DELAY_MS);
+        await expect(result).resolves.toBeUndefined();
+        expect(lookup).toHaveBeenCalledOnce();
+      });
     });
 
     it("does not prefill empty targets from TM matches", async () => {
